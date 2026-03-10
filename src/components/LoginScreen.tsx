@@ -1,13 +1,36 @@
 import React, { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 
+const parseM3uUrl = (m3uUrl: string) => {
+  try {
+    const url = new URL(m3uUrl);
+    const host = `${url.protocol}//${url.host}`;
+    const username = url.searchParams.get('username') || '';
+    const password = url.searchParams.get('password') || '';
+    if (username && password) return { host, username, password };
+  } catch {}
+  return null;
+};
+
 const LoginScreen: React.FC = () => {
   const { login, loading, error } = useAuth();
   const [host, setHost] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [remember, setRemember] = useState(false);
+  const [remember, setRemember] = useState(true);
   const [localError, setLocalError] = useState('');
+  const [m3uUrl, setM3uUrl] = useState('');
+
+  const handleM3uPaste = (value: string) => {
+    setM3uUrl(value);
+    const parsed = parseM3uUrl(value.trim());
+    if (parsed) {
+      setHost(parsed.host);
+      setUsername(parsed.username);
+      setPassword(parsed.password);
+      setLocalError('');
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,6 +62,27 @@ const LoginScreen: React.FC = () => {
           onSubmit={handleSubmit}
           className="bg-card rounded-lg p-8 border border-border space-y-6 transition-all duration-300 focus-within:border-primary focus-within:shadow-[0_0_30px_hsl(337_78%_52%/0.15)]"
         >
+          {/* M3U Quick Paste */}
+          <div>
+            <label className="block text-sm font-body text-muted-foreground mb-2">🔗 لصق رابط M3U (اختياري)</label>
+            <input
+              type="url"
+              value={m3uUrl}
+              onChange={(e) => handleM3uPaste(e.target.value)}
+              placeholder="http://example.com/get.php?username=...&password=...&type=m3u_plus"
+              className="w-full bg-surface border border-border rounded-md px-4 py-3 text-foreground font-body text-sm placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary transition-colors"
+            />
+            {m3uUrl && host && username && (
+              <p className="text-xs text-primary mt-1 font-body">✓ تم استخراج البيانات تلقائياً</p>
+            )}
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="flex-1 h-px bg-border" />
+            <span className="text-xs text-muted-foreground font-body">أو أدخل يدوياً</span>
+            <div className="flex-1 h-px bg-border" />
+          </div>
+
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-body text-muted-foreground mb-2">رابط الخادم</label>
