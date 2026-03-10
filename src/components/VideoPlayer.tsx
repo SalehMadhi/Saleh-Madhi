@@ -16,6 +16,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose }) => {
   const [error, setError] = useState<string | null>(null);
   const hideTimeout = useRef<ReturnType<typeof setTimeout>>();
   const progressInterval = useRef<ReturnType<typeof setInterval>>();
+  const hlsRef = useRef<any>(null);
 
   const startLoadingAnimation = useCallback(() => {
     setLoadingProgress(0);
@@ -23,9 +24,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose }) => {
     let progress = 0;
     progressInterval.current = setInterval(() => {
       progress += Math.random() * 8 + 2;
-      if (progress >= 90) {
-        progress = 90; // Hold at 90 until actually ready
-      }
+      if (progress >= 90) progress = 90;
       setLoadingProgress(Math.min(progress, 90));
     }, 200);
   }, []);
@@ -36,15 +35,22 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose }) => {
     setTimeout(() => setIsLoading(false), 300);
   }, []);
 
+  const cleanup = useCallback(() => {
+    if (hlsRef.current) {
+      hlsRef.current.destroy();
+      hlsRef.current = null;
+    }
+    if (progressInterval.current) clearInterval(progressInterval.current);
+  }, []);
+
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
 
+    cleanup();
     setError(null);
     startLoadingAnimation();
 
-    // Try HTTPS version of URL to avoid mixed content
-    const httpsUrl = url.replace(/^http:\/\//, 'https://');
     const isHls = url.endsWith('.m3u8');
 
     const handleCanPlay = () => {
@@ -53,13 +59,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose }) => {
     };
 
     const handleError = () => {
-      // If HTTPS failed, try HTTP via direct
-      if (video.src === httpsUrl && httpsUrl !== url) {
-        console.log('HTTPS failed, trying HTTP...');
-        video.src = url;
-        return;
-      }
-      if (progressInterval.current) clearInterval(progressInterval.current);
+      cleanup();
       setIsLoading(false);
       setError('تعذر تشغيل المحتوى');
     };
@@ -70,62 +70,38 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose }) => {
     if (isHls) {
       if (video.canPlayType('application/vnd.apple.mpegurl')) {
         // Safari native HLS
-        video.src = httpsUrl;
+        video.src = url;
       } else {
         import('hls.js').then(({ default: Hls }) => {
           if (Hls.isSupported()) {
-            const hls = new Hls({
-              xhrSetup: (xhr, hlsUrl) => {
-                // Convert HTTP to HTTPS for all HLS requests
-                const secureUrl = hlsUrl.replace(/^http:\/\//, 'https://');
-                xhr.open('GET', secureUrl, true);
-              },
-            });
-            hls.loadSource(httpsUrl);
+            const hls = new Hls();
+            hlsRef.current = hls;
+            hls.loadSource(url);
             hls.attachMedia(video);
             hls.on(Hls.Events.MANIFEST_PARSED, () => {
               finishLoading();
               video.play().catch(() => {});
             });
-            hls.on(Hls.Events.ERROR, (_event, data) => {
+            hls.on(Hls.Events.ERROR, (_event: any, data: any) => {
               if (data.fatal) {
-                console.error('HLS fatal error:', data);
-                // Try without HTTPS proxy
-                hls.destroy();
-                const hls2 = new Hls();
-                hls2.loadSource(url);
-                hls2.attachMedia(video);
-                hls2.on(Hls.Events.MANIFEST_PARSED, () => {
-                  finishLoading();
-                  video.play().catch(() => {});
-                });
-                hls2.on(Hls.Events.ERROR, (_ev, d2) => {
-                  if (d2.fatal) {
-                    if (progressInterval.current) clearInterval(progressInterval.current);
-                    setIsLoading(false);
-                    setError('تعذر تشغيل القناة');
-                  }
-                });
+                cleanup();
+                setIsLoading(false);
+                setError('تعذر تشغيل القناة');
               }
             });
           }
         });
-        return () => {
-          video.removeEventListener('canplay', handleCanPlay);
-          video.removeEventListener('error', handleError);
-          if (progressInterval.current) clearInterval(progressInterval.current);
-        };
       }
     } else {
-      video.src = httpsUrl;
+      video.src = url;
     }
 
     return () => {
       video.removeEventListener('canplay', handleCanPlay);
       video.removeEventListener('error', handleError);
-      if (progressInterval.current) clearInterval(progressInterval.current);
+      cleanup();
     };
-  }, [url, startLoadingAnimation, finishLoading]);
+  }, [url, startLoadingAnimation, finishLoading, cleanup]);
 
   const resetHideTimer = () => {
     setShowControls(true);
@@ -150,6 +126,17 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose }) => {
       document.exitFullscreen();
     } else {
       containerRef.current?.requestFullscreen();
+    }
+  };
+
+  const retryPlay = () => {
+    setError(null);
+    setIsLoading(true);
+    setLoadingProgress(0);
+    const video = videoRef.current;
+    if (video) {
+      video.src = url;
+      video.load();
     }
   };
 
@@ -209,17 +196,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose }) => {
                 رجوع
               </button>
               <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setError(null);
-                  setIsLoading(true);
-                  setLoadingProgress(0);
-                  const video = videoRef.current;
-                  if (video) {
-                    video.src = url.replace(/^http:\/\//, 'https://');
-                    video.load();
-                  }
-                }}
+                onClick={(e) => { e.stopPropagation(); retryPlay(); }}
                 className="px-6 py-2 rounded-md bg-primary text-primary-foreground font-body text-sm hover:bg-primary/90 transition-colors"
               >
                 إعادة المحاولة
