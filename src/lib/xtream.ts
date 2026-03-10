@@ -1,7 +1,30 @@
 import { Credentials } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
+
+// Proxy all IPTV requests through the edge function to avoid CORS
+const proxyFetch = async (targetUrl: string): Promise<Response> => {
+  const { data, error } = await supabase.functions.invoke('iptv-proxy', {
+    body: { url: targetUrl },
+  });
+
+  if (error) throw new Error(error.message || 'Proxy request failed');
+
+  // supabase.functions.invoke returns parsed JSON in data
+  // We need to wrap it back into a Response-like object
+  return {
+    ok: true,
+    status: 200,
+    json: async () => data,
+    text: async () => (typeof data === 'string' ? data : JSON.stringify(data)),
+  } as unknown as Response;
+};
 
 const getBaseUrl = (creds: Credentials) => {
   return creds.host.replace(/\/+$/, '');
+};
+
+const buildFullUrl = (creds: Credentials, path: string) => {
+  return `${getBaseUrl(creds)}${path}`;
 };
 
 const buildQueryString = (creds: Credentials, action: string, extra: Record<string, string> = {}) => {
@@ -21,8 +44,8 @@ export const authenticateUser = async (creds: Credentials): Promise<{ success: b
       username: creds.username,
       password: creds.password,
     });
-    const res = await fetch(`${getBaseUrl(creds)}/player_api.php?${params.toString()}`);
-    if (!res.ok) return { success: false, error: `خطأ في الاتصال: ${res.status}` };
+    const url = buildFullUrl(creds, `/player_api.php?${params.toString()}`);
+    const res = await proxyFetch(url);
     const data = await res.json();
     if (data.user_info && data.user_info.auth === 1) {
       return { success: true, userInfo: data.user_info, serverInfo: data.server_info };
@@ -40,8 +63,8 @@ export const fetchCategories = async (creds: Credentials, type: 'live' | 'vod' |
     series: 'get_series_categories',
   };
   try {
-    const res = await fetch(`${getBaseUrl(creds)}${buildQueryString(creds, actionMap[type])}`);
-    if (!res.ok) return [];
+    const url = buildFullUrl(creds, buildQueryString(creds, actionMap[type]));
+    const res = await proxyFetch(url);
     const data = await res.json();
     return Array.isArray(data) ? data : [];
   } catch {
@@ -56,8 +79,8 @@ export const fetchStreams = async (creds: Credentials, type: 'live' | 'vod' | 's
     series: 'get_series',
   };
   try {
-    const res = await fetch(`${getBaseUrl(creds)}${buildQueryString(creds, actionMap[type], { category_id: categoryId })}`);
-    if (!res.ok) return [];
+    const url = buildFullUrl(creds, buildQueryString(creds, actionMap[type], { category_id: categoryId }));
+    const res = await proxyFetch(url);
     const data = await res.json();
     return Array.isArray(data) ? data : [];
   } catch {
@@ -67,8 +90,8 @@ export const fetchStreams = async (creds: Credentials, type: 'live' | 'vod' | 's
 
 export const fetchSeriesInfo = async (creds: Credentials, seriesId: string) => {
   try {
-    const res = await fetch(`${getBaseUrl(creds)}${buildQueryString(creds, 'get_series_info', { series_id: seriesId })}`);
-    if (!res.ok) return {};
+    const url = buildFullUrl(creds, buildQueryString(creds, 'get_series_info', { series_id: seriesId }));
+    const res = await proxyFetch(url);
     return await res.json();
   } catch {
     return {};
@@ -87,8 +110,8 @@ export const searchAllContent = async (creds: Credentials, query: string): Promi
   const results = await Promise.all(
     types.map(async (type) => {
       try {
-        const res = await fetch(`${getBaseUrl(creds)}${buildQueryString(creds, actionMap[type])}`);
-        if (!res.ok) return { type, items: [] };
+        const url = buildFullUrl(creds, buildQueryString(creds, actionMap[type]));
+        const res = await proxyFetch(url);
         const data = await res.json();
         const allItems = Array.isArray(data) ? data : [];
         const lowerQuery = query.toLowerCase();
@@ -111,7 +134,7 @@ export const buildStreamUrl = (creds: Credentials, type: 'live' | 'vod' | 'serie
   return `${getBaseUrl(creds)}/${pathMap[type]}/${creds.username}/${creds.password}/${streamId}.${ext}`;
 };
 
-// Pass-through for URLs (proxy removed)
+// Pass-through for URLs
 export const rewriteUrlThroughProxy = (absoluteUrl: string, _creds?: Credentials): string => {
   return absoluteUrl;
 };
