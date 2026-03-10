@@ -16,6 +16,11 @@ export default defineConfig(({ mode }) => ({
         target: 'http://supr4k.org',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/iptv-api/, ''),
+        configure: (proxy) => {
+          proxy.on('error', (err) => {
+            console.log('proxy error', err);
+          });
+        },
       },
     },
   },
