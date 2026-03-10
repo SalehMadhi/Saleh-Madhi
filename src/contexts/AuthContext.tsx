@@ -6,11 +6,12 @@ export interface Credentials {
   password: string;
 }
 
-// Pre-configured credentials from M3U URL
-const DEFAULT_CREDENTIALS: Credentials = {
-  host: 'http://supr4k.org',
-  username: '9048d6d744',
-  password: '1b9138e391',
+const getSavedCredentials = (): Credentials | null => {
+  try {
+    const saved = localStorage.getItem('supreme_creds') || sessionStorage.getItem('supreme_creds');
+    if (saved) return JSON.parse(saved);
+  } catch {}
+  return null;
 };
 
 interface AuthContextType {
@@ -31,7 +32,7 @@ export const useAuth = () => {
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [credentials, setCredentials] = useState<Credentials | null>(DEFAULT_CREDENTIALS);
+  const [credentials, setCredentials] = useState<Credentials | null>(getSavedCredentials());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
