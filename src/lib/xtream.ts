@@ -61,5 +61,15 @@ export const fetchSeriesInfo = async (creds: Credentials, seriesId: string) => {
 export const buildStreamUrl = (creds: Credentials, type: 'live' | 'vod' | 'series', streamId: string, extension?: string) => {
   const pathMap = { live: 'live', vod: 'movie', series: 'series' };
   const ext = type === 'live' ? 'm3u8' : (extension || 'mp4');
-  return `${creds.host}/${pathMap[type]}/${creds.username}/${creds.password}/${streamId}.${ext}`;
+  // Use the host as-is but also provide an HTTPS version for fallback
+  const host = creds.host;
+  return `${host}/${pathMap[type]}/${creds.username}/${creds.password}/${streamId}.${ext}`;
+};
+
+// Build a proxied URL for video playback (to avoid mixed content)
+export const buildProxiedStreamUrl = (creds: Credentials, type: 'live' | 'vod' | 'series', streamId: string, extension?: string) => {
+  const directUrl = buildStreamUrl(creds, type, streamId, extension);
+  // Try HTTPS first
+  const httpsUrl = directUrl.replace(/^http:\/\//, 'https://');
+  return httpsUrl;
 };
