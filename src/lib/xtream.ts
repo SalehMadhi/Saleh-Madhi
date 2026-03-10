@@ -1,5 +1,7 @@
 import { Credentials } from '@/contexts/AuthContext';
 
+const CORS_PROXY = 'https://corsproxy.io/?';
+
 const buildApiUrl = (creds: Credentials, action: string, extra: Record<string, string> = {}) => {
   const params = new URLSearchParams({
     username: creds.username,
@@ -7,8 +9,8 @@ const buildApiUrl = (creds: Credentials, action: string, extra: Record<string, s
     action,
     ...extra,
   });
-  // Route through Vite proxy to bypass CORS
-  return `/iptv-api/player_api.php?${params.toString()}`;
+  const originalUrl = `${creds.host}/player_api.php?${params.toString()}`;
+  return `${CORS_PROXY}${encodeURIComponent(originalUrl)}`;
 };
 
 export const fetchCategories = async (creds: Credentials, type: 'live' | 'vod' | 'series') => {
