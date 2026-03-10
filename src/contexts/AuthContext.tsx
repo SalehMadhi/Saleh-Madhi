@@ -32,7 +32,7 @@ export const useAuth = () => {
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [credentials, setCredentials] = useState<Credentials | null>(DEFAULT_CREDENTIALS);
+  const [credentials, setCredentials] = useState<Credentials | null>(getSavedCredentials());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
