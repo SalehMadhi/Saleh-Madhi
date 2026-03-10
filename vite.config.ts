@@ -11,6 +11,13 @@ export default defineConfig(({ mode }) => ({
     hmr: {
       overlay: false,
     },
+    proxy: {
+      '/iptv-api': {
+        target: 'http://supr4k.org',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/iptv-api/, ''),
+      },
+    },
   },
   plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
   resolve: {

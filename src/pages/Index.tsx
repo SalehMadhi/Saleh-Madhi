@@ -1,16 +1,10 @@
-import { AuthProvider, useAuth } from '@/contexts/AuthContext';
-import LoginScreen from '@/components/LoginScreen';
+import { AuthProvider } from '@/contexts/AuthContext';
 import Dashboard from '@/components/Dashboard';
-
-const AppContent = () => {
-  const { isAuthenticated } = useAuth();
-  return isAuthenticated ? <Dashboard /> : <LoginScreen />;
-};
 
 const Index = () => {
   return (
     <AuthProvider>
-      <AppContent />
+      <Dashboard />
     </AuthProvider>
   );
 };
