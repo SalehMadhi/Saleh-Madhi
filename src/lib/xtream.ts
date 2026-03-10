@@ -17,12 +17,16 @@ const buildQueryString = (creds: Credentials, action: string, extra: Record<stri
 
 // Try direct fetch first, fall back to edge function proxy
 const smartFetch = async (url: string): Promise<any> => {
-  // Try direct request first
+  // Try direct request first (works if IPTV server allows CORS)
   try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
     const res = await fetch(url, { 
       method: 'GET',
       headers: { 'Accept': 'application/json' },
+      signal: controller.signal,
     });
+    clearTimeout(timeout);
     if (res.ok) {
       return await res.json();
     }
@@ -31,15 +35,24 @@ const smartFetch = async (url: string): Promise<any> => {
   }
 
   // Fallback: edge function proxy
-  try {
-    const { data, error } = await supabase.functions.invoke('iptv-proxy', {
-      body: { url },
-    });
-    if (error) throw error;
-    return data;
-  } catch (proxyErr: any) {
+  const { data, error } = await supabase.functions.invoke('iptv-proxy', {
+    body: { url },
+  });
+  
+  if (error) {
+    // Check if it's a connection error from proxy
+    const errMsg = typeof data === 'object' && data?.error ? data.error : error.message;
+    if (errMsg?.includes('connection') || errMsg?.includes('reset') || errMsg?.includes('refused')) {
+      throw new Error('الخادم يرفض الاتصال. تأكد من أن رابط الخادم صحيح ويعمل.');
+    }
     throw new Error('تعذر الاتصال بالخادم');
   }
+  
+  if (typeof data === 'object' && data?.error) {
+    throw new Error(data.error);
+  }
+  
+  return data;
 };
 
 // Authenticate and return server/user info
