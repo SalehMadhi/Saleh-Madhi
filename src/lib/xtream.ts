@@ -55,6 +55,36 @@ export const fetchSeriesInfo = async (creds: Credentials, seriesId: string) => {
   }
 };
 
+// Search across all content types
+export const searchAllContent = async (creds: Credentials, query: string): Promise<{ type: 'live' | 'vod' | 'series'; items: any[] }[]> => {
+  const types: Array<'live' | 'vod' | 'series'> = ['live', 'vod', 'series'];
+  const actionMap = {
+    live: 'get_live_streams',
+    vod: 'get_vod_streams',
+    series: 'get_series',
+  };
+  
+  const results = await Promise.all(
+    types.map(async (type) => {
+      try {
+        const res = await fetch(buildApiUrl(creds, actionMap[type]));
+        if (!res.ok) return { type, items: [] };
+        const data = await res.json();
+        const allItems = Array.isArray(data) ? data : [];
+        const lowerQuery = query.toLowerCase();
+        const filtered = allItems.filter((item: any) => 
+          item.name?.toLowerCase().includes(lowerQuery)
+        );
+        return { type, items: filtered.slice(0, 20) };
+      } catch {
+        return { type, items: [] };
+      }
+    })
+  );
+  
+  return results;
+};
+
 export const buildStreamUrl = (creds: Credentials, type: 'live' | 'vod' | 'series', streamId: string, _extension?: string) => {
   const pathMap = { live: 'live', vod: 'movie', series: 'series' };
   // For live: use m3u8 (HLS). For VOD/series: always use mp4 (browsers can't play mkv)
