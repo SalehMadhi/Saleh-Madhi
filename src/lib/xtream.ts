@@ -1,30 +1,8 @@
 import { Credentials } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 
-// Proxy all IPTV requests through the edge function to avoid CORS
-const proxyFetch = async (targetUrl: string): Promise<Response> => {
-  const { data, error } = await supabase.functions.invoke('iptv-proxy', {
-    body: { url: targetUrl },
-  });
-
-  if (error) throw new Error(error.message || 'Proxy request failed');
-
-  // supabase.functions.invoke returns parsed JSON in data
-  // We need to wrap it back into a Response-like object
-  return {
-    ok: true,
-    status: 200,
-    json: async () => data,
-    text: async () => (typeof data === 'string' ? data : JSON.stringify(data)),
-  } as unknown as Response;
-};
-
 const getBaseUrl = (creds: Credentials) => {
   return creds.host.replace(/\/+$/, '');
-};
-
-const buildFullUrl = (creds: Credentials, path: string) => {
-  return `${getBaseUrl(creds)}${path}`;
 };
 
 const buildQueryString = (creds: Credentials, action: string, extra: Record<string, string> = {}) => {
@@ -37,6 +15,33 @@ const buildQueryString = (creds: Credentials, action: string, extra: Record<stri
   return `/player_api.php?${params.toString()}`;
 };
 
+// Try direct fetch first, fall back to edge function proxy
+const smartFetch = async (url: string): Promise<any> => {
+  // Try direct request first
+  try {
+    const res = await fetch(url, { 
+      method: 'GET',
+      headers: { 'Accept': 'application/json' },
+    });
+    if (res.ok) {
+      return await res.json();
+    }
+  } catch {
+    // CORS or network error — try proxy
+  }
+
+  // Fallback: edge function proxy
+  try {
+    const { data, error } = await supabase.functions.invoke('iptv-proxy', {
+      body: { url },
+    });
+    if (error) throw error;
+    return data;
+  } catch (proxyErr: any) {
+    throw new Error('تعذر الاتصال بالخادم');
+  }
+};
+
 // Authenticate and return server/user info
 export const authenticateUser = async (creds: Credentials): Promise<{ success: boolean; userInfo?: any; serverInfo?: any; error?: string }> => {
   try {
@@ -44,15 +49,14 @@ export const authenticateUser = async (creds: Credentials): Promise<{ success: b
       username: creds.username,
       password: creds.password,
     });
-    const url = buildFullUrl(creds, `/player_api.php?${params.toString()}`);
-    const res = await proxyFetch(url);
-    const data = await res.json();
+    const url = `${getBaseUrl(creds)}/player_api.php?${params.toString()}`;
+    const data = await smartFetch(url);
     if (data.user_info && data.user_info.auth === 1) {
       return { success: true, userInfo: data.user_info, serverInfo: data.server_info };
     }
     return { success: false, error: 'بيانات الدخول غير صحيحة' };
   } catch (e: any) {
-    return { success: false, error: 'تعذر الاتصال بالخادم. تحقق من الرابط.' };
+    return { success: false, error: e.message || 'تعذر الاتصال بالخادم. تحقق من الرابط.' };
   }
 };
 
@@ -63,10 +67,8 @@ export const fetchCategories = async (creds: Credentials, type: 'live' | 'vod' |
     series: 'get_series_categories',
   };
   try {
-    const url = buildFullUrl(creds, buildQueryString(creds, actionMap[type]));
-    const res = await proxyFetch(url);
-    const data = await res.json();
-    return Array.isArray(data) ? data : [];
+    const url = `${getBaseUrl(creds)}${buildQueryString(creds, actionMap[type])}`;
+    return await smartFetch(url).then(d => Array.isArray(d) ? d : []);
   } catch {
     return [];
   }
@@ -79,10 +81,8 @@ export const fetchStreams = async (creds: Credentials, type: 'live' | 'vod' | 's
     series: 'get_series',
   };
   try {
-    const url = buildFullUrl(creds, buildQueryString(creds, actionMap[type], { category_id: categoryId }));
-    const res = await proxyFetch(url);
-    const data = await res.json();
-    return Array.isArray(data) ? data : [];
+    const url = `${getBaseUrl(creds)}${buildQueryString(creds, actionMap[type], { category_id: categoryId })}`;
+    return await smartFetch(url).then(d => Array.isArray(d) ? d : []);
   } catch {
     return [];
   }
@@ -90,15 +90,13 @@ export const fetchStreams = async (creds: Credentials, type: 'live' | 'vod' | 's
 
 export const fetchSeriesInfo = async (creds: Credentials, seriesId: string) => {
   try {
-    const url = buildFullUrl(creds, buildQueryString(creds, 'get_series_info', { series_id: seriesId }));
-    const res = await proxyFetch(url);
-    return await res.json();
+    const url = `${getBaseUrl(creds)}${buildQueryString(creds, 'get_series_info', { series_id: seriesId })}`;
+    return await smartFetch(url);
   } catch {
     return {};
   }
 };
 
-// Search across all content types
 export const searchAllContent = async (creds: Credentials, query: string): Promise<{ type: 'live' | 'vod' | 'series'; items: any[] }[]> => {
   const types: Array<'live' | 'vod' | 'series'> = ['live', 'vod', 'series'];
   const actionMap = {
@@ -110,9 +108,8 @@ export const searchAllContent = async (creds: Credentials, query: string): Promi
   const results = await Promise.all(
     types.map(async (type) => {
       try {
-        const url = buildFullUrl(creds, buildQueryString(creds, actionMap[type]));
-        const res = await proxyFetch(url);
-        const data = await res.json();
+        const url = `${getBaseUrl(creds)}${buildQueryString(creds, actionMap[type])}`;
+        const data = await smartFetch(url);
         const allItems = Array.isArray(data) ? data : [];
         const lowerQuery = query.toLowerCase();
         const filtered = allItems.filter((item: any) => 
@@ -134,7 +131,6 @@ export const buildStreamUrl = (creds: Credentials, type: 'live' | 'vod' | 'serie
   return `${getBaseUrl(creds)}/${pathMap[type]}/${creds.username}/${creds.password}/${streamId}.${ext}`;
 };
 
-// Pass-through for URLs
 export const rewriteUrlThroughProxy = (absoluteUrl: string, _creds?: Credentials): string => {
   return absoluteUrl;
 };
