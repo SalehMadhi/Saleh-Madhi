@@ -3,10 +3,10 @@ import { Credentials } from '@/contexts/AuthContext';
 // Use Vite proxy to avoid CORS and mixed content issues
 const PROXY_PREFIX = '/iptv-api';
 
-const buildApiUrl = (_creds: Credentials, action: string, extra: Record<string, string> = {}) => {
+const buildApiUrl = (creds: Credentials, action: string, extra: Record<string, string> = {}) => {
   const params = new URLSearchParams({
-    username: _creds.username,
-    password: _creds.password,
+    username: creds.username,
+    password: creds.password,
     action,
     ...extra,
   });
@@ -55,9 +55,24 @@ export const fetchSeriesInfo = async (creds: Credentials, seriesId: string) => {
   }
 };
 
-export const buildStreamUrl = (creds: Credentials, type: 'live' | 'vod' | 'series', streamId: string, extension?: string) => {
+export const buildStreamUrl = (creds: Credentials, type: 'live' | 'vod' | 'series', streamId: string, _extension?: string) => {
   const pathMap = { live: 'live', vod: 'movie', series: 'series' };
-  const ext = type === 'live' ? 'm3u8' : (extension || 'mp4');
+  // For live: use m3u8 (HLS). For VOD/series: always use mp4 (browsers can't play mkv)
+  const ext = type === 'live' ? 'm3u8' : 'mp4';
   // Route through Vite proxy to avoid mixed content
   return `${PROXY_PREFIX}/${pathMap[type]}/${creds.username}/${creds.password}/${streamId}.${ext}`;
+};
+
+// Rewrite absolute HTTP URLs to go through the proxy
+export const rewriteUrlThroughProxy = (absoluteUrl: string): string => {
+  // If it's already relative or HTTPS, return as-is
+  if (!absoluteUrl.startsWith('http://')) return absoluteUrl;
+  
+  try {
+    const parsed = new URL(absoluteUrl);
+    // Rewrite http://supr4k.org/path → /iptv-api/path
+    return `${PROXY_PREFIX}${parsed.pathname}${parsed.search}`;
+  } catch {
+    return absoluteUrl;
+  }
 };

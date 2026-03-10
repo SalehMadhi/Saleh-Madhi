@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { rewriteUrlThroughProxy } from '@/lib/xtream';
 
 interface VideoPlayerProps {
   url: string;
@@ -54,11 +55,13 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose }) => {
     const isHls = url.endsWith('.m3u8');
 
     const handleCanPlay = () => {
+      console.log('Video can play:', url);
       finishLoading();
       video.play().catch(() => {});
     };
 
-    const handleError = () => {
+    const handleError = (e: Event) => {
+      console.error('Video error:', url, video.error);
       cleanup();
       setIsLoading(false);
       setError('تعذر تشغيل المحتوى');
@@ -69,20 +72,29 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose }) => {
 
     if (isHls) {
       if (video.canPlayType('application/vnd.apple.mpegurl')) {
-        // Safari native HLS
         video.src = url;
       } else {
         import('hls.js').then(({ default: Hls }) => {
           if (Hls.isSupported()) {
-            const hls = new Hls();
+            const hls = new Hls({
+              xhrSetup: (xhr: XMLHttpRequest, hlsUrl: string) => {
+                // Rewrite absolute HTTP URLs to go through proxy
+                const proxiedUrl = rewriteUrlThroughProxy(hlsUrl);
+                if (proxiedUrl !== hlsUrl) {
+                  xhr.open('GET', proxiedUrl, true);
+                }
+              },
+            });
             hlsRef.current = hls;
             hls.loadSource(url);
             hls.attachMedia(video);
             hls.on(Hls.Events.MANIFEST_PARSED, () => {
+              console.log('HLS manifest parsed:', url);
               finishLoading();
               video.play().catch(() => {});
             });
             hls.on(Hls.Events.ERROR, (_event: any, data: any) => {
+              console.error('HLS error:', data.type, data.details, data.fatal);
               if (data.fatal) {
                 cleanup();
                 setIsLoading(false);
@@ -93,6 +105,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose }) => {
         });
       }
     } else {
+      console.log('Loading direct video:', url);
       video.src = url;
     }
 
@@ -146,6 +159,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose }) => {
         ref={containerRef}
         className="relative w-full h-full"
         onMouseMove={resetHideTimer}
+        onTouchStart={resetHideTimer}
         onClick={togglePlay}
       >
         <video
@@ -156,6 +170,16 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose }) => {
           playsInline
           autoPlay
         />
+
+        {/* Back button - always visible */}
+        <button
+          onClick={(e) => { e.stopPropagation(); onClose(); }}
+          className="absolute top-4 right-4 z-20 w-10 h-10 rounded-full bg-card/80 backdrop-blur-sm flex items-center justify-center text-foreground hover:bg-primary transition-colors"
+        >
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M8 4L14 10L8 16" />
+          </svg>
+        </button>
 
         {/* Loading Overlay */}
         {isLoading && (
@@ -174,7 +198,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose }) => {
               onClick={(e) => { e.stopPropagation(); onClose(); }}
               className="mt-6 px-6 py-2 rounded-md bg-card text-foreground font-body text-sm hover:bg-muted transition-colors"
             >
-              إلغاء
+              رجوع
             </button>
           </div>
         )}
@@ -215,15 +239,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose }) => {
           >
             {/* Top bar */}
             <div className="flex items-center justify-between p-4 bg-gradient-to-b from-background/80 to-transparent">
-              <h2 className="font-display text-lg text-foreground truncate">{title}</h2>
-              <button
-                onClick={onClose}
-                className="w-10 h-10 rounded-full bg-card/80 flex items-center justify-center text-foreground hover:bg-primary transition-colors"
-              >
-                <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-                  <path d="M4 4L14 14M14 4L4 14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                </svg>
-              </button>
+              <h2 className="font-display text-lg text-foreground truncate flex-1 mr-12">{title}</h2>
             </div>
 
             {/* Center play button */}
