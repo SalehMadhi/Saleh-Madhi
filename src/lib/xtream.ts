@@ -1,6 +1,11 @@
 import { Credentials } from '@/contexts/AuthContext';
 
-const CORS_PROXY = 'https://corsproxy.io/?';
+const CORS_PROXIES = [
+  'https://api.allorigins.win/raw?url=',
+  'https://api.codetabs.com/v1/proxy?quest=',
+];
+
+let proxyIndex = 0;
 
 const buildApiUrl = (creds: Credentials, action: string, extra: Record<string, string> = {}) => {
   const params = new URLSearchParams({
@@ -10,7 +15,23 @@ const buildApiUrl = (creds: Credentials, action: string, extra: Record<string, s
     ...extra,
   });
   const originalUrl = `${creds.host}/player_api.php?${params.toString()}`;
-  return `${CORS_PROXY}${encodeURIComponent(originalUrl)}`;
+  return `${CORS_PROXIES[proxyIndex % CORS_PROXIES.length]}${encodeURIComponent(originalUrl)}`;
+};
+
+const fetchWithFallback = async (creds: Credentials, action: string, extra: Record<string, string> = {}) => {
+  for (let i = 0; i < CORS_PROXIES.length; i++) {
+    proxyIndex = i;
+    const url = buildApiUrl(creds, action, extra);
+    try {
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      const data = await res.json();
+      if (data && !data.error) return data;
+    } catch {
+      continue;
+    }
+  }
+  return [];
 };
 
 export const fetchCategories = async (creds: Credentials, type: 'live' | 'vod' | 'series') => {
@@ -19,8 +40,8 @@ export const fetchCategories = async (creds: Credentials, type: 'live' | 'vod' |
     vod: 'get_vod_categories',
     series: 'get_series_categories',
   };
-  const res = await fetch(buildApiUrl(creds, actionMap[type]));
-  return res.json();
+  const data = await fetchWithFallback(creds, actionMap[type]);
+  return Array.isArray(data) ? data : [];
 };
 
 export const fetchStreams = async (creds: Credentials, type: 'live' | 'vod' | 'series', categoryId: string) => {
@@ -29,13 +50,12 @@ export const fetchStreams = async (creds: Credentials, type: 'live' | 'vod' | 's
     vod: 'get_vod_streams',
     series: 'get_series',
   };
-  const res = await fetch(buildApiUrl(creds, actionMap[type], { category_id: categoryId }));
-  return res.json();
+  const data = await fetchWithFallback(creds, actionMap[type], { category_id: categoryId });
+  return Array.isArray(data) ? data : [];
 };
 
 export const fetchSeriesInfo = async (creds: Credentials, seriesId: string) => {
-  const res = await fetch(buildApiUrl(creds, 'get_series_info', { series_id: seriesId }));
-  return res.json();
+  return fetchWithFallback(creds, 'get_series_info', { series_id: seriesId });
 };
 
 export const buildStreamUrl = (creds: Credentials, type: 'live' | 'vod' | 'series', streamId: string, extension?: string) => {
