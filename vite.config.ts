@@ -13,17 +13,22 @@ export default defineConfig(({ mode }) => ({
     },
     proxy: {
       '/iptv-api': {
-        target: 'http://localhost', // fallback, overridden by router
+        target: 'http://localhost',
         changeOrigin: true,
         router: (req: any) => {
-          // Extract target host from X-Target-Host header
-          const targetHost = req.headers?.['x-target-host'];
-          if (targetHost) {
-            return targetHost;
+          // URL format: /iptv-api/{base64_host}/actual/path
+          const match = req.url?.match(/^\/iptv-api\/([A-Za-z0-9_-]+={0,2})\//);
+          if (match) {
+            try {
+              return atob(match[1]);
+            } catch {}
           }
           return 'http://localhost';
         },
-        rewrite: (p: string) => p.replace(/^\/iptv-api/, ''),
+        rewrite: (p: string) => {
+          // Remove /iptv-api/{base64_host} prefix, keep the rest
+          return p.replace(/^\/iptv-api\/[A-Za-z0-9_-]+={0,2}/, '');
+        },
         configure: (proxy) => {
           proxy.on('error', (err) => {
             console.log('proxy error', err);
