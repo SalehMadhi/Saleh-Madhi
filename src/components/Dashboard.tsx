@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { fetchCategories, fetchStreams, fetchSeriesInfo, buildStreamUrl } from '@/lib/xtream';
+import { fetchCategories, fetchStreams, fetchSeriesInfo, buildStreamUrl, searchAllContent } from '@/lib/xtream';
 import VideoPlayer from './VideoPlayer';
 
 type TabType = 'live' | 'vod' | 'series';
@@ -22,6 +22,41 @@ interface StreamItem {
 
 const FALLBACK_IMG = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="280" fill="%231A1D23"><rect width="200" height="280"/><text x="100" y="140" text-anchor="middle" fill="%23888B94" font-size="14" font-family="sans-serif">لا صورة</text></svg>';
 
+const TAB_CONFIG: { key: TabType; label: string; icon: React.ReactNode }[] = [
+  {
+    key: 'live',
+    label: 'القنوات المباشرة',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5">
+        <rect x="2" y="3" width="14" height="10" rx="2" />
+        <path d="M6 16H12" strokeLinecap="round" />
+        <path d="M9 13V16" />
+      </svg>
+    ),
+  },
+  {
+    key: 'vod',
+    label: 'الأفلام',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5">
+        <rect x="2" y="2" width="14" height="14" rx="2" />
+        <path d="M7 6L12 9L7 12V6Z" fill="currentColor" stroke="none" />
+      </svg>
+    ),
+  },
+  {
+    key: 'series',
+    label: 'المسلسلات',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5">
+        <rect x="1" y="4" width="11" height="10" rx="1.5" />
+        <rect x="4" y="2" width="11" height="10" rx="1.5" />
+        <path d="M9 6L13 8.5L9 11V6Z" fill="currentColor" stroke="none" />
+      </svg>
+    ),
+  },
+];
+
 const Dashboard: React.FC = () => {
   const { credentials, logout } = useAuth();
   const [activeTab, setActiveTab] = useState<TabType>('live');
@@ -34,7 +69,16 @@ const Dashboard: React.FC = () => {
   const [playerTitle, setPlayerTitle] = useState('');
   const [seriesInfo, setSeriesInfo] = useState<any>(null);
   const [selectedSeries, setSelectedSeries] = useState<StreamItem | null>(null);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [expandedTab, setExpandedTab] = useState<TabType | null>('live');
+  
+  // Search state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<{ type: 'live' | 'vod' | 'series'; items: any[] }[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
+  const searchTimeout = useRef<ReturnType<typeof setTimeout>>();
+  const [categoryFilter, setCategoryFilter] = useState('');
 
   useEffect(() => {
     if (!credentials) return;
@@ -54,18 +98,57 @@ const Dashboard: React.FC = () => {
     setLoadingStreams(true);
     setSeriesInfo(null);
     setSelectedSeries(null);
+    setShowSearch(false);
+    setSearchQuery('');
     fetchStreams(credentials, activeTab, selectedCategory)
       .then(setStreams)
       .catch(() => setStreams([]))
       .finally(() => setLoadingStreams(false));
   }, [selectedCategory, credentials, activeTab]);
 
-  const handleStreamClick = (item: StreamItem) => {
-    if (!credentials) return;
+  const handleSearch = useCallback((query: string) => {
+    setSearchQuery(query);
+    if (searchTimeout.current) clearTimeout(searchTimeout.current);
+    if (!query.trim()) {
+      setSearchResults([]);
+      setIsSearching(false);
+      return;
+    }
+    setIsSearching(true);
+    searchTimeout.current = setTimeout(() => {
+      if (!credentials) return;
+      searchAllContent(credentials, query.trim()).then((results) => {
+        setSearchResults(results);
+        setIsSearching(false);
+      });
+    }, 500);
+  }, [credentials]);
 
-    if (activeTab === 'series') {
+  const handleTabClick = (tab: TabType) => {
+    setActiveTab(tab);
+    setExpandedTab(expandedTab === tab ? null : tab);
+    setShowSearch(false);
+    setSearchQuery('');
+  };
+
+  const handleCategorySelect = (catId: string) => {
+    setSelectedCategory(catId);
+    setShowSearch(false);
+    setSearchQuery('');
+    // On mobile, close sidebar after selecting
+    if (window.innerWidth < 768) {
+      setSidebarOpen(false);
+    }
+  };
+
+  const handleStreamClick = (item: StreamItem, type?: TabType) => {
+    if (!credentials) return;
+    const effectiveTab = type || activeTab;
+
+    if (effectiveTab === 'series') {
       setSelectedSeries(item);
       setLoadingStreams(true);
+      setShowSearch(false);
       fetchSeriesInfo(credentials, String(item.series_id))
         .then(setSeriesInfo)
         .catch(() => setSeriesInfo(null))
@@ -74,7 +157,7 @@ const Dashboard: React.FC = () => {
     }
 
     const id = String(item.stream_id);
-    const url = buildStreamUrl(credentials, activeTab, id, item.container_extension);
+    const url = buildStreamUrl(credentials, effectiveTab, id, item.container_extension);
     setPlayerUrl(url);
     setPlayerTitle(item.name);
   };
@@ -86,52 +169,28 @@ const Dashboard: React.FC = () => {
     setPlayerTitle(episode.title || episode.id);
   };
 
-  const tabs: { key: TabType; label: string; icon: React.ReactNode }[] = [
-    {
-      key: 'live',
-      label: 'القنوات المباشرة',
-      icon: (
-        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5">
-          <rect x="2" y="3" width="14" height="10" rx="2" />
-          <path d="M6 16H12" strokeLinecap="round" />
-          <path d="M9 13V16" />
-        </svg>
-      ),
-    },
-    {
-      key: 'vod',
-      label: 'الأفلام',
-      icon: (
-        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5">
-          <rect x="2" y="2" width="14" height="14" rx="2" />
-          <path d="M7 6L12 9L7 12V6Z" fill="currentColor" stroke="none" />
-        </svg>
-      ),
-    },
-    {
-      key: 'series',
-      label: 'المسلسلات',
-      icon: (
-        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5">
-          <rect x="1" y="4" width="11" height="10" rx="1.5" />
-          <rect x="4" y="2" width="11" height="10" rx="1.5" />
-          <path d="M9 6L13 8.5L9 11V6Z" fill="currentColor" stroke="none" />
-        </svg>
-      ),
-    },
-  ];
+  const filteredCategories = categoryFilter
+    ? categories.filter(c => c.category_name.toLowerCase().includes(categoryFilter.toLowerCase()))
+    : categories;
 
   if (playerUrl) {
     return <VideoPlayer url={playerUrl} title={playerTitle} onClose={() => setPlayerUrl(null)} />;
   }
 
+  const typeLabel = { live: 'قناة', vod: 'فيلم', series: 'مسلسل' };
+
   return (
     <div className="min-h-screen bg-background flex" dir="rtl">
-      {/* Hamburger Button (when sidebar closed) */}
+      {/* Mobile overlay */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 bg-background/60 backdrop-blur-sm z-30 md:hidden" onClick={() => setSidebarOpen(false)} />
+      )}
+
+      {/* Hamburger Button (mobile) */}
       {!sidebarOpen && (
         <button
           onClick={() => setSidebarOpen(true)}
-          className="fixed top-4 right-4 z-40 w-10 h-10 rounded-lg bg-card border border-border flex items-center justify-center text-foreground hover:bg-muted transition-colors"
+          className="fixed top-3 right-3 z-40 w-10 h-10 rounded-lg bg-card border border-border flex items-center justify-center text-foreground hover:bg-muted transition-colors md:hidden"
         >
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <path d="M3 5H17M3 10H17M3 15H17" />
@@ -141,18 +200,19 @@ const Dashboard: React.FC = () => {
 
       {/* Sidebar */}
       <aside
-        className={`${
-          sidebarOpen ? 'w-64' : 'w-0'
-        } min-h-screen bg-card border-l border-border flex flex-col shrink-0 transition-all duration-300 overflow-hidden`}
+        className={`fixed md:static top-0 right-0 h-full z-40 bg-card border-l border-border flex flex-col transition-all duration-300 overflow-hidden ${
+          sidebarOpen ? 'w-72' : 'w-0 md:w-72'
+        }`}
       >
-        <div className="p-6 border-b border-border flex items-center justify-between min-w-[16rem]">
+        {/* Header */}
+        <div className="p-4 border-b border-border flex items-center justify-between shrink-0">
           <div>
-            <h1 className="font-display text-2xl font-bold text-foreground">SUPREME</h1>
-            <p className="font-body text-sm text-muted-foreground">متجر سوبريم</p>
+            <h1 className="font-display text-xl font-bold text-foreground">SUPREME</h1>
+            <p className="font-body text-xs text-muted-foreground">متجر سوبريم</p>
           </div>
           <button
             onClick={() => setSidebarOpen(false)}
-            className="w-8 h-8 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            className="w-8 h-8 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors md:hidden"
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M4 4L12 12M12 4L4 12" />
@@ -160,27 +220,113 @@ const Dashboard: React.FC = () => {
           </button>
         </div>
 
-        <nav className="flex-1 p-4 space-y-1 min-w-[16rem]">
-          {tabs.map((tab) => (
-            <button
-              key={tab.key}
-              onClick={() => setActiveTab(tab.key)}
-              className={`w-full flex items-center gap-3 text-right px-4 py-3 rounded-md font-display text-sm transition-all ${
-                activeTab === tab.key
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-              }`}
-            >
-              {tab.icon}
-              {tab.label}
-            </button>
+        {/* Search */}
+        <div className="p-3 border-b border-border shrink-0">
+          <div className="relative">
+            <svg className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <circle cx="7" cy="7" r="5" />
+              <path d="M11 11L14 14" strokeLinecap="round" />
+            </svg>
+            <input
+              type="text"
+              placeholder="بحث عن قناة، فيلم، مسلسل..."
+              value={searchQuery}
+              onChange={(e) => {
+                handleSearch(e.target.value);
+                setShowSearch(true);
+              }}
+              onFocus={() => searchQuery && setShowSearch(true)}
+              className="w-full bg-muted border-none rounded-lg py-2.5 pr-9 pl-3 text-sm font-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => { setSearchQuery(''); setSearchResults([]); setShowSearch(false); }}
+                className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <path d="M3 3L11 11M11 3L3 11" />
+                </svg>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Tabs + Categories */}
+        <nav className="flex-1 overflow-y-auto">
+          {TAB_CONFIG.map((tab) => (
+            <div key={tab.key}>
+              {/* Tab header */}
+              <button
+                onClick={() => handleTabClick(tab.key)}
+                className={`w-full flex items-center gap-3 px-4 py-3 font-display text-sm transition-all border-b border-border/50 ${
+                  activeTab === tab.key
+                    ? 'bg-primary/10 text-primary'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                }`}
+              >
+                {tab.icon}
+                <span className="flex-1 text-right">{tab.label}</span>
+                <svg
+                  width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"
+                  className={`transition-transform duration-200 ${expandedTab === tab.key ? 'rotate-90' : ''}`}
+                >
+                  <path d="M5 3L9 7L5 11" />
+                </svg>
+              </button>
+
+              {/* Categories list */}
+              {expandedTab === tab.key && activeTab === tab.key && (
+                <div className="bg-background/50">
+                  {/* Category filter */}
+                  {categories.length > 10 && (
+                    <div className="px-3 py-2">
+                      <input
+                        type="text"
+                        placeholder="فلترة الفئات..."
+                        value={categoryFilter}
+                        onChange={(e) => setCategoryFilter(e.target.value)}
+                        className="w-full bg-muted/50 border-none rounded-md py-1.5 px-3 text-xs font-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/30"
+                      />
+                    </div>
+                  )}
+                  
+                  {loadingCategories ? (
+                    <div className="px-4 py-3 space-y-2">
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <div key={i} className="h-7 rounded bg-muted animate-pulse" />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="max-h-[50vh] overflow-y-auto">
+                      {filteredCategories.map((cat) => (
+                        <button
+                          key={cat.category_id}
+                          onClick={() => handleCategorySelect(cat.category_id)}
+                          className={`w-full text-right px-6 py-2 font-body text-xs transition-all truncate ${
+                            selectedCategory === cat.category_id
+                              ? 'bg-primary text-primary-foreground'
+                              : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                          }`}
+                        >
+                          {cat.category_name}
+                        </button>
+                      ))}
+                      {filteredCategories.length === 0 && (
+                        <p className="px-6 py-3 text-xs text-muted-foreground">لا توجد فئات</p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           ))}
         </nav>
 
-        <div className="p-4 border-t border-border min-w-[16rem]">
+        {/* Logout */}
+        <div className="p-3 border-t border-border shrink-0">
           <button
             onClick={logout}
-            className="w-full px-4 py-3 rounded-md font-display text-sm text-muted-foreground hover:bg-destructive hover:text-destructive-foreground transition-all"
+            className="w-full px-4 py-2.5 rounded-md font-display text-sm text-muted-foreground hover:bg-destructive hover:text-destructive-foreground transition-all"
           >
             تسجيل الخروج
           </button>
@@ -189,36 +335,44 @@ const Dashboard: React.FC = () => {
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col min-h-screen overflow-hidden">
-        {/* Category Bar */}
-        <div className="border-b border-border bg-card/50 overflow-x-auto">
-          <div className="flex gap-2 p-4">
-            {loadingCategories ? (
-              Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="h-10 w-28 rounded-md bg-muted animate-pulse shrink-0" />
-              ))
-            ) : (
-              (Array.isArray(categories) ? categories : []).map((cat) => (
-                <button
-                  key={cat.category_id}
-                  onClick={() => setSelectedCategory(cat.category_id)}
-                  className={`shrink-0 px-4 py-2 rounded-md font-body text-sm transition-all whitespace-nowrap ${
-                    selectedCategory === cat.category_id
-                      ? 'bg-primary text-primary-foreground'
-                      : 'bg-muted text-muted-foreground hover:bg-accent hover:text-foreground'
-                  }`}
-                >
-                  {cat.category_name}
-                </button>
-              ))
-            )}
-          </div>
+        {/* Top bar with current category name */}
+        <div className="border-b border-border bg-card/50 px-4 py-3 flex items-center gap-3 shrink-0">
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="w-8 h-8 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors hidden md:flex"
+          >
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M3 4H15M3 9H15M3 14H15" />
+            </svg>
+          </button>
+          <h2 className="font-display text-sm text-foreground truncate">
+            {showSearch && searchQuery
+              ? `نتائج البحث: "${searchQuery}"`
+              : selectedCategory
+                ? categories.find(c => c.category_id === selectedCategory)?.category_name || ''
+                : TAB_CONFIG.find(t => t.key === activeTab)?.label}
+          </h2>
         </div>
 
         {/* Content Grid */}
-        <div className="flex-1 overflow-y-auto p-6">
-          {!selectedCategory ? (
+        <div className="flex-1 overflow-y-auto p-4">
+          {showSearch && searchQuery ? (
+            // Search results
+            <SearchResults
+              results={searchResults}
+              isSearching={isSearching}
+              query={searchQuery}
+              onItemClick={handleStreamClick}
+            />
+          ) : !selectedCategory ? (
             <div className="flex items-center justify-center h-full">
-              <p className="text-muted-foreground font-body text-lg">اختر فئة للبدء</p>
+              <div className="text-center">
+                <svg className="mx-auto mb-4 text-muted-foreground/50" width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.5">
+                  <rect x="6" y="10" width="36" height="28" rx="4" />
+                  <path d="M20 20L30 24L20 28V20Z" fill="currentColor" opacity="0.3" stroke="none" />
+                </svg>
+                <p className="text-muted-foreground font-body text-sm">اختر فئة من القائمة الجانبية للبدء</p>
+              </div>
             </div>
           ) : seriesInfo && selectedSeries ? (
             <SeriesDetail
@@ -228,13 +382,13 @@ const Dashboard: React.FC = () => {
               onEpisodeClick={handleEpisodeClick}
             />
           ) : loadingStreams ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
               {Array.from({ length: 12 }).map((_, i) => (
                 <div key={i} className="aspect-[2/3] rounded-lg bg-muted animate-pulse" />
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 animate-fade-in">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 animate-fade-in">
               {(Array.isArray(streams) ? streams : []).map((item) => (
                 <ContentCard key={item.stream_id || item.series_id} item={item} onClick={() => handleStreamClick(item)} />
               ))}
@@ -245,6 +399,62 @@ const Dashboard: React.FC = () => {
           )}
         </div>
       </main>
+    </div>
+  );
+};
+
+// Search Results Component
+const SearchResults: React.FC<{
+  results: { type: 'live' | 'vod' | 'series'; items: any[] }[];
+  isSearching: boolean;
+  query: string;
+  onItemClick: (item: any, type: TabType) => void;
+}> = ({ results, isSearching, query, onItemClick }) => {
+  const typeLabels = { live: 'القنوات', vod: 'الأفلام', series: 'المسلسلات' };
+
+  if (isSearching) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16">
+        <div className="w-10 h-10 rounded-full border-3 border-primary/30 border-t-primary animate-spin mb-4" />
+        <p className="font-body text-sm text-muted-foreground">جاري البحث عن "{query}"...</p>
+      </div>
+    );
+  }
+
+  const hasResults = results.some(r => r.items.length > 0);
+
+  if (!hasResults) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16">
+        <svg className="mb-4 text-muted-foreground/50" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <circle cx="18" cy="18" r="12" />
+          <path d="M27 27L35 35" strokeLinecap="round" />
+          <path d="M12 18H24" strokeLinecap="round" />
+        </svg>
+        <p className="font-body text-sm text-muted-foreground">لا توجد نتائج لـ "{query}"</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+      {results.filter(r => r.items.length > 0).map(({ type, items }) => (
+        <div key={type}>
+          <h3 className="font-display text-sm text-foreground mb-3 flex items-center gap-2">
+            <span className="px-2 py-0.5 rounded bg-primary/10 text-primary text-xs">{items.length}</span>
+            {typeLabels[type]}
+          </h3>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+            {items.map((item: any) => (
+              <ContentCard
+                key={item.stream_id || item.series_id}
+                item={item}
+                onClick={() => onItemClick(item, type)}
+              />
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   );
 };
@@ -267,14 +477,13 @@ const ContentCard: React.FC<{ item: StreamItem; onClick: () => void }> = ({ item
         loading="lazy"
       />
       <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-      <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-background/90 to-transparent">
-        <p className="font-body text-sm text-foreground truncate">{item.name}</p>
+      <div className="absolute bottom-0 left-0 right-0 p-2 bg-gradient-to-t from-background/90 to-transparent">
+        <p className="font-body text-xs text-foreground truncate">{item.name}</p>
       </div>
-      {/* Play glyph on hover */}
       <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-        <div className="w-12 h-12 rounded-full bg-primary/90 flex items-center justify-center">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" className="text-primary-foreground mr-[-2px]">
-            <path d="M4 2L14 8L4 14V2Z" />
+        <div className="w-10 h-10 rounded-full bg-primary/90 flex items-center justify-center">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" className="text-primary-foreground mr-[-1px]">
+            <path d="M3 1L13 7L3 13V1Z" />
           </svg>
         </div>
       </div>
@@ -290,7 +499,6 @@ const SeriesDetail: React.FC<{
 }> = ({ info, title, onBack, onEpisodeClick }) => {
   const seasons = info?.episodes ? Object.keys(info.episodes) : [];
   const [activeSeason, setActiveSeason] = useState(seasons[0] || '');
-
   const episodes = info?.episodes?.[activeSeason] || [];
 
   return (
@@ -302,15 +510,15 @@ const SeriesDetail: React.FC<{
         رجوع
       </button>
 
-      <h2 className="font-display text-2xl font-bold text-foreground mb-6">{title}</h2>
+      <h2 className="font-display text-xl font-bold text-foreground mb-4">{title}</h2>
 
       {seasons.length > 1 && (
-        <div className="flex gap-2 mb-6 overflow-x-auto">
+        <div className="flex gap-2 mb-4 overflow-x-auto">
           {seasons.map((s) => (
             <button
               key={s}
               onClick={() => setActiveSeason(s)}
-              className={`shrink-0 px-4 py-2 rounded-md font-body text-sm transition-all ${
+              className={`shrink-0 px-3 py-1.5 rounded-md font-body text-xs transition-all ${
                 activeSeason === s
                   ? 'bg-primary text-primary-foreground'
                   : 'bg-muted text-muted-foreground hover:bg-accent'
@@ -327,10 +535,10 @@ const SeriesDetail: React.FC<{
           <button
             key={ep.id || idx}
             onClick={() => onEpisodeClick(ep)}
-            className="w-full flex items-center gap-4 p-4 rounded-lg bg-card border border-border hover:border-primary/50 transition-all text-right"
+            className="w-full flex items-center gap-3 p-3 rounded-lg bg-card border border-border hover:border-primary/50 transition-all text-right"
           >
-            <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center shrink-0">
-              <span className="font-display text-sm text-muted-foreground">{ep.episode_num || idx + 1}</span>
+            <div className="w-9 h-9 rounded-full bg-muted flex items-center justify-center shrink-0">
+              <span className="font-display text-xs text-muted-foreground">{ep.episode_num || idx + 1}</span>
             </div>
             <div className="flex-1 min-w-0">
               <p className="font-body text-sm text-foreground truncate">{ep.title || `الحلقة ${ep.episode_num || idx + 1}`}</p>
@@ -338,8 +546,8 @@ const SeriesDetail: React.FC<{
                 <p className="font-body text-xs text-muted-foreground">{ep.info.duration}</p>
               )}
             </div>
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" className="text-primary shrink-0">
-              <path d="M4 2L14 8L4 14V2Z" />
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" className="text-primary shrink-0">
+              <path d="M3 1L13 7L3 13V1Z" />
             </svg>
           </button>
         ))}
