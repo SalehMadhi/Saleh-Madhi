@@ -1,51 +1,60 @@
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Content-Type': 'application/json',
 };
 
-Deno.serve(async (req) => {
+Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
+  let body: { url?: string };
   try {
-    const { url } = await req.json();
+    body = await req.json();
+  } catch {
+    return new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
+      status: 400,
+      headers: corsHeaders,
+    });
+  }
 
-    if (!url || typeof url !== 'string') {
-      return new Response(
-        JSON.stringify({ error: 'Missing or invalid "url" parameter' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
+  const targetUrl = body?.url;
+  if (!targetUrl || typeof targetUrl !== 'string') {
+    return new Response(JSON.stringify({ error: 'Missing url' }), {
+      status: 400,
+      headers: corsHeaders,
+    });
+  }
 
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
+  console.log('Proxying request to:', targetUrl);
 
-    const response = await fetch(url, {
+  try {
+    const response = await fetch(targetUrl, {
       method: 'GET',
-      signal: controller.signal,
       headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+        'User-Agent': 'IPTVSmarters/1.0',
         'Accept': '*/*',
       },
     });
 
-    clearTimeout(timeout);
+    console.log('Response status:', response.status);
 
-    const body = await response.text();
+    const text = await response.text();
 
-    return new Response(body, {
+    return new Response(text, {
       status: response.status,
       headers: {
         ...corsHeaders,
         'Content-Type': response.headers.get('content-type') || 'application/json',
       },
     });
-  } catch (error) {
-    console.error('Proxy error:', error.message);
-    return new Response(
-      JSON.stringify({ error: error.message || 'Proxy request failed' }),
-      { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    console.error('Fetch error:', message);
+    return new Response(JSON.stringify({ error: message }), {
+      status: 502,
+      headers: corsHeaders,
+    });
   }
 });
