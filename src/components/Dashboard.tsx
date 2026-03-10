@@ -34,6 +34,7 @@ const Dashboard: React.FC = () => {
   const [playerTitle, setPlayerTitle] = useState('');
   const [seriesInfo, setSeriesInfo] = useState<any>(null);
   const [selectedSeries, setSelectedSeries] = useState<StreamItem | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   useEffect(() => {
     if (!credentials) return;
@@ -85,10 +86,39 @@ const Dashboard: React.FC = () => {
     setPlayerTitle(episode.title || episode.id);
   };
 
-  const tabs: { key: TabType; label: string }[] = [
-    { key: 'live', label: 'القنوات المباشرة' },
-    { key: 'vod', label: 'الأفلام' },
-    { key: 'series', label: 'المسلسلات' },
+  const tabs: { key: TabType; label: string; icon: React.ReactNode }[] = [
+    {
+      key: 'live',
+      label: 'القنوات المباشرة',
+      icon: (
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <rect x="2" y="3" width="14" height="10" rx="2" />
+          <path d="M6 16H12" strokeLinecap="round" />
+          <path d="M9 13V16" />
+        </svg>
+      ),
+    },
+    {
+      key: 'vod',
+      label: 'الأفلام',
+      icon: (
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <rect x="2" y="2" width="14" height="14" rx="2" />
+          <path d="M7 6L12 9L7 12V6Z" fill="currentColor" stroke="none" />
+        </svg>
+      ),
+    },
+    {
+      key: 'series',
+      label: 'المسلسلات',
+      icon: (
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <rect x="1" y="4" width="11" height="10" rx="1.5" />
+          <rect x="4" y="2" width="11" height="10" rx="1.5" />
+          <path d="M9 6L13 8.5L9 11V6Z" fill="currentColor" stroke="none" />
+        </svg>
+      ),
+    },
   ];
 
   if (playerUrl) {
@@ -97,30 +127,57 @@ const Dashboard: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background flex" dir="rtl">
+      {/* Hamburger Button (when sidebar closed) */}
+      {!sidebarOpen && (
+        <button
+          onClick={() => setSidebarOpen(true)}
+          className="fixed top-4 right-4 z-40 w-10 h-10 rounded-lg bg-card border border-border flex items-center justify-center text-foreground hover:bg-muted transition-colors"
+        >
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M3 5H17M3 10H17M3 15H17" />
+          </svg>
+        </button>
+      )}
+
       {/* Sidebar */}
-      <aside className="w-64 min-h-screen bg-card border-l border-border flex flex-col shrink-0">
-        <div className="p-6 border-b border-border">
-          <h1 className="font-display text-2xl font-bold text-foreground">SUPREME</h1>
-          <p className="font-body text-sm text-muted-foreground">متجر سوبريم</p>
+      <aside
+        className={`${
+          sidebarOpen ? 'w-64' : 'w-0'
+        } min-h-screen bg-card border-l border-border flex flex-col shrink-0 transition-all duration-300 overflow-hidden`}
+      >
+        <div className="p-6 border-b border-border flex items-center justify-between min-w-[16rem]">
+          <div>
+            <h1 className="font-display text-2xl font-bold text-foreground">SUPREME</h1>
+            <p className="font-body text-sm text-muted-foreground">متجر سوبريم</p>
+          </div>
+          <button
+            onClick={() => setSidebarOpen(false)}
+            className="w-8 h-8 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M4 4L12 12M12 4L4 12" />
+            </svg>
+          </button>
         </div>
 
-        <nav className="flex-1 p-4 space-y-1">
+        <nav className="flex-1 p-4 space-y-1 min-w-[16rem]">
           {tabs.map((tab) => (
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
-              className={`w-full text-right px-4 py-3 rounded-md font-display text-sm transition-all ${
+              className={`w-full flex items-center gap-3 text-right px-4 py-3 rounded-md font-display text-sm transition-all ${
                 activeTab === tab.key
                   ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:bg-surface-hover hover:text-foreground'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
+              {tab.icon}
               {tab.label}
             </button>
           ))}
         </nav>
 
-        <div className="p-4 border-t border-border">
+        <div className="p-4 border-t border-border min-w-[16rem]">
           <button
             onClick={logout}
             className="w-full px-4 py-3 rounded-md font-display text-sm text-muted-foreground hover:bg-destructive hover:text-destructive-foreground transition-all"
@@ -140,14 +197,14 @@ const Dashboard: React.FC = () => {
                 <div key={i} className="h-10 w-28 rounded-md bg-muted animate-pulse shrink-0" />
               ))
             ) : (
-              categories.map((cat) => (
+              (Array.isArray(categories) ? categories : []).map((cat) => (
                 <button
                   key={cat.category_id}
                   onClick={() => setSelectedCategory(cat.category_id)}
                   className={`shrink-0 px-4 py-2 rounded-md font-body text-sm transition-all whitespace-nowrap ${
                     selectedCategory === cat.category_id
                       ? 'bg-primary text-primary-foreground'
-                      : 'bg-surface text-muted-foreground hover:bg-surface-hover hover:text-foreground'
+                      : 'bg-muted text-muted-foreground hover:bg-accent hover:text-foreground'
                   }`}
                 >
                   {cat.category_name}
@@ -178,7 +235,7 @@ const Dashboard: React.FC = () => {
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 animate-fade-in">
-              {streams.map((item) => (
+              {(Array.isArray(streams) ? streams : []).map((item) => (
                 <ContentCard key={item.stream_id || item.series_id} item={item} onClick={() => handleStreamClick(item)} />
               ))}
               {streams.length === 0 && (
@@ -194,12 +251,13 @@ const Dashboard: React.FC = () => {
 
 const ContentCard: React.FC<{ item: StreamItem; onClick: () => void }> = ({ item, onClick }) => {
   const [imgError, setImgError] = useState(false);
-  const imgSrc = (!imgError && (item.stream_icon || item.cover)) || FALLBACK_IMG;
+  const rawImg = item.stream_icon || item.cover;
+  const imgSrc = (!imgError && rawImg) ? rawImg : FALLBACK_IMG;
 
   return (
     <button
       onClick={onClick}
-      className="group relative aspect-[2/3] rounded-lg overflow-hidden bg-surface border border-border hover:border-primary/50 transition-all duration-300"
+      className="group relative aspect-[2/3] rounded-lg overflow-hidden bg-card border border-border hover:border-primary/50 transition-all duration-300"
     >
       <img
         src={imgSrc}
@@ -255,7 +313,7 @@ const SeriesDetail: React.FC<{
               className={`shrink-0 px-4 py-2 rounded-md font-body text-sm transition-all ${
                 activeSeason === s
                   ? 'bg-primary text-primary-foreground'
-                  : 'bg-surface text-muted-foreground hover:bg-surface-hover'
+                  : 'bg-muted text-muted-foreground hover:bg-accent'
               }`}
             >
               الموسم {s}
@@ -269,9 +327,9 @@ const SeriesDetail: React.FC<{
           <button
             key={ep.id || idx}
             onClick={() => onEpisodeClick(ep)}
-            className="w-full flex items-center gap-4 p-4 rounded-lg bg-surface border border-border hover:border-primary/50 transition-all text-right"
+            className="w-full flex items-center gap-4 p-4 rounded-lg bg-card border border-border hover:border-primary/50 transition-all text-right"
           >
-            <div className="w-10 h-10 rounded-full bg-card flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center shrink-0">
               <span className="font-display text-sm text-muted-foreground">{ep.episode_num || idx + 1}</span>
             </div>
             <div className="flex-1 min-w-0">
