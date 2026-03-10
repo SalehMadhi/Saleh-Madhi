@@ -7,7 +7,8 @@ const buildApiUrl = (creds: Credentials, action: string, extra: Record<string, s
     action,
     ...extra,
   });
-  return `${creds.host}/player_api.php?${params.toString()}`;
+  // Route through Vite proxy to bypass CORS
+  return `/iptv-api/player_api.php?${params.toString()}`;
 };
 
 export const fetchCategories = async (creds: Credentials, type: 'live' | 'vod' | 'series') => {

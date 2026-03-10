@@ -6,6 +6,13 @@ export interface Credentials {
   password: string;
 }
 
+// Pre-configured credentials from M3U URL
+const DEFAULT_CREDENTIALS: Credentials = {
+  host: 'http://supr4k.org',
+  username: '9048d6d744',
+  password: '1b9138e391',
+};
+
 interface AuthContextType {
   credentials: Credentials | null;
   isAuthenticated: boolean;
@@ -24,35 +31,19 @@ export const useAuth = () => {
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [credentials, setCredentials] = useState<Credentials | null>(null);
+  const [credentials, setCredentials] = useState<Credentials | null>(DEFAULT_CREDENTIALS);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const stored = localStorage.getItem('supreme_creds') || sessionStorage.getItem('supreme_creds');
-    if (stored) {
-      try {
-        setCredentials(JSON.parse(stored));
-      } catch {}
-    }
-  }, []);
 
   const login = useCallback(async (creds: Credentials, remember: boolean) => {
     setLoading(true);
     setError(null);
     try {
       const host = creds.host.replace(/\/+$/, '');
-      const url = `${host}/player_api.php?username=${encodeURIComponent(creds.username)}&password=${encodeURIComponent(creds.password)}`;
-      const res = await fetch(url);
-      const data = await res.json();
-      
-      if (data.user_info && data.user_info.auth === 1) {
-        const finalCreds = { ...creds, host };
-        setCredentials(finalCreds);
-        const storage = remember ? localStorage : sessionStorage;
-        storage.setItem('supreme_creds', JSON.stringify(finalCreds));
-      } else {
-        throw new Error('بيانات الدخول غير صحيحة');
+      const finalCreds = { ...creds, host };
+      setCredentials(finalCreds);
+      if (remember) {
+        localStorage.setItem('supreme_creds', JSON.stringify(finalCreds));
       }
     } catch (e: any) {
       setError(e.message || 'فشل الاتصال بالخادم');
