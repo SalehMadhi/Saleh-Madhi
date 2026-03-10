@@ -85,7 +85,7 @@ const LoginScreen: React.FC = () => {
 
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-body text-muted-foreground mb-2">رابط الخادم</label>
+              <label className="block text-sm font-body text-muted-foreground mb-2">رابط الخادم (Host)</label>
               <input
                 type="url"
                 value={host}
@@ -134,7 +134,9 @@ const LoginScreen: React.FC = () => {
           </label>
 
           {(error || localError) && (
-            <p className="text-destructive text-sm font-body text-center animate-fade-in">{error || localError}</p>
+            <div className="bg-destructive/10 border border-destructive/30 rounded-md p-3 animate-fade-in">
+              <p className="text-destructive text-sm font-body text-center">{error || localError}</p>
+            </div>
           )}
 
           <button
@@ -148,7 +150,7 @@ const LoginScreen: React.FC = () => {
                   <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" fill="none" opacity="0.3" />
                   <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth="3" fill="none" strokeLinecap="round" />
                 </svg>
-                جاري الدخول...
+                جاري التحقق...
               </span>
             ) : (
               'تسجيل الدخول'

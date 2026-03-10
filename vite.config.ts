@@ -13,9 +13,22 @@ export default defineConfig(({ mode }) => ({
     },
     proxy: {
       '/iptv-api': {
-        target: 'http://supr4k.org',
+        target: 'http://localhost',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/iptv-api/, ''),
+        router: (req: any) => {
+          // URL format: /iptv-api/{base64_host}/actual/path
+          const match = req.url?.match(/^\/iptv-api\/([A-Za-z0-9_-]+={0,2})\//);
+          if (match) {
+            try {
+              return atob(match[1]);
+            } catch {}
+          }
+          return 'http://localhost';
+        },
+        rewrite: (p: string) => {
+          // Remove /iptv-api/{base64_host} prefix, keep the rest
+          return p.replace(/^\/iptv-api\/[A-Za-z0-9_-]+={0,2}/, '');
+        },
         configure: (proxy) => {
           proxy.on('error', (err) => {
             console.log('proxy error', err);

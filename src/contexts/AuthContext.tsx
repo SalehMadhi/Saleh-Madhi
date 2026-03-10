@@ -1,9 +1,26 @@
-import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import React, { createContext, useContext, useState, useCallback } from 'react';
+import { authenticateUser } from '@/lib/xtream';
 
 export interface Credentials {
   host: string;
   username: string;
   password: string;
+}
+
+export interface ServerInfo {
+  url?: string;
+  port?: string;
+  https_port?: string;
+  server_protocol?: string;
+  timezone?: string;
+}
+
+export interface UserInfo {
+  username?: string;
+  status?: string;
+  exp_date?: string;
+  max_connections?: string;
+  active_cons?: string;
 }
 
 const getSavedCredentials = (): Credentials | null => {
@@ -14,6 +31,14 @@ const getSavedCredentials = (): Credentials | null => {
   return null;
 };
 
+const getSavedServerInfo = (): { userInfo?: UserInfo; serverInfo?: ServerInfo } => {
+  try {
+    const saved = localStorage.getItem('supreme_server_info');
+    if (saved) return JSON.parse(saved);
+  } catch {}
+  return {};
+};
+
 interface AuthContextType {
   credentials: Credentials | null;
   isAuthenticated: boolean;
@@ -21,6 +46,8 @@ interface AuthContextType {
   logout: () => void;
   loading: boolean;
   error: string | null;
+  userInfo: UserInfo | null;
+  serverInfo: ServerInfo | null;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -35,6 +62,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [credentials, setCredentials] = useState<Credentials | null>(getSavedCredentials());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const savedInfo = getSavedServerInfo();
+  const [userInfo, setUserInfo] = useState<UserInfo | null>(savedInfo.userInfo || null);
+  const [serverInfo, setServerInfo] = useState<ServerInfo | null>(savedInfo.serverInfo || null);
 
   const login = useCallback(async (creds: Credentials, remember: boolean) => {
     setLoading(true);
@@ -42,12 +72,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const host = creds.host.replace(/\/+$/, '');
       const finalCreds = { ...creds, host };
+
+      // Validate credentials against the server
+      const result = await authenticateUser(finalCreds);
+      if (!result.success) {
+        setError(result.error || 'فشل الاتصال بالخادم');
+        throw new Error(result.error);
+      }
+
       setCredentials(finalCreds);
+      setUserInfo(result.userInfo || null);
+      setServerInfo(result.serverInfo || null);
+
       if (remember) {
         localStorage.setItem('supreme_creds', JSON.stringify(finalCreds));
+        localStorage.setItem('supreme_server_info', JSON.stringify({
+          userInfo: result.userInfo,
+          serverInfo: result.serverInfo,
+        }));
       }
     } catch (e: any) {
-      setError(e.message || 'فشل الاتصال بالخادم');
+      if (!error) setError(e.message || 'فشل الاتصال بالخادم');
       throw e;
     } finally {
       setLoading(false);
@@ -56,12 +101,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = useCallback(() => {
     setCredentials(null);
+    setUserInfo(null);
+    setServerInfo(null);
     localStorage.removeItem('supreme_creds');
+    localStorage.removeItem('supreme_server_info');
     sessionStorage.removeItem('supreme_creds');
   }, []);
 
   return (
-    <AuthContext.Provider value={{ credentials, isAuthenticated: !!credentials, login, logout, loading, error }}>
+    <AuthContext.Provider value={{ credentials, isAuthenticated: !!credentials, login, logout, loading, error, userInfo, serverInfo }}>
       {children}
     </AuthContext.Provider>
   );
