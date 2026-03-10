@@ -1,1 +1,4 @@
 project_id = "xrmixrbudjukzhewwtjq"
+
+[functions.iptv-proxy]
+verify_jwt = false
