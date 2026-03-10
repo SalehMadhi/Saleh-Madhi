@@ -1,14 +1,6 @@
 import { Credentials } from '@/contexts/AuthContext';
 
-const isDev = import.meta.env.DEV;
-const PROXY_PREFIX = '/iptv-api';
-
 const getBaseUrl = (creds: Credentials) => {
-  if (isDev) {
-    const encodedHost = btoa(creds.host);
-    return `${PROXY_PREFIX}/${encodedHost}`;
-  }
-  // In production/preview, call the IPTV server directly
   return creds.host.replace(/\/+$/, '');
 };
 
