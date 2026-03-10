@@ -3,14 +3,41 @@ import { Credentials } from '@/contexts/AuthContext';
 // Use Vite proxy to avoid CORS and mixed content issues
 const PROXY_PREFIX = '/iptv-api';
 
-const buildApiUrl = (creds: Credentials, action: string, extra: Record<string, string> = {}) => {
+const apiFetch = (creds: Credentials, path: string) => {
+  return fetch(`${PROXY_PREFIX}${path}`, {
+    headers: {
+      'X-Target-Host': creds.host,
+    },
+  });
+};
+
+const buildQueryString = (creds: Credentials, action: string, extra: Record<string, string> = {}) => {
   const params = new URLSearchParams({
     username: creds.username,
     password: creds.password,
     action,
     ...extra,
   });
-  return `${PROXY_PREFIX}/player_api.php?${params.toString()}`;
+  return `/player_api.php?${params.toString()}`;
+};
+
+// Authenticate and return server/user info
+export const authenticateUser = async (creds: Credentials): Promise<{ success: boolean; userInfo?: any; serverInfo?: any; error?: string }> => {
+  try {
+    const params = new URLSearchParams({
+      username: creds.username,
+      password: creds.password,
+    });
+    const res = await apiFetch(creds, `/player_api.php?${params.toString()}`);
+    if (!res.ok) return { success: false, error: `خطأ في الاتصال: ${res.status}` };
+    const data = await res.json();
+    if (data.user_info && data.user_info.auth === 1) {
+      return { success: true, userInfo: data.user_info, serverInfo: data.server_info };
+    }
+    return { success: false, error: 'بيانات الدخول غير صحيحة' };
+  } catch (e: any) {
+    return { success: false, error: 'تعذر الاتصال بالخادم. تحقق من الرابط.' };
+  }
 };
 
 export const fetchCategories = async (creds: Credentials, type: 'live' | 'vod' | 'series') => {
@@ -20,7 +47,7 @@ export const fetchCategories = async (creds: Credentials, type: 'live' | 'vod' |
     series: 'get_series_categories',
   };
   try {
-    const res = await fetch(buildApiUrl(creds, actionMap[type]));
+    const res = await apiFetch(creds, buildQueryString(creds, actionMap[type]));
     if (!res.ok) return [];
     const data = await res.json();
     return Array.isArray(data) ? data : [];
@@ -36,7 +63,7 @@ export const fetchStreams = async (creds: Credentials, type: 'live' | 'vod' | 's
     series: 'get_series',
   };
   try {
-    const res = await fetch(buildApiUrl(creds, actionMap[type], { category_id: categoryId }));
+    const res = await apiFetch(creds, buildQueryString(creds, actionMap[type], { category_id: categoryId }));
     if (!res.ok) return [];
     const data = await res.json();
     return Array.isArray(data) ? data : [];
@@ -47,7 +74,7 @@ export const fetchStreams = async (creds: Credentials, type: 'live' | 'vod' | 's
 
 export const fetchSeriesInfo = async (creds: Credentials, seriesId: string) => {
   try {
-    const res = await fetch(buildApiUrl(creds, 'get_series_info', { series_id: seriesId }));
+    const res = await apiFetch(creds, buildQueryString(creds, 'get_series_info', { series_id: seriesId }));
     if (!res.ok) return {};
     return await res.json();
   } catch {
@@ -67,7 +94,7 @@ export const searchAllContent = async (creds: Credentials, query: string): Promi
   const results = await Promise.all(
     types.map(async (type) => {
       try {
-        const res = await fetch(buildApiUrl(creds, actionMap[type]));
+        const res = await apiFetch(creds, buildQueryString(creds, actionMap[type]));
         if (!res.ok) return { type, items: [] };
         const data = await res.json();
         const allItems = Array.isArray(data) ? data : [];
@@ -87,20 +114,16 @@ export const searchAllContent = async (creds: Credentials, query: string): Promi
 
 export const buildStreamUrl = (creds: Credentials, type: 'live' | 'vod' | 'series', streamId: string, _extension?: string) => {
   const pathMap = { live: 'live', vod: 'movie', series: 'series' };
-  // For live: use m3u8 (HLS). For VOD/series: always use mp4 (browsers can't play mkv)
   const ext = type === 'live' ? 'm3u8' : 'mp4';
-  // Route through Vite proxy to avoid mixed content
   return `${PROXY_PREFIX}/${pathMap[type]}/${creds.username}/${creds.password}/${streamId}.${ext}`;
 };
 
 // Rewrite absolute HTTP URLs to go through the proxy
 export const rewriteUrlThroughProxy = (absoluteUrl: string): string => {
-  // If it's already relative or HTTPS, return as-is
   if (!absoluteUrl.startsWith('http://')) return absoluteUrl;
   
   try {
     const parsed = new URL(absoluteUrl);
-    // Rewrite http://supr4k.org/path → /iptv-api/path
     return `${PROXY_PREFIX}${parsed.pathname}${parsed.search}`;
   } catch {
     return absoluteUrl;

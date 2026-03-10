@@ -13,9 +13,17 @@ export default defineConfig(({ mode }) => ({
     },
     proxy: {
       '/iptv-api': {
-        target: 'http://supr4k.org',
+        target: 'http://localhost', // fallback, overridden by router
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/iptv-api/, ''),
+        router: (req: any) => {
+          // Extract target host from X-Target-Host header
+          const targetHost = req.headers?.['x-target-host'];
+          if (targetHost) {
+            return targetHost;
+          }
+          return 'http://localhost';
+        },
+        rewrite: (p: string) => p.replace(/^\/iptv-api/, ''),
         configure: (proxy) => {
           proxy.on('error', (err) => {
             console.log('proxy error', err);
