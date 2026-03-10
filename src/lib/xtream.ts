@@ -1,14 +1,6 @@
 import { Credentials } from '@/contexts/AuthContext';
 
-const isDev = import.meta.env.DEV;
-const PROXY_PREFIX = '/iptv-api';
-
 const getBaseUrl = (creds: Credentials) => {
-  if (isDev) {
-    const encodedHost = btoa(creds.host);
-    return `${PROXY_PREFIX}/${encodedHost}`;
-  }
-  // In production/preview, call the IPTV server directly
   return creds.host.replace(/\/+$/, '');
 };
 
@@ -119,17 +111,7 @@ export const buildStreamUrl = (creds: Credentials, type: 'live' | 'vod' | 'serie
   return `${getBaseUrl(creds)}/${pathMap[type]}/${creds.username}/${creds.password}/${streamId}.${ext}`;
 };
 
-// Rewrite absolute HTTP URLs to go through the proxy (for HLS segments in dev)
-export const rewriteUrlThroughProxy = (absoluteUrl: string, creds?: Credentials): string => {
-  if (!isDev) return absoluteUrl;
-  if (!absoluteUrl.startsWith('http://') && !absoluteUrl.startsWith('https://')) return absoluteUrl;
-  
-  try {
-    const parsed = new URL(absoluteUrl);
-    const host = `${parsed.protocol}//${parsed.host}`;
-    const encodedHost = btoa(host);
-    return `${PROXY_PREFIX}/${encodedHost}${parsed.pathname}${parsed.search}`;
-  } catch {
-    return absoluteUrl;
-  }
+// Pass-through for URLs (proxy removed)
+export const rewriteUrlThroughProxy = (absoluteUrl: string, _creds?: Credentials): string => {
+  return absoluteUrl;
 };
