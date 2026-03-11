@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Flix Pro Player</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Segoe UI',Tahoma,sans-serif}
+video{width:100%;height:100%;object-fit:contain;background:#000}
+#loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000;z-index:10}
+#loading .spinner{width:48px;height:48px;border:4px solid rgba(255,255,255,.2);border-top-color:#e11d48;border-radius:50%;animation:spin 1s linear infinite}
+#loading p{color:#fff;margin-top:16px;font-size:14px}
+@keyframes spin{to{transform:rotate(360deg)}}
+#error{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:#000;z-index:10;padding:24px;text-align:center}
+#error svg{color:#e11d48;margin-bottom:16px}
+#error h2{color:#fff;font-size:18px;margin-bottom:8px}
+#error p{color:#aaa;font-size:14px;margin-bottom:20px}
+#error button{padding:10px 24px;border:none;border-radius:8px;font-size:14px;cursor:pointer;margin:4px}
+.btn-retry{background:#e11d48;color:#fff}
+.btn-retry:hover{background:#be123c}
+.btn-close{background:#333;color:#fff}
+.btn-close:hover{background:#444}
+</style>
+</head>
+<body>
+<div id="loading"><div class="spinner"></div><p>جاري التحميل...</p></div>
+<div id="error">
+  <svg width="48" height="48" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="3"/><path d="M16 16L32 32M32 16L16 32" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+  <h2 id="errMsg">تعذر تشغيل المحتوى</h2>
+  <p id="errDetail">تحقق من الاتصال بالإنترنت أو جرب محتوى آخر</p>
+  <div><button class="btn-retry" onclick="location.reload()">إعادة المحاولة</button><button class="btn-close" onclick="window.close()">إغلاق</button></div>
+</div>
+<video id="player" playsinline webkit-playsinline controls autoplay></video>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
+<script>
+(function(){
+  var params = new URLSearchParams(location.search);
+  var url = params.get('url');
+  var type = params.get('type') || 'movie';
+  var video = document.getElementById('player');
+  var loading = document.getElementById('loading');
+  var errorEl = document.getElementById('error');
+
+  if(!url){showError('لم يتم تحديد رابط البث');return;}
+
+  video.addEventListener('canplay', function(){loading.style.display='none';});
+  video.addEventListener('loadedmetadata', function(){loading.style.display='none';});
+
+  var isHLS = type === 'live' || url.endsWith('.m3u8');
+
+  if(isHLS && Hls.isSupported()){
+    var hls = new Hls({maxBufferLength:30,maxMaxBufferLength:60,enableWorker:true});
+    hls.loadSource(url);
+    hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED, function(){loading.style.display='none';video.play();});
+    hls.on(Hls.Events.ERROR, function(_,data){
+      if(data.fatal){
+        if(data.type===Hls.ErrorTypes.NETWORK_ERROR){hls.startLoad();}
+        else{showError('خطأ في تشغيل البث المباشر');}
+      }
+    });
+  } else if(isHLS && video.canPlayType('application/vnd.apple.mpegurl')!==''){
+    video.src = url;
+  } else {
+    video.src = url;
+  }
+
+  video.addEventListener('error', function(){
+    var code = video.error ? video.error.code : 0;
+    var msgs = {1:'تم إلغاء التحميل',2:'خطأ في الاتصال بالخادم',3:'فشل في فك تشفير الفيديو',4:'الصيغة غير مدعومة'};
+    showError(msgs[code]||'تعذر تشغيل المحتوى');
+  });
+
+  function showError(msg){
+    loading.style.display='none';
+    errorEl.style.display='flex';
+    document.getElementById('errMsg').textContent=msg;
+  }
+})();
+</script>
+</body>
+</html>
