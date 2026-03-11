@@ -80,8 +80,63 @@ const Dashboard: React.FC = () => {
   const searchTimeout = useRef<ReturnType<typeof setTimeout>>();
   const [categoryFilter, setCategoryFilter] = useState('');
 
+  // Initial data loading progress
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [loadProgress, setLoadProgress] = useState(0);
+  const [loadMessage, setLoadMessage] = useState('جاري الاتصال بالخادم...');
+  const initialLoadDone = useRef(false);
+
+  // Initial load: fetch all 3 category types to verify connectivity + show progress
   useEffect(() => {
-    if (!credentials) return;
+    if (!credentials || initialLoadDone.current) return;
+    initialLoadDone.current = true;
+
+    const loadAll = async () => {
+      setInitialLoading(true);
+      setLoadProgress(5);
+      setLoadMessage('جاري الاتصال بالخادم...');
+
+      const steps: { type: 'live' | 'vod' | 'series'; label: string; progress: number }[] = [
+        { type: 'live', label: 'جاري جلب القنوات المباشرة...', progress: 30 },
+        { type: 'vod', label: 'جاري جلب الأفلام...', progress: 60 },
+        { type: 'series', label: 'جاري جلب المسلسلات...', progress: 85 },
+      ];
+
+      let liveCategories: Category[] = [];
+      let hasAnyData = false;
+
+      for (const step of steps) {
+        setLoadMessage(step.label);
+        setLoadProgress(step.progress);
+        try {
+          const cats = await fetchCategories(credentials, step.type);
+          if (cats.length > 0) hasAnyData = true;
+          if (step.type === 'live') liveCategories = cats;
+          if (step.type === activeTab) setCategories(cats);
+        } catch {
+          // continue
+        }
+      }
+
+      setLoadProgress(100);
+      setLoadMessage(hasAnyData ? 'تم جلب البيانات بنجاح!' : 'لم يتم جلب بيانات - تأكد من تشغيل التطبيق محلياً');
+
+      // If we loaded live categories and active tab is live, set them
+      if (activeTab === 'live' && liveCategories.length > 0) {
+        setCategories(liveCategories);
+      }
+
+      setTimeout(() => {
+        setInitialLoading(false);
+      }, hasAnyData ? 800 : 2000);
+    };
+
+    loadAll();
+  }, [credentials]);
+
+  // Tab change: fetch categories (skip if initial load handles it)
+  useEffect(() => {
+    if (!credentials || initialLoading) return;
     setLoadingCategories(true);
     setSelectedCategory(null);
     setStreams([]);
@@ -91,7 +146,7 @@ const Dashboard: React.FC = () => {
       .then(setCategories)
       .catch(() => setCategories([]))
       .finally(() => setLoadingCategories(false));
-  }, [activeTab, credentials]);
+  }, [activeTab, credentials, initialLoading]);
 
   useEffect(() => {
     if (!credentials || !selectedCategory) return;
@@ -175,6 +230,30 @@ const Dashboard: React.FC = () => {
 
   if (playerUrl) {
     return <VideoPlayer url={playerUrl} title={playerTitle} onClose={() => setPlayerUrl(null)} />;
+  }
+
+  // Show initial loading progress screen
+  if (initialLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center" dir="rtl">
+        <div className="w-full max-w-md px-6 text-center">
+          <h1 className="font-display text-2xl font-bold text-foreground mb-2">SUPREME</h1>
+          <p className="font-body text-sm text-muted-foreground mb-8">جاري تحميل المحتوى</p>
+          
+          <div className="relative w-full h-3 rounded-full bg-muted overflow-hidden mb-4">
+            <div
+              className="h-full rounded-full bg-primary transition-all duration-500 ease-out"
+              style={{ width: `${loadProgress}%` }}
+            />
+          </div>
+          
+          <div className="flex items-center justify-between mb-2">
+            <span className="font-body text-xs text-muted-foreground">{loadMessage}</span>
+            <span className="font-display text-sm font-bold text-primary">{loadProgress}%</span>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   const typeLabel = { live: 'قناة', vod: 'فيلم', series: 'مسلسل' };
