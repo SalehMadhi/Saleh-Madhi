@@ -14,23 +14,26 @@ const ERROR_MESSAGES: Record<number, string> = {
   4: 'المتصفح لا يدعم هذه الصيغة (MEDIA_ERR_SRC_NOT_SUPPORTED)',
 };
 
-const APP_VERSION = '2.4.0';
+const APP_VERSION = '2.5.0';
 
-/** Convert movie/series .mp4 URLs to HLS .m3u8 */
-function convertToHLS(url: string): string {
-  return url.replace(/\.mp4$/i, '.m3u8');
-}
-
-/** Build a /streaming/ fallback URL */
-function buildStreamingFallback(url: string): string {
-  return url.replace(/\/(movie|series)\//, '/streaming/');
+/** Get the correct VLC URL based on device and content type */
+function getVLCUrl(streamUrl: string, type: 'live' | 'movie' | 'series'): string {
+  const isAndroid = /android/i.test(navigator.userAgent);
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  try {
+    const parsed = new URL(streamUrl);
+    if (isAndroid) {
+      return 'intent://' + parsed.host + parsed.pathname +
+             '#Intent;scheme=http;package=org.videolan.vlc;end';
+    }
+  } catch {}
+  if (isIOS) {
+    return 'vlc://' + streamUrl;
+  }
+  return 'vlc://' + streamUrl;
 }
 
 const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamType = 'live' }) => {
-  // Compute the HLS URL once for use everywhere
-  const isMovieOrSeries = streamType === 'vod' || streamType === 'series';
-  const hlsUrl = isMovieOrSeries && url.endsWith('.mp4') ? convertToHLS(url) : url;
-  const fallbackHlsUrl = isMovieOrSeries ? buildStreamingFallback(hlsUrl) : null;
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -93,15 +96,14 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
     retryCount.current = 0;
     startLoadingAnimation();
 
-    // Convert movie/series .mp4 to .m3u8 for HLS playback
-    const isMovieOrSeries = streamType === 'vod' || streamType === 'series';
-    const effectiveUrl = isMovieOrSeries && url.endsWith('.mp4') ? convertToHLS(url) : url;
-    const fallbackUrl = isMovieOrSeries ? buildStreamingFallback(effectiveUrl) : null;
+    // Use original URL directly - no .mp4 to .m3u8 conversion
+    const effectiveUrl = url;
+    const fallbackUrl: string | null = null;
 
-    const isHLS = streamType === 'live' || isMovieOrSeries || effectiveUrl.endsWith('.m3u8');
+    const isHLS = streamType === 'live' || effectiveUrl.endsWith('.m3u8');
     const isNativeHLS = video.canPlayType('application/vnd.apple.mpegurl') !== '';
 
-    console.log(`[VideoPlayer] Original: ${url}, Effective: ${effectiveUrl}, Fallback: ${fallbackUrl}, type=${streamType}`);
+    console.log(`[VideoPlayer] URL: ${effectiveUrl}, type=${streamType}, isHLS=${isHLS}`);
 
     const handleCanPlay = () => {
       finishLoading();
@@ -344,37 +346,39 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
                 : 'تحقق من الاتصال بالإنترنت أو جرب محتوى آخر'}
             </p>
             
-            {/* VLC + Copy buttons for CORS/mixed content errors */}
-            {error?.includes('تعذّر تشغيل هذا المحتوى') && (
-              <div className="flex flex-col items-center gap-3 mb-4">
-                <a
-                  href={`vlc://${hlsUrl}`}
-                  className="px-6 py-3 rounded-lg bg-primary text-primary-foreground font-body text-sm hover:bg-primary/90 transition-colors flex items-center gap-2"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor">
-                    <path d="M3 3L15 9L3 15V3Z" />
-                  </svg>
-                  تشغيل في VLC
-                </a>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    navigator.clipboard.writeText(hlsUrl);
-                  }}
-                  className="px-6 py-3 rounded-lg bg-card text-foreground font-body text-sm hover:bg-muted transition-colors flex items-center gap-2 border border-border"
-                >
-                  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-                    <rect x="6" y="6" width="10" height="10" rx="2" />
-                    <path d="M12 6V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" />
-                  </svg>
-                  نسخ الرابط
-                </button>
-                <p className="font-body text-xs text-muted-foreground text-center">
-                  يجب أن يكون تطبيق VLC مثبتاً على جهازك
-                </p>
-              </div>
-            )}
+            {/* VLC + Copy buttons - ALWAYS visible on error */}
+            <div className="flex flex-col items-center gap-3 mb-4">
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const vlcType = streamType === 'live' ? 'live' : streamType === 'series' ? 'series' : 'movie';
+                  window.location.href = getVLCUrl(url, vlcType);
+                }}
+                className="px-6 py-3 rounded-lg bg-primary text-primary-foreground font-body text-sm hover:bg-primary/90 transition-colors flex items-center gap-2"
+              >
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor">
+                  <path d="M3 3L15 9L3 15V3Z" />
+                </svg>
+                تشغيل في VLC
+              </button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigator.clipboard.writeText(url);
+                  alert('تم نسخ الرابط');
+                }}
+                className="px-6 py-3 rounded-lg bg-card text-foreground font-body text-sm hover:bg-muted transition-colors flex items-center gap-2 border border-border"
+              >
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                  <rect x="6" y="6" width="10" height="10" rx="2" />
+                  <path d="M12 6V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" />
+                </svg>
+                نسخ الرابط
+              </button>
+              <p className="font-body text-xs text-muted-foreground text-center">
+                يجب أن يكون تطبيق VLC مثبتاً على جهازك
+              </p>
+            </div>
 
             {/* Technical Details toggle */}
             {errorDetails && (
