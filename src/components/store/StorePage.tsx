@@ -18,30 +18,35 @@ const WA_LINK = 'https://wa.me/966506936877';
 /* ── Reviews auto-scrolling carousel ── */
 const ReviewsCarousel: React.FC = () => {
   const [current, setCurrent] = useState(0);
-  const [isTransitioning, setIsTransitioning] = useState(false);
+  const [slideDir, setSlideDir] = useState<'next' | 'prev'>('next');
+  const [animating, setAnimating] = useState(false);
   const touchStart = useRef<number | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const total = reviews.length;
 
-  const goTo = useCallback((index: number) => {
-    setIsTransitioning(true);
-    setCurrent(((index % total) + total) % total);
-    setTimeout(() => setIsTransitioning(false), 500);
-  }, [total]);
+  const goTo = useCallback((index: number, dir: 'next' | 'prev' = 'next') => {
+    if (animating) return;
+    setSlideDir(dir);
+    setAnimating(true);
+    setTimeout(() => {
+      setCurrent(((index % total) + total) % total);
+      setTimeout(() => setAnimating(false), 50);
+    }, 300);
+  }, [total, animating]);
 
-  const next = useCallback(() => goTo(current + 1), [current, goTo]);
-  const prev = useCallback(() => goTo(current - 1), [current, goTo]);
+  const next = useCallback(() => goTo(current + 1, 'next'), [current, goTo]);
+  const prev = useCallback(() => goTo(current - 1, 'prev'), [current, goTo]);
 
   useEffect(() => {
-    intervalRef.current = setInterval(next, 3000);
+    intervalRef.current = setInterval(next, 3500);
     return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
   }, [next]);
 
   const handleManual = (dir: 'next' | 'prev') => {
     if (intervalRef.current) clearInterval(intervalRef.current);
     dir === 'next' ? next() : prev();
-    intervalRef.current = setInterval(next, 3000);
+    intervalRef.current = setInterval(next, 3500);
   };
 
   const onTouchStart = (e: React.TouchEvent) => { touchStart.current = e.touches[0].clientX; };
@@ -54,12 +59,22 @@ const ReviewsCarousel: React.FC = () => {
 
   const r = reviews[current];
 
+  // RTL: "next" slides from left, "prev" slides from right
+  const exitTransform = slideDir === 'next' ? 'translate-x-full' : '-translate-x-full';
+  const enterFrom = slideDir === 'next' ? '-translate-x-full' : 'translate-x-full';
+
   return (
     <div className="relative" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-      <div className="overflow-hidden rounded-2xl bg-card border border-border/50 p-8 md:p-10 min-h-[180px] flex items-center justify-center">
+      <div className="overflow-hidden rounded-2xl bg-card border border-border/50 p-8 md:p-10 min-h-[180px] flex items-center justify-center relative">
         <div
           key={current}
-          className={`text-center transition-all duration-500 ${isTransitioning ? 'opacity-0 scale-95' : 'opacity-100 scale-100'}`}
+          className="text-center w-full transition-all duration-300 ease-out"
+          style={{
+            transform: animating
+              ? `translateX(${exitTransform === 'translate-x-full' ? '100%' : '-100%'})`
+              : 'translateX(0)',
+            opacity: animating ? 0 : 1,
+          }}
         >
           <div className="flex justify-center gap-1 mb-4">
             {Array.from({ length: r.rating }).map((_, j) => (
@@ -84,7 +99,7 @@ const ReviewsCarousel: React.FC = () => {
         {reviews.map((_, i) => (
           <button
             key={i}
-            onClick={() => { if (intervalRef.current) clearInterval(intervalRef.current); goTo(i); intervalRef.current = setInterval(next, 3000); }}
+            onClick={() => { if (intervalRef.current) clearInterval(intervalRef.current); goTo(i, i > current ? 'next' : 'prev'); intervalRef.current = setInterval(next, 3500); }}
             className={`w-2 h-2 rounded-full transition-all duration-300 ${i === current ? 'bg-gold w-5' : 'bg-muted-foreground/30 hover:bg-muted-foreground/50'}`}
           />
         ))}
