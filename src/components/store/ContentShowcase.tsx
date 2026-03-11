@@ -1,19 +1,37 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { fetchStreams, fetchCategories } from '@/lib/xtream';
-import { supabase } from '@/integrations/supabase/client';
+import { fetchStreams, fetchCategories, searchAllContent } from '@/lib/xtream';
 
 interface ContentSection {
   key: 'live' | 'vod' | 'series';
   title: string;
   count: string;
   icon: string;
+  targetCategories: string[];
 }
 
 const sections: ContentSection[] = [
-  { key: 'live', title: 'القنوات المباشرة', count: '+14,600 قناة', icon: '📺' },
-  { key: 'vod', title: 'أفلام', count: '+63,000 فيلم', icon: '🎬' },
-  { key: 'series', title: 'مسلسلات', count: '+14,000 مسلسل', icon: '📀' },
+  {
+    key: 'live',
+    title: 'القنوات المباشرة',
+    count: '+14,600 قناة',
+    icon: '📺',
+    targetCategories: ['bein', 'mbc', 'thmanyah', 'ثمانية', 'kass', 'الكاس', 'ssc', 'shahid', 'شاهد', 'rotana', 'روتانا', 'abu dhabi', 'أبوظبي', 'dubai', 'دبي', 'sky', 'fox', 'national geographic', 'discovery', 'cartoon', 'cn', 'nick', 'spacetoon', 'art', 'lbc', 'mtv', 'الجزيرة', 'jazeera', 'alarabiya', 'العربية', 'sport', 'رياضة'],
+  },
+  {
+    key: 'vod',
+    title: 'أفلام',
+    count: '+63,000 فيلم',
+    icon: '🎬',
+    targetCategories: ['action', 'comedy', 'drama', 'horror', 'arabic', 'عربي', 'thriller', 'sci-fi', 'animation', 'marvel', 'adventure', 'romantic', 'family', 'crime', 'documentary', 'war', 'fantasy', 'western', 'bollywood', 'turkish', 'تركي', 'korean', 'كوري'],
+  },
+  {
+    key: 'series',
+    title: 'مسلسلات',
+    count: '+14,000 مسلسل',
+    icon: '📀',
+    targetCategories: ['arabic', 'عربي', 'turkish', 'تركي', 'korean', 'كوري', 'drama', 'action', 'comedy', 'thriller', 'netflix', 'anime', 'أنمي', 'documentary', 'crime', 'family', 'romantic', 'horror', 'sci-fi', 'historical', 'تاريخي'],
+  },
 ];
 
 const buildImageProxyUrl = (url: string) => {
@@ -25,37 +43,95 @@ const buildImageProxyUrl = (url: string) => {
   return url;
 };
 
+/* ── Draggable + Auto-scrolling Poster Row ── */
 const PosterMarquee: React.FC<{ items: any[]; reverse?: boolean }> = ({ items, reverse }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const isDragging = useRef(false);
+  const startX = useRef(0);
+  const scrollLeft = useRef(0);
+  const animRef = useRef<number>();
+  const pauseAuto = useRef(false);
+  const pauseTimer = useRef<ReturnType<typeof setTimeout>>();
+
+  // Auto-scroll
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const speed = reverse ? -0.5 : 0.5;
+
+    const step = () => {
+      if (!pauseAuto.current && el) {
+        el.scrollLeft += speed;
+        // Loop: when reaching the end, jump back
+        if (!reverse && el.scrollLeft >= el.scrollWidth - el.clientWidth) {
+          el.scrollLeft = 0;
+        }
+        if (reverse && el.scrollLeft <= 0) {
+          el.scrollLeft = el.scrollWidth - el.clientWidth;
+        }
+      }
+      animRef.current = requestAnimationFrame(step);
+    };
+    animRef.current = requestAnimationFrame(step);
+    return () => { if (animRef.current) cancelAnimationFrame(animRef.current); };
+  }, [reverse, items]);
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    isDragging.current = true;
+    pauseAuto.current = true;
+    if (pauseTimer.current) clearTimeout(pauseTimer.current);
+    startX.current = e.clientX;
+    scrollLeft.current = containerRef.current?.scrollLeft || 0;
+    containerRef.current?.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (!isDragging.current || !containerRef.current) return;
+    const dx = e.clientX - startX.current;
+    containerRef.current.scrollLeft = scrollLeft.current - dx;
+  };
+
+  const handlePointerUp = (e: React.PointerEvent) => {
+    isDragging.current = false;
+    containerRef.current?.releasePointerCapture(e.pointerId);
+    // Resume auto-scroll after 3s
+    pauseTimer.current = setTimeout(() => { pauseAuto.current = false; }, 3000);
+  };
+
   if (!items.length) return null;
-  
-  // Double items for seamless loop
-  const doubled = [...items, ...items];
-  
+
+  // Triple items for seamless scrolling
+  const tripled = [...items, ...items, ...items];
+
   return (
-    <div className="overflow-hidden">
-      <div
-        className="flex gap-3 w-max"
-        style={{
-          animation: `${reverse ? 'marquee-reverse' : 'marquee-posters'} ${items.length * 3}s linear infinite`,
-        }}
-      >
-        {doubled.map((item, i) => {
+    <div
+      ref={containerRef}
+      className="overflow-x-auto scrollbar-none cursor-grab active:cursor-grabbing select-none"
+      style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerLeave={handlePointerUp}
+    >
+      <div className="flex gap-3 w-max py-1">
+        {tripled.map((item, i) => {
           const img = item.stream_icon || item.cover || '';
           return (
             <div
               key={`${item.stream_id || item.series_id || i}-${i}`}
-              className="shrink-0 w-[120px] md:w-[140px] rounded-xl overflow-hidden bg-card border border-border/30 shadow-md hover:scale-105 transition-transform duration-300"
+              className="shrink-0 w-[110px] md:w-[140px] rounded-xl overflow-hidden bg-card border border-border/30 shadow-md hover:scale-105 transition-transform duration-300 pointer-events-none"
             >
               {img ? (
                 <img
                   src={buildImageProxyUrl(img)}
                   alt={item.name || ''}
-                  className="w-full h-[170px] md:h-[200px] object-cover"
+                  className="w-full h-[155px] md:h-[200px] object-cover"
                   loading="lazy"
+                  draggable={false}
                   onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
                 />
               ) : (
-                <div className="w-full h-[170px] md:h-[200px] bg-muted flex items-center justify-center text-3xl">
+                <div className="w-full h-[155px] md:h-[200px] bg-muted flex items-center justify-center text-3xl">
                   {item.name?.charAt(0) || '📺'}
                 </div>
               )}
@@ -76,24 +152,49 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
   const [searchResults, setSearchResults] = useState<Record<string, any[]>>({ live: [], vod: [], series: [] });
   const [searching, setSearching] = useState<Record<string, boolean>>({ live: false, vod: false, series: false });
   const searchInputRefs = useRef<Record<string, HTMLInputElement | null>>({ live: null, vod: null, series: null });
+  const debounceTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
   useEffect(() => {
     if (!isAuthenticated || !credentials) return;
+
     const load = async () => {
-      const types: Array<'live' | 'vod' | 'series'> = ['live', 'vod', 'series'];
-      const results: Record<string, any[]> = {};
+      const results: Record<string, any[]> = { live: [], vod: [], series: [] };
+
       await Promise.all(
-        types.map(async (type) => {
+        sections.map(async (section) => {
           try {
-            const cats = await fetchCategories(credentials, type);
-            if (cats.length > 0) {
-              // Fetch from first 3 categories to get variety
-              const streams = await Promise.all(
-                cats.slice(0, 3).map((c: any) => fetchStreams(credentials, type, c.category_id))
-              );
-              results[type] = streams.flat().slice(0, 30);
+            const cats = await fetchCategories(credentials, section.key);
+            if (!cats.length) return;
+
+            // Match categories by target keywords
+            const matched = cats.filter((c: any) => {
+              const name = (c.category_name || '').toLowerCase();
+              return section.targetCategories.some(keyword => name.includes(keyword.toLowerCase()));
+            });
+
+            // Use matched categories, fallback to random selection
+            const toFetch = matched.length > 0 ? matched : cats;
+            // Pick up to 8 diverse categories
+            const shuffled = [...toFetch].sort(() => Math.random() - 0.5).slice(0, 8);
+
+            const streams = await Promise.all(
+              shuffled.map((c: any) => fetchStreams(credentials, section.key, c.category_id))
+            );
+
+            // Get diverse items: pick a few from each category
+            const allStreams: any[] = [];
+            for (const group of streams) {
+              const arr = Array.isArray(group) ? group : [];
+              // Pick up to 5 random from each category for diversity
+              const picked = [...arr].sort(() => Math.random() - 0.5).slice(0, 5);
+              allStreams.push(...picked);
             }
-          } catch { results[type] = []; }
+
+            // Shuffle final result and take up to 40
+            results[section.key] = allStreams.sort(() => Math.random() - 0.5).slice(0, 40);
+          } catch {
+            results[section.key] = [];
+          }
         })
       );
       setData(results);
@@ -103,27 +204,27 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
 
   const handleSearch = useCallback(async (type: 'live' | 'vod' | 'series', query: string) => {
     setSearchQuery(prev => ({ ...prev, [type]: query }));
+
+    if (debounceTimers.current[type]) clearTimeout(debounceTimers.current[type]);
+
     if (!query.trim() || !credentials) {
       setSearchResults(prev => ({ ...prev, [type]: [] }));
+      setSearching(prev => ({ ...prev, [type]: false }));
       return;
     }
+
     setSearching(prev => ({ ...prev, [type]: true }));
-    try {
-      const actionMap = { live: 'get_live_streams', vod: 'get_vod_streams', series: 'get_series' };
-      const baseUrl = credentials.host.replace(/\/+$/, '');
-      const params = new URLSearchParams({ username: credentials.username, password: credentials.password, action: actionMap[type] });
-      const url = `${baseUrl}/player_api.php?${params.toString()}`;
-      
-      // Use existing smartFetch via fetchStreams with empty category to get all, then filter client-side
-      // For simplicity, search through already loaded data + fetch all if needed
-      const { searchAllContent } = await import('@/lib/xtream');
-      const results = await searchAllContent(credentials, query);
-      const found = results.find(r => r.type === type);
-      setSearchResults(prev => ({ ...prev, [type]: found?.items || [] }));
-    } catch {
-      setSearchResults(prev => ({ ...prev, [type]: [] }));
-    }
-    setSearching(prev => ({ ...prev, [type]: false }));
+
+    debounceTimers.current[type] = setTimeout(async () => {
+      try {
+        const results = await searchAllContent(credentials, query);
+        const found = results.find(r => r.type === type);
+        setSearchResults(prev => ({ ...prev, [type]: found?.items || [] }));
+      } catch {
+        setSearchResults(prev => ({ ...prev, [type]: [] }));
+      }
+      setSearching(prev => ({ ...prev, [type]: false }));
+    }, 400);
   }, [credentials]);
 
   const toggleSearch = (type: string) => {
@@ -143,7 +244,7 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
     <section className="py-10">
       <div className="max-w-6xl mx-auto px-4">
         <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-2">استكشف المحتوى</h2>
-        <p className="font-body text-muted-foreground text-center mb-8">اضغط على أي قسم لتصفح المحتوى المتاح</p>
+        <p className="font-body text-muted-foreground text-center mb-8">اسحب لاستعراض المحتوى أو استخدم البحث</p>
 
         <div className="space-y-8">
           {sections.map((section, idx) => (
@@ -183,21 +284,20 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
                     className="w-full px-4 py-2.5 rounded-xl bg-card border border-border/50 font-body text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 transition-colors"
                     dir="rtl"
                   />
-                  {/* Search Results */}
                   {searchQuery[section.key] && (
                     <div className="mt-3">
                       {searching[section.key] ? (
                         <p className="font-body text-xs text-muted-foreground text-center py-4">جاري البحث...</p>
                       ) : searchResults[section.key].length > 0 ? (
-                        <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-thin">
+                        <div className="flex gap-3 overflow-x-auto pb-2" style={{ scrollbarWidth: 'none' }}>
                           {searchResults[section.key].map((item, i) => {
                             const img = item.stream_icon || item.cover || '';
                             return (
-                              <div key={i} className="shrink-0 w-[120px] rounded-xl overflow-hidden bg-card border border-border/30">
+                              <div key={i} className="shrink-0 w-[110px] rounded-xl overflow-hidden bg-card border border-border/30">
                                 {img ? (
-                                  <img src={buildImageProxyUrl(img)} alt={item.name} className="w-full h-[170px] object-cover" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                                  <img src={buildImageProxyUrl(img)} alt={item.name} className="w-full h-[155px] object-cover" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                                 ) : (
-                                  <div className="w-full h-[170px] bg-muted flex items-center justify-center text-2xl">{item.name?.charAt(0) || '🎬'}</div>
+                                  <div className="w-full h-[155px] bg-muted flex items-center justify-center text-2xl">{item.name?.charAt(0) || '🎬'}</div>
                                 )}
                                 <p className="font-body text-[10px] text-muted-foreground truncate px-2 py-1.5 text-center">{item.name}</p>
                               </div>
@@ -212,7 +312,7 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
                 </div>
               )}
 
-              {/* Poster Marquee */}
+              {/* Draggable Poster Marquee */}
               {data[section.key]?.length > 0 && !searchOpen[section.key] && (
                 <PosterMarquee items={data[section.key]} reverse={idx % 2 === 1} />
               )}
@@ -221,7 +321,7 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
               {!data[section.key]?.length && !searchOpen[section.key] && (
                 <div className="flex gap-3 overflow-hidden">
                   {Array.from({ length: 6 }).map((_, i) => (
-                    <div key={i} className="shrink-0 w-[120px] md:w-[140px] h-[200px] rounded-xl bg-card border border-border/30 animate-pulse" />
+                    <div key={i} className="shrink-0 w-[110px] md:w-[140px] h-[190px] rounded-xl bg-card border border-border/30 animate-pulse" />
                   ))}
                 </div>
               )}
