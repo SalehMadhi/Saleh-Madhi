@@ -53,7 +53,8 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose }) => {
 
     // All streams use HLS (m3u8) format via proxy
     const isHls = true;
-      console.log('Video can play:', url);
+
+    const handleCanPlay = () => {
       finishLoading();
       video.play().catch(() => {});
     };
