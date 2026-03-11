@@ -79,8 +79,8 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
     retryCount.current = 0;
     startLoadingAnimation();
 
-    // Determine playback strategy
-    const isHLS = streamType === 'live';
+      // Determine playback strategy
+    const isHLS = streamType === 'live' || url.endsWith('.m3u8');
     const isNativeHLS = video.canPlayType('application/vnd.apple.mpegurl') !== '';
 
     const handleCanPlay = () => {
