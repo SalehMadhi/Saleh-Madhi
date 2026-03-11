@@ -89,29 +89,75 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
 
       </section>
 
-      {/* Features Marquee Ticker */}
-      <section className="border-y border-border/50 bg-card/60 backdrop-blur-sm py-4 overflow-hidden">
-        <div className="flex animate-marquee whitespace-nowrap" style={{ direction: 'ltr' }}>
-          {[...Array(2)].map((_, loop) => (
-            <div key={loop} className="flex items-center shrink-0">
-              {[
-                { icon: '⚽', text: 'دوريات عالمية ومحلية' },
-                { icon: '📺', text: '+14,600 قناة مباشرة' },
-                { icon: '🎬', text: 'أفلام ومسلسلات حصرية' },
-                { icon: '🎥', text: '+63,000 فيلم بجودة عالية' },
-                { icon: '📀', text: '+14,000 مسلسل عربي وأجنبي' },
-                { icon: '🔴', text: 'بث مستقر بدون تقطيع' },
-                { icon: '🌐', text: 'دعم عربي كامل 24/7' },
-                { icon: '⚡', text: 'تفعيل فوري خلال دقائق' },
-                { icon: '📱', text: 'يعمل على جميع الأجهزة' },
-              ].map((item, i) => (
-                <span key={`${loop}-${i}`} className="inline-flex items-center gap-2 mx-6 font-body text-sm text-foreground/80">
-                  <span className="text-lg">{item.icon}</span>
-                  {item.text}
-                </span>
-              ))}
-            </div>
-          ))}
+      {/* Marquee Ticker */}
+      <section className="border-y border-border/50 bg-card/60 py-2.5 overflow-hidden">
+        <div className="relative flex overflow-hidden">
+          <div className="flex shrink-0 animate-[marquee-rtl_40s_linear_infinite] whitespace-nowrap">
+            {[
+              { icon: '⚽', text: 'دوريات عالمية ومحلية' },
+              { icon: '📺', text: '+14,600 قناة مباشرة' },
+              { icon: '🎬', text: 'أفلام ومسلسلات حصرية' },
+              { icon: '🎥', text: '+63,000 فيلم بجودة عالية' },
+              { icon: '📀', text: '+14,000 مسلسل عربي وأجنبي' },
+              { icon: '🔴', text: 'بث مستقر بدون تقطيع' },
+              { icon: '🌐', text: 'دعم عربي كامل 24/7' },
+              { icon: '⚡', text: 'تفعيل فوري خلال دقائق' },
+              { icon: '📱', text: 'يعمل على جميع الأجهزة' },
+              { icon: '🏆', text: 'بطولات أوروبية وآسيوية' },
+              { icon: '🎭', text: 'محتوى عربي وتركي وهندي' },
+              { icon: '🔒', text: 'اشتراك آمن ومشفّر' },
+              { icon: '💎', text: 'جودة 4K و Full HD' },
+              { icon: '🎮', text: 'قنوات رياضية متنوعة' },
+              { icon: '⭐', text: 'تقييم 4.9 من العملاء' },
+            ].map((item, i) => (
+              <span key={i} className="inline-flex items-center gap-1.5 mx-5 font-body text-xs text-foreground/70">
+                <span>{item.icon}</span>
+                {item.text}
+              </span>
+            ))}
+          </div>
+          <div className="flex shrink-0 animate-[marquee-rtl_40s_linear_infinite] whitespace-nowrap" aria-hidden="true">
+            {[
+              { icon: '⚽', text: 'دوريات عالمية ومحلية' },
+              { icon: '📺', text: '+14,600 قناة مباشرة' },
+              { icon: '🎬', text: 'أفلام ومسلسلات حصرية' },
+              { icon: '🎥', text: '+63,000 فيلم بجودة عالية' },
+              { icon: '📀', text: '+14,000 مسلسل عربي وأجنبي' },
+              { icon: '🔴', text: 'بث مستقر بدون تقطيع' },
+              { icon: '🌐', text: 'دعم عربي كامل 24/7' },
+              { icon: '⚡', text: 'تفعيل فوري خلال دقائق' },
+              { icon: '📱', text: 'يعمل على جميع الأجهزة' },
+              { icon: '🏆', text: 'بطولات أوروبية وآسيوية' },
+              { icon: '🎭', text: 'محتوى عربي وتركي وهندي' },
+              { icon: '🔒', text: 'اشتراك آمن ومشفّر' },
+              { icon: '💎', text: 'جودة 4K و Full HD' },
+              { icon: '🎮', text: 'قنوات رياضية متنوعة' },
+              { icon: '⭐', text: 'تقييم 4.9 من العملاء' },
+            ].map((item, i) => (
+              <span key={i} className="inline-flex items-center gap-1.5 mx-5 font-body text-xs text-foreground/70">
+                <span>{item.icon}</span>
+                {item.text}
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Trust Strip */}
+      <section className="border-b border-border/50 bg-card/30 backdrop-blur-sm py-8">
+        <div className="max-w-6xl mx-auto px-4">
+          <div className="flex flex-wrap items-center justify-center gap-8 md:gap-12">
+            {[
+              { icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>, text: 'موثّق في منصة الأعمال' },
+              { icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>, text: 'دفع آمن ومشفّر' },
+              { icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>, text: 'تقييم 4.9/5 من العملاء' },
+            ].map((item, i) => (
+              <div key={i} className="flex items-center gap-2.5 text-gold/80">
+                {item.icon}
+                <span className="font-body text-sm text-muted-foreground">{item.text}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
