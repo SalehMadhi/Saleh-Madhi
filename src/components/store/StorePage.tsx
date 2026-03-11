@@ -53,7 +53,7 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
               {[
                 { icon: '🔴', text: 'بث مستقر 100%' },
                 { icon: '🎬', text: 'مكتبة ضخمة من الأفلام والمسلسلات والقنوات الرياضية' },
-                { icon: '⚡', text: 'تفعيل فوري ودعم عربي' },
+                { icon: '⚡', text: 'تفعيل فوري' },
               ].map((f, i) => (
                 <span key={i} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-card/80 border border-border/60 backdrop-blur-sm font-body text-sm text-foreground/90">
                   <span>{f.icon}</span>
@@ -63,19 +63,25 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
             </div>
 
             {/* CTA Buttons */}
-            <div className="flex flex-wrap items-center justify-center gap-4 mt-8 animate-fade-in" style={{ animationDelay: '0.6s', animationFillMode: 'both' }}>
+            <div className="flex flex-wrap items-center justify-center gap-3 mt-8 animate-fade-in" style={{ animationDelay: '0.6s', animationFillMode: 'both' }}>
               <button
                 onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })}
-                className="px-8 md:px-10 py-3.5 rounded-full bg-gradient-to-l from-primary to-primary/80 text-primary-foreground font-display font-bold text-base hover:brightness-110 transition-all duration-300 shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/35 hover:-translate-y-0.5 border border-primary-foreground/10"
+                className="px-6 md:px-8 py-3 rounded-full bg-gradient-to-l from-primary to-primary/80 text-primary-foreground font-display font-bold text-sm md:text-base hover:brightness-110 transition-all duration-300 shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/35 hover:-translate-y-0.5 border border-primary-foreground/10"
               >
                 اشترك الآن
               </button>
               <button
                 onClick={() => onNavigate('live')}
-                className="px-8 md:px-10 py-3.5 rounded-full bg-gradient-to-l from-gold/90 to-gold/70 text-gold-foreground font-display font-bold text-base hover:brightness-110 transition-all duration-300 shadow-lg shadow-gold/20 hover:shadow-xl hover:shadow-gold/30 hover:-translate-y-0.5 border border-gold/30"
+                className="px-6 md:px-8 py-3 rounded-full bg-gradient-to-l from-gold/90 to-gold/70 text-gold-foreground font-display font-bold text-sm md:text-base hover:brightness-110 transition-all duration-300 shadow-lg shadow-gold/20 hover:shadow-xl hover:shadow-gold/30 hover:-translate-y-0.5 border border-gold/30"
               >
                 <span className="hidden sm:inline">مشاهدة القنوات والأفلام والمسلسلات</span>
                 <span className="sm:hidden">مشاهدة الاشتراك</span>
+              </button>
+              <button
+                onClick={() => onNavigate('trial')}
+                className="px-6 md:px-8 py-3 rounded-full bg-gradient-to-l from-accent/90 to-accent/70 text-accent-foreground font-display font-bold text-sm md:text-base hover:brightness-110 transition-all duration-300 shadow-lg shadow-accent/20 hover:shadow-xl hover:shadow-accent/30 hover:-translate-y-0.5 border border-accent/30"
+              >
+                تجربة مجانية
               </button>
             </div>
           </div>
@@ -151,7 +157,7 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
             {[
               { icon: '⚡', title: 'ثبات في البث', desc: 'بدون تقطيع حتى وقت المباريات' },
               { icon: '📚', title: 'مكتبة ضخمة', desc: 'أفلام ومسلسلات محدثة يومياً' },
-              { icon: '🌐', title: 'دعم عربي', desc: 'فريق دعم متخصص 24/7' },
+              { icon: '🌐', title: 'دعم عربي كامل', desc: 'واجهة وفريق دعم متخصص 24/7' },
               { icon: '🚀', title: 'تفعيل فوري', desc: 'جاهز خلال دقائق من الدفع' },
             ].map((f, i) => (
               <div key={i} className="group p-6 rounded-2xl bg-card border border-border/50 text-center hover:border-primary/30 transition-all duration-300 hover:shadow-lg hover:shadow-primary/5">

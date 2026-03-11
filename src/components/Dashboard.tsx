@@ -72,6 +72,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
   const [selectedSeries, setSelectedSeries] = useState<StreamItem | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [expandedTab, setExpandedTab] = useState<TabType | null>(initialTab || 'live');
+  const [trialPromptItem, setTrialPromptItem] = useState<string | null>(null);
 
   // Sync tab when navigating from store
   useEffect(() => {
@@ -222,24 +223,57 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
       return;
     }
 
-    const id = String(item.stream_id);
-    const url = buildStreamUrl(credentials, effectiveTab, id, item.container_extension);
-    setPlayerUrl(url);
-    setPlayerTitle(item.name);
-    setPlayerStreamType(effectiveTab);
+    // Instead of playing, show trial prompt
+    setTrialPromptItem(item.name);
   };
 
   const handleEpisodeClick = (episode: any) => {
-    if (!credentials) return;
-    const url = buildStreamUrl(credentials, 'series', String(episode.id), episode.container_extension);
-    setPlayerUrl(url);
-    setPlayerTitle(episode.title || episode.id);
-    setPlayerStreamType('series');
+    // Instead of playing, show trial prompt
+    setTrialPromptItem(episode.title || `الحلقة ${episode.episode_num || ''}`);
   };
 
   const filteredCategories = categoryFilter
     ? categories.filter(c => c.category_name.toLowerCase().includes(categoryFilter.toLowerCase()))
     : categories;
+
+  // Trial prompt overlay instead of video player
+  if (trialPromptItem) {
+    return (
+      <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex items-center justify-center animate-fade-in" dir="rtl">
+        <div className="max-w-md mx-auto px-6 text-center">
+          <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
+            <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="2" className="text-primary">
+              <circle cx="18" cy="18" r="15" />
+              <path d="M18 10V18L23 23" strokeLinecap="round" />
+            </svg>
+          </div>
+          <h2 className="font-display text-2xl font-black text-foreground mb-3">اطلب تجربة للاشتراك مجاناً</h2>
+          <p className="font-body text-muted-foreground mb-2">
+            <span className="text-foreground font-bold">{trialPromptItem}</span>
+          </p>
+          <p className="font-body text-sm text-muted-foreground mb-8">
+            للمشاهدة، يرجى الاشتراك أو طلب تجربة مجانية
+          </p>
+          <div className="flex flex-col gap-3">
+            <a
+              href="https://wa.me/966506936877?text=%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%AA%D8%AC%D8%B1%D8%A8%D8%A9%20%D9%85%D8%AC%D8%A7%D9%86%D9%8A%D8%A9"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-8 py-3.5 rounded-xl bg-[#25D366] text-white font-display font-bold text-base hover:brightness-110 transition-all shadow-lg"
+            >
+              🎁 طلب تجربة مجانية
+            </a>
+            <button
+              onClick={() => setTrialPromptItem(null)}
+              className="px-8 py-3 rounded-xl bg-card text-foreground font-body text-sm hover:bg-muted transition-colors border border-border"
+            >
+              رجوع
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (playerUrl) {
     return <VideoPlayer url={playerUrl} title={playerTitle} streamType={playerStreamType} onClose={() => setPlayerUrl(null)} />;
@@ -394,13 +428,13 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                         <button
                           key={cat.category_id}
                           onClick={() => handleCategorySelect(cat.category_id)}
-                          className={`w-full text-right px-6 py-2 font-body text-xs transition-all truncate ${
+                          className={`w-full flex items-center justify-between px-6 py-2 font-body text-xs transition-all ${
                             selectedCategory === cat.category_id
                               ? 'bg-primary text-primary-foreground'
                               : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                           }`}
                         >
-                          {cat.category_name}
+                          <span className="truncate flex-1 text-right">{cat.category_name}</span>
                         </button>
                       ))}
                       {filteredCategories.length === 0 && (
@@ -593,10 +627,8 @@ const ContentCard: React.FC<{ item: StreamItem; onClick: () => void }> = ({ item
         <p className="font-body text-xs text-foreground truncate">{item.name}</p>
       </div>
       <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-        <div className="w-10 h-10 rounded-full bg-primary/90 flex items-center justify-center">
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" className="text-primary-foreground mr-[-1px]">
-            <path d="M3 1L13 7L3 13V1Z" />
-          </svg>
+        <div className="px-3 py-2 rounded-lg bg-primary/90 flex items-center justify-center">
+          <span className="font-display text-xs text-primary-foreground font-bold">اطلب تجربة</span>
         </div>
       </div>
     </button>
@@ -658,9 +690,7 @@ const SeriesDetail: React.FC<{
                 <p className="font-body text-xs text-muted-foreground">{ep.info.duration}</p>
               )}
             </div>
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" className="text-primary shrink-0">
-              <path d="M3 1L13 7L3 13V1Z" />
-            </svg>
+            <span className="font-display text-[10px] text-primary font-bold shrink-0 px-2 py-1 rounded bg-primary/10">اطلب تجربة</span>
           </button>
         ))}
       </div>

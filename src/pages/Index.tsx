@@ -3,8 +3,9 @@ import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import Dashboard from '@/components/Dashboard';
 import StorePage from '@/components/store/StorePage';
 import StoreLayout from '@/components/store/StoreLayout';
+import FreeTrialPage from '@/components/FreeTrialPage';
 
-type Section = 'store' | 'live' | 'vod' | 'series';
+type Section = 'store' | 'live' | 'vod' | 'series' | 'trial';
 
 const AppContent = () => {
   const { isAuthenticated } = useAuth();
@@ -12,7 +13,10 @@ const AppContent = () => {
 
   if (!isAuthenticated) {
     // If not authenticated, still show store but IPTV sections will need login
-    // For now, show store always since credentials are auto-loaded
+  }
+
+  if (activeSection === 'trial') {
+    return <FreeTrialPage onBack={() => setActiveSection('store')} />;
   }
 
   return (
