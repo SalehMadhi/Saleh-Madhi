@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { authenticateUser } from '@/lib/xtream';
 
 export interface Credentials {
@@ -22,6 +22,13 @@ export interface UserInfo {
   max_connections?: string;
   active_cons?: string;
 }
+
+// Default credentials for auto-login
+const DEFAULT_CREDENTIALS: Credentials = {
+  host: 'http://suprksa.org',
+  username: 'e7981cfaa0588',
+  password: '7d9adaa5c5',
+};
 
 const getSavedCredentials = (): Credentials | null => {
   try {
@@ -59,12 +66,21 @@ export const useAuth = () => {
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [credentials, setCredentials] = useState<Credentials | null>(getSavedCredentials());
+  const savedCreds = getSavedCredentials();
+  const [credentials, setCredentials] = useState<Credentials | null>(savedCreds || DEFAULT_CREDENTIALS);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const savedInfo = getSavedServerInfo();
   const [userInfo, setUserInfo] = useState<UserInfo | null>(savedInfo.userInfo || null);
   const [serverInfo, setServerInfo] = useState<ServerInfo | null>(savedInfo.serverInfo || null);
+
+  // Auto-login: if no saved creds, use default and try to authenticate
+  useEffect(() => {
+    if (!savedCreds && credentials) {
+      // Store default credentials so the app works immediately
+      localStorage.setItem('supreme_creds', JSON.stringify(credentials));
+    }
+  }, []);
 
   const login = useCallback(async (creds: Credentials, remember: boolean) => {
     setLoading(true);
