@@ -14,7 +14,7 @@ const ERROR_MESSAGES: Record<number, string> = {
   4: 'المتصفح لا يدعم هذه الصيغة (MEDIA_ERR_SRC_NOT_SUPPORTED)',
 };
 
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '2.2.0';
 
 const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamType = 'live' }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -112,7 +112,13 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
         return;
       }
 
-      showError(friendlyMsg, `Error Code: ${code}\nMessage: ${nativeMsg}\nStream Type: ${streamType}\nURL: ${url}`);
+      // Mixed content / CORS hint for error 4
+      let hint = '';
+      if (code === 4 && url.startsWith('http://')) {
+        hint = '\n\n⚠️ البث يستخدم HTTP بينما التطبيق يعمل على HTTPS.\nجرب فتح التطبيق محلياً أو استخدم خادم يدعم HTTPS.';
+      }
+
+      showError(friendlyMsg, `Error Code: ${code}\nMessage: ${nativeMsg}\nStream Type: ${streamType}\nURL: ${url}${hint}`);
     };
 
     video.addEventListener('canplay', handleCanPlay);
@@ -253,7 +259,6 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
           webkit-playsinline=""
           controls={false}
           preload="auto"
-          crossOrigin="anonymous"
         />
 
         {/* Back button - always visible */}
