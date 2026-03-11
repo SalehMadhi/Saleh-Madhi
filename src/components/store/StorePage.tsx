@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { product, variants, faqs, reviews, type Variant } from './ProductData';
-import CheckoutDialog from './CheckoutDialog';
 import logoIcon from '@/assets/logo-icon-transparent.png';
 import {
   Accordion,
@@ -108,9 +107,46 @@ const ReviewsCarousel: React.FC = () => {
   );
 };
 
+/* ── Animated Counter ── */
+const AnimatedCounter: React.FC<{ target: number; suffix?: string; prefix?: string }> = ({ target, suffix = '', prefix = '' }) => {
+  const [count, setCount] = useState(0);
+  const ref = useRef<HTMLParagraphElement>(null);
+  const started = useRef(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !started.current) {
+          started.current = true;
+          const duration = 1800;
+          const steps = 60;
+          const increment = target / steps;
+          let current = 0;
+          const timer = setInterval(() => {
+            current += increment;
+            if (current >= target) {
+              setCount(target);
+              clearInterval(timer);
+            } else {
+              setCount(Math.floor(current));
+            }
+          }, duration / steps);
+        }
+      },
+      { threshold: 0.3 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [target]);
+
+  const formatted = count >= 1000 ? count.toLocaleString('en-US') : count.toString();
+  return <p ref={ref} className="font-display text-2xl md:text-4xl font-black text-primary">{prefix}{formatted}{suffix}</p>;
+};
+
 const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
   const [selectedVariant, setSelectedVariant] = useState<string>('quarterly');
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
 
   const selectedV = variants.find(v => v.id === selectedVariant) || null;
 
@@ -187,13 +223,13 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
         <div className="max-w-6xl mx-auto px-4">
           <div className="grid grid-cols-3 gap-4 md:gap-8 text-center">
             {[
-              { value: '+7,000', label: 'طلب مكتمل', icon: '📦' },
-              { value: '+6,000', label: 'عميل نشط', icon: '👥' },
-              { value: '%94+', label: 'نسبة رضا العملاء', icon: '⭐' },
+              { target: 7000, label: 'طلب مكتمل', icon: '📦', prefix: '+' },
+              { target: 6000, label: 'عميل نشط', icon: '👥', prefix: '+' },
+              { target: 94, label: 'نسبة رضا العملاء', icon: '⭐', suffix: '%', prefix: '+' },
             ].map((stat, i) => (
               <div key={i} className="space-y-1.5">
                 <span className="text-2xl">{stat.icon}</span>
-                <p className="font-display text-2xl md:text-4xl font-black text-primary">{stat.value}</p>
+                <AnimatedCounter target={stat.target} suffix={stat.suffix} prefix={stat.prefix} />
                 <p className="font-body text-xs md:text-sm text-muted-foreground">{stat.label}</p>
               </div>
             ))}
@@ -323,86 +359,80 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
           </div>
           <div className="text-center mt-10">
             <button
-              onClick={() => setCheckoutOpen(true)}
+              onClick={() => {
+                if (selectedV?.paymentUrl) {
+                  window.open(selectedV.paymentUrl, '_blank');
+                }
+              }}
               className="group px-10 py-3.5 rounded-full bg-gradient-to-l from-primary to-primary/80 text-primary-foreground font-display font-bold text-lg hover:brightness-110 transition-all duration-300 shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/35 hover:-translate-y-0.5 border border-primary-foreground/10"
             >
               اشترك الآن — {selectedV?.price} ر.س
             </button>
-            <p className="font-body text-xs text-muted-foreground mt-4">سيتم توجيهك لإتمام الطلب عبر واتساب</p>
+            <p className="font-body text-xs text-muted-foreground mt-4">سيتم توجيهك لصفحة الدفع لإتمام عملية الشراء</p>
           </div>
         </div>
       </section>
 
-      {/* Product Details */}
+      {/* Product Details - Accordion */}
       <section id="details" className="py-16 bg-card/20">
         <div className="max-w-3xl mx-auto px-4">
           <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-3">وصف المنتج</h2>
           <p className="font-body text-muted-foreground text-center mb-10">كل اللي تحتاج تعرفه عن اشتراك Flix Pro</p>
 
-          <div className="space-y-8">
-            {/* Intro */}
-            <div className="p-6 rounded-2xl bg-card border border-border/50">
-              <h3 className="font-display text-base font-bold text-foreground mb-3 flex items-center gap-2">✨ اشتراك Flix Pro – سيرفر أجنبي بثبات عالي</h3>
-              <p className="font-body text-sm text-muted-foreground leading-relaxed">لو تبي اشتراك ما يقطع ولا يعلّق، هذا هو الخيار الصح. سيرفر أجنبي قوي ومدعوم باللغة العربية 100% (قنوات + ترجمة + محتوى).</p>
-            </div>
-
-            {/* Content */}
-            <div className="p-6 rounded-2xl bg-card border border-border/50">
-              <h3 className="font-display text-base font-bold text-foreground mb-4 flex items-center gap-2">🔥 المحتوى</h3>
-              <ul className="space-y-3 font-body text-sm text-muted-foreground">
-                <li className="flex items-start gap-2.5"><span className="shrink-0">📡</span><span><strong className="text-foreground">+14,600 قناة عربية وعالمية</strong> — تشمل كل اللي تحتاجه:<br/>⚽ beIN Sports – MBC – ثمانية – قنوات رياضية وترفيهية كاملة</span></li>
-                <li className="flex items-start gap-2.5"><span className="shrink-0">🎬</span><span><strong className="text-foreground">أكثر من 63,000 فيلم</strong></span></li>
-                <li className="flex items-start gap-2.5"><span className="shrink-0">📺</span><span><strong className="text-foreground">أكثر من 14,000 مسلسل</strong></span></li>
-                <li className="text-xs text-muted-foreground/70 pr-7">مكتبة ضخمة ومحدثة باستمرار</li>
-              </ul>
-            </div>
-
-            {/* Quality */}
-            <div className="p-6 rounded-2xl bg-card border border-border/50">
-              <h3 className="font-display text-base font-bold text-foreground mb-4 flex items-center gap-2">⚡ الجودة والثبات</h3>
-              <ul className="space-y-2.5 font-body text-sm text-muted-foreground">
-                <li className="flex items-center gap-2.5"><span className="text-primary">✅</span> بث مستقر بدون تقطيع أو تأخير</li>
-                <li className="flex items-center gap-2.5"><span className="text-primary">✅</span> جودة عالية تصل إلى 4K</li>
-                <li className="flex items-center gap-2.5"><span className="text-primary">✅</span> السيرفر مصمم لتحمّل الضغط وقت المباريات</li>
-              </ul>
-            </div>
-
-            {/* Compatibility */}
-            <div className="p-6 rounded-2xl bg-card border border-border/50">
-              <h3 className="font-display text-base font-bold text-foreground mb-4 flex items-center gap-2">📱 التوافق</h3>
-              <p className="font-body text-sm text-muted-foreground mb-3">يشتغل على:</p>
-              <div className="grid grid-cols-2 gap-2.5 font-body text-sm text-muted-foreground">
-                <span className="flex items-center gap-2">📺 الشاشات الذكية</span>
-                <span className="flex items-center gap-2">📱 الجوال</span>
-                <span className="flex items-center gap-2">💻 الكمبيوتر</span>
-                <span className="flex items-center gap-2">📡 أجهزة IPTV</span>
-              </div>
-            </div>
-
-            {/* Key Features */}
-            <div className="p-6 rounded-2xl bg-card border border-primary/20">
-              <h3 className="font-display text-base font-bold text-foreground mb-4 flex items-center gap-2">🎯 أهم المميزات</h3>
-              <ul className="space-y-2.5 font-body text-sm text-muted-foreground">
-                <li className="flex items-center gap-2.5"><span className="text-gold">✔️</span> سيرفر أجنبي = ثبات أعلى</li>
-                <li className="flex items-center gap-2.5"><span className="text-gold">✔️</span> دعم عربي كامل</li>
-                <li className="flex items-center gap-2.5"><span className="text-gold">✔️</span> تفعيل سريع</li>
-                <li className="flex items-center gap-2.5"><span className="text-gold">✔️</span> استخدام سهل بدون تعقيد</li>
-              </ul>
-            </div>
+          {/* Intro text */}
+          <div className="p-5 rounded-2xl bg-card border border-border/50 mb-6">
+            <h3 className="font-display text-base font-bold text-foreground mb-2 flex items-center gap-2">✨ اشتراك Flix Pro – سيرفر أجنبي بثبات عالي</h3>
+            <p className="font-body text-sm text-muted-foreground leading-relaxed">لو تبي اشتراك ما يقطع ولا يعلّق، هذا هو الخيار الصح. سيرفر أجنبي قوي ومدعوم باللغة العربية 100% (قنوات + ترجمة + محتوى).</p>
           </div>
 
-          {/* Additional Accordions */}
-          <Accordion type="single" collapsible className="space-y-3 mt-8">
+          <Accordion type="single" collapsible className="space-y-3">
+            <AccordionItem value="content" className="border border-border/50 rounded-xl overflow-hidden bg-card">
+              <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">🔥 المحتوى</AccordionTrigger>
+              <AccordionContent className="px-5 pb-5">
+                <ul className="space-y-3 font-body text-sm text-muted-foreground">
+                  <li className="flex items-start gap-2.5"><span className="shrink-0">📡</span><span><strong className="text-foreground">+14,600 قناة عربية وعالمية</strong> — تشمل كل اللي تحتاجه:<br/>⚽ beIN Sports – MBC – ثمانية – قنوات رياضية وترفيهية كاملة</span></li>
+                  <li className="flex items-start gap-2.5"><span className="shrink-0">🎬</span><span><strong className="text-foreground">أكثر من 63,000 فيلم</strong></span></li>
+                  <li className="flex items-start gap-2.5"><span className="shrink-0">📺</span><span><strong className="text-foreground">أكثر من 14,000 مسلسل</strong></span></li>
+                  <li className="text-xs text-muted-foreground/70 pr-7">مكتبة ضخمة ومحدثة باستمرار</li>
+                </ul>
+              </AccordionContent>
+            </AccordionItem>
+
+            <AccordionItem value="quality" className="border border-border/50 rounded-xl overflow-hidden bg-card">
+              <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">⚡ الجودة والثبات</AccordionTrigger>
+              <AccordionContent className="px-5 pb-5">
+                <ul className="space-y-2.5 font-body text-sm text-muted-foreground">
+                  <li className="flex items-center gap-2.5"><span className="text-primary">✅</span> بث مستقر بدون تقطيع أو تأخير</li>
+                  <li className="flex items-center gap-2.5"><span className="text-primary">✅</span> جودة عالية تصل إلى 4K</li>
+                  <li className="flex items-center gap-2.5"><span className="text-primary">✅</span> السيرفر مصمم لتحمّل الضغط وقت المباريات</li>
+                </ul>
+              </AccordionContent>
+            </AccordionItem>
+
+            <AccordionItem value="compat" className="border border-border/50 rounded-xl overflow-hidden bg-card">
+              <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">📱 التوافق</AccordionTrigger>
+              <AccordionContent className="px-5 pb-5">
+                <p className="font-body text-sm text-muted-foreground mb-3">يشتغل على:</p>
+                <div className="grid grid-cols-2 gap-2.5 font-body text-sm text-muted-foreground">
+                  <span className="flex items-center gap-2">📺 الشاشات الذكية</span>
+                  <span className="flex items-center gap-2">📱 الجوال</span>
+                  <span className="flex items-center gap-2">💻 الكمبيوتر</span>
+                  <span className="flex items-center gap-2">📡 أجهزة IPTV</span>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+
             <AccordionItem value="activate" className="border border-border/50 rounded-xl overflow-hidden bg-card">
-              <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline">طرق التفعيل</AccordionTrigger>
+              <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">🚀 طرق التفعيل</AccordionTrigger>
               <AccordionContent className="px-5 pb-5">
                 <p className="font-body text-sm text-muted-foreground leading-relaxed">
                   بعد إتمام الدفع، ستصلك بيانات التفعيل عبر البريد الإلكتروني والواتساب خلال دقائق. يمكنك أيضاً الوصول لبيانات اشتراكك من صفحة حسابك.
                 </p>
               </AccordionContent>
             </AccordionItem>
+
             <AccordionItem value="refund" className="border border-border/50 rounded-xl overflow-hidden bg-card">
-              <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline">سياسة الاسترداد</AccordionTrigger>
+              <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">🔄 سياسة الاسترداد</AccordionTrigger>
               <AccordionContent className="px-5 pb-5">
                 <p className="font-body text-sm text-muted-foreground leading-relaxed">
                   الاشتراكات الرقمية غير قابلة للاسترداد بعد التفعيل. ننصح بتجربة الباقة الشهرية أولاً. في حال وجود مشكلة تقنية، فريق الدعم جاهز لمساعدتك.
@@ -479,12 +509,6 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
         </div>
       </a>
 
-      {/* Checkout Dialog */}
-      <CheckoutDialog
-        open={checkoutOpen}
-        onOpenChange={setCheckoutOpen}
-        variant={selectedV}
-      />
     </div>
   );
 };
