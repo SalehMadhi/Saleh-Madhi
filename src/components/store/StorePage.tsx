@@ -224,13 +224,13 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
         <div className="max-w-6xl mx-auto px-4">
           <div className="grid grid-cols-3 gap-4 md:gap-8 text-center">
             {[
-              { value: '+7,000', label: 'طلب مكتمل', icon: '📦' },
-              { value: '+6,000', label: 'عميل نشط', icon: '👥' },
-              { value: '%94+', label: 'نسبة رضا العملاء', icon: '⭐' },
+              { target: 7000, label: 'طلب مكتمل', icon: '📦', prefix: '+' },
+              { target: 6000, label: 'عميل نشط', icon: '👥', prefix: '+' },
+              { target: 94, label: 'نسبة رضا العملاء', icon: '⭐', suffix: '%', prefix: '+' },
             ].map((stat, i) => (
               <div key={i} className="space-y-1.5">
                 <span className="text-2xl">{stat.icon}</span>
-                <p className="font-display text-2xl md:text-4xl font-black text-primary">{stat.value}</p>
+                <AnimatedCounter target={stat.target} suffix={stat.suffix} prefix={stat.prefix} />
                 <p className="font-body text-xs md:text-sm text-muted-foreground">{stat.label}</p>
               </div>
             ))}
