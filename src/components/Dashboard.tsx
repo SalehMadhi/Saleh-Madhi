@@ -232,6 +232,30 @@ const Dashboard: React.FC = () => {
     return <VideoPlayer url={playerUrl} title={playerTitle} onClose={() => setPlayerUrl(null)} />;
   }
 
+  // Show initial loading progress screen
+  if (initialLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center" dir="rtl">
+        <div className="w-full max-w-md px-6 text-center">
+          <h1 className="font-display text-2xl font-bold text-foreground mb-2">SUPREME</h1>
+          <p className="font-body text-sm text-muted-foreground mb-8">جاري تحميل المحتوى</p>
+          
+          <div className="relative w-full h-3 rounded-full bg-muted overflow-hidden mb-4">
+            <div
+              className="h-full rounded-full bg-primary transition-all duration-500 ease-out"
+              style={{ width: `${loadProgress}%` }}
+            />
+          </div>
+          
+          <div className="flex items-center justify-between mb-2">
+            <span className="font-body text-xs text-muted-foreground">{loadMessage}</span>
+            <span className="font-display text-sm font-bold text-primary">{loadProgress}%</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const typeLabel = { live: 'قناة', vod: 'فيلم', series: 'مسلسل' };
 
   return (
