@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { rewriteUrlThroughProxy } from '@/lib/xtream';
 
 interface VideoPlayerProps {
   url: string;
@@ -52,38 +51,38 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose }) => {
     setError(null);
     startLoadingAnimation();
 
-    const isHls = url.endsWith('.m3u8');
+    // All streams use HLS (m3u8) format via proxy
+    const isHls = true;
 
     const handleCanPlay = () => {
-      console.log('Video can play:', url);
       finishLoading();
       video.play().catch(() => {});
     };
 
-    const handleError = (e: Event) => {
+    const handleError = () => {
       console.error('Video error:', url, video.error);
       cleanup();
       setIsLoading(false);
-      setError('تعذر تشغيل المحتوى');
+      setError('تعذر تشغيل المحتوى - جاري إعادة المحاولة...');
     };
 
     video.addEventListener('canplay', handleCanPlay);
     video.addEventListener('error', handleError);
 
     if (isHls) {
+      // Safari/iOS supports HLS natively
       if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        console.log('Using native HLS (Safari):', url);
         video.src = url;
+        video.load();
       } else {
+        // Use hls.js for other browsers
         import('hls.js').then(({ default: Hls }) => {
           if (Hls.isSupported()) {
             const hls = new Hls({
-              xhrSetup: (xhr: XMLHttpRequest, hlsUrl: string) => {
-                // Rewrite absolute HTTP URLs to go through proxy
-                const proxiedUrl = rewriteUrlThroughProxy(hlsUrl);
-                if (proxiedUrl !== hlsUrl) {
-                  xhr.open('GET', proxiedUrl, true);
-                }
-              },
+              maxBufferLength: 30,
+              maxMaxBufferLength: 60,
+              enableWorker: true,
             });
             hlsRef.current = hls;
             hls.loadSource(url);
@@ -96,17 +95,24 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose }) => {
             hls.on(Hls.Events.ERROR, (_event: any, data: any) => {
               console.error('HLS error:', data.type, data.details, data.fatal);
               if (data.fatal) {
-                cleanup();
-                setIsLoading(false);
-                setError('تعذر تشغيل القناة');
+                if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+                  console.log('HLS network error, attempting recovery...');
+                  hls.startLoad();
+                } else {
+                  cleanup();
+                  setIsLoading(false);
+                  setError('تعذر تشغيل القناة');
+                }
               }
             });
           }
         });
       }
     } else {
+      // Direct video (MP4)
       console.log('Loading direct video:', url);
       video.src = url;
+      video.load();
     }
 
     return () => {

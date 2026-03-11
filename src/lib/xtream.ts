@@ -203,14 +203,18 @@ export const searchAllContent = async (creds: Credentials, query: string): Promi
   return results;
 };
 
+const VIDEO_PROXY_BASE = `https://xrmixrbudjukzhewwtjq.supabase.co/functions/v1/video-proxy`;
+
 export const buildStreamUrl = (creds: Credentials, type: 'live' | 'vod' | 'series', streamId: string, _extension?: string) => {
   const pathMap = { live: 'live', vod: 'movie', series: 'series' };
-  const ext = type === 'live' ? 'm3u8' : 'mp4';
-  // Force HTTPS to avoid mixed content blocking on HTTPS preview
-  const base = getBaseUrl(creds).replace(/^http:\/\//, 'https://');
-  return `${base}/${pathMap[type]}/${creds.username}/${creds.password}/${streamId}.${ext}`;
+  // Use m3u8 for all types since server supports m3u8 and ts (not mp4)
+  const ext = 'm3u8';
+  const rawUrl = `${getBaseUrl(creds)}/${pathMap[type]}/${creds.username}/${creds.password}/${streamId}.${ext}`;
+  // Route all streams through the video proxy to solve mixed content (HTTP→HTTPS)
+  return `${VIDEO_PROXY_BASE}?url=${encodeURIComponent(rawUrl)}`;
 };
 
 export const rewriteUrlThroughProxy = (absoluteUrl: string, _creds?: Credentials): string => {
-  return absoluteUrl;
+  if (absoluteUrl.includes('video-proxy')) return absoluteUrl;
+  return `${VIDEO_PROXY_BASE}?url=${encodeURIComponent(absoluteUrl)}`;
 };
