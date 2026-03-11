@@ -88,7 +88,7 @@ const viteProxyFetch = async (url: string): Promise<any> => {
 
 // Smart fetch: local dev → Vite proxy, otherwise → direct (HTTPS only) → edge function proxy
 const smartFetch = async (url: string): Promise<any> => {
-  // In local dev, always use the Vite proxy (bypasses CORS + mixed content + uses residential IP)
+  // In local dev, always use the Vite proxy
   if (isLocalDev()) {
     try {
       return await viteProxyFetch(url);
@@ -205,16 +205,37 @@ export const searchAllContent = async (creds: Credentials, query: string): Promi
 
 const VIDEO_PROXY_BASE = `https://xrmixrbudjukzhewwtjq.supabase.co/functions/v1/video-proxy`;
 
-export const buildStreamUrl = (creds: Credentials, type: 'live' | 'vod' | 'series', streamId: string, _extension?: string) => {
+export const buildStreamUrl = (creds: Credentials, type: 'live' | 'vod' | 'series', streamId: string, containerExtension?: string) => {
   const pathMap = { live: 'live', vod: 'movie', series: 'series' };
-  // Use m3u8 for all types since server supports m3u8 and ts (not mp4)
-  const ext = 'm3u8';
+  
+  // Live TV → always m3u8 (HLS)
+  // VOD/Series → use container_extension if available, default to mp4 for Safari compatibility
+  let ext: string;
+  if (type === 'live') {
+    ext = 'm3u8';
+  } else {
+    ext = containerExtension || 'mp4';
+  }
+  
   const rawUrl = `${getBaseUrl(creds)}/${pathMap[type]}/${creds.username}/${creds.password}/${streamId}.${ext}`;
-  // Route all streams through the video proxy to solve mixed content (HTTP→HTTPS)
+  
+  // Route all streams through the video proxy to solve mixed content (HTTP→HTTPS) and CORS
   return `${VIDEO_PROXY_BASE}?url=${encodeURIComponent(rawUrl)}`;
 };
 
 export const rewriteUrlThroughProxy = (absoluteUrl: string, _creds?: Credentials): string => {
   if (absoluteUrl.includes('video-proxy')) return absoluteUrl;
   return `${VIDEO_PROXY_BASE}?url=${encodeURIComponent(absoluteUrl)}`;
+};
+
+// Helper to determine stream type from URL
+export const getStreamType = (url: string): 'hls' | 'mp4' => {
+  // Check the original URL inside the proxy
+  const match = url.match(/[?&]url=([^&]+)/);
+  if (match) {
+    const decoded = decodeURIComponent(match[1]);
+    if (decoded.endsWith('.m3u8')) return 'hls';
+  }
+  if (url.endsWith('.m3u8') || url.includes('.m3u8')) return 'hls';
+  return 'mp4';
 };

@@ -4,9 +4,10 @@ interface VideoPlayerProps {
   url: string;
   title: string;
   onClose: () => void;
+  streamType?: 'live' | 'vod' | 'series';
 }
 
-const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose }) => {
+const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamType = 'live' }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -17,6 +18,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose }) => {
   const hideTimeout = useRef<ReturnType<typeof setTimeout>>();
   const progressInterval = useRef<ReturnType<typeof setInterval>>();
   const hlsRef = useRef<any>(null);
+  const retryCount = useRef(0);
 
   const startLoadingAnimation = useCallback(() => {
     setLoadingProgress(0);
@@ -49,78 +51,113 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose }) => {
 
     cleanup();
     setError(null);
+    retryCount.current = 0;
     startLoadingAnimation();
 
-    // All streams use HLS (m3u8) format via proxy
-    const isHls = true;
+    // Determine if this is HLS (m3u8) or direct video (mp4/ts)
+    const isHlsStream = streamType === 'live' || url.includes('.m3u8');
+    const isDirectVideo = !isHlsStream; // VOD and Series use mp4
 
     const handleCanPlay = () => {
       finishLoading();
       video.play().catch(() => {});
     };
 
+    const handleLoadedMetadata = () => {
+      finishLoading();
+      video.play().catch((e) => {
+        console.log('Autoplay prevented by browser:', e);
+      });
+    };
+
     const handleError = () => {
-      console.error('Video error:', url, video.error);
+      console.error('Video error:', video.error?.code, video.error?.message, url);
+      
+      // Auto-retry up to 3 times
+      if (retryCount.current < 3) {
+        retryCount.current++;
+        console.log(`Auto-retry ${retryCount.current}/3...`);
+        setTimeout(() => {
+          video.load();
+        }, 1000 * retryCount.current);
+        return;
+      }
+      
       cleanup();
       setIsLoading(false);
-      setError('تعذر تشغيل المحتوى - جاري إعادة المحاولة...');
+      setError('تعذر تشغيل المحتوى');
     };
 
     video.addEventListener('canplay', handleCanPlay);
+    video.addEventListener('loadedmetadata', handleLoadedMetadata);
     video.addEventListener('error', handleError);
 
-    if (isHls) {
-      // Safari/iOS supports HLS natively
-      if (video.canPlayType('application/vnd.apple.mpegurl')) {
-        console.log('Using native HLS (Safari):', url);
-        video.src = url;
-        video.load();
-      } else {
-        // Use hls.js for other browsers
-        import('hls.js').then(({ default: Hls }) => {
-          if (Hls.isSupported()) {
-            const hls = new Hls({
-              maxBufferLength: 30,
-              maxMaxBufferLength: 60,
-              enableWorker: true,
-            });
-            hlsRef.current = hls;
-            hls.loadSource(url);
-            hls.attachMedia(video);
-            hls.on(Hls.Events.MANIFEST_PARSED, () => {
-              console.log('HLS manifest parsed:', url);
-              finishLoading();
-              video.play().catch(() => {});
-            });
-            hls.on(Hls.Events.ERROR, (_event: any, data: any) => {
-              console.error('HLS error:', data.type, data.details, data.fatal);
-              if (data.fatal) {
-                if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-                  console.log('HLS network error, attempting recovery...');
+    if (isDirectVideo) {
+      // VOD / Series → Direct MP4 playback (works on ALL browsers including Safari/iOS)
+      console.log('Direct video playback (mp4):', url);
+      video.src = url;
+      video.load();
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      // Safari/iOS → Native HLS support (no hls.js needed)
+      console.log('Native HLS playback (Safari/iOS):', url);
+      video.src = url;
+      video.load();
+    } else {
+      // Chrome/Edge/Firefox → Use hls.js for HLS streams
+      console.log('hls.js playback:', url);
+      import('hls.js').then(({ default: Hls }) => {
+        if (Hls.isSupported()) {
+          const hls = new Hls({
+            maxBufferLength: 30,
+            maxMaxBufferLength: 60,
+            enableWorker: true,
+            xhrSetup: (xhr: XMLHttpRequest) => {
+              xhr.withCredentials = false;
+            },
+          });
+          hlsRef.current = hls;
+          hls.loadSource(url);
+          hls.attachMedia(video);
+          hls.on(Hls.Events.MANIFEST_PARSED, () => {
+            console.log('HLS manifest parsed');
+            finishLoading();
+            video.play().catch(() => {});
+          });
+          hls.on(Hls.Events.ERROR, (_event: any, data: any) => {
+            console.error('HLS error:', data.type, data.details, data.fatal);
+            if (data.fatal) {
+              if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+                if (retryCount.current < 3) {
+                  retryCount.current++;
+                  console.log(`HLS network error, retry ${retryCount.current}/3...`);
                   hls.startLoad();
                 } else {
                   cleanup();
                   setIsLoading(false);
-                  setError('تعذر تشغيل القناة');
+                  setError('تعذر تشغيل القناة - مشكلة في الشبكة');
                 }
+              } else {
+                cleanup();
+                setIsLoading(false);
+                setError('تعذر تشغيل المحتوى');
               }
-            });
-          }
-        });
-      }
-    } else {
-      // Direct video (MP4)
-      console.log('Loading direct video:', url);
-      video.src = url;
-      video.load();
+            }
+          });
+        } else {
+          // Fallback: try native
+          video.src = url;
+          video.load();
+        }
+      });
     }
 
     return () => {
       video.removeEventListener('canplay', handleCanPlay);
+      video.removeEventListener('loadedmetadata', handleLoadedMetadata);
       video.removeEventListener('error', handleError);
       cleanup();
     };
-  }, [url, startLoadingAnimation, finishLoading, cleanup]);
+  }, [url, streamType, startLoadingAnimation, finishLoading, cleanup]);
 
   const resetHideTimer = () => {
     setShowControls(true);
@@ -141,8 +178,13 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose }) => {
   };
 
   const toggleFullscreen = () => {
+    const video = videoRef.current;
+    // iOS Safari doesn't support element fullscreen, use video.webkitEnterFullscreen
     if (document.fullscreenElement) {
       document.exitFullscreen();
+    } else if ((video as any)?.webkitEnterFullscreen) {
+      // iOS Safari
+      (video as any).webkitEnterFullscreen();
     } else {
       containerRef.current?.requestFullscreen();
     }
@@ -150,12 +192,19 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose }) => {
 
   const retryPlay = () => {
     setError(null);
+    retryCount.current = 0;
     setIsLoading(true);
     setLoadingProgress(0);
+    cleanup();
     const video = videoRef.current;
     if (video) {
-      video.src = url;
-      video.load();
+      video.src = '';
+      video.removeAttribute('src');
+      // Re-trigger the effect
+      setTimeout(() => {
+        video.src = url;
+        video.load();
+      }, 100);
     }
   };
 
@@ -170,11 +219,14 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose }) => {
       >
         <video
           ref={videoRef}
+          id="supreme-video-player"
           className="w-full h-full object-contain bg-background"
           onPlay={() => setIsPlaying(true)}
           onPause={() => setIsPlaying(false)}
           playsInline
-          autoPlay
+          controls={false}
+          preload="auto"
+          crossOrigin="anonymous"
         />
 
         {/* Back button - always visible */}
@@ -217,7 +269,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose }) => {
               <path d="M16 16L32 32M32 16L16 32" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
             </svg>
             <p className="font-display text-lg text-foreground mb-2">{error}</p>
-            <p className="font-body text-sm text-muted-foreground mb-6">تأكد من اتصالك بالإنترنت وحاول مرة أخرى</p>
+            <p className="font-body text-sm text-muted-foreground mb-6">تحقق من الاتصال بالإنترنت أو جرب محتوى آخر</p>
             <div className="flex gap-3">
               <button
                 onClick={(e) => { e.stopPropagation(); onClose(); }}

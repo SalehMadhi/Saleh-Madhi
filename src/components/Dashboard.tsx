@@ -67,6 +67,7 @@ const Dashboard: React.FC = () => {
   const [loadingStreams, setLoadingStreams] = useState(false);
   const [playerUrl, setPlayerUrl] = useState<string | null>(null);
   const [playerTitle, setPlayerTitle] = useState('');
+  const [playerStreamType, setPlayerStreamType] = useState<'live' | 'vod' | 'series'>('live');
   const [seriesInfo, setSeriesInfo] = useState<any>(null);
   const [selectedSeries, setSelectedSeries] = useState<StreamItem | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -215,6 +216,7 @@ const Dashboard: React.FC = () => {
     const url = buildStreamUrl(credentials, effectiveTab, id, item.container_extension);
     setPlayerUrl(url);
     setPlayerTitle(item.name);
+    setPlayerStreamType(effectiveTab);
   };
 
   const handleEpisodeClick = (episode: any) => {
@@ -222,6 +224,7 @@ const Dashboard: React.FC = () => {
     const url = buildStreamUrl(credentials, 'series', String(episode.id), episode.container_extension);
     setPlayerUrl(url);
     setPlayerTitle(episode.title || episode.id);
+    setPlayerStreamType('series');
   };
 
   const filteredCategories = categoryFilter
@@ -229,7 +232,7 @@ const Dashboard: React.FC = () => {
     : categories;
 
   if (playerUrl) {
-    return <VideoPlayer url={playerUrl} title={playerTitle} onClose={() => setPlayerUrl(null)} />;
+    return <VideoPlayer url={playerUrl} title={playerTitle} streamType={playerStreamType} onClose={() => setPlayerUrl(null)} />;
   }
 
   // Show initial loading progress screen
