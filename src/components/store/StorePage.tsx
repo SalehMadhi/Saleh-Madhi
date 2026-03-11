@@ -109,9 +109,9 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
 
       {/* Infinite Marquee Ticker */}
       <section className="bg-muted/40 py-2 overflow-hidden border-b border-border/50">
-        <div className="flex w-max animate-[marquee-rtl_50s_linear_infinite]">
-          {[...Array(3)].map((_, loop) => (
-            <div key={loop} className="flex shrink-0 items-center">
+        <div className="marquee-track">
+          {[0, 1].map((loop) => (
+            <div key={loop} className="marquee-content" aria-hidden={loop === 1}>
               {[
                 '⚽ دوريات عالمية ومحلية',
                 '🎬 أفلام ومسلسلات حصرية',

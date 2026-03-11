@@ -103,6 +103,22 @@
   }
 }
 
+/* Infinite marquee */
+@keyframes marquee-scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(100%); }
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+}
+.marquee-content {
+  display: flex;
+  shrink: 0;
+  align-items: center;
+  animation: marquee-scroll 45s linear infinite;
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
