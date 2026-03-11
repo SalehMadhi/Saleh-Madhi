@@ -285,41 +285,8 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-      {/* Content Sections - Quick Navigation */}
-      <section className="py-16">
-        <div className="max-w-6xl mx-auto px-4">
-          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-3">استكشف المحتوى</h2>
-          <p className="font-body text-muted-foreground text-center mb-10">اضغط على أي قسم لتصفح المحتوى المتاح</p>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {[
-              { key: 'live', title: 'القنوات المباشرة', count: '+14,600', desc: 'قنوات عربية وعالمية ورياضية', icon: '📺', gradient: 'from-primary/20 to-primary/5' },
-              { key: 'vod', title: 'الأفلام', count: '+63,000', desc: 'أفلام بجودة عالية مترجمة', icon: '🎬', gradient: 'from-gold/20 to-gold/5' },
-              { key: 'series', title: 'المسلسلات', count: '+14,000', desc: 'مسلسلات عربية وأجنبية', icon: '📀', gradient: 'from-accent/20 to-accent/5' },
-            ].map(section => (
-              <button
-                key={section.key}
-                onClick={() => onNavigate(section.key)}
-                className="group relative p-7 rounded-2xl bg-card border border-border/50 hover:border-primary/40 transition-all duration-300 text-right overflow-hidden hover:shadow-xl hover:shadow-primary/5 hover:-translate-y-1"
-              >
-                <div className={`absolute inset-0 bg-gradient-to-br ${section.gradient} opacity-0 group-hover:opacity-100 transition-opacity duration-300`} />
-                <div className="relative">
-                  <span className="text-4xl mb-4 block">{section.icon}</span>
-                  <h3 className="font-display text-lg font-bold text-foreground mb-1">{section.title}</h3>
-                  <p className="font-display text-3xl font-bold text-primary mb-2">{section.count}</p>
-                  <p className="font-body text-sm text-muted-foreground mb-4">{section.desc}</p>
-                  {/* Arrow indicator */}
-                  <div className="flex items-center gap-2 text-primary/70 group-hover:text-primary transition-colors">
-                    <span className="font-body text-xs font-medium">اضغط للتصفح</span>
-                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" className="rotate-180 transition-transform group-hover:-translate-x-1">
-                      <path d="M7 4L12 9L7 14" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </div>
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* Content Showcase - Poster Marquees */}
+      <ContentShowcase onNavigate={onNavigate} />
 
       {/* Why Flix Pro */}
       <section className="py-16 bg-card/20">
