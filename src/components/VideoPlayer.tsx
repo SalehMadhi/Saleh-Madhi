@@ -17,16 +17,6 @@ const ERROR_MESSAGES: Record<number, string> = {
 const APP_VERSION = '2.3.0';
 
 const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamType = 'live' }) => {
-  const isMixedContent = url.startsWith('http://') && typeof window !== 'undefined' && window.location.protocol === 'https:';
-
-  // Auto-open in external player for mixed content (HTTP streams on HTTPS site)
-  useEffect(() => {
-    if (isMixedContent) {
-      const playerType = streamType === 'live' ? 'live' : 'movie';
-      window.open('/player.html?url=' + encodeURIComponent(url) + '&type=' + playerType, '_blank');
-      onClose();
-    }
-  }, [isMixedContent, url, streamType, onClose]);
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -36,7 +26,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
   const [error, setError] = useState<string | null>(null);
   const [errorDetails, setErrorDetails] = useState<string | null>(null);
   const [showDetails, setShowDetails] = useState(false);
-  const [copied, setCopied] = useState(false);
+  
   const hideTimeout = useRef<ReturnType<typeof setTimeout>>();
   const progressInterval = useRef<ReturnType<typeof setInterval>>();
   const hlsRef = useRef<any>(null);
@@ -89,8 +79,8 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
     retryCount.current = 0;
     startLoadingAnimation();
 
-    // Determine playback strategy
-    const isHLS = streamType === 'live';
+      // Determine playback strategy
+    const isHLS = streamType === 'live' || url.endsWith('.m3u8');
     const isNativeHLS = video.canPlayType('application/vnd.apple.mpegurl') !== '';
 
     const handleCanPlay = () => {
@@ -123,13 +113,13 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
         return;
       }
 
-      // Mixed content detection
-      const isMixedContent = code === 4 && url.startsWith('http://') && window.location.protocol === 'https:';
+      // Mixed content / CORS detection
+      const isMixed = url.startsWith('http://') && window.location.protocol === 'https:';
       
-      if (isMixedContent) {
+      if (isMixed || code === 4) {
         showError(
-          'لا يمكن تشغيل البث داخل التطبيق بسبب قيود المتصفح',
-          `Error Code: ${code}\nStream Type: ${streamType}\nURL: ${url}\n\n⚠️ البث يستخدم HTTP بينما التطبيق يعمل على HTTPS.\nاستخدم الأزرار أدناه لفتح البث مباشرة.`
+          'تعذّر تشغيل هذا المحتوى في المتصفح مباشرة',
+          `Error Code: ${code}\nStream Type: ${streamType}\nURL: ${url}\n\n⚠️ قد يكون السبب قيود CORS أو Mixed Content.`
         );
       } else {
         showError(friendlyMsg, `Error Code: ${code}\nMessage: ${nativeMsg}\nStream Type: ${streamType}\nURL: ${url}`);
@@ -270,6 +260,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
           onPlay={() => setIsPlaying(true)}
           onPause={() => setIsPlaying(false)}
           playsInline
+          crossOrigin="anonymous"
           // @ts-ignore webkit-playsinline for older Safari
           webkit-playsinline=""
           controls={false}
@@ -317,38 +308,27 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
             </svg>
             <p className="font-display text-lg text-foreground mb-2 text-center">{error}</p>
             <p className="font-body text-sm text-muted-foreground mb-4 text-center">
-              {isMixedContent && error?.includes('قيود المتصفح')
-                ? 'يمكنك فتح البث في تبويب جديد أو نسخ الرابط لتشغيله في مشغل خارجي مثل VLC'
+              {error?.includes('تعذّر تشغيل هذا المحتوى')
+                ? 'يمكنك تشغيله عبر تطبيق VLC'
                 : 'تحقق من الاتصال بالإنترنت أو جرب محتوى آخر'}
             </p>
             
-            {/* External play buttons for mixed content */}
-            {isMixedContent && error?.includes('قيود المتصفح') && (
-              <div className="flex gap-3 mb-4">
-                <button
-                  onClick={() => window.open(url, '_blank')}
-                  className="px-5 py-2.5 rounded-md bg-primary text-primary-foreground font-body text-sm hover:bg-primary/90 transition-colors flex items-center gap-2"
+            {/* VLC button for CORS/mixed content errors */}
+            {error?.includes('تعذّر تشغيل هذا المحتوى') && (
+              <div className="flex flex-col items-center gap-3 mb-4">
+                <a
+                  href={`vlc://${url}`}
+                  className="px-6 py-3 rounded-lg bg-primary text-primary-foreground font-body text-sm hover:bg-primary/90 transition-colors flex items-center gap-2"
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <path d="M12 9v4H3V4h4M10 2h4v4M7 9l7-7" />
+                  <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor">
+                    <path d="M3 3L15 9L3 15V3Z" />
                   </svg>
-                  فتح في المتصفح
-                </button>
-                <button
-                  onClick={() => {
-                    navigator.clipboard.writeText(url).then(() => {
-                      setCopied(true);
-                      setTimeout(() => setCopied(false), 2000);
-                    });
-                  }}
-                  className="px-5 py-2.5 rounded-md bg-accent text-accent-foreground font-body text-sm hover:bg-accent/80 transition-colors flex items-center gap-2"
-                >
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <rect x="5" y="5" width="9" height="9" rx="1" />
-                    <path d="M11 5V3a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h2" />
-                  </svg>
-                  {copied ? 'تم النسخ ✓' : 'نسخ الرابط'}
-                </button>
+                  اضغط هنا لتشغيله في VLC
+                </a>
+                <p className="font-body text-xs text-muted-foreground text-center">
+                  يجب أن يكون تطبيق VLC مثبتاً على جهازك
+                </p>
               </div>
             )}
 
