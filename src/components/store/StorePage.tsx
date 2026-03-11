@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { product, variants, faqs, reviews, paymentMethods, type Variant } from './ProductData';
 import CheckoutDialog from './CheckoutDialog';
-import logoFull from '@/assets/logo-full.png';
+import logoIcon from '@/assets/logo-icon-transparent.png';
 import {
   Accordion,
   AccordionContent,
