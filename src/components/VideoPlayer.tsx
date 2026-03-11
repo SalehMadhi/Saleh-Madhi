@@ -96,9 +96,8 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
     retryCount.current = 0;
     startLoadingAnimation();
 
-    // For movies/series, use .mp4 directly; for live, use URL as-is
-    const isMovieOrSeries = streamType === 'vod' || streamType === 'series';
-    const effectiveUrl = url; // Use original URL directly, no conversion
+    // Use original URL directly - no .mp4 to .m3u8 conversion
+    const effectiveUrl = url;
     const fallbackUrl: string | null = null;
 
     const isHLS = streamType === 'live' || effectiveUrl.endsWith('.m3u8');
