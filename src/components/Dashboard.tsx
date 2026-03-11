@@ -222,19 +222,13 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
       return;
     }
 
-    const id = String(item.stream_id);
-    const url = buildStreamUrl(credentials, effectiveTab, id, item.container_extension);
-    setPlayerUrl(url);
-    setPlayerTitle(item.name);
-    setPlayerStreamType(effectiveTab);
+    // Instead of playing, show trial prompt
+    setTrialPromptItem(item.name);
   };
 
   const handleEpisodeClick = (episode: any) => {
-    if (!credentials) return;
-    const url = buildStreamUrl(credentials, 'series', String(episode.id), episode.container_extension);
-    setPlayerUrl(url);
-    setPlayerTitle(episode.title || episode.id);
-    setPlayerStreamType('series');
+    // Instead of playing, show trial prompt
+    setTrialPromptItem(episode.title || `الحلقة ${episode.episode_num || ''}`);
   };
 
   const filteredCategories = categoryFilter
