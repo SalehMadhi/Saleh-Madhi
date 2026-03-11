@@ -72,6 +72,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
   const [selectedSeries, setSelectedSeries] = useState<StreamItem | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [expandedTab, setExpandedTab] = useState<TabType | null>(initialTab || 'live');
+  const [trialPromptItem, setTrialPromptItem] = useState<string | null>(null);
 
   // Sync tab when navigating from store
   useEffect(() => {
