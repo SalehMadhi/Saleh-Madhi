@@ -260,6 +260,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
           onPlay={() => setIsPlaying(true)}
           onPause={() => setIsPlaying(false)}
           playsInline
+          crossOrigin="anonymous"
           // @ts-ignore webkit-playsinline for older Safari
           webkit-playsinline=""
           controls={false}
