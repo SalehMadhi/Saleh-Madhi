@@ -1,44 +1,35 @@
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Content-Type': 'application/json',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 };
 
-Deno.serve(async (req: Request) => {
+Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
+    return new Response('ok', { headers: corsHeaders });
   }
-
-  let body: { url?: string };
-  try {
-    body = await req.json();
-  } catch {
-    return new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
-      status: 400,
-      headers: corsHeaders,
-    });
-  }
-
-  const targetUrl = body?.url;
-  if (!targetUrl || typeof targetUrl !== 'string') {
-    return new Response(JSON.stringify({ error: 'Missing url' }), {
-      status: 400,
-      headers: corsHeaders,
-    });
-  }
-
-  console.log('Proxying request to:', targetUrl);
 
   try {
-    const response = await fetch(targetUrl, {
-      method: 'GET',
+    const { url } = await req.json();
+    
+    if (!url || typeof url !== 'string') {
+      return new Response(JSON.stringify({ error: 'Missing url' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+
+    const response = await fetch(url, {
       headers: {
         'User-Agent': 'IPTVSmarters/1.0',
         'Accept': '*/*',
       },
+      signal: controller.signal,
     });
 
-    console.log('Response status:', response.status);
+    clearTimeout(timeout);
 
     const text = await response.text();
 
@@ -49,12 +40,11 @@ Deno.serve(async (req: Request) => {
         'Content-Type': response.headers.get('content-type') || 'application/json',
       },
     });
-  } catch (err: unknown) {
+  } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown error';
-    console.error('Fetch error:', message);
     return new Response(JSON.stringify({ error: message }), {
       status: 502,
-      headers: corsHeaders,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }
 });
