@@ -57,9 +57,9 @@ const TAB_CONFIG: { key: TabType; label: string; icon: React.ReactNode }[] = [
   },
 ];
 
-const Dashboard: React.FC = () => {
+const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initialTab }) => {
   const { credentials, logout } = useAuth();
-  const [activeTab, setActiveTab] = useState<TabType>('live');
+  const [activeTab, setActiveTab] = useState<TabType>(initialTab || 'live');
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [streams, setStreams] = useState<StreamItem[]>([]);
@@ -71,7 +71,17 @@ const Dashboard: React.FC = () => {
   const [seriesInfo, setSeriesInfo] = useState<any>(null);
   const [selectedSeries, setSelectedSeries] = useState<StreamItem | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [expandedTab, setExpandedTab] = useState<TabType | null>('live');
+  const [expandedTab, setExpandedTab] = useState<TabType | null>(initialTab || 'live');
+
+  // Sync tab when navigating from store
+  useEffect(() => {
+    if (initialTab && initialTab !== activeTab) {
+      setActiveTab(initialTab);
+      setExpandedTab(initialTab);
+      setSelectedCategory(null);
+      setStreams([]);
+    }
+  }, [initialTab]);
   
   // Search state
   const [searchQuery, setSearchQuery] = useState('');
