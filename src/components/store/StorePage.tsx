@@ -417,9 +417,9 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
       </section>
 
       {/* Reviews – Auto-scrolling carousel */}
-      <section className="py-16">
+      <section className="py-10">
         <div className="max-w-4xl mx-auto px-4">
-          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-10">آراء العملاء</h2>
+          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-6">آراء العملاء</h2>
           <ReviewsCarousel />
         </div>
       </section>
