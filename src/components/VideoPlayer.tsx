@@ -112,7 +112,13 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
         return;
       }
 
-      showError(friendlyMsg, `Error Code: ${code}\nMessage: ${nativeMsg}\nStream Type: ${streamType}\nURL: ${url}`);
+      // Mixed content / CORS hint for error 4
+      let hint = '';
+      if (code === 4 && url.startsWith('http://')) {
+        hint = '\n\n⚠️ البث يستخدم HTTP بينما التطبيق يعمل على HTTPS.\nجرب فتح التطبيق محلياً أو استخدم خادم يدعم HTTPS.';
+      }
+
+      showError(friendlyMsg, `Error Code: ${code}\nMessage: ${nativeMsg}\nStream Type: ${streamType}\nURL: ${url}${hint}`);
     };
 
     video.addEventListener('canplay', handleCanPlay);
