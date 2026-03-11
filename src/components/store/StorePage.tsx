@@ -32,31 +32,50 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] rounded-full bg-accent/5 blur-[100px]" />
         </div>
         <div className="relative max-w-6xl mx-auto px-4 py-20 md:py-28">
-          <div className="text-center space-y-8">
+          <div className="text-center space-y-6">
             {/* Logo with animation */}
             <div className="flex justify-center mb-2">
-              <img src={logoIcon} alt="سوبريم" className="h-24 md:h-32 object-contain drop-shadow-2xl animate-[fadeInScale_1.2s_ease-out_forwards]" />
+              <img src={logoIcon} alt="فليكس برو" className="h-24 md:h-32 object-contain drop-shadow-2xl animate-[fadeInScale_1.2s_ease-out_forwards]" />
             </div>
 
-            <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-gold/10 border border-gold/20 backdrop-blur-sm">
-              <span className="w-2 h-2 rounded-full bg-gold animate-pulse" />
-              <span className="font-body text-xs text-gold font-medium">تفعيل فوري — جاهز خلال دقائق</span>
-            </div>
-
-            <h1 className="font-display text-3xl md:text-5xl lg:text-6xl font-bold text-foreground leading-tight tracking-tight">
-              {product.shortTitle}
+            {/* Brand Name */}
+            <h1 className="font-display text-4xl md:text-6xl lg:text-7xl font-black bg-gradient-to-l from-gold via-gold to-primary bg-clip-text text-transparent animate-fade-in drop-shadow-lg">
+              فليكس برو
             </h1>
 
-            <p className="font-body text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-              {product.heroSubline}
+            {/* Subtitle */}
+            <p className="font-display text-lg md:text-2xl text-muted-foreground font-medium animate-fade-in" style={{ animationDelay: '0.2s', animationFillMode: 'both' }}>
+              سيرفر أجنبي مدعوم بالعربي بالكامل
             </p>
 
-            <div className="flex justify-center mt-8">
+            {/* Features pills */}
+            <div className="flex flex-wrap justify-center gap-3 animate-fade-in" style={{ animationDelay: '0.4s', animationFillMode: 'both' }}>
+              {[
+                { icon: '🔴', text: 'بث مستقر 100%' },
+                { icon: '🎬', text: 'مكتبة ضخمة من الأفلام والمسلسلات والقنوات الرياضية' },
+                { icon: '⚡', text: 'تفعيل فوري ودعم عربي' },
+              ].map((f, i) => (
+                <span key={i} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-card/80 border border-border/60 backdrop-blur-sm font-body text-sm text-foreground/90">
+                  <span>{f.icon}</span>
+                  {f.text}
+                </span>
+              ))}
+            </div>
+
+            {/* CTA Buttons */}
+            <div className="flex flex-wrap items-center justify-center gap-4 mt-8 animate-fade-in" style={{ animationDelay: '0.6s', animationFillMode: 'both' }}>
               <button
                 onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })}
-                className="px-10 py-3.5 rounded-full bg-gradient-to-l from-primary to-primary/80 text-primary-foreground font-display font-bold text-base hover:brightness-110 transition-all duration-300 shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/35 hover:-translate-y-0.5 border border-primary-foreground/10"
+                className="px-8 md:px-10 py-3.5 rounded-full bg-gradient-to-l from-primary to-primary/80 text-primary-foreground font-display font-bold text-base hover:brightness-110 transition-all duration-300 shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/35 hover:-translate-y-0.5 border border-primary-foreground/10"
               >
                 اشترك الآن
+              </button>
+              <button
+                onClick={() => onNavigate('live')}
+                className="px-8 md:px-10 py-3.5 rounded-full bg-gradient-to-l from-gold/90 to-gold/70 text-gold-foreground font-display font-bold text-base hover:brightness-110 transition-all duration-300 shadow-lg shadow-gold/20 hover:shadow-xl hover:shadow-gold/30 hover:-translate-y-0.5 border border-gold/30"
+              >
+                <span className="hidden sm:inline">مشاهدة القنوات والأفلام والمسلسلات</span>
+                <span className="sm:hidden">مشاهدة الاشتراك</span>
               </button>
             </div>
           </div>
