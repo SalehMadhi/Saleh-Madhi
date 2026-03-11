@@ -224,6 +224,7 @@ const Dashboard: React.FC = () => {
     const url = buildStreamUrl(credentials, 'series', String(episode.id), episode.container_extension);
     setPlayerUrl(url);
     setPlayerTitle(episode.title || episode.id);
+    setPlayerStreamType('series');
   };
 
   const filteredCategories = categoryFilter
