@@ -17,6 +17,7 @@ const ERROR_MESSAGES: Record<number, string> = {
 const APP_VERSION = '2.3.0';
 
 const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamType = 'live' }) => {
+  const isMixedContent = url.startsWith('http://') && typeof window !== 'undefined' && window.location.protocol === 'https:';
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
