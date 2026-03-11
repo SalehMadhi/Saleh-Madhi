@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { product, variants, faqs, reviews, paymentMethods, type Variant } from './ProductData';
+import CheckoutDialog from './CheckoutDialog';
 import {
   Accordion,
   AccordionContent,
@@ -11,8 +12,13 @@ interface StorePageProps {
   onNavigate: (section: string) => void;
 }
 
+const WA_LINK = 'https://wa.me/966506936877';
+
 const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
   const [selectedVariant, setSelectedVariant] = useState<string>('quarterly');
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+
+  const selectedV = variants.find(v => v.id === selectedVariant) || null;
 
   return (
     <div className="min-h-screen bg-background" dir="rtl">
@@ -37,15 +43,13 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
             </p>
             <div className="flex flex-wrap justify-center gap-3 mt-6">
               <button
-                onClick={() => {
-                  document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' });
-                }}
+                onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })}
                 className="px-8 py-3.5 rounded-lg bg-primary text-primary-foreground font-display font-bold text-lg hover:bg-primary/90 transition-all shadow-lg shadow-primary/25"
               >
                 اشترك الآن
               </button>
               <a
-                href="https://wa.me/966500000000"
+                href={WA_LINK}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-8 py-3.5 rounded-lg bg-success text-success-foreground font-display font-bold text-lg hover:bg-success/90 transition-all flex items-center gap-2"
@@ -155,10 +159,13 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
             ))}
           </div>
           <div className="text-center mt-8">
-            <button className="px-10 py-4 rounded-lg bg-primary text-primary-foreground font-display font-bold text-xl hover:bg-primary/90 transition-all shadow-lg shadow-primary/25 animate-pulse-glow">
-              اشترك الآن — {variants.find(v => v.id === selectedVariant)?.price} ر.س
+            <button
+              onClick={() => setCheckoutOpen(true)}
+              className="px-10 py-4 rounded-lg bg-primary text-primary-foreground font-display font-bold text-xl hover:bg-primary/90 transition-all shadow-lg shadow-primary/25 animate-pulse-glow"
+            >
+              اشترك الآن — {selectedV?.price} ر.س
             </button>
-            <p className="font-body text-xs text-muted-foreground mt-3">سيتم توجيهك لصفحة الدفع الآمنة</p>
+            <p className="font-body text-xs text-muted-foreground mt-3">سيتم توجيهك لإتمام الطلب</p>
           </div>
         </div>
       </section>
@@ -261,7 +268,7 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
               اشترك الآن
             </button>
             <a
-              href="https://wa.me/966500000000"
+              href={WA_LINK}
               target="_blank"
               rel="noopener noreferrer"
               className="px-8 py-3.5 rounded-lg bg-success text-success-foreground font-display font-bold hover:bg-success/90 transition-all flex items-center gap-2"
@@ -274,6 +281,13 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
           </p>
         </div>
       </section>
+
+      {/* Checkout Dialog */}
+      <CheckoutDialog
+        open={checkoutOpen}
+        onOpenChange={setCheckoutOpen}
+        variant={selectedV}
+      />
     </div>
   );
 };
