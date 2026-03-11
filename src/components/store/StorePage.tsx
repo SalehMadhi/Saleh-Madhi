@@ -53,7 +53,7 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
               {[
                 { icon: '🔴', text: 'بث مستقر 100%' },
                 { icon: '🎬', text: 'مكتبة ضخمة من الأفلام والمسلسلات والقنوات الرياضية' },
-                { icon: '⚡', text: 'تفعيل فوري ودعم عربي' },
+                { icon: '⚡', text: 'تفعيل فوري' },
               ].map((f, i) => (
                 <span key={i} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-card/80 border border-border/60 backdrop-blur-sm font-body text-sm text-foreground/90">
                   <span>{f.icon}</span>
