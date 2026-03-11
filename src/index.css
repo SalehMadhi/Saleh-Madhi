@@ -54,6 +54,9 @@
     --gold-muted: 42 40% 30%;
     --success: 142 72% 42%;
     --success-foreground: 0 0% 100%;
+
+    --trial: 168 72% 45%;
+    --trial-foreground: 0 0% 100%;
   }
 }
 
