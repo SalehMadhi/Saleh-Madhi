@@ -14,7 +14,17 @@ const ERROR_MESSAGES: Record<number, string> = {
   4: 'المتصفح لا يدعم هذه الصيغة (MEDIA_ERR_SRC_NOT_SUPPORTED)',
 };
 
-const APP_VERSION = '2.3.0';
+const APP_VERSION = '2.4.0';
+
+/** Convert movie/series .mp4 URLs to HLS .m3u8 */
+function convertToHLS(url: string): string {
+  return url.replace(/\.mp4$/i, '.m3u8');
+}
+
+/** Build a /streaming/ fallback URL */
+function buildStreamingFallback(url: string): string {
+  return url.replace(/\/(movie|series)\//, '/streaming/');
+}
 
 const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamType = 'live' }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
