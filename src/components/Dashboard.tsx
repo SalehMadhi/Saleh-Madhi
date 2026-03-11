@@ -67,6 +67,7 @@ const Dashboard: React.FC = () => {
   const [loadingStreams, setLoadingStreams] = useState(false);
   const [playerUrl, setPlayerUrl] = useState<string | null>(null);
   const [playerTitle, setPlayerTitle] = useState('');
+  const [playerStreamType, setPlayerStreamType] = useState<'live' | 'vod' | 'series'>('live');
   const [seriesInfo, setSeriesInfo] = useState<any>(null);
   const [selectedSeries, setSelectedSeries] = useState<StreamItem | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
