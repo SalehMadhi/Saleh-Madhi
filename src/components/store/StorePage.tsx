@@ -510,12 +510,6 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
         </div>
       </a>
 
-      {/* Checkout Dialog */}
-      <CheckoutDialog
-        open={checkoutOpen}
-        onOpenChange={setCheckoutOpen}
-        variant={selectedV}
-      />
     </div>
   );
 };
