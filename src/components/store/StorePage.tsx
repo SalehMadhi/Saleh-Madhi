@@ -163,7 +163,7 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
           <div className="text-center mt-10">
             <button
               onClick={() => setCheckoutOpen(true)}
-              className="group px-12 py-4.5 rounded-xl bg-primary text-primary-foreground font-display font-bold text-xl hover:bg-primary/90 transition-all shadow-xl shadow-primary/20 hover:shadow-2xl hover:shadow-primary/30 hover:-translate-y-0.5"
+              className="group px-10 py-3.5 rounded-full bg-gradient-to-l from-primary to-primary/80 text-primary-foreground font-display font-bold text-lg hover:brightness-110 transition-all duration-300 shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/35 hover:-translate-y-0.5 border border-primary-foreground/10"
             >
               اشترك الآن — {selectedV?.price} ر.س
             </button>
