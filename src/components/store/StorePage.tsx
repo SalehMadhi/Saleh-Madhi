@@ -325,7 +325,7 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
               />
             ))}
           </div>
-          <div className="text-center mt-10">
+          <div className="text-center mt-8">
             <button
               onClick={() => {
                 if (selectedV?.paymentUrl) {
@@ -336,7 +336,12 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
             >
               اشترك الآن — {selectedV?.price} ر.س
             </button>
-            <p className="font-body text-xs text-muted-foreground mt-4">سيتم توجيهك لصفحة الدفع لإتمام عملية الشراء</p>
+            {/* Trust Badge */}
+            <div className="flex items-center justify-center gap-2 mt-4 text-success">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 12 15 16 10" strokeLinecap="round" strokeLinejoin="round"/></svg>
+              <span className="font-body text-xs text-muted-foreground">دفع آمن ومشفّر — ضمان جودة الخدمة</span>
+            </div>
+            <p className="font-body text-xs text-muted-foreground mt-2">سيتم توجيهك لصفحة الدفع لإتمام عملية الشراء</p>
           </div>
         </div>
       </section>
