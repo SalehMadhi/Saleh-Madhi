@@ -308,38 +308,27 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
             </svg>
             <p className="font-display text-lg text-foreground mb-2 text-center">{error}</p>
             <p className="font-body text-sm text-muted-foreground mb-4 text-center">
-              {isMixedContent && error?.includes('قيود المتصفح')
-                ? 'يمكنك فتح البث في تبويب جديد أو نسخ الرابط لتشغيله في مشغل خارجي مثل VLC'
+              {error?.includes('تعذّر تشغيل هذا المحتوى')
+                ? 'يمكنك تشغيله عبر تطبيق VLC'
                 : 'تحقق من الاتصال بالإنترنت أو جرب محتوى آخر'}
             </p>
             
-            {/* External play buttons for mixed content */}
-            {isMixedContent && error?.includes('قيود المتصفح') && (
-              <div className="flex gap-3 mb-4">
-                <button
-                  onClick={() => window.open(url, '_blank')}
-                  className="px-5 py-2.5 rounded-md bg-primary text-primary-foreground font-body text-sm hover:bg-primary/90 transition-colors flex items-center gap-2"
+            {/* VLC button for CORS/mixed content errors */}
+            {error?.includes('تعذّر تشغيل هذا المحتوى') && (
+              <div className="flex flex-col items-center gap-3 mb-4">
+                <a
+                  href={`vlc://${url}`}
+                  className="px-6 py-3 rounded-lg bg-primary text-primary-foreground font-body text-sm hover:bg-primary/90 transition-colors flex items-center gap-2"
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <path d="M12 9v4H3V4h4M10 2h4v4M7 9l7-7" />
+                  <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor">
+                    <path d="M3 3L15 9L3 15V3Z" />
                   </svg>
-                  فتح في المتصفح
-                </button>
-                <button
-                  onClick={() => {
-                    navigator.clipboard.writeText(url).then(() => {
-                      setCopied(true);
-                      setTimeout(() => setCopied(false), 2000);
-                    });
-                  }}
-                  className="px-5 py-2.5 rounded-md bg-accent text-accent-foreground font-body text-sm hover:bg-accent/80 transition-colors flex items-center gap-2"
-                >
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <rect x="5" y="5" width="9" height="9" rx="1" />
-                    <path d="M11 5V3a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h2" />
-                  </svg>
-                  {copied ? 'تم النسخ ✓' : 'نسخ الرابط'}
-                </button>
+                  اضغط هنا لتشغيله في VLC
+                </a>
+                <p className="font-body text-xs text-muted-foreground text-center">
+                  يجب أن يكون تطبيق VLC مثبتاً على جهازك
+                </p>
               </div>
             )}
 
