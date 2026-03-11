@@ -458,13 +458,32 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
               onItemClick={handleStreamClick}
             />
           ) : !selectedCategory ? (
-            <div className="flex items-center justify-center h-full">
-              <div className="text-center">
-                <svg className="mx-auto mb-4 text-muted-foreground/50" width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.5">
-                  <rect x="6" y="10" width="36" height="28" rx="4" />
-                  <path d="M20 20L30 24L20 28V20Z" fill="currentColor" opacity="0.3" stroke="none" />
-                </svg>
-                <p className="text-muted-foreground font-body text-sm">اختر فئة من القائمة الجانبية للبدء</p>
+            <div className="p-6 animate-fade-in">
+              <h2 className="font-display text-xl font-bold text-foreground mb-2 text-center">اختر نوع المحتوى</h2>
+              <p className="font-body text-sm text-muted-foreground text-center mb-8">اضغط على أي قسم ثم اختر الفئة لتصفح المحتوى</p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto">
+                {TAB_CONFIG.map((tab) => (
+                  <button
+                    key={tab.key}
+                    onClick={() => { handleTabClick(tab.key); setSidebarOpen(true); }}
+                    className={`group relative p-6 rounded-2xl border transition-all duration-300 text-center hover:-translate-y-1 hover:shadow-xl ${
+                      activeTab === tab.key
+                        ? 'bg-primary/10 border-primary/40 shadow-lg shadow-primary/10'
+                        : 'bg-card border-border/50 hover:border-primary/30 hover:shadow-primary/5'
+                    }`}
+                  >
+                    <div className="flex justify-center mb-4 text-primary group-hover:scale-110 transition-transform">
+                      {React.cloneElement(tab.icon as React.ReactElement, { width: 32, height: 32 })}
+                    </div>
+                    <h3 className="font-display text-base font-bold text-foreground mb-2">{tab.label}</h3>
+                    <div className="flex items-center justify-center gap-1.5 text-primary/70 group-hover:text-primary transition-colors">
+                      <span className="font-body text-xs">اضغط لعرض الفئات</span>
+                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" className="rotate-180 transition-transform group-hover:-translate-x-1">
+                        <path d="M5 3L9 7L5 11" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </div>
+                  </button>
+                ))}
               </div>
             </div>
           ) : seriesInfo && selectedSeries ? (

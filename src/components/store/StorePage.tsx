@@ -33,9 +33,9 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
         </div>
         <div className="relative max-w-6xl mx-auto px-4 py-20 md:py-28">
           <div className="text-center space-y-8">
-            {/* Logo */}
+            {/* Logo with animation */}
             <div className="flex justify-center mb-2">
-              <img src={logoIcon} alt="سوبريم" className="h-20 md:h-28 object-contain drop-shadow-2xl" />
+              <img src={logoIcon} alt="سوبريم" className="h-24 md:h-32 object-contain drop-shadow-2xl animate-[fadeInScale_1.2s_ease-out_forwards]" />
             </div>
 
             <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-gold/10 border border-gold/20 backdrop-blur-sm">
@@ -54,7 +54,7 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
             <div className="flex justify-center mt-8">
               <button
                 onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })}
-                className="px-12 py-4 rounded-xl bg-primary text-primary-foreground font-display font-bold text-lg hover:bg-primary/90 transition-all shadow-xl shadow-primary/20 hover:shadow-2xl hover:shadow-primary/30 hover:-translate-y-0.5"
+                className="px-10 py-3.5 rounded-full bg-gradient-to-l from-primary to-primary/80 text-primary-foreground font-display font-bold text-base hover:brightness-110 transition-all duration-300 shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/35 hover:-translate-y-0.5 border border-primary-foreground/10"
               >
                 اشترك الآن
               </button>
@@ -62,13 +62,6 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
           </div>
         </div>
 
-        {/* Scroll indicator */}
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 animate-bounce">
-          <span className="font-body text-xs text-muted-foreground/60">اكتشف المزيد</span>
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-muted-foreground/40">
-            <path d="M10 4V16M10 16L5 11M10 16L15 11" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </div>
       </section>
 
       {/* Trust Strip */}
@@ -170,7 +163,7 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
           <div className="text-center mt-10">
             <button
               onClick={() => setCheckoutOpen(true)}
-              className="group px-12 py-4.5 rounded-xl bg-primary text-primary-foreground font-display font-bold text-xl hover:bg-primary/90 transition-all shadow-xl shadow-primary/20 hover:shadow-2xl hover:shadow-primary/30 hover:-translate-y-0.5"
+              className="group px-10 py-3.5 rounded-full bg-gradient-to-l from-primary to-primary/80 text-primary-foreground font-display font-bold text-lg hover:brightness-110 transition-all duration-300 shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/35 hover:-translate-y-0.5 border border-primary-foreground/10"
             >
               اشترك الآن — {selectedV?.price} ر.س
             </button>
