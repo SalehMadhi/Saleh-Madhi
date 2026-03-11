@@ -690,9 +690,7 @@ const SeriesDetail: React.FC<{
                 <p className="font-body text-xs text-muted-foreground">{ep.info.duration}</p>
               )}
             </div>
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" className="text-primary shrink-0">
-              <path d="M3 1L13 7L3 13V1Z" />
-            </svg>
+            <span className="font-display text-[10px] text-primary font-bold shrink-0 px-2 py-1 rounded bg-primary/10">اطلب تجربة</span>
           </button>
         ))}
       </div>
