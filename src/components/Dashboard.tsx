@@ -216,6 +216,7 @@ const Dashboard: React.FC = () => {
     const url = buildStreamUrl(credentials, effectiveTab, id, item.container_extension);
     setPlayerUrl(url);
     setPlayerTitle(item.name);
+    setPlayerStreamType(effectiveTab);
   };
 
   const handleEpisodeClick = (episode: any) => {
