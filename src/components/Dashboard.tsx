@@ -57,7 +57,7 @@ const TAB_CONFIG: { key: TabType; label: string; icon: React.ReactNode }[] = [
   },
 ];
 
-const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initialTab }) => {
+const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series'; onNavigateToTrial?: () => void }> = ({ initialTab, onNavigateToTrial }) => {
   const { credentials, logout } = useAuth();
   const [activeTab, setActiveTab] = useState<TabType>(initialTab || 'live');
   const [categories, setCategories] = useState<Category[]>([]);
@@ -255,14 +255,15 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
             للمشاهدة، يرجى الاشتراك أو طلب تجربة مجانية
           </p>
           <div className="flex flex-col gap-3">
-            <a
-              href="https://wa.me/966506936877?text=%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%AA%D8%AC%D8%B1%D8%A8%D8%A9%20%D9%85%D8%AC%D8%A7%D9%86%D9%8A%D8%A9"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-8 py-3.5 rounded-xl bg-[#25D366] text-white font-display font-bold text-base hover:brightness-110 transition-all shadow-lg"
+            <button
+              onClick={() => {
+                setTrialPromptItem(null);
+                onNavigateToTrial?.();
+              }}
+              className="px-8 py-3.5 rounded-xl bg-trial text-trial-foreground font-display font-bold text-base hover:brightness-110 transition-all shadow-lg shadow-trial/25"
             >
               🎁 طلب تجربة مجانية
-            </a>
+            </button>
             <button
               onClick={() => setTrialPromptItem(null)}
               className="px-8 py-3 rounded-xl bg-card text-foreground font-body text-sm hover:bg-muted transition-colors border border-border"
