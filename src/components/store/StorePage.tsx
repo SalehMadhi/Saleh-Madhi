@@ -137,8 +137,8 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
             </h1>
 
             {/* Subtitle */}
-            <p className="font-display text-lg md:text-2xl text-muted-foreground font-medium animate-fade-in" style={{ animationDelay: '0.2s', animationFillMode: 'both' }}>
-              سيرفر أجنبي مدعوم بالعربي بالكامل
+            <p className="font-display text-lg md:text-2xl text-muted-foreground font-medium animate-fade-in leading-relaxed" style={{ animationDelay: '0.2s', animationFillMode: 'both' }}>
+              أكثر من 14 ألف قناة وأكثر من 62 ألف فيلم ومسلسل في اشتراك واحد، ويعمل على كل الأجهزة
             </p>
 
             {/* Features pills */}
@@ -182,8 +182,27 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
 
       </section>
 
+      {/* Stats Counter Strip */}
+      <section className="border-y border-border/50 bg-card/30 backdrop-blur-sm py-10">
+        <div className="max-w-6xl mx-auto px-4">
+          <div className="grid grid-cols-3 gap-4 md:gap-8 text-center">
+            {[
+              { value: '+7,000', label: 'طلب مكتمل', icon: '📦' },
+              { value: '+6,000', label: 'عميل نشط', icon: '👥' },
+              { value: '%94+', label: 'نسبة رضا العملاء', icon: '⭐' },
+            ].map((stat, i) => (
+              <div key={i} className="space-y-1.5">
+                <span className="text-2xl">{stat.icon}</span>
+                <p className="font-display text-2xl md:text-4xl font-black text-primary">{stat.value}</p>
+                <p className="font-body text-xs md:text-sm text-muted-foreground">{stat.label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Trust Strip */}
-      <section className="border-y border-border/50 bg-card/30 backdrop-blur-sm py-8">
+      <section className="border-b border-border/50 bg-card/20 py-6">
         <div className="max-w-6xl mx-auto px-4">
           <div className="flex flex-wrap items-center justify-center gap-8 md:gap-12">
             {[
@@ -272,10 +291,10 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
           <p className="font-body text-muted-foreground text-center mb-12">مميزات تجعلنا الخيار الأول للعملاء</p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
             {[
-              { icon: '⚡', title: 'ثبات في البث', desc: 'بدون تقطيع حتى وقت المباريات' },
-              { icon: '📚', title: 'مكتبة ضخمة', desc: 'أفلام ومسلسلات محدثة يومياً' },
-              { icon: '🌐', title: 'دعم عربي كامل', desc: 'واجهة وفريق دعم متخصص 24/7' },
-              { icon: '🚀', title: 'تفعيل فوري', desc: 'جاهز خلال دقائق من الدفع' },
+              { icon: '🟢', title: 'سيرفرات مستمرة', desc: 'خوادم تعمل على مدار الساعة بدون توقف' },
+              { icon: '🛠️', title: 'دعم فني 24 ساعة', desc: 'فريق دعم متخصص جاهز لمساعدتك في أي وقت' },
+              { icon: '📡', title: 'بدون تقطيع', desc: 'بث مستقر حتى في أوقات الذروة والمباريات' },
+              { icon: '🔄', title: 'تحديث أولاً بأول', desc: 'محتوى جديد يُضاف يومياً — أفلام ومسلسلات وقنوات' },
             ].map((f, i) => (
               <div key={i} className="group p-6 rounded-2xl bg-card border border-border/50 text-center hover:border-primary/30 transition-all duration-300 hover:shadow-lg hover:shadow-primary/5">
                 <span className="text-4xl mb-4 block group-hover:scale-110 transition-transform">{f.icon}</span>
