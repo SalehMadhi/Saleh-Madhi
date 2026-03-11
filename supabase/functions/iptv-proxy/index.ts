@@ -1,59 +1,60 @@
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Content-Type': 'application/json',
-};
+Deno.serve(async (req) => {
+  const corsHeaders = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
+    'Content-Type': 'application/json',
+  };
 
-Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
+    return new Response('ok', { headers: corsHeaders });
   }
 
-  let body: { url?: string };
+  let url = '';
   try {
-    body = await req.json();
+    const body = await req.json();
+    url = body.url;
   } catch {
-    return new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
-      status: 400,
+    return new Response(JSON.stringify({ proxy_status: 400, proxy_error: 'Invalid JSON' }), {
+      status: 200,
       headers: corsHeaders,
     });
   }
 
-  const targetUrl = body?.url;
-  if (!targetUrl || typeof targetUrl !== 'string') {
-    return new Response(JSON.stringify({ error: 'Missing url' }), {
-      status: 400,
+  if (!url) {
+    return new Response(JSON.stringify({ proxy_status: 400, proxy_error: 'Missing url' }), {
+      status: 200,
       headers: corsHeaders,
     });
   }
-
-  console.log('Proxying request to:', targetUrl);
 
   try {
-    const response = await fetch(targetUrl, {
-      method: 'GET',
-      headers: {
-        'User-Agent': 'IPTVSmarters/1.0',
-        'Accept': '*/*',
-      },
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+
+    const resp = await fetch(url, {
+      headers: { 'User-Agent': 'IPTVSmarters/1.0', 'Accept': '*/*' },
+      signal: controller.signal,
     });
 
-    console.log('Response status:', response.status);
+    clearTimeout(timeout);
 
-    const text = await response.text();
+    const text = await resp.text();
 
-    return new Response(text, {
-      status: response.status,
-      headers: {
-        ...corsHeaders,
-        'Content-Type': response.headers.get('content-type') || 'application/json',
-      },
+    // Always return 200 to avoid Supabase interpreting upstream status codes as edge function errors
+    return new Response(JSON.stringify({
+      proxy_status: resp.status,
+      proxy_content_type: resp.headers.get('content-type') || '',
+      proxy_body: text,
+    }), {
+      status: 200,
+      headers: corsHeaders,
     });
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
-    console.error('Fetch error:', message);
-    return new Response(JSON.stringify({ error: message }), {
-      status: 502,
+  } catch (e) {
+    return new Response(JSON.stringify({
+      proxy_status: 502,
+      proxy_error: String(e),
+    }), {
+      status: 200,
       headers: corsHeaders,
     });
   }

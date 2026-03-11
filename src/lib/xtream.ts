@@ -15,44 +15,68 @@ const buildQueryString = (creds: Credentials, action: string, extra: Record<stri
   return `/player_api.php?${params.toString()}`;
 };
 
-// Try direct fetch first, fall back to edge function proxy
-const smartFetch = async (url: string): Promise<any> => {
-  // Try direct request first (works if IPTV server allows CORS)
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
-    const res = await fetch(url, { 
-      method: 'GET',
-      headers: { 'Accept': 'application/json' },
-      signal: controller.signal,
-    });
-    clearTimeout(timeout);
-    if (res.ok) {
-      return await res.json();
-    }
-  } catch {
-    // CORS or network error — try proxy
-  }
+// Check if a URL is HTTP (not HTTPS) - mixed content won't work from HTTPS pages
+const isHttpUrl = (url: string) => url.startsWith('http://');
 
-  // Fallback: edge function proxy
+// Fetch through edge function proxy (always wraps response in 200 envelope)
+const proxyFetch = async (url: string): Promise<any> => {
   const { data, error } = await supabase.functions.invoke('iptv-proxy', {
     body: { url },
   });
-  
+
   if (error) {
-    // Check if it's a connection error from proxy
-    const errMsg = typeof data === 'object' && data?.error ? data.error : error.message;
-    if (errMsg?.includes('connection') || errMsg?.includes('reset') || errMsg?.includes('refused')) {
-      throw new Error('الخادم يرفض الاتصال. تأكد من أن رابط الخادم صحيح ويعمل.');
+    throw new Error('تعذر الاتصال بالخادم عبر الوسيط');
+  }
+
+  // Unwrap the proxy envelope
+  if (data && typeof data === 'object' && 'proxy_status' in data) {
+    if (data.proxy_error) {
+      throw new Error(data.proxy_error);
     }
-    throw new Error('تعذر الاتصال بالخادم');
+    
+    const body = data.proxy_body || '';
+    if (!body) {
+      // Server returned empty body - likely invalid credentials or blocked
+      if (data.proxy_status !== 200) {
+        throw new Error(`الخادم أعاد رمز حالة ${data.proxy_status} - تأكد من صحة بيانات الدخول`);
+      }
+      return {};
+    }
+
+    try {
+      return JSON.parse(body);
+    } catch {
+      // Not JSON - return as-is
+      return body;
+    }
   }
-  
-  if (typeof data === 'object' && data?.error) {
-    throw new Error(data.error);
-  }
-  
+
   return data;
+};
+
+// Try direct fetch first (only for HTTPS URLs), fall back to proxy
+const smartFetch = async (url: string): Promise<any> => {
+  // Skip direct fetch for HTTP URLs from HTTPS pages (mixed content blocked by browsers)
+  if (!isHttpUrl(url)) {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
+      const res = await fetch(url, {
+        method: 'GET',
+        headers: { 'Accept': 'application/json' },
+        signal: controller.signal,
+      });
+      clearTimeout(timeout);
+      if (res.ok) {
+        return await res.json();
+      }
+    } catch {
+      // CORS or network error — try proxy
+    }
+  }
+
+  // Use edge function proxy
+  return await proxyFetch(url);
 };
 
 // Authenticate and return server/user info
@@ -67,7 +91,7 @@ export const authenticateUser = async (creds: Credentials): Promise<{ success: b
     if (data.user_info && data.user_info.auth === 1) {
       return { success: true, userInfo: data.user_info, serverInfo: data.server_info };
     }
-    return { success: false, error: 'بيانات الدخول غير صحيحة' };
+    return { success: false, error: 'بيانات الدخول غير صحيحة أو الخادم رفض الاتصال' };
   } catch (e: any) {
     return { success: false, error: e.message || 'تعذر الاتصال بالخادم. تحقق من الرابط.' };
   }
