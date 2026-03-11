@@ -80,8 +80,63 @@ const Dashboard: React.FC = () => {
   const searchTimeout = useRef<ReturnType<typeof setTimeout>>();
   const [categoryFilter, setCategoryFilter] = useState('');
 
+  // Initial data loading progress
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [loadProgress, setLoadProgress] = useState(0);
+  const [loadMessage, setLoadMessage] = useState('جاري الاتصال بالخادم...');
+  const initialLoadDone = useRef(false);
+
+  // Initial load: fetch all 3 category types to verify connectivity + show progress
   useEffect(() => {
-    if (!credentials) return;
+    if (!credentials || initialLoadDone.current) return;
+    initialLoadDone.current = true;
+
+    const loadAll = async () => {
+      setInitialLoading(true);
+      setLoadProgress(5);
+      setLoadMessage('جاري الاتصال بالخادم...');
+
+      const steps: { type: 'live' | 'vod' | 'series'; label: string; progress: number }[] = [
+        { type: 'live', label: 'جاري جلب القنوات المباشرة...', progress: 30 },
+        { type: 'vod', label: 'جاري جلب الأفلام...', progress: 60 },
+        { type: 'series', label: 'جاري جلب المسلسلات...', progress: 85 },
+      ];
+
+      let liveCategories: Category[] = [];
+      let hasAnyData = false;
+
+      for (const step of steps) {
+        setLoadMessage(step.label);
+        setLoadProgress(step.progress);
+        try {
+          const cats = await fetchCategories(credentials, step.type);
+          if (cats.length > 0) hasAnyData = true;
+          if (step.type === 'live') liveCategories = cats;
+          if (step.type === activeTab) setCategories(cats);
+        } catch {
+          // continue
+        }
+      }
+
+      setLoadProgress(100);
+      setLoadMessage(hasAnyData ? 'تم جلب البيانات بنجاح!' : 'لم يتم جلب بيانات - تأكد من تشغيل التطبيق محلياً');
+
+      // If we loaded live categories and active tab is live, set them
+      if (activeTab === 'live' && liveCategories.length > 0) {
+        setCategories(liveCategories);
+      }
+
+      setTimeout(() => {
+        setInitialLoading(false);
+      }, hasAnyData ? 800 : 2000);
+    };
+
+    loadAll();
+  }, [credentials]);
+
+  // Tab change: fetch categories (skip if initial load handles it)
+  useEffect(() => {
+    if (!credentials || initialLoading) return;
     setLoadingCategories(true);
     setSelectedCategory(null);
     setStreams([]);
@@ -91,7 +146,7 @@ const Dashboard: React.FC = () => {
       .then(setCategories)
       .catch(() => setCategories([]))
       .finally(() => setLoadingCategories(false));
-  }, [activeTab, credentials]);
+  }, [activeTab, credentials, initialLoading]);
 
   useEffect(() => {
     if (!credentials || !selectedCategory) return;

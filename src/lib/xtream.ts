@@ -15,10 +15,28 @@ const buildQueryString = (creds: Credentials, action: string, extra: Record<stri
   return `/player_api.php?${params.toString()}`;
 };
 
-// Check if a URL is HTTP (not HTTPS) - mixed content won't work from HTTPS pages
+// Detect if running on localhost (Vite dev server)
+const isLocalDev = () => {
+  try {
+    return window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  } catch {
+    return false;
+  }
+};
+
+// Build a URL that goes through the Vite dev proxy
+const buildViteProxyUrl = (originalUrl: string): string => {
+  const parsed = new URL(originalUrl);
+  const host = `${parsed.protocol}//${parsed.host}`;
+  const encodedHost = btoa(host);
+  const pathAndQuery = parsed.pathname + parsed.search;
+  return `/iptv-api/${encodedHost}${pathAndQuery}`;
+};
+
+// Check if a URL is HTTP (not HTTPS)
 const isHttpUrl = (url: string) => url.startsWith('http://');
 
-// Fetch through edge function proxy (always wraps response in 200 envelope)
+// Fetch through edge function proxy
 const proxyFetch = async (url: string): Promise<any> => {
   const { data, error } = await supabase.functions.invoke('iptv-proxy', {
     body: { url },
@@ -28,7 +46,6 @@ const proxyFetch = async (url: string): Promise<any> => {
     throw new Error('تعذر الاتصال بالخادم عبر الوسيط');
   }
 
-  // Unwrap the proxy envelope
   if (data && typeof data === 'object' && 'proxy_status' in data) {
     if (data.proxy_error) {
       throw new Error(data.proxy_error);
@@ -36,7 +53,6 @@ const proxyFetch = async (url: string): Promise<any> => {
     
     const body = data.proxy_body || '';
     if (!body) {
-      // Server returned empty body - likely invalid credentials or blocked
       if (data.proxy_status !== 200) {
         throw new Error(`الخادم أعاد رمز حالة ${data.proxy_status} - تأكد من صحة بيانات الدخول`);
       }
@@ -46,7 +62,6 @@ const proxyFetch = async (url: string): Promise<any> => {
     try {
       return JSON.parse(body);
     } catch {
-      // Not JSON - return as-is
       return body;
     }
   }
@@ -54,9 +69,35 @@ const proxyFetch = async (url: string): Promise<any> => {
   return data;
 };
 
-// Try direct fetch first (only for HTTPS URLs), fall back to proxy
+// Fetch through local Vite proxy (for local dev)
+const viteProxyFetch = async (url: string): Promise<any> => {
+  const proxyUrl = buildViteProxyUrl(url);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  const res = await fetch(proxyUrl, {
+    method: 'GET',
+    headers: { 'Accept': 'application/json' },
+    signal: controller.signal,
+  });
+  clearTimeout(timeout);
+  if (!res.ok) {
+    throw new Error(`Vite proxy returned ${res.status}`);
+  }
+  return await res.json();
+};
+
+// Smart fetch: local dev → Vite proxy, otherwise → direct (HTTPS only) → edge function proxy
 const smartFetch = async (url: string): Promise<any> => {
-  // Skip direct fetch for HTTP URLs from HTTPS pages (mixed content blocked by browsers)
+  // In local dev, always use the Vite proxy (bypasses CORS + mixed content + uses residential IP)
+  if (isLocalDev()) {
+    try {
+      return await viteProxyFetch(url);
+    } catch {
+      // Fall through to other methods
+    }
+  }
+
+  // For non-HTTP URLs, try direct fetch
   if (!isHttpUrl(url)) {
     try {
       const controller = new AbortController();
