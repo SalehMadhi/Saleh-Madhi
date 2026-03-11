@@ -182,8 +182,27 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
 
       </section>
 
+      {/* Stats Counter Strip */}
+      <section className="border-y border-border/50 bg-card/30 backdrop-blur-sm py-10">
+        <div className="max-w-6xl mx-auto px-4">
+          <div className="grid grid-cols-3 gap-4 md:gap-8 text-center">
+            {[
+              { value: '+7,000', label: 'طلب مكتمل', icon: '📦' },
+              { value: '+6,000', label: 'عميل نشط', icon: '👥' },
+              { value: '%94+', label: 'نسبة رضا العملاء', icon: '⭐' },
+            ].map((stat, i) => (
+              <div key={i} className="space-y-1.5">
+                <span className="text-2xl">{stat.icon}</span>
+                <p className="font-display text-2xl md:text-4xl font-black text-primary">{stat.value}</p>
+                <p className="font-body text-xs md:text-sm text-muted-foreground">{stat.label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Trust Strip */}
-      <section className="border-y border-border/50 bg-card/30 backdrop-blur-sm py-8">
+      <section className="border-b border-border/50 bg-card/20 py-6">
         <div className="max-w-6xl mx-auto px-4">
           <div className="flex flex-wrap items-center justify-center gap-8 md:gap-12">
             {[
