@@ -96,15 +96,15 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
     retryCount.current = 0;
     startLoadingAnimation();
 
-    // Convert movie/series .mp4 to .m3u8 for HLS playback
+    // For movies/series, use .mp4 directly; for live, use URL as-is
     const isMovieOrSeries = streamType === 'vod' || streamType === 'series';
-    const effectiveUrl = isMovieOrSeries && url.endsWith('.mp4') ? convertToHLS(url) : url;
-    const fallbackUrl = isMovieOrSeries ? buildStreamingFallback(effectiveUrl) : null;
+    const effectiveUrl = url; // Use original URL directly, no conversion
+    const fallbackUrl: string | null = null;
 
-    const isHLS = streamType === 'live' || isMovieOrSeries || effectiveUrl.endsWith('.m3u8');
+    const isHLS = streamType === 'live' || effectiveUrl.endsWith('.m3u8');
     const isNativeHLS = video.canPlayType('application/vnd.apple.mpegurl') !== '';
 
-    console.log(`[VideoPlayer] Original: ${url}, Effective: ${effectiveUrl}, Fallback: ${fallbackUrl}, type=${streamType}`);
+    console.log(`[VideoPlayer] URL: ${effectiveUrl}, type=${streamType}, isHLS=${isHLS}`);
 
     const handleCanPlay = () => {
       finishLoading();
