@@ -38,11 +38,21 @@ export interface Variant {
   badge?: string;
 }
 
+export interface Variant {
+  id: string;
+  label: string;
+  price: number;
+  duration: string;
+  devices: string;
+  badge?: string;
+  paymentUrl: string;
+}
+
 export const variants: Variant[] = [
-  { id: 'monthly', label: 'شهر واحد', price: 39, duration: '1 شهر', devices: '1 جهاز' },
-  { id: 'quarterly', label: '3 أشهر', price: 79, duration: '3 أشهر', devices: '1 جهاز', badge: 'الأكثر مبيعاً' },
-  { id: 'semi', label: '6 أشهر', price: 99, duration: '6 أشهر', devices: '1 جهاز' },
-  { id: 'yearly', label: 'سنة', price: 149, duration: '12 شهر', devices: '2 جهاز', badge: 'الأكثر توفيراً' },
+  { id: 'monthly', label: 'شهر واحد', price: 39, duration: '1 شهر', devices: '1 جهاز', paymentUrl: 'https://suprksa.com/payment/p837243131' },
+  { id: 'quarterly', label: '3 أشهر', price: 79, duration: '3 أشهر', devices: '1 جهاز', badge: 'الأكثر مبيعاً', paymentUrl: 'https://suprksa.com/payment/p970207427' },
+  { id: 'semi', label: '6 أشهر', price: 99, duration: '6 أشهر', devices: '1 جهاز', paymentUrl: 'https://suprksa.com/payment/p709465573' },
+  { id: 'yearly', label: 'سنة', price: 149, duration: '12 شهر', devices: '2 جهاز', badge: 'الأكثر توفيراً', paymentUrl: 'https://suprksa.com/payment/p958210135' },
 ];
 
 export const paymentMethods = ['mada', 'Visa', 'Mastercard', 'STC Pay', 'Apple Pay', 'PayPal', 'Tabby', 'Tamara'];
