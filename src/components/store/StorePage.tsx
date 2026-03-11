@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { product, variants, faqs, reviews, type Variant } from './ProductData';
 import logoIcon from '@/assets/logo-icon-transparent.png';
+import ContentShowcase from './ContentShowcase';
 import {
   Accordion,
   AccordionContent,
@@ -219,7 +220,7 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
       </section>
 
       {/* Stats Counter Strip */}
-      <section className="border-y border-border/50 bg-card/30 backdrop-blur-sm py-10">
+      <section className="border-y border-border/50 bg-card/30 backdrop-blur-sm py-6">
         <div className="max-w-6xl mx-auto px-4">
           <div className="grid grid-cols-3 gap-4 md:gap-8 text-center">
             {[
@@ -284,47 +285,14 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-      {/* Content Sections - Quick Navigation */}
-      <section className="py-16">
-        <div className="max-w-6xl mx-auto px-4">
-          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-3">استكشف المحتوى</h2>
-          <p className="font-body text-muted-foreground text-center mb-10">اضغط على أي قسم لتصفح المحتوى المتاح</p>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {[
-              { key: 'live', title: 'القنوات المباشرة', count: '+14,600', desc: 'قنوات عربية وعالمية ورياضية', icon: '📺', gradient: 'from-primary/20 to-primary/5' },
-              { key: 'vod', title: 'الأفلام', count: '+63,000', desc: 'أفلام بجودة عالية مترجمة', icon: '🎬', gradient: 'from-gold/20 to-gold/5' },
-              { key: 'series', title: 'المسلسلات', count: '+14,000', desc: 'مسلسلات عربية وأجنبية', icon: '📀', gradient: 'from-accent/20 to-accent/5' },
-            ].map(section => (
-              <button
-                key={section.key}
-                onClick={() => onNavigate(section.key)}
-                className="group relative p-7 rounded-2xl bg-card border border-border/50 hover:border-primary/40 transition-all duration-300 text-right overflow-hidden hover:shadow-xl hover:shadow-primary/5 hover:-translate-y-1"
-              >
-                <div className={`absolute inset-0 bg-gradient-to-br ${section.gradient} opacity-0 group-hover:opacity-100 transition-opacity duration-300`} />
-                <div className="relative">
-                  <span className="text-4xl mb-4 block">{section.icon}</span>
-                  <h3 className="font-display text-lg font-bold text-foreground mb-1">{section.title}</h3>
-                  <p className="font-display text-3xl font-bold text-primary mb-2">{section.count}</p>
-                  <p className="font-body text-sm text-muted-foreground mb-4">{section.desc}</p>
-                  {/* Arrow indicator */}
-                  <div className="flex items-center gap-2 text-primary/70 group-hover:text-primary transition-colors">
-                    <span className="font-body text-xs font-medium">اضغط للتصفح</span>
-                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" className="rotate-180 transition-transform group-hover:-translate-x-1">
-                      <path d="M7 4L12 9L7 14" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </div>
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* Content Showcase - Poster Marquees */}
+      <ContentShowcase onNavigate={onNavigate} />
 
       {/* Why Flix Pro */}
-      <section className="py-16 bg-card/20">
+      <section className="py-10 bg-card/20">
         <div className="max-w-6xl mx-auto px-4">
-          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-3">لماذا تختار فليكس برو؟</h2>
-          <p className="font-body text-muted-foreground text-center mb-12">مميزات تجعلنا الخيار الأول للعملاء</p>
+          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-2">لماذا تختار فليكس برو؟</h2>
+          <p className="font-body text-muted-foreground text-center mb-8">مميزات تجعلنا الخيار الأول للعملاء</p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
             {[
               { icon: '🟢', title: 'سيرفرات مستمرة', desc: 'خوادم تعمل على مدار الساعة بدون توقف' },
@@ -343,10 +311,10 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
       </section>
 
       {/* Pricing */}
-      <section id="pricing" className="py-20">
+      <section id="pricing" className="py-12">
         <div className="max-w-5xl mx-auto px-4">
-          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-3">اختر باقتك</h2>
-          <p className="font-body text-muted-foreground text-center mb-12">جميع الباقات تشمل نفس المحتوى والمميزات</p>
+          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-2">اختر باقتك</h2>
+          <p className="font-body text-muted-foreground text-center mb-8">جميع الباقات تشمل نفس المحتوى والمميزات</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {variants.map((v) => (
               <PricingCard
@@ -357,7 +325,7 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
               />
             ))}
           </div>
-          <div className="text-center mt-10">
+          <div className="text-center mt-8">
             <button
               onClick={() => {
                 if (selectedV?.paymentUrl) {
@@ -368,16 +336,21 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
             >
               اشترك الآن — {selectedV?.price} ر.س
             </button>
-            <p className="font-body text-xs text-muted-foreground mt-4">سيتم توجيهك لصفحة الدفع لإتمام عملية الشراء</p>
+            {/* Trust Badge */}
+            <div className="flex items-center justify-center gap-2 mt-4 text-success">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 12 15 16 10" strokeLinecap="round" strokeLinejoin="round"/></svg>
+              <span className="font-body text-xs text-muted-foreground">دفع آمن ومشفّر — ضمان جودة الخدمة</span>
+            </div>
+            <p className="font-body text-xs text-muted-foreground mt-2">سيتم توجيهك لصفحة الدفع لإتمام عملية الشراء</p>
           </div>
         </div>
       </section>
 
       {/* Product Details - Accordion */}
-      <section id="details" className="py-16 bg-card/20">
+      <section id="details" className="py-10 bg-card/20">
         <div className="max-w-3xl mx-auto px-4">
-          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-3">وصف المنتج</h2>
-          <p className="font-body text-muted-foreground text-center mb-10">كل اللي تحتاج تعرفه عن اشتراك Flix Pro</p>
+          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-2">وصف المنتج</h2>
+          <p className="font-body text-muted-foreground text-center mb-6">كل اللي تحتاج تعرفه عن اشتراك Flix Pro</p>
 
           {/* Intro text */}
           <div className="p-5 rounded-2xl bg-card border border-border/50 mb-6">
@@ -444,17 +417,17 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
       </section>
 
       {/* Reviews – Auto-scrolling carousel */}
-      <section className="py-16">
+      <section className="py-10">
         <div className="max-w-4xl mx-auto px-4">
-          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-10">آراء العملاء</h2>
+          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-6">آراء العملاء</h2>
           <ReviewsCarousel />
         </div>
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="py-16 bg-card/20">
+      <section id="faq" className="py-10 bg-card/20">
         <div className="max-w-3xl mx-auto px-4">
-          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-10">الأسئلة الشائعة</h2>
+          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-6">الأسئلة الشائعة</h2>
           <Accordion type="single" collapsible className="space-y-3">
             {faqs.map((faq, i) => (
               <AccordionItem key={i} value={`faq-${i}`} className="border border-border/50 rounded-xl overflow-hidden bg-card">
@@ -469,10 +442,10 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
       </section>
 
       {/* Footer CTA */}
-      <section className="py-20 bg-gradient-to-t from-card to-background">
+      <section className="py-12 bg-gradient-to-t from-card to-background">
         <div className="max-w-2xl mx-auto px-4 text-center">
-          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground mb-4">جاهز للبدء؟</h2>
-          <p className="font-body text-muted-foreground mb-8">اشترك الآن واستمتع بآلاف القنوات والأفلام والمسلسلات</p>
+          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground mb-3">جاهز للبدء؟</h2>
+          <p className="font-body text-muted-foreground mb-6">اشترك الآن واستمتع بآلاف القنوات والأفلام والمسلسلات</p>
           <button
             onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })}
             className="px-10 py-4 rounded-xl bg-primary text-primary-foreground font-display font-bold text-lg hover:bg-primary/90 transition-all shadow-xl shadow-primary/20"
