@@ -311,10 +311,10 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
       </section>
 
       {/* Pricing */}
-      <section id="pricing" className="py-20">
+      <section id="pricing" className="py-12">
         <div className="max-w-5xl mx-auto px-4">
-          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-3">اختر باقتك</h2>
-          <p className="font-body text-muted-foreground text-center mb-12">جميع الباقات تشمل نفس المحتوى والمميزات</p>
+          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-2">اختر باقتك</h2>
+          <p className="font-body text-muted-foreground text-center mb-8">جميع الباقات تشمل نفس المحتوى والمميزات</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {variants.map((v) => (
               <PricingCard
