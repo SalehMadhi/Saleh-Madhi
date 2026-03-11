@@ -24,7 +24,7 @@ const AppContent = () => {
       {activeSection === 'store' ? (
         <StorePage onNavigate={(s) => setActiveSection(s as Section)} />
       ) : (
-        <Dashboard initialTab={activeSection as 'live' | 'vod' | 'series'} />
+        <Dashboard initialTab={activeSection as 'live' | 'vod' | 'series'} onNavigateToTrial={() => setActiveSection('trial')} />
       )}
     </StoreLayout>
   );
