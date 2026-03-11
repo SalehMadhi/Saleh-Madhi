@@ -606,10 +606,20 @@ const SearchResults: React.FC<{
   );
 };
 
+const proxyImageUrl = (url: string): string => {
+  if (!url) return FALLBACK_IMG;
+  // If HTTP, proxy through edge function to avoid mixed content blocking
+  if (url.startsWith('http://')) {
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+    return `${supabaseUrl}/functions/v1/image-proxy?url=${encodeURIComponent(url)}`;
+  }
+  return url;
+};
+
 const ContentCard: React.FC<{ item: StreamItem; onClick: () => void }> = ({ item, onClick }) => {
   const [imgError, setImgError] = useState(false);
   const rawImg = item.stream_icon || item.cover;
-  const imgSrc = (!imgError && rawImg) ? rawImg : FALLBACK_IMG;
+  const imgSrc = (!imgError && rawImg) ? proxyImageUrl(rawImg) : FALLBACK_IMG;
 
   return (
     <button
