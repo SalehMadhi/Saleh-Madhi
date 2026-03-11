@@ -33,9 +33,9 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
         </div>
         <div className="relative max-w-6xl mx-auto px-4 py-20 md:py-28">
           <div className="text-center space-y-8">
-            {/* Logo */}
+            {/* Logo with animation */}
             <div className="flex justify-center mb-2">
-              <img src={logoIcon} alt="سوبريم" className="h-20 md:h-28 object-contain drop-shadow-2xl" />
+              <img src={logoIcon} alt="سوبريم" className="h-24 md:h-32 object-contain drop-shadow-2xl animate-[fadeInScale_1.2s_ease-out_forwards]" />
             </div>
 
             <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-gold/10 border border-gold/20 backdrop-blur-sm">
