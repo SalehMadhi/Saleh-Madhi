@@ -62,13 +62,6 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
           </div>
         </div>
 
-        {/* Scroll indicator */}
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 animate-bounce">
-          <span className="font-body text-xs text-muted-foreground/60">اكتشف المزيد</span>
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-muted-foreground/40">
-            <path d="M10 4V16M10 16L5 11M10 16L15 11" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </div>
       </section>
 
       {/* Trust Strip */}
