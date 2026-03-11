@@ -203,39 +203,24 @@ export const searchAllContent = async (creds: Credentials, query: string): Promi
   return results;
 };
 
-const VIDEO_PROXY_BASE = `https://xrmixrbudjukzhewwtjq.supabase.co/functions/v1/video-proxy`;
-
 export const buildStreamUrl = (creds: Credentials, type: 'live' | 'vod' | 'series', streamId: string, containerExtension?: string) => {
   const pathMap = { live: 'live', vod: 'movie', series: 'series' };
   
-  // Live TV → always m3u8 (HLS)
-  // VOD/Series → use container_extension if available, default to mp4 for Safari compatibility
+  // Live → m3u8 (HLS), VOD/Series → mp4 (force mp4 for browser compatibility)
   let ext: string;
   if (type === 'live') {
     ext = 'm3u8';
   } else {
-    ext = containerExtension || 'mp4';
+    const safeExtensions = ['mp4', 'ts'];
+    ext = (containerExtension && safeExtensions.includes(containerExtension)) ? containerExtension : 'mp4';
   }
   
-  const rawUrl = `${getBaseUrl(creds)}/${pathMap[type]}/${creds.username}/${creds.password}/${streamId}.${ext}`;
-  
-  // Route all streams through the video proxy to solve mixed content (HTTP→HTTPS) and CORS
-  return `${VIDEO_PROXY_BASE}?url=${encodeURIComponent(rawUrl)}`;
-};
-
-export const rewriteUrlThroughProxy = (absoluteUrl: string, _creds?: Credentials): string => {
-  if (absoluteUrl.includes('video-proxy')) return absoluteUrl;
-  return `${VIDEO_PROXY_BASE}?url=${encodeURIComponent(absoluteUrl)}`;
+  // Direct URL - no proxy (provider blocks datacenter IPs for streams)
+  return `${getBaseUrl(creds)}/${pathMap[type]}/${creds.username}/${creds.password}/${streamId}.${ext}`;
 };
 
 // Helper to determine stream type from URL
 export const getStreamType = (url: string): 'hls' | 'mp4' => {
-  // Check the original URL inside the proxy
-  const match = url.match(/[?&]url=([^&]+)/);
-  if (match) {
-    const decoded = decodeURIComponent(match[1]);
-    if (decoded.endsWith('.m3u8')) return 'hls';
-  }
   if (url.endsWith('.m3u8') || url.includes('.m3u8')) return 'hls';
   return 'mp4';
 };
