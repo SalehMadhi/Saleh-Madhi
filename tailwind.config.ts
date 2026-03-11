@@ -125,7 +125,7 @@ export default {
         "slide-up": "slide-up 0.5s ease-out",
         "scale-in": "scale-in 0.3s ease-out",
         "pulse-glow": "pulse-glow 2s ease-in-out infinite",
-        "marquee": "marquee 30s linear infinite",
+        "marquee-rtl": "marquee-rtl 40s linear infinite",
       },
     },
   },
