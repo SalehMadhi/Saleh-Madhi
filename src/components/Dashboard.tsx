@@ -404,8 +404,9 @@ const Dashboard: React.FC = () => {
           ))}
         </nav>
 
-        {/* Logout */}
+        {/* Version + Logout */}
         <div className="p-3 border-t border-border shrink-0">
+          <p className="text-center font-body text-xs text-muted-foreground mb-2">الإصدار 2.1.0</p>
           <button
             onClick={logout}
             className="w-full px-4 py-2.5 rounded-md font-display text-sm text-muted-foreground hover:bg-destructive hover:text-destructive-foreground transition-all"
