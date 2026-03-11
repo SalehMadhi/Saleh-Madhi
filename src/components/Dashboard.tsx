@@ -236,6 +236,45 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     ? categories.filter(c => c.category_name.toLowerCase().includes(categoryFilter.toLowerCase()))
     : categories;
 
+  // Trial prompt overlay instead of video player
+  if (trialPromptItem) {
+    return (
+      <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex items-center justify-center animate-fade-in" dir="rtl">
+        <div className="max-w-md mx-auto px-6 text-center">
+          <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
+            <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="2" className="text-primary">
+              <circle cx="18" cy="18" r="15" />
+              <path d="M18 10V18L23 23" strokeLinecap="round" />
+            </svg>
+          </div>
+          <h2 className="font-display text-2xl font-black text-foreground mb-3">اطلب تجربة للاشتراك مجاناً</h2>
+          <p className="font-body text-muted-foreground mb-2">
+            <span className="text-foreground font-bold">{trialPromptItem}</span>
+          </p>
+          <p className="font-body text-sm text-muted-foreground mb-8">
+            للمشاهدة، يرجى الاشتراك أو طلب تجربة مجانية
+          </p>
+          <div className="flex flex-col gap-3">
+            <a
+              href="https://wa.me/966506936877?text=%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%AA%D8%AC%D8%B1%D8%A8%D8%A9%20%D9%85%D8%AC%D8%A7%D9%86%D9%8A%D8%A9"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-8 py-3.5 rounded-xl bg-[#25D366] text-white font-display font-bold text-base hover:brightness-110 transition-all shadow-lg"
+            >
+              🎁 طلب تجربة مجانية
+            </a>
+            <button
+              onClick={() => setTrialPromptItem(null)}
+              className="px-8 py-3 rounded-xl bg-card text-foreground font-body text-sm hover:bg-muted transition-colors border border-border"
+            >
+              رجوع
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (playerUrl) {
     return <VideoPlayer url={playerUrl} title={playerTitle} streamType={playerStreamType} onClose={() => setPlayerUrl(null)} />;
   }
