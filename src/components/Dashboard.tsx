@@ -428,13 +428,13 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                         <button
                           key={cat.category_id}
                           onClick={() => handleCategorySelect(cat.category_id)}
-                          className={`w-full text-right px-6 py-2 font-body text-xs transition-all truncate ${
+                          className={`w-full flex items-center justify-between px-6 py-2 font-body text-xs transition-all ${
                             selectedCategory === cat.category_id
                               ? 'bg-primary text-primary-foreground'
                               : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                           }`}
                         >
-                          {cat.category_name}
+                          <span className="truncate flex-1 text-right">{cat.category_name}</span>
                         </button>
                       ))}
                       {filteredCategories.length === 0 && (
