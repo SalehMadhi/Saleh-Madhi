@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { product, variants, faqs, reviews, type Variant } from './ProductData';
 import CheckoutDialog from './CheckoutDialog';
 import logoIcon from '@/assets/logo-icon-transparent.png';
@@ -14,6 +14,84 @@ interface StorePageProps {
 }
 
 const WA_LINK = 'https://wa.me/966506936877';
+
+/* ── Reviews auto-scrolling carousel ── */
+const ReviewsCarousel: React.FC = () => {
+  const [current, setCurrent] = useState(0);
+  const [isTransitioning, setIsTransitioning] = useState(false);
+  const touchStart = useRef<number | null>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const total = reviews.length;
+
+  const goTo = useCallback((index: number) => {
+    setIsTransitioning(true);
+    setCurrent(((index % total) + total) % total);
+    setTimeout(() => setIsTransitioning(false), 500);
+  }, [total]);
+
+  const next = useCallback(() => goTo(current + 1), [current, goTo]);
+  const prev = useCallback(() => goTo(current - 1), [current, goTo]);
+
+  useEffect(() => {
+    intervalRef.current = setInterval(next, 3000);
+    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
+  }, [next]);
+
+  const handleManual = (dir: 'next' | 'prev') => {
+    if (intervalRef.current) clearInterval(intervalRef.current);
+    dir === 'next' ? next() : prev();
+    intervalRef.current = setInterval(next, 3000);
+  };
+
+  const onTouchStart = (e: React.TouchEvent) => { touchStart.current = e.touches[0].clientX; };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (touchStart.current === null) return;
+    const diff = touchStart.current - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 50) handleManual(diff < 0 ? 'next' : 'prev');
+    touchStart.current = null;
+  };
+
+  const r = reviews[current];
+
+  return (
+    <div className="relative" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <div className="overflow-hidden rounded-2xl bg-card border border-border/50 p-8 md:p-10 min-h-[180px] flex items-center justify-center">
+        <div
+          key={current}
+          className={`text-center transition-all duration-500 ${isTransitioning ? 'opacity-0 scale-95' : 'opacity-100 scale-100'}`}
+        >
+          <div className="flex justify-center gap-1 mb-4">
+            {Array.from({ length: r.rating }).map((_, j) => (
+              <svg key={j} width="18" height="18" viewBox="0 0 24 24" fill="currentColor" className="text-gold">
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+              </svg>
+            ))}
+          </div>
+          <p className="font-body text-base md:text-lg text-muted-foreground mb-5 leading-relaxed">"{r.text}"</p>
+          <p className="font-display text-sm font-bold text-foreground">{r.name}</p>
+        </div>
+      </div>
+
+      <button onClick={() => handleManual('prev')} className="absolute top-1/2 right-0 -translate-y-1/2 translate-x-1/2 md:translate-x-full w-9 h-9 rounded-full bg-card border border-border/50 flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-gold/40 transition-colors">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+      <button onClick={() => handleManual('next')} className="absolute top-1/2 left-0 -translate-y-1/2 -translate-x-1/2 md:-translate-x-full w-9 h-9 rounded-full bg-card border border-border/50 flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-gold/40 transition-colors">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+
+      <div className="flex justify-center gap-2 mt-5">
+        {reviews.map((_, i) => (
+          <button
+            key={i}
+            onClick={() => { if (intervalRef.current) clearInterval(intervalRef.current); goTo(i); intervalRef.current = setInterval(next, 3000); }}
+            className={`w-2 h-2 rounded-full transition-all duration-300 ${i === current ? 'bg-gold w-5' : 'bg-muted-foreground/30 hover:bg-muted-foreground/50'}`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+};
 
 const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
   const [selectedVariant, setSelectedVariant] = useState<string>('quarterly');
@@ -267,25 +345,11 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-      {/* Reviews */}
+      {/* Reviews – Auto-scrolling carousel */}
       <section className="py-16">
         <div className="max-w-4xl mx-auto px-4">
           <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-10">آراء العملاء</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {reviews.map((r, i) => (
-              <div key={i} className="p-6 rounded-2xl bg-card border border-border/50 hover:border-gold/30 transition-all duration-300">
-                <div className="flex gap-0.5 mb-4">
-                  {Array.from({ length: r.rating }).map((_, j) => (
-                    <svg key={j} width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="text-gold">
-                      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-                    </svg>
-                  ))}
-                </div>
-                <p className="font-body text-sm text-muted-foreground mb-4 leading-relaxed">"{r.text}"</p>
-                <p className="font-display text-xs font-bold text-foreground">{r.name}</p>
-              </div>
-            ))}
-          </div>
+          <ReviewsCarousel />
         </div>
       </section>
 
