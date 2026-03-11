@@ -627,10 +627,8 @@ const ContentCard: React.FC<{ item: StreamItem; onClick: () => void }> = ({ item
         <p className="font-body text-xs text-foreground truncate">{item.name}</p>
       </div>
       <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-        <div className="w-10 h-10 rounded-full bg-primary/90 flex items-center justify-center">
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" className="text-primary-foreground mr-[-1px]">
-            <path d="M3 1L13 7L3 13V1Z" />
-          </svg>
+        <div className="px-3 py-2 rounded-lg bg-primary/90 flex items-center justify-center">
+          <span className="font-display text-xs text-primary-foreground font-bold">اطلب تجربة</span>
         </div>
       </div>
     </button>
