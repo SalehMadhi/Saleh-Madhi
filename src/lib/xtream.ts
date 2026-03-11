@@ -206,13 +206,14 @@ export const searchAllContent = async (creds: Credentials, query: string): Promi
 export const buildStreamUrl = (creds: Credentials, type: 'live' | 'vod' | 'series', streamId: string, containerExtension?: string) => {
   const pathMap = { live: 'live', vod: 'movie', series: 'series' };
   
-  // Live → m3u8 (HLS), VOD/Series → mp4 (force mp4 for browser compatibility)
+  // Live → m3u8 (HLS), VOD/Series → use original extension from API
   let ext: string;
   if (type === 'live') {
     ext = 'm3u8';
   } else {
-    const safeExtensions = ['mp4', 'ts'];
-    ext = (containerExtension && safeExtensions.includes(containerExtension)) ? containerExtension : 'mp4';
+    // Use the original container extension from the API response
+    // Forcing mp4 breaks playback when the server expects the real extension
+    ext = containerExtension || 'mp4';
   }
   
   // Direct URL - no proxy (provider blocks datacenter IPs for streams)
