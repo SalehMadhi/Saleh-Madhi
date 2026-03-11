@@ -54,7 +54,7 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
             <div className="flex justify-center mt-8">
               <button
                 onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })}
-                className="px-12 py-4 rounded-xl bg-primary text-primary-foreground font-display font-bold text-lg hover:bg-primary/90 transition-all shadow-xl shadow-primary/20 hover:shadow-2xl hover:shadow-primary/30 hover:-translate-y-0.5"
+                className="px-10 py-3.5 rounded-full bg-gradient-to-l from-primary to-primary/80 text-primary-foreground font-display font-bold text-base hover:brightness-110 transition-all duration-300 shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/35 hover:-translate-y-0.5 border border-primary-foreground/10"
               >
                 اشترك الآن
               </button>
