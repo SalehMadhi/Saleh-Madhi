@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { product, variants, faqs, reviews, type Variant } from './ProductData';
-import CheckoutDialog from './CheckoutDialog';
+import logoIcon from '@/assets/logo-icon-transparent.png';
 import logoIcon from '@/assets/logo-icon-transparent.png';
 import {
   Accordion,
