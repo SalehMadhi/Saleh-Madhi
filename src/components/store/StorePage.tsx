@@ -108,9 +108,46 @@ const ReviewsCarousel: React.FC = () => {
   );
 };
 
+/* ── Animated Counter ── */
+const AnimatedCounter: React.FC<{ target: number; suffix?: string; prefix?: string }> = ({ target, suffix = '', prefix = '' }) => {
+  const [count, setCount] = useState(0);
+  const ref = useRef<HTMLParagraphElement>(null);
+  const started = useRef(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !started.current) {
+          started.current = true;
+          const duration = 1800;
+          const steps = 60;
+          const increment = target / steps;
+          let current = 0;
+          const timer = setInterval(() => {
+            current += increment;
+            if (current >= target) {
+              setCount(target);
+              clearInterval(timer);
+            } else {
+              setCount(Math.floor(current));
+            }
+          }, duration / steps);
+        }
+      },
+      { threshold: 0.3 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [target]);
+
+  const formatted = count >= 1000 ? count.toLocaleString('en-US') : count.toString();
+  return <p ref={ref} className="font-display text-2xl md:text-4xl font-black text-primary">{prefix}{formatted}{suffix}</p>;
+};
+
 const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
   const [selectedVariant, setSelectedVariant] = useState<string>('quarterly');
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
 
   const selectedV = variants.find(v => v.id === selectedVariant) || null;
 
