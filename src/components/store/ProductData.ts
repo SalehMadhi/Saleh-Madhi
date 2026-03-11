@@ -36,15 +36,6 @@ export interface Variant {
   duration: string;
   devices: string;
   badge?: string;
-}
-
-export interface Variant {
-  id: string;
-  label: string;
-  price: number;
-  duration: string;
-  devices: string;
-  badge?: string;
   paymentUrl: string;
 }
 
