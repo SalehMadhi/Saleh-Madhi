@@ -8,19 +8,16 @@ interface StoreLayoutProps {
   children: React.ReactNode;
 }
 
-const NAV_ITEMS: { key: Section; label: string; icon: string }[] = [
-  { key: 'store', label: 'المنتج', icon: '🏪' },
-  { key: 'live', label: 'القنوات', icon: '📺' },
-  { key: 'vod', label: 'الأفلام', icon: '🎬' },
-  { key: 'series', label: 'المسلسلات', icon: '📀' },
-];
+const WA_LINK = 'https://wa.me/966506936877';
 
 const StoreLayout: React.FC<StoreLayoutProps> = ({ activeSection, onNavigate, children }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [browseOpen, setBrowseOpen] = useState(false);
 
   const handleNav = (section: Section) => {
     onNavigate(section);
     setSidebarOpen(false);
+    setBrowseOpen(false);
   };
 
   return (
@@ -54,38 +51,20 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ activeSection, onNavigate, ch
 
         {/* Nav Items */}
         <nav className="flex-1 overflow-y-auto py-2">
-          {NAV_ITEMS.map(item => (
-            <button
-              key={item.key}
-              onClick={() => handleNav(item.key)}
-              className={`w-full flex items-center gap-3 px-4 py-3 font-display text-sm transition-all ${
-                activeSection === item.key
-                  ? 'bg-primary/10 text-primary border-l-2 border-primary'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-              }`}
-            >
-              <span className="text-lg">{item.icon}</span>
-              <span>{item.label}</span>
-            </button>
-          ))}
-
-          <div className="mx-4 my-3 h-px bg-border" />
-
-          {/* Extra links */}
+          {/* الباقات */}
           <button
             onClick={() => { handleNav('store'); setTimeout(() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' }), 100); }}
-            className="w-full flex items-center gap-3 px-4 py-3 font-display text-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-all"
-          >
-            <span className="text-lg">💰</span>
-            <span>الأسعار</span>
-          </button>
-          <button
-            onClick={() => { handleNav('store'); setTimeout(() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' }), 100); }}
-            className="w-full flex items-center gap-3 px-4 py-3 font-display text-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-all"
+            className={`w-full flex items-center gap-3 px-4 py-3 font-display text-sm transition-all ${
+              activeSection === 'store'
+                ? 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+            }`}
           >
             <span className="text-lg">📦</span>
             <span>الباقات</span>
           </button>
+
+          {/* الأسئلة الشائعة */}
           <button
             onClick={() => { handleNav('store'); setTimeout(() => document.getElementById('faq')?.scrollIntoView({ behavior: 'smooth' }), 100); }}
             className="w-full flex items-center gap-3 px-4 py-3 font-display text-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-all"
@@ -93,12 +72,62 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ activeSection, onNavigate, ch
             <span className="text-lg">❓</span>
             <span>الأسئلة الشائعة</span>
           </button>
+
+          <div className="mx-4 my-3 h-px bg-border" />
+
+          {/* لتصفح الاشتراك */}
+          <p className="px-4 py-2 font-display text-xs text-muted-foreground/60">لتصفح الاشتراك</p>
+
+          <button
+            onClick={() => setBrowseOpen(!browseOpen)}
+            className="w-full flex items-center justify-between px-4 py-3 font-display text-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-all"
+          >
+            <div className="flex items-center gap-3">
+              <span className="text-lg">🎛️</span>
+              <span>القنوات والأفلام والمسلسلات</span>
+            </div>
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 14 14"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              className={`transition-transform ${browseOpen ? 'rotate-180' : ''}`}
+            >
+              <path d="M3 5L7 9L11 5" />
+            </svg>
+          </button>
+
+          {browseOpen && (
+            <div className="pr-8 space-y-0.5">
+              {[
+                { key: 'live' as Section, label: 'القنوات', icon: '📺' },
+                { key: 'vod' as Section, label: 'الأفلام', icon: '🎬' },
+                { key: 'series' as Section, label: 'المسلسلات', icon: '📀' },
+              ].map(item => (
+                <button
+                  key={item.key}
+                  onClick={() => handleNav(item.key)}
+                  className={`w-full flex items-center gap-3 px-4 py-2.5 font-display text-sm transition-all rounded-md mx-1 ${
+                    activeSection === item.key
+                      ? 'bg-primary/10 text-primary'
+                      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                  }`}
+                >
+                  <span className="text-base">{item.icon}</span>
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </nav>
 
         {/* Footer */}
         <div className="p-3 border-t border-border shrink-0 space-y-2">
           <a
-            href="https://wa.me/966500000000"
+            href={WA_LINK}
             target="_blank"
             rel="noopener noreferrer"
             className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-success text-success-foreground font-display text-sm hover:bg-success/90 transition-all"
