@@ -14,7 +14,7 @@ const ERROR_MESSAGES: Record<number, string> = {
   4: 'المتصفح لا يدعم هذه الصيغة (MEDIA_ERR_SRC_NOT_SUPPORTED)',
 };
 
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '2.2.0';
 
 const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamType = 'live' }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
