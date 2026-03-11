@@ -137,8 +137,8 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
             </h1>
 
             {/* Subtitle */}
-            <p className="font-display text-lg md:text-2xl text-muted-foreground font-medium animate-fade-in" style={{ animationDelay: '0.2s', animationFillMode: 'both' }}>
-              سيرفر أجنبي مدعوم بالعربي بالكامل
+            <p className="font-display text-lg md:text-2xl text-muted-foreground font-medium animate-fade-in leading-relaxed" style={{ animationDelay: '0.2s', animationFillMode: 'both' }}>
+              أكثر من 14 ألف قناة وأكثر من 62 ألف فيلم ومسلسل في اشتراك واحد، ويعمل على كل الأجهزة
             </p>
 
             {/* Features pills */}
