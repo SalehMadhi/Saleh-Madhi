@@ -141,24 +141,24 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ activeSection, onNavigate, ch
             </svg>
           </button>
 
-          {activeSection !== 'store' && (
-            <button
-              onClick={() => onNavigate('store')}
-              className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground font-body text-sm transition-colors"
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <path d="M6 12L10 8L6 4" />
-              </svg>
-              رجوع للمتجر
-            </button>
-          )}
-
-          <h2 className="font-display text-sm text-foreground">
+          <h2 className="font-display text-sm text-foreground flex-1">
             {activeSection === 'store' && 'الرئيسية'}
             {activeSection === 'live' && 'القنوات المباشرة'}
             {activeSection === 'vod' && 'الأفلام'}
             {activeSection === 'series' && 'المسلسلات'}
           </h2>
+
+          {activeSection !== 'store' && (
+            <button
+              onClick={() => onNavigate('store')}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted font-body text-xs transition-all"
+            >
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M5 3L9 7L5 11" />
+              </svg>
+              رجوع للمتجر
+            </button>
+          )}
         </header>
 
         {/* Content */}
