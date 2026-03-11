@@ -18,6 +18,15 @@ const APP_VERSION = '2.3.0';
 
 const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamType = 'live' }) => {
   const isMixedContent = url.startsWith('http://') && typeof window !== 'undefined' && window.location.protocol === 'https:';
+
+  // Auto-open in external player for mixed content (HTTP streams on HTTPS site)
+  useEffect(() => {
+    if (isMixedContent) {
+      const playerType = streamType === 'live' ? 'live' : 'movie';
+      window.open('/player.html?url=' + encodeURIComponent(url) + '&type=' + playerType, '_blank');
+      onClose();
+    }
+  }, [isMixedContent, url, streamType, onClose]);
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
