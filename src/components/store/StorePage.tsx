@@ -289,10 +289,10 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
       <ContentShowcase onNavigate={onNavigate} />
 
       {/* Why Flix Pro */}
-      <section className="py-16 bg-card/20">
+      <section className="py-10 bg-card/20">
         <div className="max-w-6xl mx-auto px-4">
-          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-3">لماذا تختار فليكس برو؟</h2>
-          <p className="font-body text-muted-foreground text-center mb-12">مميزات تجعلنا الخيار الأول للعملاء</p>
+          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-2">لماذا تختار فليكس برو؟</h2>
+          <p className="font-body text-muted-foreground text-center mb-8">مميزات تجعلنا الخيار الأول للعملاء</p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
             {[
               { icon: '🟢', title: 'سيرفرات مستمرة', desc: 'خوادم تعمل على مدار الساعة بدون توقف' },
