@@ -31,6 +31,10 @@ export default {
           DEFAULT: "hsl(var(--success))",
           foreground: "hsl(var(--success-foreground))",
         },
+        trial: {
+          DEFAULT: "hsl(var(--trial))",
+          foreground: "hsl(var(--trial-foreground))",
+        },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
