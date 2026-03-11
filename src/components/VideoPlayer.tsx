@@ -14,23 +14,26 @@ const ERROR_MESSAGES: Record<number, string> = {
   4: 'المتصفح لا يدعم هذه الصيغة (MEDIA_ERR_SRC_NOT_SUPPORTED)',
 };
 
-const APP_VERSION = '2.4.0';
+const APP_VERSION = '2.5.0';
 
-/** Convert movie/series .mp4 URLs to HLS .m3u8 */
-function convertToHLS(url: string): string {
-  return url.replace(/\.mp4$/i, '.m3u8');
-}
-
-/** Build a /streaming/ fallback URL */
-function buildStreamingFallback(url: string): string {
-  return url.replace(/\/(movie|series)\//, '/streaming/');
+/** Get the correct VLC URL based on device and content type */
+function getVLCUrl(streamUrl: string, type: 'live' | 'movie' | 'series'): string {
+  const isAndroid = /android/i.test(navigator.userAgent);
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  try {
+    const parsed = new URL(streamUrl);
+    if (isAndroid) {
+      return 'intent://' + parsed.host + parsed.pathname +
+             '#Intent;scheme=http;package=org.videolan.vlc;end';
+    }
+  } catch {}
+  if (isIOS) {
+    return 'vlc://' + streamUrl;
+  }
+  return 'vlc://' + streamUrl;
 }
 
 const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamType = 'live' }) => {
-  // Compute the HLS URL once for use everywhere
-  const isMovieOrSeries = streamType === 'vod' || streamType === 'series';
-  const hlsUrl = isMovieOrSeries && url.endsWith('.mp4') ? convertToHLS(url) : url;
-  const fallbackHlsUrl = isMovieOrSeries ? buildStreamingFallback(hlsUrl) : null;
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
