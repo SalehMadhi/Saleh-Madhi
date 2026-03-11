@@ -232,7 +232,7 @@ const Dashboard: React.FC = () => {
     : categories;
 
   if (playerUrl) {
-    return <VideoPlayer url={playerUrl} title={playerTitle} onClose={() => setPlayerUrl(null)} />;
+    return <VideoPlayer url={playerUrl} title={playerTitle} streamType={playerStreamType} onClose={() => setPlayerUrl(null)} />;
   }
 
   // Show initial loading progress screen
