@@ -14,9 +14,10 @@ const ERROR_MESSAGES: Record<number, string> = {
   4: 'المتصفح لا يدعم هذه الصيغة (MEDIA_ERR_SRC_NOT_SUPPORTED)',
 };
 
-const APP_VERSION = '2.2.0';
+const APP_VERSION = '2.3.0';
 
 const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamType = 'live' }) => {
+  const isMixedContent = url.startsWith('http://') && typeof window !== 'undefined' && window.location.protocol === 'https:';
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -26,6 +27,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
   const [error, setError] = useState<string | null>(null);
   const [errorDetails, setErrorDetails] = useState<string | null>(null);
   const [showDetails, setShowDetails] = useState(false);
+  const [copied, setCopied] = useState(false);
   const hideTimeout = useRef<ReturnType<typeof setTimeout>>();
   const progressInterval = useRef<ReturnType<typeof setInterval>>();
   const hlsRef = useRef<any>(null);
@@ -112,13 +114,17 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
         return;
       }
 
-      // Mixed content / CORS hint for error 4
-      let hint = '';
-      if (code === 4 && url.startsWith('http://')) {
-        hint = '\n\n⚠️ البث يستخدم HTTP بينما التطبيق يعمل على HTTPS.\nجرب فتح التطبيق محلياً أو استخدم خادم يدعم HTTPS.';
+      // Mixed content detection
+      const isMixedContent = code === 4 && url.startsWith('http://') && window.location.protocol === 'https:';
+      
+      if (isMixedContent) {
+        showError(
+          'لا يمكن تشغيل البث داخل التطبيق بسبب قيود المتصفح',
+          `Error Code: ${code}\nStream Type: ${streamType}\nURL: ${url}\n\n⚠️ البث يستخدم HTTP بينما التطبيق يعمل على HTTPS.\nاستخدم الأزرار أدناه لفتح البث مباشرة.`
+        );
+      } else {
+        showError(friendlyMsg, `Error Code: ${code}\nMessage: ${nativeMsg}\nStream Type: ${streamType}\nURL: ${url}`);
       }
-
-      showError(friendlyMsg, `Error Code: ${code}\nMessage: ${nativeMsg}\nStream Type: ${streamType}\nURL: ${url}${hint}`);
     };
 
     video.addEventListener('canplay', handleCanPlay);
@@ -301,8 +307,42 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
               <path d="M16 16L32 32M32 16L16 32" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
             </svg>
             <p className="font-display text-lg text-foreground mb-2 text-center">{error}</p>
-            <p className="font-body text-sm text-muted-foreground mb-4 text-center">تحقق من الاتصال بالإنترنت أو جرب محتوى آخر</p>
+            <p className="font-body text-sm text-muted-foreground mb-4 text-center">
+              {isMixedContent && error?.includes('قيود المتصفح')
+                ? 'يمكنك فتح البث في تبويب جديد أو نسخ الرابط لتشغيله في مشغل خارجي مثل VLC'
+                : 'تحقق من الاتصال بالإنترنت أو جرب محتوى آخر'}
+            </p>
             
+            {/* External play buttons for mixed content */}
+            {isMixedContent && error?.includes('قيود المتصفح') && (
+              <div className="flex gap-3 mb-4">
+                <button
+                  onClick={() => window.open(url, '_blank')}
+                  className="px-5 py-2.5 rounded-md bg-primary text-primary-foreground font-body text-sm hover:bg-primary/90 transition-colors flex items-center gap-2"
+                >
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M12 9v4H3V4h4M10 2h4v4M7 9l7-7" />
+                  </svg>
+                  فتح في المتصفح
+                </button>
+                <button
+                  onClick={() => {
+                    navigator.clipboard.writeText(url).then(() => {
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 2000);
+                    });
+                  }}
+                  className="px-5 py-2.5 rounded-md bg-accent text-accent-foreground font-body text-sm hover:bg-accent/80 transition-colors flex items-center gap-2"
+                >
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <rect x="5" y="5" width="9" height="9" rx="1" />
+                    <path d="M11 5V3a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h2" />
+                  </svg>
+                  {copied ? 'تم النسخ ✓' : 'نسخ الرابط'}
+                </button>
+              </div>
+            )}
+
             {/* Technical Details toggle */}
             {errorDetails && (
               <div className="w-full max-w-md mb-4">
@@ -330,7 +370,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
               </button>
               <button
                 onClick={(e) => { e.stopPropagation(); retryPlay(); }}
-                className="px-6 py-2 rounded-md bg-primary text-primary-foreground font-body text-sm hover:bg-primary/90 transition-colors"
+                className="px-6 py-2 rounded-md bg-muted text-foreground font-body text-sm hover:bg-muted/80 transition-colors"
               >
                 إعادة المحاولة
               </button>
