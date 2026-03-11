@@ -27,6 +27,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
   const [error, setError] = useState<string | null>(null);
   const [errorDetails, setErrorDetails] = useState<string | null>(null);
   const [showDetails, setShowDetails] = useState(false);
+  const [copied, setCopied] = useState(false);
   const hideTimeout = useRef<ReturnType<typeof setTimeout>>();
   const progressInterval = useRef<ReturnType<typeof setInterval>>();
   const hlsRef = useRef<any>(null);
