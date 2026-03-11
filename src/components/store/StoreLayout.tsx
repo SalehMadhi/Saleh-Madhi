@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import logoIcon from '@/assets/logo-icon.png';
 
-type Section = 'store' | 'live' | 'vod' | 'series';
+type Section = 'store' | 'live' | 'vod' | 'series' | 'trial';
 
 interface StoreLayoutProps {
   activeSection: Section;
