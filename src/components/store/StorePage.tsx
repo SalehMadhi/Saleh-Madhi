@@ -425,9 +425,9 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="py-16 bg-card/20">
+      <section id="faq" className="py-10 bg-card/20">
         <div className="max-w-3xl mx-auto px-4">
-          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-10">الأسئلة الشائعة</h2>
+          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-6">الأسئلة الشائعة</h2>
           <Accordion type="single" collapsible className="space-y-3">
             {faqs.map((faq, i) => (
               <AccordionItem key={i} value={`faq-${i}`} className="border border-border/50 rounded-xl overflow-hidden bg-card">
