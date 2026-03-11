@@ -51,13 +51,12 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
               {product.heroSubline}
             </p>
 
-            <div className="flex flex-wrap justify-center gap-4 mt-8">
+            <div className="flex justify-center mt-8">
               <button
                 onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })}
-                className="group px-10 py-4 rounded-xl bg-primary text-primary-foreground font-display font-bold text-lg hover:bg-primary/90 transition-all shadow-xl shadow-primary/20 hover:shadow-2xl hover:shadow-primary/30 hover:-translate-y-0.5"
+                className="px-12 py-4 rounded-xl bg-primary text-primary-foreground font-display font-bold text-lg hover:bg-primary/90 transition-all shadow-xl shadow-primary/20 hover:shadow-2xl hover:shadow-primary/30 hover:-translate-y-0.5"
               >
                 اشترك الآن
-                <span className="inline-block mr-2 transition-transform group-hover:-translate-x-1">←</span>
               </button>
             </div>
           </div>
