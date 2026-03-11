@@ -48,6 +48,12 @@
     --surface: 222 14% 10%;
     --surface-hover: 222 14% 14%;
     --text-secondary: 228 5% 56%;
+
+    --gold: 42 78% 55%;
+    --gold-foreground: 0 0% 8%;
+    --gold-muted: 42 40% 30%;
+    --success: 142 72% 42%;
+    --success-foreground: 0 0% 100%;
   }
 }
 
