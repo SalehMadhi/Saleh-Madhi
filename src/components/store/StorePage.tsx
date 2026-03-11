@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { product, variants, faqs, reviews, paymentMethods, type Variant } from './ProductData';
 import CheckoutDialog from './CheckoutDialog';
-import logoFull from '@/assets/logo-full.png';
+import logoIcon from '@/assets/logo-icon-transparent.png';
 import {
   Accordion,
   AccordionContent,
@@ -35,7 +35,7 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
           <div className="text-center space-y-8">
             {/* Logo */}
             <div className="flex justify-center mb-2">
-              <img src={logoFull} alt="سوبريم" className="h-20 md:h-28 object-contain drop-shadow-2xl" />
+              <img src={logoIcon} alt="سوبريم" className="h-20 md:h-28 object-contain drop-shadow-2xl" />
             </div>
 
             <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-gold/10 border border-gold/20 backdrop-blur-sm">
@@ -51,13 +51,12 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
               {product.heroSubline}
             </p>
 
-            <div className="flex flex-wrap justify-center gap-4 mt-8">
+            <div className="flex justify-center mt-8">
               <button
                 onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })}
-                className="group px-10 py-4 rounded-xl bg-primary text-primary-foreground font-display font-bold text-lg hover:bg-primary/90 transition-all shadow-xl shadow-primary/20 hover:shadow-2xl hover:shadow-primary/30 hover:-translate-y-0.5"
+                className="px-12 py-4 rounded-xl bg-primary text-primary-foreground font-display font-bold text-lg hover:bg-primary/90 transition-all shadow-xl shadow-primary/20 hover:shadow-2xl hover:shadow-primary/30 hover:-translate-y-0.5"
               >
                 اشترك الآن
-                <span className="inline-block mr-2 transition-transform group-hover:-translate-x-1">←</span>
               </button>
             </div>
           </div>
