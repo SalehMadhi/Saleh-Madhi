@@ -344,19 +344,32 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
                 : 'تحقق من الاتصال بالإنترنت أو جرب محتوى آخر'}
             </p>
             
-            {/* VLC button for CORS/mixed content errors */}
+            {/* VLC + Copy buttons for CORS/mixed content errors */}
             {error?.includes('تعذّر تشغيل هذا المحتوى') && (
               <div className="flex flex-col items-center gap-3 mb-4">
                 <a
-                  href={`vlc://${url}`}
+                  href={`vlc://${hlsUrl}`}
                   className="px-6 py-3 rounded-lg bg-primary text-primary-foreground font-body text-sm hover:bg-primary/90 transition-colors flex items-center gap-2"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor">
                     <path d="M3 3L15 9L3 15V3Z" />
                   </svg>
-                  اضغط هنا لتشغيله في VLC
+                  تشغيل في VLC
                 </a>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigator.clipboard.writeText(hlsUrl);
+                  }}
+                  className="px-6 py-3 rounded-lg bg-card text-foreground font-body text-sm hover:bg-muted transition-colors flex items-center gap-2 border border-border"
+                >
+                  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                    <rect x="6" y="6" width="10" height="10" rx="2" />
+                    <path d="M12 6V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" />
+                  </svg>
+                  نسخ الرابط
+                </button>
                 <p className="font-body text-xs text-muted-foreground text-center">
                   يجب أن يكون تطبيق VLC مثبتاً على جهازك
                 </p>
