@@ -27,6 +27,10 @@ function buildStreamingFallback(url: string): string {
 }
 
 const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamType = 'live' }) => {
+  // Compute the HLS URL once for use everywhere
+  const isMovieOrSeries = streamType === 'vod' || streamType === 'series';
+  const hlsUrl = isMovieOrSeries && url.endsWith('.mp4') ? convertToHLS(url) : url;
+  const fallbackHlsUrl = isMovieOrSeries ? buildStreamingFallback(hlsUrl) : null;
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
