@@ -23,6 +23,13 @@ export interface UserInfo {
   active_cons?: string;
 }
 
+// Default credentials for auto-login
+const DEFAULT_CREDENTIALS: Credentials = {
+  host: 'http://suprksa.org',
+  username: 'e7981cfaa0588',
+  password: '7d9adaa5c5',
+};
+
 const getSavedCredentials = (): Credentials | null => {
   try {
     const saved = localStorage.getItem('supreme_creds') || sessionStorage.getItem('supreme_creds');
