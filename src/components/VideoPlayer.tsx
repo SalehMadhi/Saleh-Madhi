@@ -253,7 +253,6 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
           webkit-playsinline=""
           controls={false}
           preload="auto"
-          crossOrigin="anonymous"
         />
 
         {/* Back button - always visible */}
