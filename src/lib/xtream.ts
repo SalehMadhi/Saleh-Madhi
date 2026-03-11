@@ -206,7 +206,9 @@ export const searchAllContent = async (creds: Credentials, query: string): Promi
 export const buildStreamUrl = (creds: Credentials, type: 'live' | 'vod' | 'series', streamId: string, _extension?: string) => {
   const pathMap = { live: 'live', vod: 'movie', series: 'series' };
   const ext = type === 'live' ? 'm3u8' : 'mp4';
-  return `${getBaseUrl(creds)}/${pathMap[type]}/${creds.username}/${creds.password}/${streamId}.${ext}`;
+  // Force HTTPS to avoid mixed content blocking on HTTPS preview
+  const base = getBaseUrl(creds).replace(/^http:\/\//, 'https://');
+  return `${base}/${pathMap[type]}/${creds.username}/${creds.password}/${streamId}.${ext}`;
 };
 
 export const rewriteUrlThroughProxy = (absoluteUrl: string, _creds?: Credentials): string => {

@@ -25,9 +25,9 @@ export interface UserInfo {
 
 // Default credentials for auto-login
 const DEFAULT_CREDENTIALS: Credentials = {
-  host: 'http://suprksa.org',
-  username: 'e7981cfaa0588',
-  password: '7d9adaa5c5',
+  host: 'http://cf.supr4k.org',
+  username: '9048d6d744',
+  password: '1b9138e391',
 };
 
 const getSavedCredentials = (): Credentials | null => {
