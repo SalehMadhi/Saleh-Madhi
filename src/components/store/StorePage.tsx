@@ -267,25 +267,11 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-      {/* Reviews */}
+      {/* Reviews – Auto-scrolling carousel */}
       <section className="py-16">
         <div className="max-w-4xl mx-auto px-4">
           <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-10">آراء العملاء</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {reviews.map((r, i) => (
-              <div key={i} className="p-6 rounded-2xl bg-card border border-border/50 hover:border-gold/30 transition-all duration-300">
-                <div className="flex gap-0.5 mb-4">
-                  {Array.from({ length: r.rating }).map((_, j) => (
-                    <svg key={j} width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="text-gold">
-                      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-                    </svg>
-                  ))}
-                </div>
-                <p className="font-body text-sm text-muted-foreground mb-4 leading-relaxed">"{r.text}"</p>
-                <p className="font-display text-xs font-bold text-foreground">{r.name}</p>
-              </div>
-            ))}
-          </div>
+          <ReviewsCarousel />
         </div>
       </section>
 
