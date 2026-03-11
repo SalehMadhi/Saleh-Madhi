@@ -89,62 +89,8 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
 
       </section>
 
-      {/* Marquee Ticker */}
-      <section className="border-y border-border/50 bg-card/60 py-2.5 overflow-hidden">
-        <div className="relative flex overflow-hidden">
-          <div className="flex shrink-0 animate-[marquee-rtl_40s_linear_infinite] whitespace-nowrap">
-            {[
-              { icon: '⚽', text: 'دوريات عالمية ومحلية' },
-              { icon: '📺', text: '+14,600 قناة مباشرة' },
-              { icon: '🎬', text: 'أفلام ومسلسلات حصرية' },
-              { icon: '🎥', text: '+63,000 فيلم بجودة عالية' },
-              { icon: '📀', text: '+14,000 مسلسل عربي وأجنبي' },
-              { icon: '🔴', text: 'بث مستقر بدون تقطيع' },
-              { icon: '🌐', text: 'دعم عربي كامل 24/7' },
-              { icon: '⚡', text: 'تفعيل فوري خلال دقائق' },
-              { icon: '📱', text: 'يعمل على جميع الأجهزة' },
-              { icon: '🏆', text: 'بطولات أوروبية وآسيوية' },
-              { icon: '🎭', text: 'محتوى عربي وتركي وهندي' },
-              { icon: '🔒', text: 'اشتراك آمن ومشفّر' },
-              { icon: '💎', text: 'جودة 4K و Full HD' },
-              { icon: '🎮', text: 'قنوات رياضية متنوعة' },
-              { icon: '⭐', text: 'تقييم 4.9 من العملاء' },
-            ].map((item, i) => (
-              <span key={i} className="inline-flex items-center gap-1.5 mx-5 font-body text-xs text-foreground/70">
-                <span>{item.icon}</span>
-                {item.text}
-              </span>
-            ))}
-          </div>
-          <div className="flex shrink-0 animate-[marquee-rtl_40s_linear_infinite] whitespace-nowrap" aria-hidden="true">
-            {[
-              { icon: '⚽', text: 'دوريات عالمية ومحلية' },
-              { icon: '📺', text: '+14,600 قناة مباشرة' },
-              { icon: '🎬', text: 'أفلام ومسلسلات حصرية' },
-              { icon: '🎥', text: '+63,000 فيلم بجودة عالية' },
-              { icon: '📀', text: '+14,000 مسلسل عربي وأجنبي' },
-              { icon: '🔴', text: 'بث مستقر بدون تقطيع' },
-              { icon: '🌐', text: 'دعم عربي كامل 24/7' },
-              { icon: '⚡', text: 'تفعيل فوري خلال دقائق' },
-              { icon: '📱', text: 'يعمل على جميع الأجهزة' },
-              { icon: '🏆', text: 'بطولات أوروبية وآسيوية' },
-              { icon: '🎭', text: 'محتوى عربي وتركي وهندي' },
-              { icon: '🔒', text: 'اشتراك آمن ومشفّر' },
-              { icon: '💎', text: 'جودة 4K و Full HD' },
-              { icon: '🎮', text: 'قنوات رياضية متنوعة' },
-              { icon: '⭐', text: 'تقييم 4.9 من العملاء' },
-            ].map((item, i) => (
-              <span key={i} className="inline-flex items-center gap-1.5 mx-5 font-body text-xs text-foreground/70">
-                <span>{item.icon}</span>
-                {item.text}
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* Trust Strip */}
-      <section className="border-b border-border/50 bg-card/30 backdrop-blur-sm py-8">
+      <section className="border-y border-border/50 bg-card/30 backdrop-blur-sm py-8">
         <div className="max-w-6xl mx-auto px-4">
           <div className="flex flex-wrap items-center justify-center gap-8 md:gap-12">
             {[
@@ -158,6 +104,35 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
               </div>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* Infinite Marquee Ticker */}
+      <section className="bg-muted/40 py-2 overflow-hidden border-b border-border/50">
+        <div className="flex w-max animate-[marquee-rtl_50s_linear_infinite]">
+          {[...Array(3)].map((_, loop) => (
+            <div key={loop} className="flex shrink-0 items-center">
+              {[
+                '⚽ دوريات عالمية ومحلية',
+                '🎬 أفلام ومسلسلات حصرية',
+                '📺 أكثر من 14,000 قناة',
+                '🎥 أكثر من 62,000 فيلم',
+                '🎞️ وثائقيات حصرية',
+                '🛠️ دعم فني 24 ساعة',
+                '🌐 سيرفرات أجنبية قوية',
+                '🔴 بث مستقر 100% بدون تقطيع',
+                '🍿 أحدث إصدارات Netflix، شاهد، OSN، Disney وغيرها',
+                '📱 يدعم جميع الأجهزة',
+                '🗣️ جميع الأفلام والمسلسلات مترجمة للعربية',
+                '📚 مكتبة ضخمة يتم تحديثها بأحدث المحتويات',
+              ].map((text, i) => (
+                <span key={`${loop}-${i}`} className="inline-flex items-center mx-4 font-body text-xs text-foreground/60 whitespace-nowrap">
+                  {text}
+                  <span className="mx-4 text-primary/40">✦</span>
+                </span>
+              ))}
+            </div>
+          ))}
         </div>
       </section>
 
