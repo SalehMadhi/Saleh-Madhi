@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { rewriteUrlThroughProxy } from '@/lib/xtream';
 
 interface VideoPlayerProps {
   url: string;
