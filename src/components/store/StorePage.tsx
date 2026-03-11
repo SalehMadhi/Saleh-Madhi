@@ -220,7 +220,7 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
       </section>
 
       {/* Stats Counter Strip */}
-      <section className="border-y border-border/50 bg-card/30 backdrop-blur-sm py-10">
+      <section className="border-y border-border/50 bg-card/30 backdrop-blur-sm py-6">
         <div className="max-w-6xl mx-auto px-4">
           <div className="grid grid-cols-3 gap-4 md:gap-8 text-center">
             {[
