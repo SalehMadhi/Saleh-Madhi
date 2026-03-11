@@ -66,12 +66,21 @@ export const useAuth = () => {
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [credentials, setCredentials] = useState<Credentials | null>(getSavedCredentials());
+  const savedCreds = getSavedCredentials();
+  const [credentials, setCredentials] = useState<Credentials | null>(savedCreds || DEFAULT_CREDENTIALS);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const savedInfo = getSavedServerInfo();
   const [userInfo, setUserInfo] = useState<UserInfo | null>(savedInfo.userInfo || null);
   const [serverInfo, setServerInfo] = useState<ServerInfo | null>(savedInfo.serverInfo || null);
+
+  // Auto-login: if no saved creds, use default and try to authenticate
+  useEffect(() => {
+    if (!savedCreds && credentials) {
+      // Store default credentials so the app works immediately
+      localStorage.setItem('supreme_creds', JSON.stringify(credentials));
+    }
+  }, []);
 
   const login = useCallback(async (creds: Credentials, remember: boolean) => {
     setLoading(true);
