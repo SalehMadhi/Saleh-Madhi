@@ -347,10 +347,10 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
       </section>
 
       {/* Product Details - Accordion */}
-      <section id="details" className="py-16 bg-card/20">
+      <section id="details" className="py-10 bg-card/20">
         <div className="max-w-3xl mx-auto px-4">
-          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-3">وصف المنتج</h2>
-          <p className="font-body text-muted-foreground text-center mb-10">كل اللي تحتاج تعرفه عن اشتراك Flix Pro</p>
+          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-2">وصف المنتج</h2>
+          <p className="font-body text-muted-foreground text-center mb-6">كل اللي تحتاج تعرفه عن اشتراك Flix Pro</p>
 
           {/* Intro text */}
           <div className="p-5 rounded-2xl bg-card border border-border/50 mb-6">
