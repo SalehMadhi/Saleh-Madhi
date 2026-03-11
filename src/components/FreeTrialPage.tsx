@@ -20,13 +20,38 @@ const FreeTrialPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     }
   };
 
+  const [uploading, setUploading] = useState(false);
+
   const isFormValid = macAddress.trim() && deviceKey.trim() && barcodeImage;
 
-  const handleSubmit = () => {
-    if (!isFormValid) return;
-    const message = `🔹 *طلب تجربة مجانية - فليكس برو*\n\n📌 *عنوان الماك (MAC Address):*\n${macAddress.trim()}\n\n🔑 *مفتاح الجهاز (Device Key):*\n${deviceKey.trim()}\n\n📷 *صورة الباركود:* مرفقة أدناه`;
-    const encoded = encodeURIComponent(message);
-    window.open(`https://wa.me/${WA_NUMBER}?text=${encoded}`, '_blank');
+  const handleSubmit = async () => {
+    if (!isFormValid || !barcodeImage) return;
+    setUploading(true);
+    try {
+      // Upload image to storage
+      const fileExt = barcodeImage.name.split('.').pop();
+      const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${fileExt}`;
+      const { data, error } = await supabase.storage
+        .from('trial-barcodes')
+        .upload(fileName, barcodeImage);
+
+      if (error) throw error;
+
+      const { data: urlData } = supabase.storage
+        .from('trial-barcodes')
+        .getPublicUrl(fileName);
+
+      const imageUrl = urlData.publicUrl;
+
+      const message = `🔹 *طلب تجربة مجانية - فليكس برو*\n\n📌 *عنوان الماك (MAC Address):*\n${macAddress.trim()}\n\n🔑 *مفتاح الجهاز (Device Key):*\n${deviceKey.trim()}\n\n📷 *صورة الباركود:*\n${imageUrl}`;
+      const encoded = encodeURIComponent(message);
+      window.open(`https://wa.me/${WA_NUMBER}?text=${encoded}`, '_blank');
+    } catch (err) {
+      console.error('Upload error:', err);
+      alert('حدث خطأ أثناء رفع الصورة، حاول مرة أخرى');
+    } finally {
+      setUploading(false);
+    }
   };
 
   const steps = [
