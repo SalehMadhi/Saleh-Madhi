@@ -113,13 +113,13 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
         return;
       }
 
-      // Mixed content detection
-      const isMixedContent = code === 4 && url.startsWith('http://') && window.location.protocol === 'https:';
+      // Mixed content / CORS detection
+      const isMixed = url.startsWith('http://') && window.location.protocol === 'https:';
       
-      if (isMixedContent) {
+      if (isMixed || code === 4) {
         showError(
-          'لا يمكن تشغيل البث داخل التطبيق بسبب قيود المتصفح',
-          `Error Code: ${code}\nStream Type: ${streamType}\nURL: ${url}\n\n⚠️ البث يستخدم HTTP بينما التطبيق يعمل على HTTPS.\nاستخدم الأزرار أدناه لفتح البث مباشرة.`
+          'تعذّر تشغيل هذا المحتوى في المتصفح مباشرة',
+          `Error Code: ${code}\nStream Type: ${streamType}\nURL: ${url}\n\n⚠️ قد يكون السبب قيود CORS أو Mixed Content.`
         );
       } else {
         showError(friendlyMsg, `Error Code: ${code}\nMessage: ${nativeMsg}\nStream Type: ${streamType}\nURL: ${url}`);
