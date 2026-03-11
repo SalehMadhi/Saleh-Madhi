@@ -79,7 +79,7 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
               </button>
               <button
                 onClick={() => onNavigate('trial')}
-                className="px-6 md:px-8 py-3 rounded-full bg-gradient-to-l from-accent/90 to-accent/70 text-accent-foreground font-display font-bold text-sm md:text-base hover:brightness-110 transition-all duration-300 shadow-lg shadow-accent/20 hover:shadow-xl hover:shadow-accent/30 hover:-translate-y-0.5 border border-accent/30"
+                className="px-6 md:px-8 py-3 rounded-full bg-gradient-to-l from-trial to-trial/80 text-trial-foreground font-display font-bold text-sm md:text-base hover:brightness-110 transition-all duration-300 shadow-lg shadow-trial/20 hover:shadow-xl hover:shadow-trial/30 hover:-translate-y-0.5 border border-trial/30"
               >
                 تجربة مجانية
               </button>
