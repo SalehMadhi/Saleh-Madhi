@@ -142,7 +142,7 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ activeSection, onNavigate, ch
           </button>
 
           <h2 className="font-display text-sm text-foreground flex-1">
-            {activeSection === 'store' && 'الرئيسية'}
+            {activeSection === 'store' && 'متجر سوبريم'}
             {activeSection === 'live' && 'القنوات المباشرة'}
             {activeSection === 'vod' && 'الأفلام'}
             {activeSection === 'series' && 'المسلسلات'}

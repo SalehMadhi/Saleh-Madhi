@@ -157,7 +157,7 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
             {[
               { icon: '⚡', title: 'ثبات في البث', desc: 'بدون تقطيع حتى وقت المباريات' },
               { icon: '📚', title: 'مكتبة ضخمة', desc: 'أفلام ومسلسلات محدثة يومياً' },
-              { icon: '🌐', title: 'دعم عربي', desc: 'فريق دعم متخصص 24/7' },
+              { icon: '🌐', title: 'دعم عربي كامل', desc: 'واجهة وفريق دعم متخصص 24/7' },
               { icon: '🚀', title: 'تفعيل فوري', desc: 'جاهز خلال دقائق من الدفع' },
             ].map((f, i) => (
               <div key={i} className="group p-6 rounded-2xl bg-card border border-border/50 text-center hover:border-primary/30 transition-all duration-300 hover:shadow-lg hover:shadow-primary/5">

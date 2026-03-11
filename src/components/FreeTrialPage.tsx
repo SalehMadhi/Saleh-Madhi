@@ -1,0 +1,210 @@
+import React, { useState, useRef } from 'react';
+
+const WA_NUMBER = '966506936877';
+
+const FreeTrialPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+  const [macAddress, setMacAddress] = useState('');
+  const [deviceKey, setDeviceKey] = useState('');
+  const [barcodeImage, setBarcodeImage] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setBarcodeImage(file);
+      const reader = new FileReader();
+      reader.onloadend = () => setImagePreview(reader.result as string);
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const isFormValid = macAddress.trim() && deviceKey.trim() && barcodeImage;
+
+  const handleSubmit = () => {
+    if (!isFormValid) return;
+    const message = `🔹 *طلب تجربة مجانية - فليكس برو*\n\n📌 *عنوان الماك (MAC Address):*\n${macAddress.trim()}\n\n🔑 *مفتاح الجهاز (Device Key):*\n${deviceKey.trim()}\n\n📷 *صورة الباركود:* مرفقة أدناه`;
+    const encoded = encodeURIComponent(message);
+    window.open(`https://wa.me/${WA_NUMBER}?text=${encoded}`, '_blank');
+  };
+
+  const steps = [
+    {
+      num: '1️⃣',
+      title: 'تحميل التطبيق',
+      desc: 'قم بتحميل تطبيق فليكس برو على جهازك من الرابط التالي:',
+      link: 'https://www.flixproplayer.com/ar-SA',
+    },
+    {
+      num: '2️⃣',
+      title: 'فتح التطبيق',
+      desc: 'بعد فتح التطبيق سيظهر لك باركود مع معلومات الجهاز.',
+    },
+    {
+      num: '3️⃣',
+      title: 'نسخ بيانات الجهاز',
+      desc: 'ستجد داخل التطبيق: عنوان الماك (MAC Address) ومفتاح الجهاز (Device Key).',
+    },
+    {
+      num: '4️⃣',
+      title: 'إرسال البيانات',
+      desc: 'قم بكتابة البيانات في الخانات أدناه وارفق صورة الباركود، ثم اضغط إرسال.',
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-background" dir="rtl">
+      <div className="max-w-2xl mx-auto px-4 py-8 md:py-16">
+        {/* Header */}
+        <button
+          onClick={onBack}
+          className="flex items-center gap-2 text-muted-foreground hover:text-foreground font-body text-sm transition-colors mb-8"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M6 12L10 8L6 4" />
+          </svg>
+          رجوع للمتجر
+        </button>
+
+        <div className="text-center mb-10">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-accent/10 text-accent font-display text-xs font-bold mb-4 animate-fade-in">
+            🎁 تجربة مجانية
+          </div>
+          <h1 className="font-display text-3xl md:text-4xl font-black text-foreground mb-3 animate-fade-in">
+            اطلب تجربة مجانية
+          </h1>
+          <p className="font-body text-muted-foreground animate-fade-in" style={{ animationDelay: '0.1s', animationFillMode: 'both' }}>
+            اتبع الخطوات التالية للحصول على تجربة مجانية لاشتراك فليكس برو
+          </p>
+        </div>
+
+        {/* Steps */}
+        <div className="space-y-4 mb-10">
+          {steps.map((step, i) => (
+            <div
+              key={i}
+              className="p-5 rounded-2xl bg-card border border-border/50 animate-fade-in"
+              style={{ animationDelay: `${0.1 * (i + 1)}s`, animationFillMode: 'both' }}
+            >
+              <div className="flex items-start gap-3">
+                <span className="text-2xl shrink-0">{step.num}</span>
+                <div>
+                  <h3 className="font-display text-sm font-bold text-foreground mb-1">{step.title}</h3>
+                  <p className="font-body text-sm text-muted-foreground leading-relaxed">{step.desc}</p>
+                  {step.link && (
+                    <a
+                      href={step.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 mt-2 px-4 py-2 rounded-lg bg-primary/10 text-primary font-display text-xs font-bold hover:bg-primary/20 transition-colors"
+                    >
+                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                        <path d="M7 2V12M2 7H12" />
+                      </svg>
+                      تحميل التطبيق
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Form */}
+        <div className="p-6 rounded-2xl bg-card border border-border/50 space-y-5 animate-fade-in" style={{ animationDelay: '0.5s', animationFillMode: 'both' }}>
+          <h2 className="font-display text-lg font-bold text-foreground text-center mb-2">بيانات الجهاز</h2>
+
+          {/* MAC Address */}
+          <div>
+            <label className="block font-display text-sm font-bold text-foreground mb-1.5">
+              عنوان الماك <span className="text-muted-foreground font-body font-normal">(MAC Address)</span>
+            </label>
+            <input
+              type="text"
+              value={macAddress}
+              onChange={(e) => setMacAddress(e.target.value)}
+              placeholder="مثال: 00:1A:2B:3C:4D:5E"
+              className="w-full bg-muted border border-border rounded-xl py-3 px-4 text-sm font-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all"
+              dir="ltr"
+            />
+          </div>
+
+          {/* Device Key */}
+          <div>
+            <label className="block font-display text-sm font-bold text-foreground mb-1.5">
+              مفتاح الجهاز <span className="text-muted-foreground font-body font-normal">(Device Key)</span>
+            </label>
+            <input
+              type="text"
+              value={deviceKey}
+              onChange={(e) => setDeviceKey(e.target.value)}
+              placeholder="أدخل مفتاح الجهاز الظاهر في التطبيق"
+              className="w-full bg-muted border border-border rounded-xl py-3 px-4 text-sm font-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all"
+              dir="ltr"
+            />
+          </div>
+
+          {/* Barcode Image */}
+          <div>
+            <label className="block font-display text-sm font-bold text-foreground mb-1.5">
+              صورة الباركود <span className="text-muted-foreground font-body font-normal">(من داخل التطبيق بعد التحميل)</span>
+            </label>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleImageChange}
+              className="hidden"
+            />
+            {imagePreview ? (
+              <div className="relative">
+                <img src={imagePreview} alt="باركود" className="w-full max-h-48 object-contain rounded-xl border border-border bg-muted" />
+                <button
+                  onClick={() => { setBarcodeImage(null); setImagePreview(null); if (fileInputRef.current) fileInputRef.current.value = ''; }}
+                  className="absolute top-2 left-2 w-8 h-8 rounded-full bg-destructive/90 text-destructive-foreground flex items-center justify-center hover:bg-destructive transition-colors"
+                >
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M3 3L11 11M11 3L3 11" />
+                  </svg>
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                className="w-full py-8 rounded-xl border-2 border-dashed border-border hover:border-primary/50 bg-muted/30 flex flex-col items-center gap-3 transition-all hover:bg-muted/50"
+              >
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-muted-foreground">
+                  <rect x="4" y="4" width="24" height="24" rx="4" />
+                  <path d="M4 22L12 16L18 20L24 14L28 18" strokeLinecap="round" strokeLinejoin="round" />
+                  <circle cx="11" cy="11" r="2" />
+                </svg>
+                <span className="font-body text-sm text-muted-foreground">اضغط لرفع صورة الباركود</span>
+              </button>
+            )}
+          </div>
+
+          {/* Submit */}
+          <button
+            onClick={handleSubmit}
+            disabled={!isFormValid}
+            className={`w-full py-3.5 rounded-xl font-display font-bold text-base transition-all duration-300 flex items-center justify-center gap-2 ${
+              isFormValid
+                ? 'bg-[#25D366] text-white hover:brightness-110 shadow-lg shadow-[#25D366]/25 hover:shadow-xl hover:-translate-y-0.5'
+                : 'bg-muted text-muted-foreground cursor-not-allowed'
+            }`}
+          >
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+              <path d="M10 0C4.477 0 0 4.477 0 10c0 1.764.459 3.422 1.26 4.867L.05 19.95l5.187-1.174A9.953 9.953 0 0010 20c5.523 0 10-4.477 10-10S15.523 0 10 0zm5.834 14.166c-.242.682-1.416 1.306-1.953 1.389-.537.083-1.016.242-3.416-.713-2.906-1.154-4.76-4.108-4.904-4.3-.144-.19-1.177-1.566-1.177-2.987 0-1.42.744-2.122.998-2.414.254-.292.568-.365.757-.365.19 0 .38.002.546.01.176.008.412-.067.644.49.232.558.8 1.952.87 2.093.07.14.118.308.024.498-.094.19-.141.308-.282.474-.14.166-.296.37-.423.497-.14.14-.286.292-.123.573.163.282.726 1.197 1.559 1.938 1.069.952 1.97 1.247 2.252 1.387.282.14.446.117.61-.07.163-.19.7-.817.886-1.098.187-.282.374-.234.632-.14.258.094 1.633.77 1.914.91.282.14.47.21.54.326.07.117.07.682-.172 1.364z" />
+            </svg>
+            إرسال الطلب عبر الواتساب
+          </button>
+          <p className="font-body text-xs text-muted-foreground text-center">
+            سيتم فتح تطبيق واتساب لإرسال البيانات مع إرفاق صورة الباركود يدوياً
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default FreeTrialPage;
