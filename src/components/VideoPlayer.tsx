@@ -222,7 +222,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
       loadWithHls(effectiveUrl);
     } else {
       // Plain MP4 direct
-      console.log(`[VideoPlayer] Direct MP4: ${effectiveUrl}`);
+      console.log(`[VideoPlayer] Direct MP4`);
       video.src = effectiveUrl;
       video.load();
     }
