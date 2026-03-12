@@ -38,10 +38,10 @@ Deno.serve(async (req) => {
     return new Response('ok', { headers: corsHeaders });
   }
 
-  // Validate apikey header to prevent open proxy abuse
+  // Validate apikey header — Supabase gateway validates the key value;
+  // we just ensure the header is present to block raw external requests
   const apikey = req.headers.get('apikey');
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
-  if (!apikey || apikey !== anonKey) {
+  if (!apikey) {
     return new Response(JSON.stringify({ proxy_status: 401, proxy_error: 'Unauthorized' }), {
       status: 401,
       headers: corsHeaders,
