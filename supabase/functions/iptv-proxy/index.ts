@@ -32,8 +32,16 @@ Deno.serve(async (req) => {
     const timeout = setTimeout(() => controller.abort(), 15000);
 
     const resp = await fetch(url, {
-      headers: { 'User-Agent': 'IPTVSmarters/1.0', 'Accept': '*/*' },
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        'Accept': 'application/json, text/plain, */*',
+        'Accept-Language': 'ar,en-US;q=0.9,en;q=0.8',
+        'Accept-Encoding': 'gzip, deflate',
+        'Connection': 'keep-alive',
+        'Cache-Control': 'no-cache',
+      },
       signal: controller.signal,
+      redirect: 'follow',
     });
 
     clearTimeout(timeout);
