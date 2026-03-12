@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { authenticateUser } from '@/lib/xtream';
+import { supabase } from '@/integrations/supabase/client';
 
 export interface Credentials {
   host: string;
@@ -22,13 +23,6 @@ export interface UserInfo {
   max_connections?: string;
   active_cons?: string;
 }
-
-// Default credentials for auto-login
-const DEFAULT_CREDENTIALS: Credentials = {
-  host: 'http://supr4k.org',
-  username: '22dc3d6d116b',
-  password: 'bc3b4d9a77',
-};
 
 const getSavedCredentials = (): Credentials | null => {
   try {
@@ -68,9 +62,9 @@ export const useAuth = () => {
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const savedCreds = getSavedCredentials();
   
-  // Check if saved creds match old server — if so, clear and use new defaults
+  // Check if saved creds match old server — if so, clear
   const isOldServer = savedCreds && (savedCreds.host?.includes('3768vunb') || savedCreds.host?.includes('suprksa') || savedCreds.username === '7966765115' || savedCreds.username === 'e7981cfaa0588');
-  const effectiveCreds = (isOldServer || !savedCreds) ? DEFAULT_CREDENTIALS : savedCreds;
+  const effectiveCreds = (isOldServer || !savedCreds) ? null : savedCreds;
   
   const [credentials, setCredentials] = useState<Credentials | null>(effectiveCreds);
   const [loading, setLoading] = useState(false);
@@ -79,14 +73,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [userInfo, setUserInfo] = useState<UserInfo | null>(savedInfo.userInfo || null);
   const [serverInfo, setServerInfo] = useState<ServerInfo | null>(savedInfo.serverInfo || null);
 
-  // Auto-login: store default credentials so the app works immediately
+  // Auto-login: fetch default credentials from server-side
   useEffect(() => {
     if (isOldServer) {
       localStorage.removeItem('supreme_creds');
       localStorage.removeItem('supreme_server_info');
     }
-    if (!savedCreds || isOldServer) {
-      localStorage.setItem('supreme_creds', JSON.stringify(DEFAULT_CREDENTIALS));
+    if (!effectiveCreds) {
+      // Fetch default credentials from edge function
+      supabase.functions.invoke('default-creds').then(({ data, error: fetchErr }) => {
+        if (!fetchErr && data && data.host && data.username && data.password) {
+          const defaultCreds: Credentials = {
+            host: data.host,
+            username: data.username,
+            password: data.password,
+          };
+          setCredentials(defaultCreds);
+          localStorage.setItem('supreme_creds', JSON.stringify(defaultCreds));
+        }
+      }).catch(() => {
+        // Silently fail — user can still log in manually
+      });
     }
   }, []);
 
