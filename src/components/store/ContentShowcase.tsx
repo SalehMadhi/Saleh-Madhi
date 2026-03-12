@@ -10,27 +10,35 @@ interface ContentSection {
   targetCategories: string[];
 }
 
+// Exact category names to match from the server
+const LIVE_TARGET_CATEGORIES = [
+  'AR| BEIN SPORTS ⁸ᴷ ʰᵉᵛᶜ⚽',
+  'AR| MBC ⁴ᴷ',
+  'AR| THMANYAH ⁸ᴷ ⚽',
+  'AR| AL-KASS ◉⚽',
+];
+
 const sections: ContentSection[] = [
   {
     key: 'live',
     title: 'القنوات المباشرة',
     count: '+14,600 قناة',
     icon: '📺',
-    targetCategories: ['bein', 'mbc', 'thmanyah', 'ثمانية', 'kass', 'الكاس', 'ssc', 'shahid', 'شاهد', 'rotana', 'روتانا', 'abu dhabi', 'أبوظبي', 'dubai', 'دبي', 'sky', 'fox', 'national geographic', 'discovery', 'cartoon', 'cn', 'nick', 'spacetoon', 'art', 'lbc', 'mtv', 'الجزيرة', 'jazeera', 'alarabiya', 'العربية', 'sport', 'رياضة'],
+    targetCategories: LIVE_TARGET_CATEGORIES,
   },
   {
     key: 'vod',
     title: 'أفلام',
     count: '+63,000 فيلم',
     icon: '🎬',
-    targetCategories: ['action', 'comedy', 'drama', 'horror', 'arabic', 'عربي', 'thriller', 'sci-fi', 'animation', 'marvel', 'adventure', 'romantic', 'family', 'crime', 'documentary', 'war', 'fantasy', 'western', 'bollywood', 'turkish', 'تركي', 'korean', 'كوري'],
+    targetCategories: [],
   },
   {
     key: 'series',
     title: 'مسلسلات',
     count: '+14,000 مسلسل',
     icon: '📀',
-    targetCategories: ['arabic', 'عربي', 'turkish', 'تركي', 'korean', 'كوري', 'drama', 'action', 'comedy', 'thriller', 'netflix', 'anime', 'أنمي', 'documentary', 'crime', 'family', 'romantic', 'horror', 'sci-fi', 'historical', 'تاريخي'],
+    targetCategories: [],
   },
 ];
 
