@@ -170,7 +170,7 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
           <div className="text-center space-y-6">
             {/* Logo with animation */}
             <div className="flex justify-center mb-2">
-              <img src={logoIcon} alt="فليكس برو" width={149} height={128} className="h-24 md:h-32 object-contain drop-shadow-2xl animate-[fadeInScale_1.2s_ease-out_forwards]" />
+              <img src={logoIcon} alt="فليكس برو" width={149} height={128} fetchPriority="high" className="h-24 md:h-32 object-contain drop-shadow-2xl animate-[fadeInScale_1.2s_ease-out_forwards]" />
             </div>
 
             {/* Brand Name */}
