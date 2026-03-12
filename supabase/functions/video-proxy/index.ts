@@ -7,6 +7,32 @@ const corsHeaders = {
 
 const FUNCTION_BASE = `https://xrmixrbudjukzhewwtjq.supabase.co/functions/v1/video-proxy`;
 
+const BLOCKED_IP_PATTERNS = [
+  /^127\./,
+  /^10\./,
+  /^172\.(1[6-9]|2\d|3[01])\./,
+  /^192\.168\./,
+  /^169\.254\./,
+  /^0\./,
+  /^localhost$/i,
+  /^\[::1\]$/,
+  /^metadata\.google\.internal$/i,
+];
+
+function isBlockedUrl(urlString: string): boolean {
+  try {
+    const parsed = new URL(urlString);
+    const hostname = parsed.hostname;
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return true;
+    for (const pattern of BLOCKED_IP_PATTERNS) {
+      if (pattern.test(hostname)) return true;
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -17,6 +43,14 @@ Deno.serve(async (req) => {
 
   if (!targetUrl) {
     return new Response('Missing url parameter', { status: 400, headers: corsHeaders });
+  }
+
+  // SSRF protection
+  if (isBlockedUrl(targetUrl)) {
+    return new Response(JSON.stringify({ error: 'Blocked URL' }), {
+      status: 403,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
   }
 
   try {
@@ -126,7 +160,7 @@ Deno.serve(async (req) => {
   } catch (e) {
     const errorMsg = String(e);
     console.error('Video proxy error:', errorMsg);
-    return new Response(JSON.stringify({ error: errorMsg }), {
+    return new Response(JSON.stringify({ error: 'Proxy error' }), {
       status: 502,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });

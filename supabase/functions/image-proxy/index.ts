@@ -1,3 +1,29 @@
+const BLOCKED_IP_PATTERNS = [
+  /^127\./,
+  /^10\./,
+  /^172\.(1[6-9]|2\d|3[01])\./,
+  /^192\.168\./,
+  /^169\.254\./,
+  /^0\./,
+  /^localhost$/i,
+  /^\[::1\]$/,
+  /^metadata\.google\.internal$/i,
+];
+
+function isBlockedUrl(urlString: string): boolean {
+  try {
+    const parsed = new URL(urlString);
+    const hostname = parsed.hostname;
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return true;
+    for (const pattern of BLOCKED_IP_PATTERNS) {
+      if (pattern.test(hostname)) return true;
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 Deno.serve(async (req) => {
   const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -13,6 +39,11 @@ Deno.serve(async (req) => {
 
   if (!imageUrl) {
     return new Response('Missing url parameter', { status: 400, headers: corsHeaders });
+  }
+
+  // SSRF protection
+  if (isBlockedUrl(imageUrl)) {
+    return new Response('Blocked URL', { status: 403, headers: corsHeaders });
   }
 
   try {

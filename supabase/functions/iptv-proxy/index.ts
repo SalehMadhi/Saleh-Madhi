@@ -1,3 +1,32 @@
+// Allowed hostname patterns for IPTV API requests
+const BLOCKED_IP_PATTERNS = [
+  /^127\./,
+  /^10\./,
+  /^172\.(1[6-9]|2\d|3[01])\./,
+  /^192\.168\./,
+  /^169\.254\./,
+  /^0\./,
+  /^localhost$/i,
+  /^\[::1\]$/,
+  /^metadata\.google\.internal$/i,
+];
+
+function isBlockedUrl(urlString: string): boolean {
+  try {
+    const parsed = new URL(urlString);
+    const hostname = parsed.hostname;
+    // Block non-http(s) schemes
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return true;
+    // Block private/internal IPs
+    for (const pattern of BLOCKED_IP_PATTERNS) {
+      if (pattern.test(hostname)) return true;
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 Deno.serve(async (req) => {
   const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -22,6 +51,14 @@ Deno.serve(async (req) => {
 
   if (!url) {
     return new Response(JSON.stringify({ proxy_status: 400, proxy_error: 'Missing url' }), {
+      status: 200,
+      headers: corsHeaders,
+    });
+  }
+
+  // SSRF protection: block private/internal URLs
+  if (isBlockedUrl(url)) {
+    return new Response(JSON.stringify({ proxy_status: 403, proxy_error: 'Blocked URL' }), {
       status: 200,
       headers: corsHeaders,
     });
