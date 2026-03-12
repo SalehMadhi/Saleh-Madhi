@@ -218,7 +218,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
       video.load();
     } else if (isHLS) {
       // Chrome/Edge/Firefox → hls.js
-      console.log(`[VideoPlayer] hls.js playback: ${effectiveUrl}`);
+      console.log(`[VideoPlayer] hls.js playback`);
       loadWithHls(effectiveUrl);
     } else {
       // Plain MP4 direct
