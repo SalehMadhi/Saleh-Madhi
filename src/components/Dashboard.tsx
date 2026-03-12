@@ -99,6 +99,20 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series'; onNavigateTo
   const [loadMessage, setLoadMessage] = useState('جاري الاتصال بالخادم...');
   const initialLoadDone = useRef(false);
 
+  // Register failover status listener for toast notifications
+  useEffect(() => {
+    onFailoverStatus((message, type) => {
+      if (type === 'success') {
+        toast.success(message, { duration: 2000 });
+      } else if (type === 'error') {
+        toast.error(message, { duration: 5000 });
+      } else {
+        toast.info(message, { duration: 3000 });
+      }
+    });
+    return () => { onFailoverStatus(null); };
+  }, []);
+
   // Initial load: fetch all 3 category types to verify connectivity + show progress
   useEffect(() => {
     if (!credentials || initialLoadDone.current) return;
@@ -118,6 +132,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series'; onNavigateTo
 
       let liveCategories: Category[] = [];
       let hasAnyData = false;
+      let hasError = false;
 
       for (const step of steps) {
         setLoadMessage(step.label);
@@ -127,15 +142,23 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series'; onNavigateTo
           if (cats.length > 0) hasAnyData = true;
           if (step.type === 'live') liveCategories = cats;
           if (step.type === activeTab) setCategories(cats);
-        } catch {
-          // continue
+        } catch (err) {
+          hasError = true;
+          console.error(`[Dashboard] Error fetching ${step.type}:`, err);
         }
       }
 
       setLoadProgress(100);
-      setLoadMessage(hasAnyData ? 'تم جلب البيانات بنجاح!' : 'لم يتم جلب بيانات - تأكد من تشغيل التطبيق محلياً');
+      if (hasAnyData) {
+        setLoadMessage('تم جلب البيانات بنجاح!');
+        toast.success('تم جلب المحتوى بنجاح ✓', { duration: 3000 });
+      } else if (hasError) {
+        setLoadMessage('تعذر الاتصال بالخادم — حاول مرة أخرى');
+        toast.error('تعذر الاتصال بالخادم — تحقق من اتصالك بالإنترنت', { duration: 5000 });
+      } else {
+        setLoadMessage('لا توجد بيانات متاحة حالياً');
+      }
 
-      // If we loaded live categories and active tab is live, set them
       if (activeTab === 'live' && liveCategories.length > 0) {
         setCategories(liveCategories);
       }
