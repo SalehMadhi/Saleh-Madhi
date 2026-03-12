@@ -149,10 +149,10 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
       if (isMixed || code === 4) {
         showError(
           'تعذّر تشغيل هذا المحتوى في المتصفح مباشرة',
-          `Error Code: ${code}\nStream Type: ${streamType}\nURL: ${effectiveUrl}\nFallback: ${fallbackUrl}\n\n⚠️ قد يكون السبب قيود CORS أو Mixed Content.`
+          `Error Code: ${code}\nStream Type: ${streamType}\n\n⚠️ قد يكون السبب قيود CORS أو Mixed Content.`
         );
       } else {
-        showError(friendlyMsg, `Error Code: ${code}\nMessage: ${nativeMsg}\nStream Type: ${streamType}\nURL: ${effectiveUrl}`);
+        showError(friendlyMsg, `Error Code: ${code}\nMessage: ${nativeMsg}\nStream Type: ${streamType}`);
       }
     };
 
