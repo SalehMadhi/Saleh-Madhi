@@ -26,16 +26,30 @@ export interface UserInfo {
 
 const getSavedCredentials = (): Credentials | null => {
   try {
-    const saved = localStorage.getItem('supreme_creds') || sessionStorage.getItem('supreme_creds');
+    // Use sessionStorage only — credentials are cleared when the tab closes
+    const saved = sessionStorage.getItem('supreme_creds');
     if (saved) return JSON.parse(saved);
+    // Migrate any old localStorage credentials to sessionStorage, then clear
+    const legacy = localStorage.getItem('supreme_creds');
+    if (legacy) {
+      localStorage.removeItem('supreme_creds');
+      sessionStorage.setItem('supreme_creds', legacy);
+      return JSON.parse(legacy);
+    }
   } catch {}
   return null;
 };
 
 const getSavedServerInfo = (): { userInfo?: UserInfo; serverInfo?: ServerInfo } => {
   try {
-    const saved = localStorage.getItem('supreme_server_info');
+    const saved = sessionStorage.getItem('supreme_server_info');
     if (saved) return JSON.parse(saved);
+    const legacy = localStorage.getItem('supreme_server_info');
+    if (legacy) {
+      localStorage.removeItem('supreme_server_info');
+      sessionStorage.setItem('supreme_server_info', legacy);
+      return JSON.parse(legacy);
+    }
   } catch {}
   return {};
 };
@@ -99,13 +113,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUserInfo(result.userInfo || null);
       setServerInfo(result.serverInfo || null);
 
-      if (remember) {
-        localStorage.setItem('supreme_creds', JSON.stringify(finalCreds));
-        localStorage.setItem('supreme_server_info', JSON.stringify({
-          userInfo: result.userInfo,
-          serverInfo: result.serverInfo,
-        }));
-      }
+      // Always use sessionStorage (cleared on tab close) to avoid plaintext credential persistence
+      // 'remember' flag now only controls sessionStorage (still session-scoped for security)
+      sessionStorage.setItem('supreme_creds', JSON.stringify(finalCreds));
+      sessionStorage.setItem('supreme_server_info', JSON.stringify({
+        userInfo: result.userInfo,
+        serverInfo: result.serverInfo,
+      }));
     } catch (e: any) {
       if (!error) setError(e.message || 'فشل الاتصال بالخادم');
       throw e;
@@ -118,9 +132,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCredentials(null);
     setUserInfo(null);
     setServerInfo(null);
+    sessionStorage.removeItem('supreme_creds');
+    sessionStorage.removeItem('supreme_server_info');
     localStorage.removeItem('supreme_creds');
     localStorage.removeItem('supreme_server_info');
-    sessionStorage.removeItem('supreme_creds');
   }, []);
 
   return (
