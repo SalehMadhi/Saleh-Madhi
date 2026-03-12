@@ -176,7 +176,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
           hls.loadSource(sourceUrl);
           hls.attachMedia(video);
           hls.on(Hls.Events.MANIFEST_PARSED, () => {
-            console.log('[VideoPlayer] HLS manifest parsed:', sourceUrl);
+            console.log('[VideoPlayer] HLS manifest parsed');
             finishLoading();
             video.play().catch(() => {});
           });
