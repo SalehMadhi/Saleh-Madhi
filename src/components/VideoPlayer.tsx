@@ -16,6 +16,15 @@ const ERROR_MESSAGES: Record<number, string> = {
 
 const APP_VERSION = '2.5.0';
 
+/** Redact credentials from Xtream-style URLs: /type/username/password/id → /type/[redacted]/[redacted]/id */
+function redactUrl(url: string): string {
+  try {
+    return url.replace(/(\/(?:live|movie|series)\/)([^/]+)\/([^/]+)\//g, '$1[redacted]/[redacted]/');
+  } catch {
+    return '[URL redacted]';
+  }
+}
+
 /** Get the correct VLC URL based on device and content type */
 function getVLCUrl(streamUrl: string, type: 'live' | 'movie' | 'series'): string {
   const isAndroid = /android/i.test(navigator.userAgent);
