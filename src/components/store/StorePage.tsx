@@ -316,12 +316,12 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
       </section>
 
       {/* Pricing */}
-      <section id="pricing" className="py-12">
-        <div className="max-w-5xl mx-auto px-4">
+      <section id="pricing" className="py-12 pb-32">
+        <div className="max-w-lg mx-auto px-4">
           <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-2">اختر باقتك</h2>
           <p className="font-body text-muted-foreground text-center mb-8">جميع الباقات تشمل نفس المحتوى والمميزات</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {variants.map((v) => (
+          <div className="grid grid-cols-2 gap-3">
+            {gridVariants.map((v) => (
               <PricingCard
                 key={v.id}
                 variant={v}
@@ -329,24 +329,6 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
                 onSelect={() => setSelectedVariant(v.id)}
               />
             ))}
-          </div>
-          <div className="text-center mt-8">
-            <button
-              onClick={() => {
-                if (selectedV?.paymentUrl) {
-                  window.open(selectedV.paymentUrl, '_blank');
-                }
-              }}
-              className="group px-10 py-3.5 rounded-full bg-gradient-to-l from-primary to-primary/80 text-primary-foreground font-display font-bold text-lg hover:brightness-110 transition-all duration-300 shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/35 hover:-translate-y-0.5 border border-primary-foreground/10"
-            >
-              اشترك الآن — {selectedV?.price} ر.س
-            </button>
-            {/* Trust Badge */}
-            <div className="flex items-center justify-center gap-2 mt-4 text-success">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 12 15 16 10" strokeLinecap="round" strokeLinejoin="round"/></svg>
-              <span className="font-body text-xs text-muted-foreground">دفع آمن ومشفّر — ضمان جودة الخدمة</span>
-            </div>
-            <p className="font-body text-xs text-muted-foreground mt-2">سيتم توجيهك لصفحة الدفع لإتمام عملية الشراء</p>
           </div>
         </div>
       </section>
