@@ -135,20 +135,15 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
             let selectedCats: any[];
 
             if (section.targetCategories.length > 0) {
-              // Match exact category names from the server
-              selectedCats = cats.filter((c: any) =>
-                section.targetCategories.some(target =>
-                  c.category_name?.trim() === target.trim()
-                )
-              );
-              // Fallback: if no exact match, try partial match
-              if (!selectedCats.length) {
-                selectedCats = cats.filter((c: any) =>
-                  section.targetCategories.some(target =>
-                    c.category_name?.toLowerCase().includes(target.toLowerCase().replace('ar| ', '').split(' ')[0])
-                  )
+              const normalizedTargets = section.targetCategories.map(normalizeCategoryName);
+              selectedCats = cats.filter((c: any) => {
+                const normalizedName = normalizeCategoryName(c.category_name || '');
+                const exactMatch = normalizedTargets.includes(normalizedName);
+                const keywordMatch = LIVE_CATEGORY_KEYWORDS.some(keyword =>
+                  normalizedName.includes(normalizeCategoryName(keyword))
                 );
-              }
+                return exactMatch || keywordMatch;
+              });
             } else {
               // For vod/series: pick random categories
               selectedCats = [...cats].sort(() => Math.random() - 0.5).slice(0, 10);
