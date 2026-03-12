@@ -213,7 +213,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
 
     if (isNativeHLS && isHLS) {
       // Safari/iOS: native HLS
-      console.log(`[VideoPlayer] Safari native HLS: ${effectiveUrl}`);
+      console.log(`[VideoPlayer] Safari native HLS`);
       video.src = effectiveUrl;
       video.load();
     } else if (isHLS) {
