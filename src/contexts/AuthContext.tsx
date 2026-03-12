@@ -25,9 +25,9 @@ export interface UserInfo {
 
 // Default credentials for auto-login
 const DEFAULT_CREDENTIALS: Credentials = {
-  host: 'http://jzz.3768vunb.top:80',
-  username: '7966765115',
-  password: '0501153305',
+  host: 'http://supr4k.org',
+  username: '22dc3d6d116b',
+  password: 'bc3b4d9a77',
 };
 
 const getSavedCredentials = (): Credentials | null => {
