@@ -94,6 +94,8 @@ const PosterMarquee: React.FC<{ items: any[]; reverse?: boolean }> = ({ items })
                 <img
                   src={buildImageProxyUrl(img)}
                   alt={item.name || ''}
+                  width={140}
+                  height={200}
                   className="w-full h-[155px] md:h-[200px] object-cover"
                   loading="lazy"
                   draggable={false}
