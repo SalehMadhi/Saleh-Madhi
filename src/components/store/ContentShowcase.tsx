@@ -199,32 +199,23 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
             const cats = await fetchCategories(credentials, section.key);
             if (!cats.length) return;
 
-            // Match categories by target keywords
-            const matched = cats.filter((c: any) => {
-              const name = (c.category_name || '').toLowerCase();
-              return section.targetCategories.some(keyword => name.includes(keyword.toLowerCase()));
-            });
-
-            // Use matched categories, fallback to random selection
-            const toFetch = matched.length > 0 ? matched : cats;
-            // Pick up to 8 diverse categories
-            const shuffled = [...toFetch].sort(() => Math.random() - 0.5).slice(0, 8);
+            // Pick up to 10 random categories from ALL available
+            const shuffledCats = [...cats].sort(() => Math.random() - 0.5).slice(0, 10);
 
             const streams = await Promise.all(
-              shuffled.map((c: any) => fetchStreams(credentials, section.key, c.category_id))
+              shuffledCats.map((c: any) => fetchStreams(credentials, section.key, c.category_id))
             );
 
-            // Get diverse items: pick a few from each category
+            // Pick random items from each category for diversity
             const allStreams: any[] = [];
             for (const group of streams) {
               const arr = Array.isArray(group) ? group : [];
-              // Pick up to 5 random from each category for diversity
               const picked = [...arr].sort(() => Math.random() - 0.5).slice(0, 5);
               allStreams.push(...picked);
             }
 
-            // Shuffle final result and take up to 40
-            results[section.key] = allStreams.sort(() => Math.random() - 0.5).slice(0, 40);
+            // Shuffle and take up to 50
+            results[section.key] = allStreams.sort(() => Math.random() - 0.5).slice(0, 50);
           } catch {
             results[section.key] = [];
           }
