@@ -10,27 +10,35 @@ interface ContentSection {
   targetCategories: string[];
 }
 
+// Exact category names to match from the server
+const LIVE_TARGET_CATEGORIES = [
+  'AR| BEIN SPORTS ⁸ᴷ ʰᵉᵛᶜ⚽',
+  'AR| MBC ⁴ᴷ',
+  'AR| THMANYAH ⁸ᴷ ⚽',
+  'AR| AL-KASS ◉⚽',
+];
+
 const sections: ContentSection[] = [
   {
     key: 'live',
     title: 'القنوات المباشرة',
     count: '+14,600 قناة',
     icon: '📺',
-    targetCategories: ['bein', 'mbc', 'thmanyah', 'ثمانية', 'kass', 'الكاس', 'ssc', 'shahid', 'شاهد', 'rotana', 'روتانا', 'abu dhabi', 'أبوظبي', 'dubai', 'دبي', 'sky', 'fox', 'national geographic', 'discovery', 'cartoon', 'cn', 'nick', 'spacetoon', 'art', 'lbc', 'mtv', 'الجزيرة', 'jazeera', 'alarabiya', 'العربية', 'sport', 'رياضة'],
+    targetCategories: LIVE_TARGET_CATEGORIES,
   },
   {
     key: 'vod',
     title: 'أفلام',
     count: '+63,000 فيلم',
     icon: '🎬',
-    targetCategories: ['action', 'comedy', 'drama', 'horror', 'arabic', 'عربي', 'thriller', 'sci-fi', 'animation', 'marvel', 'adventure', 'romantic', 'family', 'crime', 'documentary', 'war', 'fantasy', 'western', 'bollywood', 'turkish', 'تركي', 'korean', 'كوري'],
+    targetCategories: [],
   },
   {
     key: 'series',
     title: 'مسلسلات',
     count: '+14,000 مسلسل',
     icon: '📀',
-    targetCategories: ['arabic', 'عربي', 'turkish', 'تركي', 'korean', 'كوري', 'drama', 'action', 'comedy', 'thriller', 'netflix', 'anime', 'أنمي', 'documentary', 'crime', 'family', 'romantic', 'horror', 'sci-fi', 'historical', 'تاريخي'],
+    targetCategories: [],
   },
 ];
 
@@ -199,22 +207,41 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
             const cats = await fetchCategories(credentials, section.key);
             if (!cats.length) return;
 
-            // Pick up to 10 random categories from ALL available
-            const shuffledCats = [...cats].sort(() => Math.random() - 0.5).slice(0, 10);
+            let selectedCats: any[];
+
+            if (section.targetCategories.length > 0) {
+              // Match exact category names from the server
+              selectedCats = cats.filter((c: any) =>
+                section.targetCategories.some(target =>
+                  c.category_name?.trim() === target.trim()
+                )
+              );
+              // Fallback: if no exact match, try partial match
+              if (!selectedCats.length) {
+                selectedCats = cats.filter((c: any) =>
+                  section.targetCategories.some(target =>
+                    c.category_name?.toLowerCase().includes(target.toLowerCase().replace('ar| ', '').split(' ')[0])
+                  )
+                );
+              }
+            } else {
+              // For vod/series: pick random categories
+              selectedCats = [...cats].sort(() => Math.random() - 0.5).slice(0, 10);
+            }
+
+            if (!selectedCats.length) return;
 
             const streams = await Promise.all(
-              shuffledCats.map((c: any) => fetchStreams(credentials, section.key, c.category_id))
+              selectedCats.map((c: any) => fetchStreams(credentials, section.key, c.category_id))
             );
 
-            // Pick random items from each category for diversity
             const allStreams: any[] = [];
             for (const group of streams) {
               const arr = Array.isArray(group) ? group : [];
-              const picked = [...arr].sort(() => Math.random() - 0.5).slice(0, 5);
+              const picked = [...arr].sort(() => Math.random() - 0.5).slice(0, 8);
               allStreams.push(...picked);
             }
 
-            // Shuffle and take up to 50
             results[section.key] = allStreams.sort(() => Math.random() - 0.5).slice(0, 50);
           } catch {
             results[section.key] = [];
