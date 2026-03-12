@@ -59,15 +59,17 @@ const buildViteProxyUrl = (originalUrl: string): string => {
   return `/iptv-api/${encodedHost}${pathAndQuery}`;
 };
 
-// ── Single-server fetch strategies ──
+// ── Single-server fetch via edge function proxy ──
+// This is the PRIMARY method: the site runs on HTTPS but IPTV servers are HTTP.
+// Direct browser fetch fails due to mixed-content blocking.
+// The edge function proxy bridges HTTPS→HTTP seamlessly.
 
-/** Fetch via edge function proxy (works from HTTPS pages → HTTP servers). */
 const proxyFetchSingle = async (url: string): Promise<any> => {
   const { data, error } = await supabase.functions.invoke('iptv-proxy', {
     body: { url },
   });
 
-  if (error) throw new Error(`Proxy error: ${error.message}`);
+  if (error) throw new Error(`Proxy invoke error: ${error.message}`);
 
   // Edge function wraps upstream response in { proxy_status, proxy_body, proxy_error }
   if (data && typeof data === 'object' && 'proxy_status' in data) {
@@ -75,7 +77,7 @@ const proxyFetchSingle = async (url: string): Promise<any> => {
 
     const body = data.proxy_body || '';
     if (!body) {
-      if (data.proxy_status === 451) throw new Error('451 — blocked by provider');
+      if (data.proxy_status === 451) throw new Error('451 — blocked');
       if (data.proxy_status !== 200) throw new Error(`Status ${data.proxy_status}`);
       return {};
     }
@@ -84,7 +86,7 @@ const proxyFetchSingle = async (url: string): Promise<any> => {
   return data;
 };
 
-/** Fetch via Vite dev proxy (local dev only). */
+// Vite dev proxy (local dev only — uses user's residential IP, avoids CORS)
 const viteProxyFetchSingle = async (url: string): Promise<any> => {
   const proxyUrl = buildViteProxyUrl(url);
   const controller = new AbortController();
@@ -99,31 +101,13 @@ const viteProxyFetchSingle = async (url: string): Promise<any> => {
   return res.json();
 };
 
-/** Try direct HTTPS fetch (browser, works if server has valid TLS). */
-const directFetchSingle = async (url: string): Promise<any> => {
-  const httpsUrl = url.replace('http://', 'https://');
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8000);
-  const res = await fetch(httpsUrl, {
-    method: 'GET',
-    headers: { Accept: 'application/json' },
-    signal: controller.signal,
-  });
-  clearTimeout(timeout);
-  if (!res.ok) throw new Error(`Direct ${res.status}`);
-  return res.json();
-};
-
 // ── Core failover fetch ──
+// Strategy per server:
+//   - In local dev: Vite proxy first (residential IP), then edge proxy
+//   - In production: Edge proxy only (HTTPS page can't fetch HTTP directly)
+//
+// 8-second timeout per attempt. Tries all 3 servers sequentially.
 
-/**
- * Try each server sequentially. For each server, attempt:
- *   1. Direct HTTPS (fastest, no proxy overhead)
- *   2. Edge function proxy (handles HTTP from HTTPS pages)
- *   3. Vite proxy (local dev only)
- *
- * 8-second timeout per attempt. Logs success/failure per server.
- */
 async function fetchWithFailover(path: string): Promise<any> {
   let lastError: Error | null = null;
   const local = isLocalDev();
@@ -137,16 +121,7 @@ async function fetchWithFailover(path: string): Promise<any> {
       _onStatusChange(FAILOVER_MESSAGES[i] || FAILOVER_MESSAGES[0]);
     }
 
-    // Strategy 1: Direct HTTPS fetch (works if server supports TLS)
-    try {
-      const data = await directFetchSingle(fullUrl);
-      console.log(`[Failover] ✅ Direct HTTPS success: ${server}`);
-      return data;
-    } catch (err) {
-      console.warn(`[Failover] Direct HTTPS failed on ${server}: ${(err as Error).message}`);
-    }
-
-    // Strategy 2 (local dev): Vite proxy
+    // In local dev, try Vite proxy first (residential IP, fastest)
     if (local) {
       try {
         const data = await viteProxyFetchSingle(fullUrl);
@@ -157,15 +132,15 @@ async function fetchWithFailover(path: string): Promise<any> {
       }
     }
 
-    // Strategy 3: Edge function proxy (datacenter IP, may get 451)
+    // Edge function proxy — primary method in production
     try {
       const data = await proxyFetchSingle(fullUrl);
       console.log(`[Failover] ✅ Edge proxy success: ${server}`);
       return data;
     } catch (err) {
       lastError = err as Error;
-      console.warn(`[Failover] ❌ All methods failed on ${server}: ${lastError.message}`);
-      continue;
+      console.warn(`[Failover] ❌ Edge proxy failed on ${server}: ${lastError.message}`);
+      continue; // Try next server
     }
   }
 
