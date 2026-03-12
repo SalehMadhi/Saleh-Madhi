@@ -53,6 +53,9 @@ const proxyFetch = async (url: string): Promise<any> => {
     
     const body = data.proxy_body || '';
     if (!body) {
+      if (data.proxy_status === 451) {
+        throw new Error('الخادم يحجب الطلبات من الوسيط — جرّب الاتصال المباشر');
+      }
       if (data.proxy_status !== 200) {
         throw new Error(`الخادم أعاد رمز حالة ${data.proxy_status} - تأكد من صحة بيانات الدخول`);
       }
@@ -86,9 +89,11 @@ const viteProxyFetch = async (url: string): Promise<any> => {
   return await res.json();
 };
 
-// Smart fetch: local dev → Vite proxy, otherwise → direct (HTTPS only) → edge function proxy
+// Smart fetch: try direct from browser first (user's residential IP),
+// then fall back to edge function proxy if direct fails.
+// Many IPTV providers block datacenter IPs (status 451) so direct is preferred.
 const smartFetch = async (url: string): Promise<any> => {
-  // In local dev, always use the Vite proxy
+  // In local dev, always use the Vite proxy (avoids CORS)
   if (isLocalDev()) {
     try {
       return await viteProxyFetch(url);
@@ -97,12 +102,20 @@ const smartFetch = async (url: string): Promise<any> => {
     }
   }
 
-  // For non-HTTP URLs, try direct fetch
-  if (!isHttpUrl(url)) {
+  // 1) Try direct fetch from browser — uses the user's residential IP.
+  //    For HTTP URLs on an HTTPS page, try the HTTPS version first.
+  const urlsToTry: string[] = [];
+  if (isHttpUrl(url)) {
+    // Try HTTPS version first (many IPTV servers support both)
+    urlsToTry.push(url.replace('http://', 'https://'));
+  }
+  urlsToTry.push(url); // Original URL (works if same protocol or server allows mixed)
+
+  for (const tryUrl of urlsToTry) {
     try {
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 8000);
-      const res = await fetch(url, {
+      const timeout = setTimeout(() => controller.abort(), 10000);
+      const res = await fetch(tryUrl, {
         method: 'GET',
         headers: { 'Accept': 'application/json' },
         signal: controller.signal,
@@ -112,11 +125,11 @@ const smartFetch = async (url: string): Promise<any> => {
         return await res.json();
       }
     } catch {
-      // CORS or network error — try proxy
+      // CORS, mixed-content, or network error — try next
     }
   }
 
-  // Use edge function proxy
+  // 2) Fall back to edge function proxy (datacenter IP — may get 451)
   return await proxyFetch(url);
 };
 
