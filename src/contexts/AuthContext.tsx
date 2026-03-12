@@ -69,7 +69,20 @@ const AuthContext = createContext<AuthContextType | null>(null);
 
 export const useAuth = () => {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
+  if (!ctx) {
+    // During HMR, the component tree can momentarily render outside the provider.
+    // Return a safe fallback instead of throwing to prevent blank-screen crashes.
+    return {
+      credentials: null,
+      isAuthenticated: false,
+      login: async () => { throw new Error('AuthProvider not mounted'); },
+      logout: () => {},
+      loading: false,
+      error: null,
+      userInfo: null,
+      serverInfo: null,
+    } as AuthContextType;
+  }
   return ctx;
 };
 
