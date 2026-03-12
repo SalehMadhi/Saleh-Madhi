@@ -147,7 +147,7 @@ const AnimatedCounter: React.FC<{ target: number; suffix?: string; prefix?: stri
 };
 
 const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
-  const [selectedVariant, setSelectedVariant] = useState<string>('yearly');
+  const [selectedVariant, setSelectedVariant] = useState<string | null>(null);
 
   // Ordered for 2x2 grid: yearly, semi, quarterly, monthly
   const gridVariants = ['yearly', 'semi', 'quarterly', 'monthly']
@@ -330,6 +330,23 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
               />
             ))}
           </div>
+
+          {/* Trust points under packages */}
+          <div className="mt-6 text-center">
+            <p className="font-display text-sm font-bold text-muted-foreground mb-3">لسرعة التحويل والطلب</p>
+            <div className="flex flex-col items-center gap-2">
+              {[
+                'التفعيل سريع',
+                'يعمل على جميع الأجهزة',
+                'دعم فني عبر واتساب',
+              ].map((point, i) => (
+                <p key={i} className="font-body text-sm text-muted-foreground flex items-center gap-2">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-success shrink-0"><polyline points="20 6 9 17 4 12"/></svg>
+                  {point}
+                </p>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
@@ -466,27 +483,29 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
         </div>
       </a>
 
-      {/* Sticky Bottom Action Bar */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-md border-t border-border/50 shadow-2xl shadow-background/80">
-        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3" dir="rtl">
-          <div className="flex-1 min-w-0">
-            <p className="font-body text-xs text-muted-foreground truncate">
-              إجمالي الاشتراك ({selectedV?.label}):
-            </p>
-            <p className="font-display text-lg font-bold text-foreground">{selectedV?.price} ر.س</p>
+      {/* Sticky Bottom Action Bar - only when a package is selected */}
+      {selectedV && (
+        <div className="fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-md border-t border-border/50 shadow-2xl shadow-background/80 animate-fade-in">
+          <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3" dir="rtl">
+            <div className="flex-1 min-w-0">
+              <p className="font-body text-xs text-muted-foreground truncate">
+                إجمالي الاشتراك ({selectedV.label}):
+              </p>
+              <p className="font-display text-lg font-bold text-foreground">{selectedV.price} ر.س</p>
+            </div>
+            <button
+              onClick={() => {
+                if (selectedV.paymentUrl) {
+                  window.open(selectedV.paymentUrl, '_blank');
+                }
+              }}
+              className="shrink-0 px-6 py-3 rounded-full bg-gradient-to-l from-primary to-primary/80 text-primary-foreground font-display font-bold text-sm hover:brightness-110 transition-all duration-300 shadow-lg shadow-primary/25 border border-primary-foreground/10"
+            >
+              اشترك الآن - {selectedV.price} ر.س
+            </button>
           </div>
-          <button
-            onClick={() => {
-              if (selectedV?.paymentUrl) {
-                window.open(selectedV.paymentUrl, '_blank');
-              }
-            }}
-            className="shrink-0 px-6 py-3 rounded-full bg-gradient-to-l from-primary to-primary/80 text-primary-foreground font-display font-bold text-sm hover:brightness-110 transition-all duration-300 shadow-lg shadow-primary/25 border border-primary-foreground/10"
-          >
-            اشترك الآن - {selectedV?.price} ر.س
-          </button>
         </div>
-      </div>
+      )}
 
     </div>
   );
