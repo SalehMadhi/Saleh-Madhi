@@ -483,27 +483,29 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
         </div>
       </a>
 
-      {/* Sticky Bottom Action Bar */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-md border-t border-border/50 shadow-2xl shadow-background/80">
-        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3" dir="rtl">
-          <div className="flex-1 min-w-0">
-            <p className="font-body text-xs text-muted-foreground truncate">
-              إجمالي الاشتراك ({selectedV?.label}):
-            </p>
-            <p className="font-display text-lg font-bold text-foreground">{selectedV?.price} ر.س</p>
+      {/* Sticky Bottom Action Bar - only when a package is selected */}
+      {selectedV && (
+        <div className="fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-md border-t border-border/50 shadow-2xl shadow-background/80 animate-fade-in">
+          <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3" dir="rtl">
+            <div className="flex-1 min-w-0">
+              <p className="font-body text-xs text-muted-foreground truncate">
+                إجمالي الاشتراك ({selectedV.label}):
+              </p>
+              <p className="font-display text-lg font-bold text-foreground">{selectedV.price} ر.س</p>
+            </div>
+            <button
+              onClick={() => {
+                if (selectedV.paymentUrl) {
+                  window.open(selectedV.paymentUrl, '_blank');
+                }
+              }}
+              className="shrink-0 px-6 py-3 rounded-full bg-gradient-to-l from-primary to-primary/80 text-primary-foreground font-display font-bold text-sm hover:brightness-110 transition-all duration-300 shadow-lg shadow-primary/25 border border-primary-foreground/10"
+            >
+              اشترك الآن - {selectedV.price} ر.س
+            </button>
           </div>
-          <button
-            onClick={() => {
-              if (selectedV?.paymentUrl) {
-                window.open(selectedV.paymentUrl, '_blank');
-              }
-            }}
-            className="shrink-0 px-6 py-3 rounded-full bg-gradient-to-l from-primary to-primary/80 text-primary-foreground font-display font-bold text-sm hover:brightness-110 transition-all duration-300 shadow-lg shadow-primary/25 border border-primary-foreground/10"
-          >
-            اشترك الآن - {selectedV?.price} ر.س
-          </button>
         </div>
-      </div>
+      )}
 
     </div>
   );
