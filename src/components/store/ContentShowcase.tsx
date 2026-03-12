@@ -242,7 +242,7 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
   };
 
   return (
-    <section className="py-10">
+    <section ref={sectionRef} className="py-10">
       <div className="max-w-6xl mx-auto px-4">
         <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-2">استكشف المحتوى</h2>
         <p className="font-body text-muted-foreground text-center mb-8">اسحب لاستعراض المحتوى أو استخدم البحث</p>
