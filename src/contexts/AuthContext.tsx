@@ -25,9 +25,9 @@ export interface UserInfo {
 
 // Default credentials for auto-login
 const DEFAULT_CREDENTIALS: Credentials = {
-  host: 'http://cf.supr4k.org',
-  username: '9048d6d744',
-  password: '1b9138e391',
+  host: 'http://jzz.3768vunb.top:80',
+  username: '7966765115',
+  password: '0501153305',
 };
 
 const getSavedCredentials = (): Credentials | null => {
@@ -67,18 +67,26 @@ export const useAuth = () => {
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const savedCreds = getSavedCredentials();
-  const [credentials, setCredentials] = useState<Credentials | null>(savedCreds || DEFAULT_CREDENTIALS);
+  
+  // Check if saved creds match old server — if so, clear and use new defaults
+  const isOldServer = savedCreds && savedCreds.host?.includes('supr4k.org');
+  const effectiveCreds = (isOldServer || !savedCreds) ? DEFAULT_CREDENTIALS : savedCreds;
+  
+  const [credentials, setCredentials] = useState<Credentials | null>(effectiveCreds);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const savedInfo = getSavedServerInfo();
+  const savedInfo = isOldServer ? {} : getSavedServerInfo();
   const [userInfo, setUserInfo] = useState<UserInfo | null>(savedInfo.userInfo || null);
   const [serverInfo, setServerInfo] = useState<ServerInfo | null>(savedInfo.serverInfo || null);
 
-  // Auto-login: if no saved creds, use default and try to authenticate
+  // Auto-login: store default credentials so the app works immediately
   useEffect(() => {
-    if (!savedCreds && credentials) {
-      // Store default credentials so the app works immediately
-      localStorage.setItem('supreme_creds', JSON.stringify(credentials));
+    if (isOldServer) {
+      localStorage.removeItem('supreme_creds');
+      localStorage.removeItem('supreme_server_info');
+    }
+    if (!savedCreds || isOldServer) {
+      localStorage.setItem('supreme_creds', JSON.stringify(DEFAULT_CREDENTIALS));
     }
   }, []);
 
