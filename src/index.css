@@ -103,6 +103,126 @@
   }
 }
 
+/* Ken Burns slow zoom effect for cinematic hero background */
+@keyframes kenBurns {
+  0% {
+    transform: scale(1) translate(0, 0);
+  }
+  50% {
+    transform: scale(1.05) translate(-1%, -1%);
+  }
+  100% {
+    transform: scale(1) translate(0, 0);
+  }
+}
+
+.ken-burns {
+  animation: kenBurns 20s ease-in-out infinite;
+}
+
+/* Diagonal poster grid for hero background */
+.poster-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  transform: rotate(-15deg) scale(1.4);
+  transform-origin: center center;
+  position: absolute;
+  inset: -40%;
+  filter: blur(2px);
+  opacity: 0.45;
+}
+
+@media (max-width: 768px) {
+  .poster-grid {
+    grid-template-columns: repeat(4, 1fr);
+    transform: rotate(-12deg) scale(1.5);
+    inset: -60%;
+  }
+}
+
+.poster-grid-item {
+  width: 100%;
+  aspect-ratio: 2/3;
+  border-radius: 6px;
+  overflow: hidden;
+  background: hsl(var(--card));
+}
+
+.poster-grid-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Hero gradient overlay for text readability */
+.hero-overlay {
+  background: radial-gradient(ellipse at center, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.7) 40%, rgba(0,0,0,0.3) 100%);
+}
+
+/* Section divider with cinematic glow */
+.hero-divider {
+  height: 4px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    hsl(var(--primary) / 0.1) 20%,
+    hsl(var(--primary) / 0.5) 50%,
+    hsl(var(--primary) / 0.1) 80%,
+    transparent 100%
+  );
+  position: relative;
+}
+.hero-divider::before {
+  content: '';
+  position: absolute;
+  inset: -8px 20% -8px 20%;
+  background: hsl(var(--primary) / 0.15);
+  filter: blur(12px);
+  border-radius: 50%;
+}
+
+/* Netflix-style CTA buttons */
+.btn-cta-primary {
+  background: #E50914;
+  color: #fff;
+  font-weight: 700;
+  border-radius: 6px;
+  padding: 14px 32px;
+  transition: all 0.3s ease;
+  border: none;
+  font-size: 1rem;
+}
+.btn-cta-primary:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 20px rgba(229,9,20,0.6);
+}
+
+.btn-cta-secondary {
+  background: rgba(109,109,110,0.7);
+  color: #fff;
+  font-weight: 700;
+  border-radius: 6px;
+  padding: 14px 32px;
+  border: 2px solid rgba(255,255,255,0.4);
+  transition: all 0.3s ease;
+  font-size: 1rem;
+}
+.btn-cta-secondary:hover {
+  transform: scale(1.05);
+  background: rgba(109,109,110,0.9);
+}
+
+/* Gradient underline accent */
+.headline-underline {
+  display: block;
+  width: 120px;
+  height: 4px;
+  margin: 12px auto 0;
+  background: linear-gradient(90deg, hsl(var(--gold)), hsl(var(--primary)));
+  border-radius: 2px;
+}
+
 /* Infinite marquee */
 @keyframes marquee-scroll {
   0% { transform: translateX(0); }

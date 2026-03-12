@@ -13,6 +13,12 @@ interface StorePageProps {
   onNavigate: (section: string) => void;
 }
 
+// Cinematic poster thumbnails for hero background grid
+const POSTER_URLS = Array.from({ length: 18 }, (_, i) => {
+  const ids = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 23, 24, 25, 26, 27, 28];
+  return `https://picsum.photos/id/${ids[i]}/200/300`;
+});
+
 const WA_LINK = 'https://wa.me/966506936877';
 
 /* ── Reviews auto-scrolling carousel ── */
@@ -158,28 +164,51 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
 
   return (
     <div className="min-h-screen bg-background" dir="rtl">
-      {/* Hero Section */}
-      <section id="hero" className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-card via-background to-background" />
-        <div className="absolute inset-0">
-          <div className="absolute top-10 right-10 w-[500px] h-[500px] rounded-full bg-primary/8 blur-[150px]" />
-          <div className="absolute bottom-0 left-0 w-[400px] h-[400px] rounded-full bg-gold/6 blur-[120px]" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] rounded-full bg-accent/5 blur-[100px]" />
+      {/* Hero Section — Cinematic Netflix-inspired background */}
+      <section id="hero" className="relative overflow-hidden min-h-[85vh] flex items-center">
+        {/* Diagonal poster grid background with Ken Burns */}
+        <div className="absolute inset-0 ken-burns">
+          <div className="poster-grid">
+            {POSTER_URLS.map((url, i) => (
+              <div key={i} className="poster-grid-item">
+                <img src={url} alt="" loading={i < 8 ? 'eager' : 'lazy'} draggable={false} />
+              </div>
+            ))}
+          </div>
         </div>
-        <div className="relative max-w-6xl mx-auto px-4 py-20 md:py-28">
+
+        {/* Dark gradient overlay for text readability */}
+        <div className="absolute inset-0 hero-overlay" />
+        {/* Extra bottom fade to next section */}
+        <div className="absolute bottom-0 left-0 right-0 h-40 bg-gradient-to-t from-background to-transparent" />
+
+        <div className="relative max-w-6xl mx-auto px-4 py-20 md:py-28 w-full z-10">
           <div className="text-center space-y-6">
             {/* Logo with animation */}
             <div className="flex justify-center mb-2">
               <img src="/logo-icon-transparent.png" alt="فليكس برو" width={149} height={128} fetchPriority="high" className="h-24 md:h-32 object-contain drop-shadow-2xl animate-[fadeInScale_1.2s_ease-out_forwards]" />
             </div>
 
-            {/* Brand Name */}
-            <h1 className="font-display text-4xl md:text-6xl lg:text-7xl font-black bg-gradient-to-l from-gold via-gold to-primary bg-clip-text text-transparent animate-fade-in drop-shadow-lg">
-              فليكس برو
-            </h1>
+            {/* Brand Name — larger, bolder, with text-shadow */}
+            <div>
+              <h1
+                className="font-display font-black bg-gradient-to-l from-gold via-gold to-primary bg-clip-text text-transparent animate-fade-in"
+                style={{
+                  fontSize: 'clamp(2rem, 5vw, 3.5rem)',
+                  textShadow: '0 4px 30px rgba(0,0,0,0.5)',
+                }}
+              >
+                فليكس برو
+              </h1>
+              {/* Gradient underline accent */}
+              <span className="headline-underline" />
+            </div>
 
-            {/* Subtitle */}
-            <p className="font-display text-lg md:text-2xl text-muted-foreground font-medium animate-fade-in leading-relaxed" style={{ animationDelay: '0.2s', animationFillMode: 'both' }}>
+            {/* Subtitle — slightly larger, lighter color */}
+            <p
+              className="font-display text-xl md:text-2xl font-medium animate-fade-in leading-relaxed max-w-3xl mx-auto"
+              style={{ animationDelay: '0.2s', animationFillMode: 'both', color: '#e5e5e5' }}
+            >
               أكثر من 14 ألف قناة وأكثر من 62 ألف فيلم ومسلسل في اشتراك واحد، ويعمل على كل الأجهزة
             </p>
 
@@ -190,39 +219,42 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
                 { icon: '🎬', text: 'مكتبة ضخمة من الأفلام والمسلسلات والقنوات الرياضية' },
                 { icon: '⚡', text: 'تفعيل فوري' },
               ].map((f, i) => (
-                <span key={i} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-card/80 border border-border/60 backdrop-blur-sm font-body text-sm text-foreground/90">
+                <span key={i} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-black/50 border border-white/10 backdrop-blur-md font-body text-sm text-white/90">
                   <span>{f.icon}</span>
                   {f.text}
                 </span>
               ))}
             </div>
 
-            {/* CTA Buttons */}
-            <div className="flex flex-wrap items-center justify-center gap-3 mt-8 animate-fade-in" style={{ animationDelay: '0.6s', animationFillMode: 'both' }}>
+            {/* CTA Buttons — Netflix-style */}
+            <div className="flex flex-wrap items-center justify-center gap-4 mt-8 animate-fade-in" style={{ animationDelay: '0.6s', animationFillMode: 'both' }}>
               <button
                 onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })}
-                className="px-6 md:px-8 py-3 rounded-full bg-gradient-to-l from-primary to-primary/80 text-primary-foreground font-display font-bold text-sm md:text-base hover:brightness-110 transition-all duration-300 shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/35 hover:-translate-y-0.5 border border-primary-foreground/10"
+                className="btn-cta-primary font-display"
               >
                 اشترك الآن
               </button>
               <button
                 onClick={() => onNavigate('live')}
-                className="px-6 md:px-8 py-3 rounded-full bg-gradient-to-l from-gold/90 to-gold/70 text-gold-foreground font-display font-bold text-sm md:text-base hover:brightness-110 transition-all duration-300 shadow-lg shadow-gold/20 hover:shadow-xl hover:shadow-gold/30 hover:-translate-y-0.5 border border-gold/30"
+                className="btn-cta-secondary font-display"
               >
                 <span className="hidden sm:inline">مشاهدة القنوات والأفلام والمسلسلات</span>
                 <span className="sm:hidden">مشاهدة الاشتراك</span>
               </button>
               <button
                 onClick={() => onNavigate('trial')}
-                className="px-6 md:px-8 py-3 rounded-full bg-gradient-to-l from-trial to-trial/80 text-trial-foreground font-display font-bold text-sm md:text-base hover:brightness-110 transition-all duration-300 shadow-lg shadow-trial/20 hover:shadow-xl hover:shadow-trial/30 hover:-translate-y-0.5 border border-trial/30"
+                className="btn-cta-secondary font-display"
+                style={{ borderColor: 'hsl(168, 72%, 45%, 0.6)' }}
               >
                 تجربة مجانية
               </button>
             </div>
           </div>
         </div>
-
       </section>
+
+      {/* Cinematic section divider */}
+      <div className="hero-divider" />
 
       {/* Stats Counter Strip */}
       <section className="border-y border-border/50 bg-card/30 backdrop-blur-sm py-6">
