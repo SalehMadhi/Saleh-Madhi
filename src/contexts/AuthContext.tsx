@@ -132,9 +132,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCredentials(null);
     setUserInfo(null);
     setServerInfo(null);
+    sessionStorage.removeItem('supreme_creds');
+    sessionStorage.removeItem('supreme_server_info');
     localStorage.removeItem('supreme_creds');
     localStorage.removeItem('supreme_server_info');
-    sessionStorage.removeItem('supreme_creds');
   }, []);
 
   return (
