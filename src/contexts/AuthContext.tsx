@@ -26,8 +26,16 @@ export interface UserInfo {
 
 const getSavedCredentials = (): Credentials | null => {
   try {
-    const saved = localStorage.getItem('supreme_creds') || sessionStorage.getItem('supreme_creds');
+    // Use sessionStorage only — credentials are cleared when the tab closes
+    const saved = sessionStorage.getItem('supreme_creds');
     if (saved) return JSON.parse(saved);
+    // Migrate any old localStorage credentials to sessionStorage, then clear
+    const legacy = localStorage.getItem('supreme_creds');
+    if (legacy) {
+      localStorage.removeItem('supreme_creds');
+      sessionStorage.setItem('supreme_creds', legacy);
+      return JSON.parse(legacy);
+    }
   } catch {}
   return null;
 };
