@@ -34,11 +34,8 @@ Deno.serve(async (req) => {
     return new Response('ok', { headers: corsHeaders });
   }
 
-  // Validate apikey header — Supabase gateway validates the key value
-  const apikey = req.headers.get('apikey');
-  if (!apikey) {
-    return new Response('Unauthorized', { status: 401, headers: corsHeaders });
-  }
+  // Note: No apikey check — this function is called via <img src=""> tags
+  // which cannot send custom headers. SSRF protection is still enforced below.
 
   const url = new URL(req.url);
   const imageUrl = url.searchParams.get('url');
