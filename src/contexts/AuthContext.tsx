@@ -99,13 +99,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUserInfo(result.userInfo || null);
       setServerInfo(result.serverInfo || null);
 
-      if (remember) {
-        localStorage.setItem('supreme_creds', JSON.stringify(finalCreds));
-        localStorage.setItem('supreme_server_info', JSON.stringify({
-          userInfo: result.userInfo,
-          serverInfo: result.serverInfo,
-        }));
-      }
+      // Always use sessionStorage (cleared on tab close) to avoid plaintext credential persistence
+      // 'remember' flag now only controls sessionStorage (still session-scoped for security)
+      sessionStorage.setItem('supreme_creds', JSON.stringify(finalCreds));
+      sessionStorage.setItem('supreme_server_info', JSON.stringify({
+        userInfo: result.userInfo,
+        serverInfo: result.serverInfo,
+      }));
     } catch (e: any) {
       if (!error) setError(e.message || 'فشل الاتصال بالخادم');
       throw e;

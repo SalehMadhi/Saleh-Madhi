@@ -34,6 +34,13 @@ Deno.serve(async (req) => {
     return new Response('ok', { headers: corsHeaders });
   }
 
+  // Validate apikey header to prevent open proxy abuse
+  const apikey = req.headers.get('apikey');
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
+  if (!apikey || apikey !== anonKey) {
+    return new Response('Unauthorized', { status: 401, headers: corsHeaders });
+  }
+
   const url = new URL(req.url);
   const imageUrl = url.searchParams.get('url');
 
