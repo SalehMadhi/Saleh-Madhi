@@ -17,16 +17,22 @@ const AppContent = () => {
   }
 
   if (activeSection === 'trial') {
-    return <FreeTrialPage onBack={() => setActiveSection('store')} />;
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-background" />}>
+        <FreeTrialPage onBack={() => setActiveSection('store')} />
+      </Suspense>
+    );
   }
 
   return (
     <StoreLayout activeSection={activeSection} onNavigate={setActiveSection}>
-      {activeSection === 'store' ? (
-        <StorePage onNavigate={(s) => setActiveSection(s as Section)} />
-      ) : (
-        <Dashboard initialTab={activeSection as 'live' | 'vod' | 'series'} onNavigateToTrial={() => setActiveSection('trial')} />
-      )}
+      <Suspense fallback={<div className="min-h-screen bg-background" />}>
+        {activeSection === 'store' ? (
+          <StorePage onNavigate={(s) => setActiveSection(s as Section)} />
+        ) : (
+          <Dashboard initialTab={activeSection as 'live' | 'vod' | 'series'} onNavigateToTrial={() => setActiveSection('trial')} />
+        )}
+      </Suspense>
     </StoreLayout>
   );
 };
