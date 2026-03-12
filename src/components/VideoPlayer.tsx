@@ -131,7 +131,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
       const nativeMsg = video.error?.message || '';
       const friendlyMsg = ERROR_MESSAGES[code] || 'تعذر تشغيل المحتوى';
       
-      console.error(`[VideoPlayer] Error code=${code}, msg="${nativeMsg}", url=${effectiveUrl}, type=${streamType}`);
+      console.error(`[VideoPlayer] Error code=${code}, type=${streamType}`);
 
       // Auto-retry up to 3 times for network errors
       if (code === 2 && retryCount.current < 3) {
