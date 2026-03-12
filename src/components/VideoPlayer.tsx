@@ -185,7 +185,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
             if (data.fatal) {
               // If primary URL failed and we have a fallback, try it
               if (!isFallbackAttempt && fallbackUrl) {
-                console.log(`[VideoPlayer] Primary failed, trying fallback: ${fallbackUrl}`);
+                console.log(`[VideoPlayer] Primary failed, trying fallback`);
                 hls.destroy();
                 hlsRef.current = null;
                 loadWithHls(fallbackUrl, true);
