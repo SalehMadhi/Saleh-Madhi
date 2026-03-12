@@ -207,22 +207,41 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
             const cats = await fetchCategories(credentials, section.key);
             if (!cats.length) return;
 
-            // Pick up to 10 random categories from ALL available
-            const shuffledCats = [...cats].sort(() => Math.random() - 0.5).slice(0, 10);
+            let selectedCats: any[];
+
+            if (section.targetCategories.length > 0) {
+              // Match exact category names from the server
+              selectedCats = cats.filter((c: any) =>
+                section.targetCategories.some(target =>
+                  c.category_name?.trim() === target.trim()
+                )
+              );
+              // Fallback: if no exact match, try partial match
+              if (!selectedCats.length) {
+                selectedCats = cats.filter((c: any) =>
+                  section.targetCategories.some(target =>
+                    c.category_name?.toLowerCase().includes(target.toLowerCase().replace('ar| ', '').split(' ')[0])
+                  )
+                );
+              }
+            } else {
+              // For vod/series: pick random categories
+              selectedCats = [...cats].sort(() => Math.random() - 0.5).slice(0, 10);
+            }
+
+            if (!selectedCats.length) return;
 
             const streams = await Promise.all(
-              shuffledCats.map((c: any) => fetchStreams(credentials, section.key, c.category_id))
+              selectedCats.map((c: any) => fetchStreams(credentials, section.key, c.category_id))
             );
 
-            // Pick random items from each category for diversity
             const allStreams: any[] = [];
             for (const group of streams) {
               const arr = Array.isArray(group) ? group : [];
-              const picked = [...arr].sort(() => Math.random() - 0.5).slice(0, 5);
+              const picked = [...arr].sort(() => Math.random() - 0.5).slice(0, 8);
               allStreams.push(...picked);
             }
 
-            // Shuffle and take up to 50
             results[section.key] = allStreams.sort(() => Math.random() - 0.5).slice(0, 50);
           } catch {
             results[section.key] = [];
