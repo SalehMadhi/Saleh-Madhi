@@ -69,7 +69,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const savedCreds = getSavedCredentials();
   
   // Check if saved creds match old server — if so, clear and use new defaults
-  const isOldServer = savedCreds && (savedCreds.host?.includes('3768vunb') || savedCreds.username === '7966765115');
+  const isOldServer = savedCreds && (savedCreds.host?.includes('3768vunb') || savedCreds.host?.includes('suprksa') || savedCreds.username === '7966765115' || savedCreds.username === 'e7981cfaa0588');
   const effectiveCreds = (isOldServer || !savedCreds) ? DEFAULT_CREDENTIALS : savedCreds;
   
   const [credentials, setCredentials] = useState<Credentials | null>(effectiveCreds);
