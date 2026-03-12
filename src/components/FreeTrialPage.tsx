@@ -37,11 +37,13 @@ const FreeTrialPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
       if (error) throw error;
 
-      const { data: urlData } = supabase.storage
+      // Generate a signed URL (expires in 1 hour) instead of a public URL
+      const { data: urlData, error: signError } = await supabase.storage
         .from('trial-barcodes')
-        .getPublicUrl(fileName);
+        .createSignedUrl(fileName, 3600);
 
-      const imageUrl = urlData.publicUrl;
+      if (signError || !urlData?.signedUrl) throw signError || new Error('Failed to generate URL');
+      const imageUrl = urlData.signedUrl;
 
       const message = `🔹 *طلب تجربة مجانية - فليكس برو*\n\n📌 *عنوان الماك (MAC Address):*\n${macAddress.trim()}\n\n🔑 *مفتاح الجهاز (Device Key):*\n${deviceKey.trim()}\n\n📷 *صورة الباركود:*\n${imageUrl}`;
       const encoded = encodeURIComponent(message);

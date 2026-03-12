@@ -16,6 +16,15 @@ const ERROR_MESSAGES: Record<number, string> = {
 
 const APP_VERSION = '2.5.0';
 
+/** Redact credentials from Xtream-style URLs: /type/username/password/id → /type/[redacted]/[redacted]/id */
+function redactUrl(url: string): string {
+  try {
+    return url.replace(/(\/(?:live|movie|series)\/)([^/]+)\/([^/]+)\//g, '$1[redacted]/[redacted]/');
+  } catch {
+    return '[URL redacted]';
+  }
+}
+
 /** Get the correct VLC URL based on device and content type */
 function getVLCUrl(streamUrl: string, type: 'live' | 'movie' | 'series'): string {
   const isAndroid = /android/i.test(navigator.userAgent);
@@ -103,7 +112,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
     const isHLS = streamType === 'live' || effectiveUrl.endsWith('.m3u8');
     const isNativeHLS = video.canPlayType('application/vnd.apple.mpegurl') !== '';
 
-    console.log(`[VideoPlayer] URL: ${effectiveUrl}, type=${streamType}, isHLS=${isHLS}`);
+    console.log(`[VideoPlayer] type=${streamType}, isHLS=${isHLS}`);
 
     const handleCanPlay = () => {
       finishLoading();
@@ -122,7 +131,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
       const nativeMsg = video.error?.message || '';
       const friendlyMsg = ERROR_MESSAGES[code] || 'تعذر تشغيل المحتوى';
       
-      console.error(`[VideoPlayer] Error code=${code}, msg="${nativeMsg}", url=${effectiveUrl}, type=${streamType}`);
+      console.error(`[VideoPlayer] Error code=${code}, type=${streamType}`);
 
       // Auto-retry up to 3 times for network errors
       if (code === 2 && retryCount.current < 3) {
@@ -140,10 +149,10 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
       if (isMixed || code === 4) {
         showError(
           'تعذّر تشغيل هذا المحتوى في المتصفح مباشرة',
-          `Error Code: ${code}\nStream Type: ${streamType}\nURL: ${effectiveUrl}\nFallback: ${fallbackUrl}\n\n⚠️ قد يكون السبب قيود CORS أو Mixed Content.`
+          `Error Code: ${code}\nStream Type: ${streamType}\n\n⚠️ قد يكون السبب قيود CORS أو Mixed Content.`
         );
       } else {
-        showError(friendlyMsg, `Error Code: ${code}\nMessage: ${nativeMsg}\nStream Type: ${streamType}\nURL: ${effectiveUrl}`);
+        showError(friendlyMsg, `Error Code: ${code}\nMessage: ${nativeMsg}\nStream Type: ${streamType}`);
       }
     };
 
@@ -167,7 +176,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
           hls.loadSource(sourceUrl);
           hls.attachMedia(video);
           hls.on(Hls.Events.MANIFEST_PARSED, () => {
-            console.log('[VideoPlayer] HLS manifest parsed:', sourceUrl);
+            console.log('[VideoPlayer] HLS manifest parsed');
             finishLoading();
             video.play().catch(() => {});
           });
@@ -176,7 +185,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
             if (data.fatal) {
               // If primary URL failed and we have a fallback, try it
               if (!isFallbackAttempt && fallbackUrl) {
-                console.log(`[VideoPlayer] Primary failed, trying fallback: ${fallbackUrl}`);
+                console.log(`[VideoPlayer] Primary failed, trying fallback`);
                 hls.destroy();
                 hlsRef.current = null;
                 loadWithHls(fallbackUrl, true);
@@ -187,7 +196,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
                 console.log(`[VideoPlayer] HLS network retry ${retryCount.current}/3...`);
                 hls.startLoad();
               } else if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-                showError('خطأ في الاتصال بالخادم', `HLS Network Error\nDetails: ${data.details}\nURL: ${sourceUrl}`);
+                showError('خطأ في الاتصال بالخادم', `HLS Network Error\nDetails: ${data.details}`);
               } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
                 showError('فشل في فك تشفير الفيديو', `HLS Media Error\nDetails: ${data.details}`);
               } else {
@@ -204,16 +213,16 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
 
     if (isNativeHLS && isHLS) {
       // Safari/iOS: native HLS
-      console.log(`[VideoPlayer] Safari native HLS: ${effectiveUrl}`);
+      console.log(`[VideoPlayer] Safari native HLS`);
       video.src = effectiveUrl;
       video.load();
     } else if (isHLS) {
       // Chrome/Edge/Firefox → hls.js
-      console.log(`[VideoPlayer] hls.js playback: ${effectiveUrl}`);
+      console.log(`[VideoPlayer] hls.js playback`);
       loadWithHls(effectiveUrl);
     } else {
       // Plain MP4 direct
-      console.log(`[VideoPlayer] Direct MP4: ${effectiveUrl}`);
+      console.log(`[VideoPlayer] Direct MP4`);
       video.src = effectiveUrl;
       video.load();
     }
