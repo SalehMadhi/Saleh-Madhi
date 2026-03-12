@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { fetchCategories, fetchStreams, fetchSeriesInfo, buildStreamUrl, searchAllContent } from '@/lib/xtream';
+import { fetchCategories, fetchStreams, fetchSeriesInfo, buildStreamUrl, searchAllContent, onFailoverStatus } from '@/lib/xtream';
+import { toast } from 'sonner';
 import VideoPlayer from './VideoPlayer';
 
 type TabType = 'live' | 'vod' | 'series';
