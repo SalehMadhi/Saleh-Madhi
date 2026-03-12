@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
-import Dashboard from '@/components/Dashboard';
-import StorePage from '@/components/store/StorePage';
 import StoreLayout from '@/components/store/StoreLayout';
-import FreeTrialPage from '@/components/FreeTrialPage';
+
+const Dashboard = lazy(() => import('@/components/Dashboard'));
+const StorePage = lazy(() => import('@/components/store/StorePage'));
+const FreeTrialPage = lazy(() => import('@/components/FreeTrialPage'));
 
 type Section = 'store' | 'live' | 'vod' | 'series' | 'trial';
 
