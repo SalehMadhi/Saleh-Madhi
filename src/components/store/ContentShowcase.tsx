@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { fetchStreams, fetchCategories, searchAllContent } from '@/lib/xtream';
+import { fetchStreams, fetchCategories, searchAllContent, onFailoverStatus } from '@/lib/xtream';
+import { toast } from 'sonner';
 import {
   getCachedContent,
   setCachedContent,
