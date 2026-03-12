@@ -147,7 +147,7 @@ const AnimatedCounter: React.FC<{ target: number; suffix?: string; prefix?: stri
 };
 
 const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
-  const [selectedVariant, setSelectedVariant] = useState<string>('yearly');
+  const [selectedVariant, setSelectedVariant] = useState<string | null>(null);
 
   // Ordered for 2x2 grid: yearly, semi, quarterly, monthly
   const gridVariants = ['yearly', 'semi', 'quarterly', 'monthly']
