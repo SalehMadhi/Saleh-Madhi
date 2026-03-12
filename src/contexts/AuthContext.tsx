@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
-import { authenticateUser } from '@/lib/xtream';
-import { supabase } from '@/integrations/supabase/client';
+import { authenticateUser, getDefaultCredentials } from '@/lib/xtream';
 
 export interface Credentials {
   host: string;
@@ -26,10 +25,8 @@ export interface UserInfo {
 
 const getSavedCredentials = (): Credentials | null => {
   try {
-    // Use sessionStorage only — credentials are cleared when the tab closes
     const saved = sessionStorage.getItem('supreme_creds');
     if (saved) return JSON.parse(saved);
-    // Migrate any old localStorage credentials to sessionStorage, then clear
     const legacy = localStorage.getItem('supreme_creds');
     if (legacy) {
       localStorage.removeItem('supreme_creds');
@@ -70,8 +67,6 @@ const AuthContext = createContext<AuthContextType | null>(null);
 export const useAuth = () => {
   const ctx = useContext(AuthContext);
   if (!ctx) {
-    // During HMR, the component tree can momentarily render outside the provider.
-    // Return a safe fallback instead of throwing to prevent blank-screen crashes.
     return {
       credentials: null,
       isAuthenticated: false,
@@ -90,7 +85,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const savedCreds = getSavedCredentials();
   
   // Check if saved creds match old server — if so, clear
-  const isOldServer = savedCreds && (savedCreds.host?.includes('3768vunb') || savedCreds.host?.includes('suprksa') || savedCreds.username === '7966765115' || savedCreds.username === 'e7981cfaa0588');
+  const isOldServer = savedCreds && (
+    savedCreds.host?.includes('3768vunb') || 
+    savedCreds.host?.includes('suprksa') || 
+    savedCreds.username === '7966765115' || 
+    savedCreds.username === 'e7981cfaa0588' ||
+    savedCreds.username === '22dc3d6d116b'  // Old credentials
+  );
   const effectiveCreds = (isOldServer || !savedCreds) ? null : savedCreds;
   
   const [credentials, setCredentials] = useState<Credentials | null>(effectiveCreds);
@@ -105,7 +106,39 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (isOldServer) {
       localStorage.removeItem('supreme_creds');
       localStorage.removeItem('supreme_server_info');
+      sessionStorage.removeItem('supreme_creds');
+      sessionStorage.removeItem('supreme_server_info');
     }
+  }, []);
+
+  // Auto-login with default credentials if not already authenticated
+  useEffect(() => {
+    if (credentials) return; // Already logged in
+    
+    const autoLogin = async () => {
+      console.log('[Auth] Auto-login with default credentials...');
+      const defaultCreds = getDefaultCredentials();
+      try {
+        const result = await authenticateUser(defaultCreds);
+        if (result.success) {
+          console.log('[Auth] ✅ Auto-login successful');
+          setCredentials(defaultCreds);
+          setUserInfo(result.userInfo || null);
+          setServerInfo(result.serverInfo || null);
+          sessionStorage.setItem('supreme_creds', JSON.stringify(defaultCreds));
+          sessionStorage.setItem('supreme_server_info', JSON.stringify({
+            userInfo: result.userInfo,
+            serverInfo: result.serverInfo,
+          }));
+        } else {
+          console.warn('[Auth] ❌ Auto-login failed:', result.error);
+        }
+      } catch (e) {
+        console.warn('[Auth] ❌ Auto-login error:', e);
+      }
+    };
+
+    autoLogin();
   }, []);
 
   const login = useCallback(async (creds: Credentials, remember: boolean) => {
@@ -115,7 +148,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const host = creds.host.replace(/\/+$/, '');
       const finalCreds = { ...creds, host };
 
-      // Validate credentials against the server
       const result = await authenticateUser(finalCreds);
       if (!result.success) {
         setError(result.error || 'فشل الاتصال بالخادم');
@@ -126,8 +158,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUserInfo(result.userInfo || null);
       setServerInfo(result.serverInfo || null);
 
-      // Always use sessionStorage (cleared on tab close) to avoid plaintext credential persistence
-      // 'remember' flag now only controls sessionStorage (still session-scoped for security)
       sessionStorage.setItem('supreme_creds', JSON.stringify(finalCreds));
       sessionStorage.setItem('supreme_server_info', JSON.stringify({
         userInfo: result.userInfo,

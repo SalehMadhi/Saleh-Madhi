@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { fetchStreams, fetchCategories, searchAllContent } from '@/lib/xtream';
+import { fetchStreams, fetchCategories, searchAllContent, onFailoverStatus } from '@/lib/xtream';
+import { toast } from 'sonner';
 import {
   getCachedContent,
   setCachedContent,
@@ -149,6 +150,8 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
 
     const results: ContentCacheData = { live: [], vod: [], series: [] };
     const newErrors: Record<string, string | null> = { live: null, vod: null, series: null };
+    let totalSuccess = 0;
+    let totalFail = 0;
 
     // Fetch all three in parallel
     await Promise.all(
@@ -160,35 +163,34 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
 
           if (!cats.length) {
             newErrors[section.key] = 'لا توجد فئات متاحة';
+            totalFail++;
             return;
           }
 
-          // Pick up to 5 random categories to sample streams from
           const selectedCats = shuffle(cats).slice(0, 5);
 
-          // Fetch streams from each selected category in parallel
           const streamGroups = await Promise.all(
             selectedCats.map((c: any) =>
               fetchStreams(credentials, section.key, c.category_id).catch(() => [])
             )
           );
 
-          // Collect items, pick random subset with images preferred
           const allStreams: any[] = [];
           for (const group of streamGroups) {
             const arr = Array.isArray(group) ? group : [];
-            // Prefer items that have an image
             const withImg = arr.filter((s: any) => s.stream_icon || s.cover);
             const picked = shuffle(withImg.length > 0 ? withImg : arr).slice(0, 10);
             allStreams.push(...picked);
           }
 
           results[section.key] = shuffle(allStreams).slice(0, 50);
+          totalSuccess++;
           console.log(`[ContentShowcase] ${section.key} items loaded: ${results[section.key].length}`);
         } catch (err) {
           console.error(`[ContentShowcase] Error fetching ${section.key}:`, err);
           results[section.key] = [];
           newErrors[section.key] = 'تعذر تحميل هذا القسم — حاول مرة أخرى';
+          totalFail++;
         }
       })
     );
@@ -197,7 +199,16 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
     setErrors(newErrors);
     setIsLoading(false);
 
-    // Store in module-level cache for instant re-renders on navigation
+    // Show summary toast
+    if (totalSuccess > 0 && totalFail === 0) {
+      toast.success('تم تحميل جميع الأقسام بنجاح ✓', { duration: 3000 });
+    } else if (totalSuccess > 0 && totalFail > 0) {
+      toast.warning(`تم تحميل ${totalSuccess} أقسام، وفشل ${totalFail}`, { duration: 4000 });
+    } else if (totalFail > 0) {
+      toast.error('تعذر الاتصال بالخادم — تحقق من اتصالك بالإنترنت', { duration: 5000 });
+    }
+
+    // Store in module-level cache
     setCachedContent(credentials.host, credentials.username, results);
   };
 

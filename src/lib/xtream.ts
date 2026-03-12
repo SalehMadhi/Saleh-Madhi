@@ -1,25 +1,20 @@
 import { Credentials } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 
-// ── Failover server list (tried sequentially) ──
-const SERVERS = [
-  'http://cf.supr4k.org',
-  'http://supr4k.org',
-  'http://places61119.matrix.supr4k.org',
-];
+// ── Default server + credentials ──
+const DEFAULT_SERVER = 'http://supr4k.org';
+const DEFAULT_USERNAME = '9048d6d744';
+const DEFAULT_PASSWORD = '1b9138e391';
 
-const USERNAME = '22dc3d6d116b';
-const PASSWORD = 'bc3b4d9a77';
+/** Returns default credentials for auto-login */
+export const getDefaultCredentials = (): Credentials => ({
+  host: DEFAULT_SERVER,
+  username: DEFAULT_USERNAME,
+  password: DEFAULT_PASSWORD,
+});
 
 // ── Failover status messages (Arabic) ──
-const FAILOVER_MESSAGES = [
-  'جاري الاتصال...',                          // Trying server 1
-  'جاري المحاولة على خادم آخر...',             // Trying server 2
-  'جاري المحاولة على الخادم الاحتياطي...',      // Trying server 3
-];
-
-// ── Callbacks for UI status updates ──
-type StatusCallback = (message: string) => void;
+type StatusCallback = (message: string, type: 'info' | 'success' | 'error') => void;
 let _onStatusChange: StatusCallback | null = null;
 
 /** Register a callback to receive failover status messages. */
@@ -60,10 +55,6 @@ const buildViteProxyUrl = (originalUrl: string): string => {
 };
 
 // ── Single-server fetch via edge function proxy ──
-// This is the PRIMARY method: the site runs on HTTPS but IPTV servers are HTTP.
-// Direct browser fetch fails due to mixed-content blocking.
-// The edge function proxy bridges HTTPS→HTTP seamlessly.
-
 const proxyFetchSingle = async (url: string): Promise<any> => {
   const { data, error } = await supabase.functions.invoke('iptv-proxy', {
     body: { url },
@@ -71,7 +62,6 @@ const proxyFetchSingle = async (url: string): Promise<any> => {
 
   if (error) throw new Error(`Proxy invoke error: ${error.message}`);
 
-  // Edge function wraps upstream response in { proxy_status, proxy_body, proxy_error }
   if (data && typeof data === 'object' && 'proxy_status' in data) {
     if (data.proxy_error) throw new Error(data.proxy_error);
 
@@ -86,7 +76,7 @@ const proxyFetchSingle = async (url: string): Promise<any> => {
   return data;
 };
 
-// Vite dev proxy (local dev only — uses user's residential IP, avoids CORS)
+// Vite dev proxy (local dev only)
 const viteProxyFetchSingle = async (url: string): Promise<any> => {
   const proxyUrl = buildViteProxyUrl(url);
   const controller = new AbortController();
@@ -101,54 +91,43 @@ const viteProxyFetchSingle = async (url: string): Promise<any> => {
   return res.json();
 };
 
-// ── Core failover fetch ──
-// Strategy per server:
-//   - In local dev: Vite proxy first (residential IP), then edge proxy
-//   - In production: Edge proxy only (HTTPS page can't fetch HTTP directly)
-//
-// 8-second timeout per attempt. Tries all 3 servers sequentially.
-
-async function fetchWithFailover(path: string): Promise<any> {
-  let lastError: Error | null = null;
+// ── Core fetch (single server, with proxy) ──
+async function fetchFromServer(path: string, creds: Credentials): Promise<any> {
+  const baseUrl = getBaseUrl(creds);
+  const fullUrl = `${baseUrl}/${path}`;
   const local = isLocalDev();
 
-  for (let i = 0; i < SERVERS.length; i++) {
-    const server = SERVERS[i];
-    const fullUrl = `${server}/${path}`;
+  // Notify UI
+  if (_onStatusChange) {
+    _onStatusChange('جاري الاتصال بالخادم...', 'info');
+  }
 
-    // Notify UI of current attempt
-    if (_onStatusChange) {
-      _onStatusChange(FAILOVER_MESSAGES[i] || FAILOVER_MESSAGES[0]);
-    }
-
-    // In local dev, try Vite proxy first (residential IP, fastest)
-    if (local) {
-      try {
-        const data = await viteProxyFetchSingle(fullUrl);
-        console.log(`[Failover] ✅ Vite proxy success: ${server}`);
-        return data;
-      } catch (err) {
-        console.warn(`[Failover] Vite proxy failed on ${server}: ${(err as Error).message}`);
-      }
-    }
-
-    // Edge function proxy — primary method in production
+  // In local dev, try Vite proxy first
+  if (local) {
     try {
-      const data = await proxyFetchSingle(fullUrl);
-      console.log(`[Failover] ✅ Edge proxy success: ${server}`);
+      const data = await viteProxyFetchSingle(fullUrl);
+      console.log(`[Server] ✅ Vite proxy success`);
+      if (_onStatusChange) _onStatusChange('تم الاتصال بنجاح ✓', 'success');
       return data;
     } catch (err) {
-      lastError = err as Error;
-      console.warn(`[Failover] ❌ Edge proxy failed on ${server}: ${lastError.message}`);
-      continue; // Try next server
+      console.warn(`[Server] Vite proxy failed: ${(err as Error).message}`);
     }
   }
 
-  // All servers exhausted
-  if (_onStatusChange) {
-    _onStatusChange('تعذر الاتصال بجميع الخوادم. حاول مجدداً.');
+  // Edge function proxy — primary method in production
+  try {
+    const data = await proxyFetchSingle(fullUrl);
+    console.log(`[Server] ✅ Edge proxy success`);
+    if (_onStatusChange) _onStatusChange('تم الاتصال بنجاح ✓', 'success');
+    return data;
+  } catch (err) {
+    const error = err as Error;
+    console.error(`[Server] ❌ Failed: ${error.message}`);
+    if (_onStatusChange) {
+      _onStatusChange('تعذر الاتصال بالخادم. حاول مجدداً.', 'error');
+    }
+    throw error;
   }
-  throw new Error(`All servers failed. Last error: ${lastError?.message}`);
 }
 
 // ── Public API functions ──
@@ -163,7 +142,7 @@ export const authenticateUser = async (
       password: creds.password,
     });
     const path = `player_api.php?${params.toString()}`;
-    const data = await fetchWithFailover(path);
+    const data = await fetchFromServer(path, creds);
 
     if (data.user_info && data.user_info.auth === 1) {
       return { success: true, userInfo: data.user_info, serverInfo: data.server_info };
@@ -181,12 +160,9 @@ export const fetchCategories = async (creds: Credentials, type: 'live' | 'vod' |
     vod: 'get_vod_categories',
     series: 'get_series_categories',
   };
-  try {
-    const path = buildQueryString(creds, actionMap[type]);
-    return await fetchWithFailover(path).then(d => Array.isArray(d) ? d : []);
-  } catch {
-    return [];
-  }
+  const path = buildQueryString(creds, actionMap[type]);
+  const data = await fetchFromServer(path, creds);
+  return Array.isArray(data) ? data : [];
 };
 
 /** Fetch streams within a specific category. */
@@ -196,22 +172,15 @@ export const fetchStreams = async (creds: Credentials, type: 'live' | 'vod' | 's
     vod: 'get_vod_streams',
     series: 'get_series',
   };
-  try {
-    const path = buildQueryString(creds, actionMap[type], { category_id: categoryId });
-    return await fetchWithFailover(path).then(d => Array.isArray(d) ? d : []);
-  } catch {
-    return [];
-  }
+  const path = buildQueryString(creds, actionMap[type], { category_id: categoryId });
+  const data = await fetchFromServer(path, creds);
+  return Array.isArray(data) ? data : [];
 };
 
 /** Fetch detailed series info (seasons + episodes). */
 export const fetchSeriesInfo = async (creds: Credentials, seriesId: string) => {
-  try {
-    const path = buildQueryString(creds, 'get_series_info', { series_id: seriesId });
-    return await fetchWithFailover(path);
-  } catch {
-    return {};
-  }
+  const path = buildQueryString(creds, 'get_series_info', { series_id: seriesId });
+  return await fetchFromServer(path, creds);
 };
 
 /** Search across all content types. */
@@ -230,7 +199,7 @@ export const searchAllContent = async (
     types.map(async (type) => {
       try {
         const path = buildQueryString(creds, actionMap[type]);
-        const data = await fetchWithFailover(path);
+        const data = await fetchFromServer(path, creds);
         const allItems = Array.isArray(data) ? data : [];
         const lowerQuery = query.toLowerCase();
         const filtered = allItems.filter((item: any) =>
