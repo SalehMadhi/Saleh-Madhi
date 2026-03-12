@@ -606,14 +606,20 @@ const SearchResults: React.FC<{
   );
 };
 
+const optimizeImageUrl = (url: string): string => {
+  if (!url) return url;
+  return url.replace(/\/w600_and_h900_bestv2\//, '/w200/');
+};
+
 const proxyImageUrl = (url: string): string => {
   if (!url) return FALLBACK_IMG;
+  const optimized = optimizeImageUrl(url);
   // If HTTP, proxy through edge function to avoid mixed content blocking
-  if (url.startsWith('http://')) {
+  if (optimized.startsWith('http://')) {
     const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-    return `${supabaseUrl}/functions/v1/image-proxy?url=${encodeURIComponent(url)}`;
+    return `${supabaseUrl}/functions/v1/image-proxy?url=${encodeURIComponent(optimized)}`;
   }
-  return url;
+  return optimized;
 };
 
 const ContentCard: React.FC<{ item: StreamItem; onClick: () => void }> = ({ item, onClick }) => {
