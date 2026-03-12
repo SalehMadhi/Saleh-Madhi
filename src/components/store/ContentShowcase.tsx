@@ -13,46 +13,18 @@ interface ContentSection {
   title: string;
   count: string;
   icon: string;
-  targetCategories: string[];
 }
 
-// Exact category names to match from the server
-const LIVE_TARGET_CATEGORIES = [
-  'AR| BEIN SPORTS ⁸ᴷ ʰᵉᵛᶜ⚽',
-  'AR| MBC ⁴ᴷ',
-  'AR| THMANYAH ⁸ᴷ ⚽',
-  'AR| AL-KASS ◉⚽',
-];
-
 const sections: ContentSection[] = [
-  {
-    key: 'live',
-    title: 'القنوات المباشرة',
-    count: '+14,600 قناة',
-    icon: '📺',
-    targetCategories: LIVE_TARGET_CATEGORIES,
-  },
-  {
-    key: 'vod',
-    title: 'أفلام',
-    count: '+63,000 فيلم',
-    icon: '🎬',
-    targetCategories: [],
-  },
-  {
-    key: 'series',
-    title: 'مسلسلات',
-    count: '+14,000 مسلسل',
-    icon: '📀',
-    targetCategories: [],
-  },
+  { key: 'live', title: 'القنوات المباشرة', count: '+14,600 قناة', icon: '📺' },
+  { key: 'vod', title: 'أفلام', count: '+63,000 فيلم', icon: '🎬' },
+  { key: 'series', title: 'مسلسلات', count: '+14,000 مسلسل', icon: '📀' },
 ];
 
 // ── Image helpers ──
 
 const optimizeImageUrl = (url: string): string => {
   if (!url) return url;
-  // Downsize TMDB images from w600 to w200 for thumbnail display
   return url.replace(/\/w600_and_h900_bestv2\//, '/w200/');
 };
 
@@ -76,13 +48,6 @@ const shuffle = <T,>(arr: T[]): T[] => {
   }
   return a;
 };
-
-const normalizeCategoryName = (value: string = '') =>
-  value
-    .toLowerCase()
-    .replace(/[^a-z0-9\u0600-\u06ff]+/g, '');
-
-const LIVE_CATEGORY_KEYWORDS = ['bein', 'sports', 'mbc', 'thmanyah', 'ثمانية', 'alkass', 'kass', 'الكاس'];
 
 // ── Poster row (static, horizontally scrollable) ──
 
@@ -110,18 +75,16 @@ const PosterMarquee: React.FC<{ items: any[]; reverse?: boolean }> = ({ items })
                   className="w-full h-[155px] md:h-[200px] object-cover"
                   loading="lazy"
                   draggable={false}
-                  // ENHANCEMENT 1: styled fallback — show first letter instead of broken icon
                   onError={(e) => {
                     const target = e.target as HTMLImageElement;
                     target.onerror = null;
-                    // Replace with a placeholder; hide img so the fallback div shows
                     target.style.display = 'none';
                     const fallback = target.nextElementSibling as HTMLElement | null;
                     if (fallback) fallback.style.display = 'flex';
                   }}
                 />
               ) : null}
-              {/* Fallback placeholder — shown when there's no image URL or when onError fires */}
+              {/* Fallback placeholder */}
               <div
                 className="w-full h-[155px] md:h-[200px] bg-muted items-center justify-center text-3xl"
                 style={{ display: img ? 'none' : 'flex' }}
@@ -142,62 +105,42 @@ const PosterMarquee: React.FC<{ items: any[]; reverse?: boolean }> = ({ items })
 const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ onNavigate }) => {
   const { credentials, isAuthenticated } = useAuth();
 
-  // Content data per category
   const [data, setData] = useState<ContentCacheData>({ live: [], vod: [], series: [] });
-
-  // ENHANCEMENT 1: per-category error messages (non-blocking)
   const [errors, setErrors] = useState<Record<string, string | null>>({ live: null, vod: null, series: null });
-
-  // Loading flag — false when data comes from cache
   const [isLoading, setIsLoading] = useState(true);
 
-  // Search state (unchanged)
+  // Search state
   const [searchQuery, setSearchQuery] = useState<Record<string, string>>({ live: '', vod: '', series: '' });
   const [searchOpen, setSearchOpen] = useState<Record<string, boolean>>({ live: false, vod: false, series: false });
   const [searchResults, setSearchResults] = useState<Record<string, any[]>>({ live: [], vod: [], series: [] });
   const [searching, setSearching] = useState<Record<string, boolean>>({ live: false, vod: false, series: false });
   const searchInputRefs = useRef<Record<string, HTMLInputElement | null>>({ live: null, vod: null, series: null });
   const debounceTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
-  const sectionRef = useRef<HTMLElement>(null);
-  const dataLoadStarted = useRef(false);
+  const loadStarted = useRef(false);
 
+  // ─── Fetch data IMMEDIATELY on mount (no IntersectionObserver delay) ───
   useEffect(() => {
-    if (!isAuthenticated || !credentials) return;
+    if (!isAuthenticated || !credentials || loadStarted.current) return;
+    loadStarted.current = true;
 
-    // ENHANCEMENT 2(b): if the cache already has data for this user, serve instantly
+    // Check cache first — if found, render instantly with no API calls
     const cached = getCachedContent(credentials.host, credentials.username);
     if (cached) {
+      console.log('[ContentShowcase] Serving from in-memory cache');
       setData(cached);
       setIsLoading(false);
-      dataLoadStarted.current = true;
       return;
     }
 
-    // Defer loading until the section is near the viewport (IntersectionObserver)
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting && !dataLoadStarted.current) {
-          dataLoadStarted.current = true;
-          observer.disconnect();
-          loadData();
-        }
-      },
-      { rootMargin: '200px' }
-    );
-
-    if (sectionRef.current) {
-      observer.observe(sectionRef.current);
-    }
-
-    return () => observer.disconnect();
+    // No cache — fetch from API immediately
+    console.log('[ContentShowcase] No cache — fetching from API');
+    loadData();
   }, [isAuthenticated, credentials]);
 
   /**
-   * ENHANCEMENT 1: Fetch all three categories in parallel via Promise.all.
-   * Each category is wrapped in its own try/catch so a failure in one does NOT
-   * block the others — a per-category error message is shown instead.
-   *
-   * ENHANCEMENT 2(a): After fetching, store results in the module-level cache.
+   * Fetch all three categories in parallel.
+   * Strategy: for each type, fetch categories list, then pick a few and fetch their streams.
+   * Each type is independent — a failure in one doesn't block the others.
    */
   const loadData = async () => {
     if (!credentials) return;
@@ -207,47 +150,43 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
     const results: ContentCacheData = { live: [], vod: [], series: [] };
     const newErrors: Record<string, string | null> = { live: null, vod: null, series: null };
 
-    // Fetch all three categories in parallel
+    // Fetch all three in parallel
     await Promise.all(
       sections.map(async (section) => {
         try {
+          console.log(`[ContentShowcase] Fetching categories for: ${section.key}`);
           const cats = await fetchCategories(credentials, section.key);
-          if (!cats.length) return;
+          console.log(`[ContentShowcase] ${section.key} categories: ${cats.length}`);
 
-          let selectedCats: any[];
-
-          if (section.targetCategories.length > 0) {
-            // Live: match by exact name or keyword
-            const normalizedTargets = section.targetCategories.map(normalizeCategoryName);
-            selectedCats = cats.filter((c: any) => {
-              const normalizedName = normalizeCategoryName(c.category_name || '');
-              const exactMatch = normalizedTargets.includes(normalizedName);
-              const keywordMatch = LIVE_CATEGORY_KEYWORDS.some(keyword =>
-                normalizedName.includes(normalizeCategoryName(keyword))
-              );
-              return exactMatch || keywordMatch;
-            });
-          } else {
-            // VOD / Series: pick random categories
-            selectedCats = [...cats].sort(() => Math.random() - 0.5).slice(0, 10);
+          if (!cats.length) {
+            newErrors[section.key] = 'لا توجد فئات متاحة';
+            return;
           }
 
-          if (!selectedCats.length) return;
+          // Pick up to 5 random categories to sample streams from
+          const selectedCats = shuffle(cats).slice(0, 5);
 
-          const streams = await Promise.all(
-            selectedCats.map((c: any) => fetchStreams(credentials, section.key, c.category_id))
+          // Fetch streams from each selected category in parallel
+          const streamGroups = await Promise.all(
+            selectedCats.map((c: any) =>
+              fetchStreams(credentials, section.key, c.category_id).catch(() => [])
+            )
           );
 
+          // Collect items, pick random subset with images preferred
           const allStreams: any[] = [];
-          for (const group of streams) {
+          for (const group of streamGroups) {
             const arr = Array.isArray(group) ? group : [];
-            const picked = [...arr].sort(() => Math.random() - 0.5).slice(0, 8);
+            // Prefer items that have an image
+            const withImg = arr.filter((s: any) => s.stream_icon || s.cover);
+            const picked = shuffle(withImg.length > 0 ? withImg : arr).slice(0, 10);
             allStreams.push(...picked);
           }
 
-          results[section.key] = allStreams.sort(() => Math.random() - 0.5).slice(0, 50);
-        } catch {
-          // ENHANCEMENT 1: non-blocking per-category error
+          results[section.key] = shuffle(allStreams).slice(0, 50);
+          console.log(`[ContentShowcase] ${section.key} items loaded: ${results[section.key].length}`);
+        } catch (err) {
+          console.error(`[ContentShowcase] Error fetching ${section.key}:`, err);
           results[section.key] = [];
           newErrors[section.key] = 'تعذر تحميل هذا القسم — حاول مرة أخرى';
         }
@@ -258,21 +197,18 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
     setErrors(newErrors);
     setIsLoading(false);
 
-    // ENHANCEMENT 2(a): persist in the module-level cache
+    // Store in module-level cache for instant re-renders on navigation
     setCachedContent(credentials.host, credentials.username, results);
   };
 
-  /**
-   * ENHANCEMENT 2(d): Manual cache invalidation + re-fetch.
-   * Clears the module-level cache and fetches fresh data from the API.
-   */
+  // Manual refresh: clear cache and re-fetch
   const handleRefresh = () => {
     clearContentCache();
-    dataLoadStarted.current = false;
+    loadStarted.current = false;
     loadData();
   };
 
-  // ── Search logic (unchanged) ──
+  // ── Search logic ──
 
   const handleSearch = useCallback(async (type: 'live' | 'vod' | 'series', query: string) => {
     setSearchQuery(prev => ({ ...prev, [type]: query }));
@@ -313,12 +249,11 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
   };
 
   return (
-    <section ref={sectionRef} className="py-10">
+    <section className="py-10">
       <div className="max-w-6xl mx-auto px-4">
         {/* Section title + Refresh button */}
         <div className="flex items-center justify-center gap-3 mb-2">
           <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center">استكشف المحتوى</h2>
-          {/* ENHANCEMENT 2(c): Manual "Refresh Content" button */}
           {isAuthenticated && (
             <button
               onClick={handleRefresh}
@@ -429,19 +364,19 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
                 </div>
               )}
 
-              {/* ENHANCEMENT 1: per-category error message (non-blocking) */}
+              {/* Per-category error */}
               {errors[section.key] && !searchOpen[section.key] && (
                 <p className="font-body text-xs text-destructive text-center py-2">
                   {errors[section.key]}
                 </p>
               )}
 
-              {/* Draggable Poster Marquee — shown when data exists */}
+              {/* Poster marquee */}
               {data[section.key]?.length > 0 && !searchOpen[section.key] && (
                 <PosterMarquee items={data[section.key]} reverse={idx % 2 === 1} />
               )}
 
-              {/* Loading skeleton — shown only while loading and no data yet */}
+              {/* Loading skeleton */}
               {!data[section.key]?.length && !searchOpen[section.key] && !errors[section.key] && (
                 <div className="flex gap-3 overflow-hidden">
                   {Array.from({ length: 6 }).map((_, i) => (
