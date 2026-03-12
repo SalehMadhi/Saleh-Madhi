@@ -73,27 +73,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [userInfo, setUserInfo] = useState<UserInfo | null>(savedInfo.userInfo || null);
   const [serverInfo, setServerInfo] = useState<ServerInfo | null>(savedInfo.serverInfo || null);
 
-  // Auto-login: fetch default credentials from server-side
+  // Clear old server credentials on mount
   useEffect(() => {
     if (isOldServer) {
       localStorage.removeItem('supreme_creds');
       localStorage.removeItem('supreme_server_info');
-    }
-    if (!effectiveCreds) {
-      // Fetch default credentials from edge function
-      supabase.functions.invoke('default-creds').then(({ data, error: fetchErr }) => {
-        if (!fetchErr && data && data.host && data.username && data.password) {
-          const defaultCreds: Credentials = {
-            host: data.host,
-            username: data.username,
-            password: data.password,
-          };
-          setCredentials(defaultCreds);
-          localStorage.setItem('supreme_creds', JSON.stringify(defaultCreds));
-        }
-      }).catch(() => {
-        // Silently fail — user can still log in manually
-      });
     }
   }, []);
 
