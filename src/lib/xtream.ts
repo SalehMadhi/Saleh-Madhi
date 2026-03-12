@@ -53,6 +53,9 @@ const proxyFetch = async (url: string): Promise<any> => {
     
     const body = data.proxy_body || '';
     if (!body) {
+      if (data.proxy_status === 451) {
+        throw new Error('الخادم يحجب الطلبات من الوسيط — جرّب الاتصال المباشر');
+      }
       if (data.proxy_status !== 200) {
         throw new Error(`الخادم أعاد رمز حالة ${data.proxy_status} - تأكد من صحة بيانات الدخول`);
       }
