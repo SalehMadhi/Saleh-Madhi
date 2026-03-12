@@ -60,107 +60,28 @@ const shuffle = <T,>(arr: T[]): T[] => {
   return a;
 };
 
-/* ── Infinite Marquee with Drag Support ── */
-const PosterMarquee: React.FC<{ items: any[]; reverse?: boolean }> = ({ items, reverse }) => {
-  const trackRef = useRef<HTMLDivElement>(null);
-  const offsetRef = useRef(0);
-  const animRef = useRef<number>();
-  const isDragging = useRef(false);
-  const dragStartX = useRef(0);
-  const dragOffset = useRef(0);
-  const pauseAuto = useRef(false);
-  const pauseTimer = useRef<ReturnType<typeof setTimeout>>();
-  const lastTime = useRef(0);
-  const singleSetWidth = useRef(0);
+const normalizeCategoryName = (value: string = '') =>
+  value
+    .toLowerCase()
+    .replace(/[^a-z0-9\u0600-\u06ff]+/g, '');
 
-  // Shuffle items initially and create 3 copies for seamless wrap
-  const [shuffled] = useState(() => shuffle(items));
-  const tripled = [...shuffled, ...shuffle(shuffled), ...shuffle(shuffled)];
+const LIVE_CATEGORY_KEYWORDS = ['bein', 'sports', 'mbc', 'thmanyah', 'ثمانية', 'alkass', 'kass', 'الكاس'];
 
-  // Measure single set width
-  useEffect(() => {
-    if (!trackRef.current || !shuffled.length) return;
-    const children = trackRef.current.children;
-    const count = shuffled.length;
-    let w = 0;
-    for (let i = 0; i < count; i++) {
-      w += (children[i] as HTMLElement).offsetWidth + 12;
-    }
-    singleSetWidth.current = w;
-    // Start offset so we're in the middle set (allows drag in both directions)
-    offsetRef.current = -w;
-  }, [shuffled]);
+/* ── Static Row (animation paused temporarily for debugging) ── */
+const PosterMarquee: React.FC<{ items: any[]; reverse?: boolean }> = ({ items }) => {
+  if (!items.length) return null;
 
-  // Animation loop
-  useEffect(() => {
-    if (!shuffled.length) return;
-    const speed = 0.6;
-
-    const step = (time: number) => {
-      if (lastTime.current === 0) lastTime.current = time;
-      const dt = Math.min(time - lastTime.current, 50);
-      lastTime.current = time;
-
-      if (!pauseAuto.current && singleSetWidth.current > 0) {
-        const dir = reverse ? 1 : -1;
-        offsetRef.current += dir * speed * (dt / 16.67);
-      }
-
-      // Wrap: keep offset within the middle set range [-2*w, 0]
-      if (singleSetWidth.current > 0) {
-        const w = singleSetWidth.current;
-        while (offsetRef.current <= -2 * w) offsetRef.current += w;
-        while (offsetRef.current >= 0) offsetRef.current -= w;
-      }
-
-      if (trackRef.current) {
-        trackRef.current.style.transform = `translateX(${offsetRef.current}px)`;
-      }
-      animRef.current = requestAnimationFrame(step);
-    };
-
-    animRef.current = requestAnimationFrame(step);
-    return () => { if (animRef.current) cancelAnimationFrame(animRef.current); };
-  }, [shuffled, reverse]);
-
-  const handlePointerDown = (e: React.PointerEvent) => {
-    isDragging.current = true;
-    pauseAuto.current = true;
-    if (pauseTimer.current) clearTimeout(pauseTimer.current);
-    dragStartX.current = e.clientX;
-    dragOffset.current = offsetRef.current;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-  };
-
-  const handlePointerMove = (e: React.PointerEvent) => {
-    if (!isDragging.current) return;
-    const dx = e.clientX - dragStartX.current;
-    offsetRef.current = dragOffset.current + dx;
-  };
-
-  const handlePointerUp = (e: React.PointerEvent) => {
-    isDragging.current = false;
-    (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
-    pauseTimer.current = setTimeout(() => { pauseAuto.current = false; }, 3000);
-  };
-
-  if (!shuffled.length) return null;
+  const visibleItems = shuffle(items).slice(0, 60);
 
   return (
-    <div
-      className="overflow-hidden cursor-grab active:cursor-grabbing select-none"
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerLeave={handlePointerUp}
-    >
-      <div ref={trackRef} className="flex gap-3 w-max py-1 will-change-transform">
-        {tripled.map((item, i) => {
+    <div className="overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
+      <div className="flex gap-3 w-max py-1">
+        {visibleItems.map((item, i) => {
           const img = item.stream_icon || item.cover || '';
           return (
             <div
               key={`${item.stream_id || item.series_id || i}-${i}`}
-              className="shrink-0 w-[110px] md:w-[140px] rounded-xl overflow-hidden bg-card border border-border/30 shadow-md hover:scale-105 transition-transform duration-300 pointer-events-none"
+              className="shrink-0 w-[110px] md:w-[140px] rounded-xl overflow-hidden bg-card border border-border/30 shadow-md"
             >
               {img ? (
                 <img
@@ -169,7 +90,11 @@ const PosterMarquee: React.FC<{ items: any[]; reverse?: boolean }> = ({ items, r
                   className="w-full h-[155px] md:h-[200px] object-cover"
                   loading="lazy"
                   draggable={false}
-                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                  onError={(e) => {
+                    const target = e.target as HTMLImageElement;
+                    target.onerror = null;
+                    target.src = '/placeholder.svg';
+                  }}
                 />
               ) : (
                 <div className="w-full h-[155px] md:h-[200px] bg-muted flex items-center justify-center text-3xl">
@@ -210,20 +135,15 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
             let selectedCats: any[];
 
             if (section.targetCategories.length > 0) {
-              // Match exact category names from the server
-              selectedCats = cats.filter((c: any) =>
-                section.targetCategories.some(target =>
-                  c.category_name?.trim() === target.trim()
-                )
-              );
-              // Fallback: if no exact match, try partial match
-              if (!selectedCats.length) {
-                selectedCats = cats.filter((c: any) =>
-                  section.targetCategories.some(target =>
-                    c.category_name?.toLowerCase().includes(target.toLowerCase().replace('ar| ', '').split(' ')[0])
-                  )
+              const normalizedTargets = section.targetCategories.map(normalizeCategoryName);
+              selectedCats = cats.filter((c: any) => {
+                const normalizedName = normalizeCategoryName(c.category_name || '');
+                const exactMatch = normalizedTargets.includes(normalizedName);
+                const keywordMatch = LIVE_CATEGORY_KEYWORDS.some(keyword =>
+                  normalizedName.includes(normalizeCategoryName(keyword))
                 );
-              }
+                return exactMatch || keywordMatch;
+              });
             } else {
               // For vod/series: pick random categories
               selectedCats = [...cats].sort(() => Math.random() - 0.5).slice(0, 10);
