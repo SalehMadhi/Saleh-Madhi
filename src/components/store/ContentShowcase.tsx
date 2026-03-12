@@ -43,78 +43,108 @@ const buildImageProxyUrl = (url: string) => {
   return url;
 };
 
-/* ── Draggable + Auto-scrolling Poster Row ── */
+/* ── Infinite Marquee with Drag Support ── */
 const PosterMarquee: React.FC<{ items: any[]; reverse?: boolean }> = ({ items, reverse }) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const isDragging = useRef(false);
-  const startX = useRef(0);
-  const scrollLeft = useRef(0);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const offsetRef = useRef(0);
   const animRef = useRef<number>();
+  const isDragging = useRef(false);
+  const dragStartX = useRef(0);
+  const dragOffset = useRef(0);
   const pauseAuto = useRef(false);
   const pauseTimer = useRef<ReturnType<typeof setTimeout>>();
+  const lastTime = useRef(0);
+  const singleSetWidth = useRef(0);
 
-  // Auto-scroll
+  // Measure single set width
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const speed = reverse ? -0.5 : 0.5;
+    if (!trackRef.current || !items.length) return;
+    const children = trackRef.current.children;
+    const half = items.length;
+    let w = 0;
+    for (let i = 0; i < half; i++) {
+      w += (children[i] as HTMLElement).offsetWidth + 12; // 12 = gap-3
+    }
+    singleSetWidth.current = w;
+    // Start reversed tracks from offset
+    if (reverse) offsetRef.current = -singleSetWidth.current;
+  }, [items, reverse]);
 
-    const step = () => {
-      if (!pauseAuto.current && el) {
-        el.scrollLeft += speed;
-        // Loop: when reaching the end, jump back
-        if (!reverse && el.scrollLeft >= el.scrollWidth - el.clientWidth) {
-          el.scrollLeft = 0;
+  // Animation loop
+  useEffect(() => {
+    if (!items.length) return;
+    const speed = 0.6; // px per frame (~36px/s at 60fps
+
+    const step = (time: number) => {
+      if (lastTime.current === 0) lastTime.current = time;
+      const dt = Math.min(time - lastTime.current, 50); // cap delta
+      lastTime.current = time;
+
+      if (!pauseAuto.current && singleSetWidth.current > 0) {
+        const dir = reverse ? 1 : -1;
+        offsetRef.current += dir * speed * (dt / 16.67);
+
+        // Wrap around seamlessly
+        if (!reverse && offsetRef.current <= -singleSetWidth.current) {
+          offsetRef.current += singleSetWidth.current;
         }
-        if (reverse && el.scrollLeft <= 0) {
-          el.scrollLeft = el.scrollWidth - el.clientWidth;
+        if (reverse && offsetRef.current >= 0) {
+          offsetRef.current -= singleSetWidth.current;
         }
+      }
+
+      if (trackRef.current) {
+        trackRef.current.style.transform = `translateX(${offsetRef.current}px)`;
       }
       animRef.current = requestAnimationFrame(step);
     };
+
     animRef.current = requestAnimationFrame(step);
     return () => { if (animRef.current) cancelAnimationFrame(animRef.current); };
-  }, [reverse, items]);
+  }, [items, reverse]);
 
   const handlePointerDown = (e: React.PointerEvent) => {
     isDragging.current = true;
     pauseAuto.current = true;
     if (pauseTimer.current) clearTimeout(pauseTimer.current);
-    startX.current = e.clientX;
-    scrollLeft.current = containerRef.current?.scrollLeft || 0;
-    containerRef.current?.setPointerCapture(e.pointerId);
+    dragStartX.current = e.clientX;
+    dragOffset.current = offsetRef.current;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (!isDragging.current || !containerRef.current) return;
-    const dx = e.clientX - startX.current;
-    containerRef.current.scrollLeft = scrollLeft.current - dx;
+    if (!isDragging.current) return;
+    const dx = e.clientX - dragStartX.current;
+    offsetRef.current = dragOffset.current + dx;
+
+    // Wrap while dragging
+    if (singleSetWidth.current > 0) {
+      if (offsetRef.current <= -singleSetWidth.current) offsetRef.current += singleSetWidth.current;
+      if (offsetRef.current >= 0) offsetRef.current -= singleSetWidth.current;
+    }
   };
 
   const handlePointerUp = (e: React.PointerEvent) => {
     isDragging.current = false;
-    containerRef.current?.releasePointerCapture(e.pointerId);
-    // Resume auto-scroll after 3s
+    (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
     pauseTimer.current = setTimeout(() => { pauseAuto.current = false; }, 3000);
   };
 
   if (!items.length) return null;
 
-  // Triple items for seamless scrolling
-  const tripled = [...items, ...items, ...items];
+  // Duplicate items for seamless infinite loop
+  const doubled = [...items, ...items];
 
   return (
     <div
-      ref={containerRef}
-      className="overflow-x-auto scrollbar-none cursor-grab active:cursor-grabbing select-none"
-      style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+      className="overflow-hidden cursor-grab active:cursor-grabbing select-none"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerLeave={handlePointerUp}
     >
-      <div className="flex gap-3 w-max py-1">
-        {tripled.map((item, i) => {
+      <div ref={trackRef} className="flex gap-3 w-max py-1 will-change-transform">
+        {doubled.map((item, i) => {
           const img = item.stream_icon || item.cover || '';
           return (
             <div
