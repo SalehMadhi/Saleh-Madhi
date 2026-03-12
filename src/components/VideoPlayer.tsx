@@ -196,7 +196,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
                 console.log(`[VideoPlayer] HLS network retry ${retryCount.current}/3...`);
                 hls.startLoad();
               } else if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-                showError('خطأ في الاتصال بالخادم', `HLS Network Error\nDetails: ${data.details}\nURL: ${sourceUrl}`);
+                showError('خطأ في الاتصال بالخادم', `HLS Network Error\nDetails: ${data.details}`);
               } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
                 showError('فشل في فك تشفير الفيديو', `HLS Media Error\nDetails: ${data.details}`);
               } else {
