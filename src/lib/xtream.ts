@@ -1,4 +1,5 @@
 import { Credentials } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
 
 // ── Failover server list (tried sequentially) ──
 const SERVERS = [
@@ -12,19 +13,16 @@ const PASSWORD = 'bc3b4d9a77';
 
 // ── Failover status messages (Arabic) ──
 const FAILOVER_MESSAGES = [
-  'جاري الاتصال...', // Trying server 1
-  'جاري المحاولة على خادم آخر...', // Trying server 2
-  'جاري المحاولة على الخادم الاحتياطي...', // Trying server 3
+  'جاري الاتصال...',                          // Trying server 1
+  'جاري المحاولة على خادم آخر...',             // Trying server 2
+  'جاري المحاولة على الخادم الاحتياطي...',      // Trying server 3
 ];
 
 // ── Callbacks for UI status updates ──
 type StatusCallback = (message: string) => void;
 let _onStatusChange: StatusCallback | null = null;
 
-/**
- * Register a callback to receive failover status messages.
- * Call with null to unregister.
- */
+/** Register a callback to receive failover status messages. */
 export const onFailoverStatus = (cb: StatusCallback | null) => {
   _onStatusChange = cb;
 };
@@ -40,91 +38,147 @@ const buildQueryString = (creds: Credentials, action: string, extra: Record<stri
     action,
     ...extra,
   });
-  return `/player_api.php?${params.toString()}`;
+  return `player_api.php?${params.toString()}`;
+};
+
+// Detect local dev (Vite dev server)
+const isLocalDev = () => {
+  try {
+    return window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  } catch {
+    return false;
+  }
+};
+
+// Build Vite dev proxy URL
+const buildViteProxyUrl = (originalUrl: string): string => {
+  const parsed = new URL(originalUrl);
+  const host = `${parsed.protocol}//${parsed.host}`;
+  const encodedHost = btoa(host);
+  const pathAndQuery = parsed.pathname + parsed.search;
+  return `/iptv-api/${encodedHost}${pathAndQuery}`;
+};
+
+// ── Single-server fetch strategies ──
+
+/** Fetch via edge function proxy (works from HTTPS pages → HTTP servers). */
+const proxyFetchSingle = async (url: string): Promise<any> => {
+  const { data, error } = await supabase.functions.invoke('iptv-proxy', {
+    body: { url },
+  });
+
+  if (error) throw new Error(`Proxy error: ${error.message}`);
+
+  // Edge function wraps upstream response in { proxy_status, proxy_body, proxy_error }
+  if (data && typeof data === 'object' && 'proxy_status' in data) {
+    if (data.proxy_error) throw new Error(data.proxy_error);
+
+    const body = data.proxy_body || '';
+    if (!body) {
+      if (data.proxy_status === 451) throw new Error('451 — blocked by provider');
+      if (data.proxy_status !== 200) throw new Error(`Status ${data.proxy_status}`);
+      return {};
+    }
+    try { return JSON.parse(body); } catch { return body; }
+  }
+  return data;
+};
+
+/** Fetch via Vite dev proxy (local dev only). */
+const viteProxyFetchSingle = async (url: string): Promise<any> => {
+  const proxyUrl = buildViteProxyUrl(url);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  const res = await fetch(proxyUrl, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+    signal: controller.signal,
+  });
+  clearTimeout(timeout);
+  if (!res.ok) throw new Error(`Vite proxy ${res.status}`);
+  return res.json();
+};
+
+/** Try direct HTTPS fetch (browser, works if server has valid TLS). */
+const directFetchSingle = async (url: string): Promise<any> => {
+  const httpsUrl = url.replace('http://', 'https://');
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  const res = await fetch(httpsUrl, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+    signal: controller.signal,
+  });
+  clearTimeout(timeout);
+  if (!res.ok) throw new Error(`Direct ${res.status}`);
+  return res.json();
 };
 
 // ── Core failover fetch ──
 
 /**
- * Try each server sequentially with an 8-second timeout per attempt.
- * On any error (network, timeout, 4xx, 5xx) move to the next server.
- * Notifies the registered status callback with Arabic messages.
+ * Try each server sequentially. For each server, attempt:
+ *   1. Direct HTTPS (fastest, no proxy overhead)
+ *   2. Edge function proxy (handles HTTP from HTTPS pages)
+ *   3. Vite proxy (local dev only)
  *
- * @param path - The path + query string (no leading server URL).
- *               Example: "player_api.php?username=...&password=...&action=get_live_categories"
- * @returns The raw Response object from the first successful server.
+ * 8-second timeout per attempt. Logs success/failure per server.
  */
-async function fetchWithFailover(path: string): Promise<Response> {
+async function fetchWithFailover(path: string): Promise<any> {
   let lastError: Error | null = null;
+  const local = isLocalDev();
 
   for (let i = 0; i < SERVERS.length; i++) {
     const server = SERVERS[i];
+    const fullUrl = `${server}/${path}`;
 
     // Notify UI of current attempt
     if (_onStatusChange) {
       _onStatusChange(FAILOVER_MESSAGES[i] || FAILOVER_MESSAGES[0]);
     }
 
+    // Strategy 1: Direct HTTPS fetch (works if server supports TLS)
     try {
-      const url = `${server}/${path}`;
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 8000); // 8s timeout
+      const data = await directFetchSingle(fullUrl);
+      console.log(`[Failover] ✅ Direct HTTPS success: ${server}`);
+      return data;
+    } catch (err) {
+      console.warn(`[Failover] Direct HTTPS failed on ${server}: ${(err as Error).message}`);
+    }
 
-      // Try HTTPS version first (avoids mixed-content on HTTPS pages)
-      const httpsUrl = url.replace('http://', 'https://');
-      let response: Response | null = null;
-
+    // Strategy 2 (local dev): Vite proxy
+    if (local) {
       try {
-        response = await fetch(httpsUrl, {
-          signal: controller.signal,
-          headers: { Accept: 'application/json' },
-        });
-      } catch {
-        // HTTPS failed (CORS, mixed-content, etc.) — try original HTTP
-        response = await fetch(url, {
-          signal: controller.signal,
-          headers: { Accept: 'application/json' },
-        });
+        const data = await viteProxyFetchSingle(fullUrl);
+        console.log(`[Failover] ✅ Vite proxy success: ${server}`);
+        return data;
+      } catch (err) {
+        console.warn(`[Failover] Vite proxy failed on ${server}: ${(err as Error).message}`);
       }
+    }
 
-      clearTimeout(timeout);
-
-      if (!response || !response.ok) {
-        throw new Error(`Server responded with ${response?.status}`);
-      }
-
-      console.log(`[Failover] ✅ Success from: ${server}`);
-      return response;
+    // Strategy 3: Edge function proxy (datacenter IP, may get 451)
+    try {
+      const data = await proxyFetchSingle(fullUrl);
+      console.log(`[Failover] ✅ Edge proxy success: ${server}`);
+      return data;
     } catch (err) {
       lastError = err as Error;
-      console.warn(`[Failover] ❌ Failed on: ${server} — ${lastError.message}`);
-      continue; // Move to next server
+      console.warn(`[Failover] ❌ All methods failed on ${server}: ${lastError.message}`);
+      continue;
     }
   }
 
-  // All servers failed — notify UI
+  // All servers exhausted
   if (_onStatusChange) {
     _onStatusChange('تعذر الاتصال بجميع الخوادم. حاول مجدداً.');
   }
-
   throw new Error(`All servers failed. Last error: ${lastError?.message}`);
-}
-
-/**
- * Convenience wrapper: fetchWithFailover + parse JSON.
- */
-async function failoverJSON(path: string): Promise<any> {
-  const response = await fetchWithFailover(path);
-  return response.json();
 }
 
 // ── Public API functions ──
 
-/**
- * Authenticate against IPTV servers using the hardcoded credentials.
- * The `creds` parameter is kept for interface compatibility but the
- * actual username/password/servers are the constants above.
- */
+/** Authenticate and return server/user info. */
 export const authenticateUser = async (
   creds: Credentials
 ): Promise<{ success: boolean; userInfo?: any; serverInfo?: any; error?: string }> => {
@@ -134,7 +188,7 @@ export const authenticateUser = async (
       password: creds.password,
     });
     const path = `player_api.php?${params.toString()}`;
-    const data = await failoverJSON(path);
+    const data = await fetchWithFailover(path);
 
     if (data.user_info && data.user_info.auth === 1) {
       return { success: true, userInfo: data.user_info, serverInfo: data.server_info };
@@ -145,9 +199,7 @@ export const authenticateUser = async (
   }
 };
 
-/**
- * Fetch categories for a given content type (live / vod / series).
- */
+/** Fetch categories for a given content type. */
 export const fetchCategories = async (creds: Credentials, type: 'live' | 'vod' | 'series') => {
   const actionMap = {
     live: 'get_live_categories',
@@ -155,17 +207,14 @@ export const fetchCategories = async (creds: Credentials, type: 'live' | 'vod' |
     series: 'get_series_categories',
   };
   try {
-    const path = buildQueryString(creds, actionMap[type]).replace(/^\//, ''); // strip leading /
-    const data = await failoverJSON(path);
-    return Array.isArray(data) ? data : [];
+    const path = buildQueryString(creds, actionMap[type]);
+    return await fetchWithFailover(path).then(d => Array.isArray(d) ? d : []);
   } catch {
     return [];
   }
 };
 
-/**
- * Fetch streams within a specific category.
- */
+/** Fetch streams within a specific category. */
 export const fetchStreams = async (creds: Credentials, type: 'live' | 'vod' | 'series', categoryId: string) => {
   const actionMap = {
     live: 'get_live_streams',
@@ -173,30 +222,24 @@ export const fetchStreams = async (creds: Credentials, type: 'live' | 'vod' | 's
     series: 'get_series',
   };
   try {
-    const path = buildQueryString(creds, actionMap[type], { category_id: categoryId }).replace(/^\//, '');
-    const data = await failoverJSON(path);
-    return Array.isArray(data) ? data : [];
+    const path = buildQueryString(creds, actionMap[type], { category_id: categoryId });
+    return await fetchWithFailover(path).then(d => Array.isArray(d) ? d : []);
   } catch {
     return [];
   }
 };
 
-/**
- * Fetch detailed series info (seasons + episodes).
- */
+/** Fetch detailed series info (seasons + episodes). */
 export const fetchSeriesInfo = async (creds: Credentials, seriesId: string) => {
   try {
-    const path = buildQueryString(creds, 'get_series_info', { series_id: seriesId }).replace(/^\//, '');
-    return await failoverJSON(path);
+    const path = buildQueryString(creds, 'get_series_info', { series_id: seriesId });
+    return await fetchWithFailover(path);
   } catch {
     return {};
   }
 };
 
-/**
- * Search across all content types (live, vod, series).
- * Fetches full lists then filters client-side.
- */
+/** Search across all content types. */
 export const searchAllContent = async (
   creds: Credentials,
   query: string
@@ -211,8 +254,8 @@ export const searchAllContent = async (
   const results = await Promise.all(
     types.map(async (type) => {
       try {
-        const path = buildQueryString(creds, actionMap[type]).replace(/^\//, '');
-        const data = await failoverJSON(path);
+        const path = buildQueryString(creds, actionMap[type]);
+        const data = await fetchWithFailover(path);
         const allItems = Array.isArray(data) ? data : [];
         const lowerQuery = query.toLowerCase();
         const filtered = allItems.filter((item: any) =>
@@ -224,14 +267,10 @@ export const searchAllContent = async (
       }
     })
   );
-
   return results;
 };
 
-/**
- * Build a direct stream URL for playback.
- * Uses the first server by default (player handles failover separately via HLS).
- */
+/** Build a direct stream URL for playback. */
 export const buildStreamUrl = (
   creds: Credentials,
   type: 'live' | 'vod' | 'series',
@@ -239,18 +278,12 @@ export const buildStreamUrl = (
   containerExtension?: string
 ) => {
   const pathMap = { live: 'live', vod: 'movie', series: 'series' };
-
-  // Live → m3u8 (HLS), VOD/Series → always .mp4 for browser compatibility
   const ext = type === 'live' ? 'm3u8' : 'mp4';
-
-  // Use the first server for stream URLs (direct connection, residential IP)
   const baseUrl = getBaseUrl(creds);
   return `${baseUrl}/${pathMap[type]}/${creds.username}/${creds.password}/${streamId}.${ext}`;
 };
 
-/**
- * Helper to determine stream type from URL.
- */
+/** Helper to determine stream type from URL. */
 export const getStreamType = (url: string): 'hls' | 'mp4' => {
   if (url.endsWith('.m3u8') || url.includes('.m3u8')) return 'hls';
   return 'mp4';
