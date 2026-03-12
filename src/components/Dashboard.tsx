@@ -92,8 +92,8 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series'; onNavigateTo
   const searchTimeout = useRef<ReturnType<typeof setTimeout>>();
   const [categoryFilter, setCategoryFilter] = useState('');
 
-  // Initial data loading progress
-  const [initialLoading, setInitialLoading] = useState(true);
+  // Initial data loading progress — default to false if no credentials
+  const [initialLoading, setInitialLoading] = useState(!!credentials);
   const [loadProgress, setLoadProgress] = useState(0);
   const [loadMessage, setLoadMessage] = useState('جاري الاتصال بالخادم...');
   const initialLoadDone = useRef(false);
@@ -102,6 +102,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series'; onNavigateTo
   useEffect(() => {
     if (!credentials || initialLoadDone.current) return;
     initialLoadDone.current = true;
+    setInitialLoading(true);
 
     const loadAll = async () => {
       setInitialLoading(true);
