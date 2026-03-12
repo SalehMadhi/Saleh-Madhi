@@ -60,6 +60,13 @@ const shuffle = <T,>(arr: T[]): T[] => {
   return a;
 };
 
+const normalizeCategoryName = (value: string = '') =>
+  value
+    .toLowerCase()
+    .replace(/[^a-z0-9\u0600-\u06ff]+/g, '');
+
+const LIVE_CATEGORY_KEYWORDS = ['bein', 'sports', 'mbc', 'thmanyah', 'ثمانية', 'alkass', 'kass', 'الكاس'];
+
 /* ── Infinite Marquee with Drag Support ── */
 const PosterMarquee: React.FC<{ items: any[]; reverse?: boolean }> = ({ items, reverse }) => {
   const trackRef = useRef<HTMLDivElement>(null);
