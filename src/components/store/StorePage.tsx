@@ -332,18 +332,18 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
           </div>
 
           {/* Trust points under packages */}
-          <div className="mt-6 text-center">
-            <p className="font-display text-sm font-bold text-muted-foreground mb-3">لسرعة التحويل والطلب</p>
-            <div className="flex flex-col items-center gap-2">
+          <div className="mt-6">
+            <p className="font-display text-sm font-bold text-muted-foreground mb-3 text-center">المميزات</p>
+            <div className="flex flex-col gap-2 w-fit mx-auto">
               {[
                 'التفعيل سريع',
                 'يعمل على جميع الأجهزة',
                 'دعم فني عبر واتساب',
               ].map((point, i) => (
-                <p key={i} className="font-body text-sm text-muted-foreground flex items-center gap-2">
+                <div key={i} className="font-body text-sm text-muted-foreground flex items-center gap-2">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-success shrink-0"><polyline points="20 6 9 17 4 12"/></svg>
-                  {point}
-                </p>
+                  <span>{point}</span>
+                </div>
               ))}
             </div>
           </div>
