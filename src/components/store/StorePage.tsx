@@ -13,6 +13,12 @@ interface StorePageProps {
   onNavigate: (section: string) => void;
 }
 
+// Cinematic poster thumbnails for hero background grid
+const POSTER_URLS = Array.from({ length: 18 }, (_, i) => {
+  const ids = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 23, 24, 25, 26, 27, 28];
+  return `https://picsum.photos/id/${ids[i]}/200/300`;
+});
+
 const WA_LINK = 'https://wa.me/966506936877';
 
 /* ── Reviews auto-scrolling carousel ── */
