@@ -35,7 +35,7 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ activeSection, onNavigate, ch
         {/* Brand */}
         <div className="p-4 border-b border-border/50 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <img src={logoIcon} alt="سوبريم" className="w-9 h-9 object-contain" />
+            <img src={logoIcon} alt="سوبريم" width={36} height={36} className="w-9 h-9 object-contain" />
             <div>
               <h1 className="font-display text-lg font-bold text-foreground tracking-wide">SUPREME</h1>
               <p className="font-body text-[10px] text-muted-foreground">متجر سوبريم</p>
