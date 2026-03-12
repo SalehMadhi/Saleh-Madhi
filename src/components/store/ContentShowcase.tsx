@@ -1,6 +1,12 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchStreams, fetchCategories, searchAllContent } from '@/lib/xtream';
+import {
+  getCachedContent,
+  setCachedContent,
+  clearContentCache,
+  type ContentCacheData,
+} from '@/lib/contentCache';
 
 interface ContentSection {
   key: 'live' | 'vod' | 'series';
@@ -42,6 +48,8 @@ const sections: ContentSection[] = [
   },
 ];
 
+// ── Image helpers ──
+
 const optimizeImageUrl = (url: string): string => {
   if (!url) return url;
   // Downsize TMDB images from w600 to w200 for thumbnail display
@@ -57,6 +65,8 @@ const buildImageProxyUrl = (url: string) => {
   }
   return optimized;
 };
+
+// ── Utility helpers ──
 
 const shuffle = <T,>(arr: T[]): T[] => {
   const a = [...arr];
@@ -74,7 +84,8 @@ const normalizeCategoryName = (value: string = '') =>
 
 const LIVE_CATEGORY_KEYWORDS = ['bein', 'sports', 'mbc', 'thmanyah', 'ثمانية', 'alkass', 'kass', 'الكاس'];
 
-/* ── Static Row (animation paused temporarily for debugging) ── */
+// ── Poster row (static, horizontally scrollable) ──
+
 const PosterMarquee: React.FC<{ items: any[]; reverse?: boolean }> = ({ items }) => {
   if (!items.length) return null;
 
@@ -99,17 +110,24 @@ const PosterMarquee: React.FC<{ items: any[]; reverse?: boolean }> = ({ items })
                   className="w-full h-[155px] md:h-[200px] object-cover"
                   loading="lazy"
                   draggable={false}
+                  // ENHANCEMENT 1: styled fallback — show first letter instead of broken icon
                   onError={(e) => {
                     const target = e.target as HTMLImageElement;
                     target.onerror = null;
-                    target.src = '/placeholder.svg';
+                    // Replace with a placeholder; hide img so the fallback div shows
+                    target.style.display = 'none';
+                    const fallback = target.nextElementSibling as HTMLElement | null;
+                    if (fallback) fallback.style.display = 'flex';
                   }}
                 />
-              ) : (
-                <div className="w-full h-[155px] md:h-[200px] bg-muted flex items-center justify-center text-3xl">
-                  {item.name?.charAt(0) || '📺'}
-                </div>
-              )}
+              ) : null}
+              {/* Fallback placeholder — shown when there's no image URL or when onError fires */}
+              <div
+                className="w-full h-[155px] md:h-[200px] bg-muted items-center justify-center text-3xl"
+                style={{ display: img ? 'none' : 'flex' }}
+              >
+                {item.name?.charAt(0) || '📺'}
+              </div>
               <p className="font-body text-[10px] text-muted-foreground truncate px-2 py-1.5 text-center">{item.name}</p>
             </div>
           );
@@ -119,9 +137,21 @@ const PosterMarquee: React.FC<{ items: any[]; reverse?: boolean }> = ({ items })
   );
 };
 
+// ── Main component ──
+
 const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ onNavigate }) => {
   const { credentials, isAuthenticated } = useAuth();
-  const [data, setData] = useState<Record<string, any[]>>({ live: [], vod: [], series: [] });
+
+  // Content data per category
+  const [data, setData] = useState<ContentCacheData>({ live: [], vod: [], series: [] });
+
+  // ENHANCEMENT 1: per-category error messages (non-blocking)
+  const [errors, setErrors] = useState<Record<string, string | null>>({ live: null, vod: null, series: null });
+
+  // Loading flag — false when data comes from cache
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Search state (unchanged)
   const [searchQuery, setSearchQuery] = useState<Record<string, string>>({ live: '', vod: '', series: '' });
   const [searchOpen, setSearchOpen] = useState<Record<string, boolean>>({ live: false, vod: false, series: false });
   const [searchResults, setSearchResults] = useState<Record<string, any[]>>({ live: [], vod: [], series: [] });
@@ -132,9 +162,18 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
   const dataLoadStarted = useRef(false);
 
   useEffect(() => {
-    if (!isAuthenticated || !credentials || dataLoadStarted.current) return;
+    if (!isAuthenticated || !credentials) return;
 
-    // Defer loading until the section is near the viewport
+    // ENHANCEMENT 2(b): if the cache already has data for this user, serve instantly
+    const cached = getCachedContent(credentials.host, credentials.username);
+    if (cached) {
+      setData(cached);
+      setIsLoading(false);
+      dataLoadStarted.current = true;
+      return;
+    }
+
+    // Defer loading until the section is near the viewport (IntersectionObserver)
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting && !dataLoadStarted.current) {
@@ -153,11 +192,22 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
     return () => observer.disconnect();
   }, [isAuthenticated, credentials]);
 
+  /**
+   * ENHANCEMENT 1: Fetch all three categories in parallel via Promise.all.
+   * Each category is wrapped in its own try/catch so a failure in one does NOT
+   * block the others — a per-category error message is shown instead.
+   *
+   * ENHANCEMENT 2(a): After fetching, store results in the module-level cache.
+   */
   const loadData = async () => {
     if (!credentials) return;
+    setIsLoading(true);
+    setErrors({ live: null, vod: null, series: null });
 
-    const results: Record<string, any[]> = { live: [], vod: [], series: [] };
+    const results: ContentCacheData = { live: [], vod: [], series: [] };
+    const newErrors: Record<string, string | null> = { live: null, vod: null, series: null };
 
+    // Fetch all three categories in parallel
     await Promise.all(
       sections.map(async (section) => {
         try {
@@ -167,6 +217,7 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
           let selectedCats: any[];
 
           if (section.targetCategories.length > 0) {
+            // Live: match by exact name or keyword
             const normalizedTargets = section.targetCategories.map(normalizeCategoryName);
             selectedCats = cats.filter((c: any) => {
               const normalizedName = normalizeCategoryName(c.category_name || '');
@@ -177,7 +228,7 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
               return exactMatch || keywordMatch;
             });
           } else {
-            // For vod/series: pick random categories
+            // VOD / Series: pick random categories
             selectedCats = [...cats].sort(() => Math.random() - 0.5).slice(0, 10);
           }
 
@@ -196,12 +247,32 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
 
           results[section.key] = allStreams.sort(() => Math.random() - 0.5).slice(0, 50);
         } catch {
+          // ENHANCEMENT 1: non-blocking per-category error
           results[section.key] = [];
+          newErrors[section.key] = 'تعذر تحميل هذا القسم — حاول مرة أخرى';
         }
       })
     );
+
     setData(results);
+    setErrors(newErrors);
+    setIsLoading(false);
+
+    // ENHANCEMENT 2(a): persist in the module-level cache
+    setCachedContent(credentials.host, credentials.username, results);
   };
+
+  /**
+   * ENHANCEMENT 2(d): Manual cache invalidation + re-fetch.
+   * Clears the module-level cache and fetches fresh data from the API.
+   */
+  const handleRefresh = () => {
+    clearContentCache();
+    dataLoadStarted.current = false;
+    loadData();
+  };
+
+  // ── Search logic (unchanged) ──
 
   const handleSearch = useCallback(async (type: 'live' | 'vod' | 'series', query: string) => {
     setSearchQuery(prev => ({ ...prev, [type]: query }));
@@ -244,7 +315,34 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
   return (
     <section ref={sectionRef} className="py-10">
       <div className="max-w-6xl mx-auto px-4">
-        <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-2">استكشف المحتوى</h2>
+        {/* Section title + Refresh button */}
+        <div className="flex items-center justify-center gap-3 mb-2">
+          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center">استكشف المحتوى</h2>
+          {/* ENHANCEMENT 2(c): Manual "Refresh Content" button */}
+          {isAuthenticated && (
+            <button
+              onClick={handleRefresh}
+              disabled={isLoading}
+              title="تحديث المحتوى"
+              className="w-8 h-8 rounded-full bg-card border border-border/50 flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className={isLoading ? 'animate-spin' : ''}
+              >
+                <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                <path d="M21 3v5h-5" />
+              </svg>
+            </button>
+          )}
+        </div>
         <p className="font-body text-muted-foreground text-center mb-8">اسحب لاستعراض المحتوى أو استخدم البحث</p>
 
         <div className="space-y-8">
@@ -296,10 +394,28 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
                             return (
                               <div key={i} className="shrink-0 w-[110px] rounded-xl overflow-hidden bg-card border border-border/30">
                                 {img ? (
-                                  <img src={buildImageProxyUrl(img)} alt={item.name} width={110} height={155} className="w-full h-[155px] object-cover" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-                                ) : (
-                                  <div className="w-full h-[155px] bg-muted flex items-center justify-center text-2xl">{item.name?.charAt(0) || '🎬'}</div>
-                                )}
+                                  <img
+                                    src={buildImageProxyUrl(img)}
+                                    alt={item.name}
+                                    width={110}
+                                    height={155}
+                                    className="w-full h-[155px] object-cover"
+                                    loading="lazy"
+                                    onError={(e) => {
+                                      const target = e.target as HTMLImageElement;
+                                      target.onerror = null;
+                                      target.style.display = 'none';
+                                      const fallback = target.nextElementSibling as HTMLElement | null;
+                                      if (fallback) fallback.style.display = 'flex';
+                                    }}
+                                  />
+                                ) : null}
+                                <div
+                                  className="w-full h-[155px] bg-muted items-center justify-center text-2xl"
+                                  style={{ display: img ? 'none' : 'flex' }}
+                                >
+                                  {item.name?.charAt(0) || '🎬'}
+                                </div>
                                 <p className="font-body text-[10px] text-muted-foreground truncate px-2 py-1.5 text-center">{item.name}</p>
                               </div>
                             );
@@ -313,13 +429,20 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
                 </div>
               )}
 
-              {/* Draggable Poster Marquee */}
+              {/* ENHANCEMENT 1: per-category error message (non-blocking) */}
+              {errors[section.key] && !searchOpen[section.key] && (
+                <p className="font-body text-xs text-destructive text-center py-2">
+                  {errors[section.key]}
+                </p>
+              )}
+
+              {/* Draggable Poster Marquee — shown when data exists */}
               {data[section.key]?.length > 0 && !searchOpen[section.key] && (
                 <PosterMarquee items={data[section.key]} reverse={idx % 2 === 1} />
               )}
 
-              {/* Loading skeleton */}
-              {!data[section.key]?.length && !searchOpen[section.key] && (
+              {/* Loading skeleton — shown only while loading and no data yet */}
+              {!data[section.key]?.length && !searchOpen[section.key] && !errors[section.key] && (
                 <div className="flex gap-3 overflow-hidden">
                   {Array.from({ length: 6 }).map((_, i) => (
                     <div key={i} className="shrink-0 w-[110px] md:w-[140px] h-[190px] rounded-xl bg-card border border-border/30 animate-pulse" />
