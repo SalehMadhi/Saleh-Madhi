@@ -43,6 +43,15 @@ const buildImageProxyUrl = (url: string) => {
   return url;
 };
 
+const shuffle = <T,>(arr: T[]): T[] => {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
 /* ── Infinite Marquee with Drag Support ── */
 const PosterMarquee: React.FC<{ items: any[]; reverse?: boolean }> = ({ items, reverse }) => {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -56,41 +65,44 @@ const PosterMarquee: React.FC<{ items: any[]; reverse?: boolean }> = ({ items, r
   const lastTime = useRef(0);
   const singleSetWidth = useRef(0);
 
+  // Shuffle items initially and create 3 copies for seamless wrap
+  const [shuffled] = useState(() => shuffle(items));
+  const tripled = [...shuffled, ...shuffle(shuffled), ...shuffle(shuffled)];
+
   // Measure single set width
   useEffect(() => {
-    if (!trackRef.current || !items.length) return;
+    if (!trackRef.current || !shuffled.length) return;
     const children = trackRef.current.children;
-    const half = items.length;
+    const count = shuffled.length;
     let w = 0;
-    for (let i = 0; i < half; i++) {
-      w += (children[i] as HTMLElement).offsetWidth + 12; // 12 = gap-3
+    for (let i = 0; i < count; i++) {
+      w += (children[i] as HTMLElement).offsetWidth + 12;
     }
     singleSetWidth.current = w;
-    // Start reversed tracks from offset
-    if (reverse) offsetRef.current = -singleSetWidth.current;
-  }, [items, reverse]);
+    // Start offset so we're in the middle set (allows drag in both directions)
+    offsetRef.current = -w;
+  }, [shuffled]);
 
   // Animation loop
   useEffect(() => {
-    if (!items.length) return;
-    const speed = 0.6; // px per frame (~36px/s at 60fps
+    if (!shuffled.length) return;
+    const speed = 0.6;
 
     const step = (time: number) => {
       if (lastTime.current === 0) lastTime.current = time;
-      const dt = Math.min(time - lastTime.current, 50); // cap delta
+      const dt = Math.min(time - lastTime.current, 50);
       lastTime.current = time;
 
       if (!pauseAuto.current && singleSetWidth.current > 0) {
         const dir = reverse ? 1 : -1;
         offsetRef.current += dir * speed * (dt / 16.67);
+      }
 
-        // Wrap around seamlessly
-        if (!reverse && offsetRef.current <= -singleSetWidth.current) {
-          offsetRef.current += singleSetWidth.current;
-        }
-        if (reverse && offsetRef.current >= 0) {
-          offsetRef.current -= singleSetWidth.current;
-        }
+      // Wrap: keep offset within the middle set range [-2*w, 0]
+      if (singleSetWidth.current > 0) {
+        const w = singleSetWidth.current;
+        while (offsetRef.current <= -2 * w) offsetRef.current += w;
+        while (offsetRef.current >= 0) offsetRef.current -= w;
       }
 
       if (trackRef.current) {
@@ -101,7 +113,7 @@ const PosterMarquee: React.FC<{ items: any[]; reverse?: boolean }> = ({ items, r
 
     animRef.current = requestAnimationFrame(step);
     return () => { if (animRef.current) cancelAnimationFrame(animRef.current); };
-  }, [items, reverse]);
+  }, [shuffled, reverse]);
 
   const handlePointerDown = (e: React.PointerEvent) => {
     isDragging.current = true;
@@ -116,12 +128,6 @@ const PosterMarquee: React.FC<{ items: any[]; reverse?: boolean }> = ({ items, r
     if (!isDragging.current) return;
     const dx = e.clientX - dragStartX.current;
     offsetRef.current = dragOffset.current + dx;
-
-    // Wrap while dragging
-    if (singleSetWidth.current > 0) {
-      if (offsetRef.current <= -singleSetWidth.current) offsetRef.current += singleSetWidth.current;
-      if (offsetRef.current >= 0) offsetRef.current -= singleSetWidth.current;
-    }
   };
 
   const handlePointerUp = (e: React.PointerEvent) => {
@@ -130,10 +136,7 @@ const PosterMarquee: React.FC<{ items: any[]; reverse?: boolean }> = ({ items, r
     pauseTimer.current = setTimeout(() => { pauseAuto.current = false; }, 3000);
   };
 
-  if (!items.length) return null;
-
-  // Duplicate items for seamless infinite loop
-  const doubled = [...items, ...items];
+  if (!shuffled.length) return null;
 
   return (
     <div
@@ -144,7 +147,7 @@ const PosterMarquee: React.FC<{ items: any[]; reverse?: boolean }> = ({ items, r
       onPointerLeave={handlePointerUp}
     >
       <div ref={trackRef} className="flex gap-3 w-max py-1 will-change-transform">
-        {doubled.map((item, i) => {
+        {tripled.map((item, i) => {
           const img = item.stream_icon || item.cover || '';
           return (
             <div
