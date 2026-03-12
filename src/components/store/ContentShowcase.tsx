@@ -128,59 +128,80 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
   const [searching, setSearching] = useState<Record<string, boolean>>({ live: false, vod: false, series: false });
   const searchInputRefs = useRef<Record<string, HTMLInputElement | null>>({ live: null, vod: null, series: null });
   const debounceTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const sectionRef = useRef<HTMLElement>(null);
+  const dataLoadStarted = useRef(false);
 
   useEffect(() => {
-    if (!isAuthenticated || !credentials) return;
+    if (!isAuthenticated || !credentials || dataLoadStarted.current) return;
 
-    const load = async () => {
-      const results: Record<string, any[]> = { live: [], vod: [], series: [] };
+    // Defer loading until the section is near the viewport
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !dataLoadStarted.current) {
+          dataLoadStarted.current = true;
+          observer.disconnect();
+          loadData();
+        }
+      },
+      { rootMargin: '200px' }
+    );
 
-      await Promise.all(
-        sections.map(async (section) => {
-          try {
-            const cats = await fetchCategories(credentials, section.key);
-            if (!cats.length) return;
+    if (sectionRef.current) {
+      observer.observe(sectionRef.current);
+    }
 
-            let selectedCats: any[];
-
-            if (section.targetCategories.length > 0) {
-              const normalizedTargets = section.targetCategories.map(normalizeCategoryName);
-              selectedCats = cats.filter((c: any) => {
-                const normalizedName = normalizeCategoryName(c.category_name || '');
-                const exactMatch = normalizedTargets.includes(normalizedName);
-                const keywordMatch = LIVE_CATEGORY_KEYWORDS.some(keyword =>
-                  normalizedName.includes(normalizeCategoryName(keyword))
-                );
-                return exactMatch || keywordMatch;
-              });
-            } else {
-              // For vod/series: pick random categories
-              selectedCats = [...cats].sort(() => Math.random() - 0.5).slice(0, 10);
-            }
-
-            if (!selectedCats.length) return;
-
-            const streams = await Promise.all(
-              selectedCats.map((c: any) => fetchStreams(credentials, section.key, c.category_id))
-            );
-
-            const allStreams: any[] = [];
-            for (const group of streams) {
-              const arr = Array.isArray(group) ? group : [];
-              const picked = [...arr].sort(() => Math.random() - 0.5).slice(0, 8);
-              allStreams.push(...picked);
-            }
-
-            results[section.key] = allStreams.sort(() => Math.random() - 0.5).slice(0, 50);
-          } catch {
-            results[section.key] = [];
-          }
-        })
-      );
-      setData(results);
-    };
-    load();
+    return () => observer.disconnect();
   }, [isAuthenticated, credentials]);
+
+  const loadData = async () => {
+    if (!credentials) return;
+
+    const results: Record<string, any[]> = { live: [], vod: [], series: [] };
+
+    await Promise.all(
+      sections.map(async (section) => {
+        try {
+          const cats = await fetchCategories(credentials, section.key);
+          if (!cats.length) return;
+
+          let selectedCats: any[];
+
+          if (section.targetCategories.length > 0) {
+            const normalizedTargets = section.targetCategories.map(normalizeCategoryName);
+            selectedCats = cats.filter((c: any) => {
+              const normalizedName = normalizeCategoryName(c.category_name || '');
+              const exactMatch = normalizedTargets.includes(normalizedName);
+              const keywordMatch = LIVE_CATEGORY_KEYWORDS.some(keyword =>
+                normalizedName.includes(normalizeCategoryName(keyword))
+              );
+              return exactMatch || keywordMatch;
+            });
+          } else {
+            // For vod/series: pick random categories
+            selectedCats = [...cats].sort(() => Math.random() - 0.5).slice(0, 10);
+          }
+
+          if (!selectedCats.length) return;
+
+          const streams = await Promise.all(
+            selectedCats.map((c: any) => fetchStreams(credentials, section.key, c.category_id))
+          );
+
+          const allStreams: any[] = [];
+          for (const group of streams) {
+            const arr = Array.isArray(group) ? group : [];
+            const picked = [...arr].sort(() => Math.random() - 0.5).slice(0, 8);
+            allStreams.push(...picked);
+          }
+
+          results[section.key] = allStreams.sort(() => Math.random() - 0.5).slice(0, 50);
+        } catch {
+          results[section.key] = [];
+        }
+      })
+    );
+    setData(results);
+  };
 
   const handleSearch = useCallback(async (type: 'live' | 'vod' | 'series', query: string) => {
     setSearchQuery(prev => ({ ...prev, [type]: query }));
