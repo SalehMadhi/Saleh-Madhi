@@ -42,13 +42,20 @@ const sections: ContentSection[] = [
   },
 ];
 
+const optimizeImageUrl = (url: string): string => {
+  if (!url) return url;
+  // Downsize TMDB images from w600 to w200 for thumbnail display
+  return url.replace(/\/w600_and_h900_bestv2\//, '/w200/');
+};
+
 const buildImageProxyUrl = (url: string) => {
   if (!url) return '';
+  const optimized = optimizeImageUrl(url);
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
   if (supabaseUrl) {
-    return `${supabaseUrl}/functions/v1/image-proxy?url=${encodeURIComponent(url)}`;
+    return `${supabaseUrl}/functions/v1/image-proxy?url=${encodeURIComponent(optimized)}`;
   }
-  return url;
+  return optimized;
 };
 
 const shuffle = <T,>(arr: T[]): T[] => {
@@ -87,6 +94,8 @@ const PosterMarquee: React.FC<{ items: any[]; reverse?: boolean }> = ({ items })
                 <img
                   src={buildImageProxyUrl(img)}
                   alt={item.name || ''}
+                  width={140}
+                  height={200}
                   className="w-full h-[155px] md:h-[200px] object-cover"
                   loading="lazy"
                   draggable={false}
@@ -266,7 +275,7 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
                             return (
                               <div key={i} className="shrink-0 w-[110px] rounded-xl overflow-hidden bg-card border border-border/30">
                                 {img ? (
-                                  <img src={buildImageProxyUrl(img)} alt={item.name} className="w-full h-[155px] object-cover" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                                  <img src={buildImageProxyUrl(img)} alt={item.name} width={110} height={155} className="w-full h-[155px] object-cover" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                                 ) : (
                                   <div className="w-full h-[155px] bg-muted flex items-center justify-center text-2xl">{item.name?.charAt(0) || '🎬'}</div>
                                 )}
