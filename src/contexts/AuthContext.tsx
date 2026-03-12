@@ -42,8 +42,14 @@ const getSavedCredentials = (): Credentials | null => {
 
 const getSavedServerInfo = (): { userInfo?: UserInfo; serverInfo?: ServerInfo } => {
   try {
-    const saved = localStorage.getItem('supreme_server_info');
+    const saved = sessionStorage.getItem('supreme_server_info');
     if (saved) return JSON.parse(saved);
+    const legacy = localStorage.getItem('supreme_server_info');
+    if (legacy) {
+      localStorage.removeItem('supreme_server_info');
+      sessionStorage.setItem('supreme_server_info', legacy);
+      return JSON.parse(legacy);
+    }
   } catch {}
   return {};
 };
