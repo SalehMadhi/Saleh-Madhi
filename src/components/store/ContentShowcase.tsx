@@ -42,13 +42,20 @@ const sections: ContentSection[] = [
   },
 ];
 
+const optimizeImageUrl = (url: string): string => {
+  if (!url) return url;
+  // Downsize TMDB images from w600 to w200 for thumbnail display
+  return url.replace(/\/w600_and_h900_bestv2\//, '/w200/');
+};
+
 const buildImageProxyUrl = (url: string) => {
   if (!url) return '';
+  const optimized = optimizeImageUrl(url);
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
   if (supabaseUrl) {
-    return `${supabaseUrl}/functions/v1/image-proxy?url=${encodeURIComponent(url)}`;
+    return `${supabaseUrl}/functions/v1/image-proxy?url=${encodeURIComponent(optimized)}`;
   }
-  return url;
+  return optimized;
 };
 
 const shuffle = <T,>(arr: T[]): T[] => {
