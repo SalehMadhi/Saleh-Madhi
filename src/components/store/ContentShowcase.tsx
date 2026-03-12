@@ -275,7 +275,7 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
                             return (
                               <div key={i} className="shrink-0 w-[110px] rounded-xl overflow-hidden bg-card border border-border/30">
                                 {img ? (
-                                  <img src={buildImageProxyUrl(img)} alt={item.name} className="w-full h-[155px] object-cover" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                                  <img src={buildImageProxyUrl(img)} alt={item.name} width={110} height={155} className="w-full h-[155px] object-cover" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                                 ) : (
                                   <div className="w-full h-[155px] bg-muted flex items-center justify-center text-2xl">{item.name?.charAt(0) || '🎬'}</div>
                                 )}
