@@ -4,7 +4,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { fetchCategories, fetchStreams, fetchSeriesInfo, buildStreamUrl, searchAllContent, onFailoverStatus } from '@/lib/xtream';
 import { toast } from 'sonner';
 import VideoPlayer from './VideoPlayer';
-import { useVirtualGrid } from '@/hooks/useVirtualGrid';
 import { useDebounce } from '@/hooks/useDebounce';
 
 type TabType = 'live' | 'vod' | 'series';
@@ -70,33 +69,8 @@ const TAB_CONFIG: { key: TabType; label: string; icon: React.ReactNode }[] = [
 const ALL_PAGE_TARGET = 180;
 const ALL_CATEGORY_BATCH = 8;
 
-/* ── Responsive column count helper ── */
-const getColumns = (isAllSelected: boolean): number => {
-  const w = typeof window !== 'undefined' ? window.innerWidth : 1024;
-  if (isAllSelected) {
-    if (w < 640) return 3;
-    if (w < 768) return 4;
-    if (w < 1024) return 5;
-    if (w < 1280) return 6;
-    return 8;
-  }
-  if (w < 640) return 2;
-  if (w < 768) return 3;
-  if (w < 1024) return 4;
-  if (w < 1280) return 5;
-  return 6;
-};
-
-/* ── Row height: card aspect-[2/3] + gap. Estimated per viewport. ── */
-const getRowHeight = (isAllSelected: boolean): number => {
-  const w = typeof window !== 'undefined' ? window.innerWidth : 1024;
-  const cols = getColumns(isAllSelected);
-  const gap = 12; // gap-3 = 12px
-  const padding = 32; // p-4 on each side = 32
-  const cardWidth = (w - padding - gap * (cols - 1)) / cols;
-  const cardHeight = cardWidth * 1.5; // aspect 2/3
-  return cardHeight + gap;
-};
+/* ── BUG FIX 3: Page size for "load more" pagination ── */
+const PAGE_SIZE = 40;
 
 /* ── Build search index once for instant filtering ── */
 function buildSearchIndex(items: StreamItem[]): SearchIndexEntry[] {
@@ -147,6 +121,12 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
   const [allModeLoadingMore, setAllModeLoadingMore] = useState(false);
   const [allModeHasMore, setAllModeHasMore] = useState(false);
   const [allHasMoreByTab, setAllHasMoreByTab] = useState<Record<TabType, boolean>>({ live: false, vod: false, series: false });
+
+  /* ── BUG FIX 2: Store total counts in a ref so they never change after first load ── */
+  const totalCountsRef = useRef<Record<TabType, number>>({ live: 0, vod: 0, series: 0 });
+
+  /* ── BUG FIX 3: "Load more" pagination state — replaces virtual scroll ── */
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const categoriesByTabRef = useRef<Record<TabType, Category[]>>({ live: [], vod: [], series: [] });
   const allModeStateRef = useRef<Record<TabType, { items: StreamItem[]; nextCategoryIndex: number; hasMore: boolean }>>({
@@ -485,17 +465,29 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     loadMoreAllContent,
   ]);
 
-  /* ── Virtual grid configuration ── */
-  const columns = useMemo(() => getColumns(isAllSelected), [isAllSelected]);
-  const rowHeight = useMemo(() => getRowHeight(isAllSelected), [isAllSelected]);
+  /* ── BUG FIX 3: Reset visibleCount when category/search changes ── */
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [selectedCategory, debouncedInCategorySearch, isAllSelected]);
 
-  const {
-    visibleItems,
-    totalHeight,
-    offsetY,
-    onScroll: onVirtualScroll,
-    containerRef: virtualContainerRef,
-  } = useVirtualGrid(filteredStreams, columns, rowHeight, 4);
+  /* ── BUG FIX 2: Lock total counts on first load — never update again ── */
+  useEffect(() => {
+    if (streams.length > 0 && isAllSelected && totalCountsRef.current[activeTab] === 0) {
+      totalCountsRef.current[activeTab] = streams.length;
+    }
+  }, [streams, isAllSelected, activeTab]);
+
+  // Update total counts ref when allStreamsCounts increases (more batches loaded)
+  useEffect(() => {
+    const tab = activeTab;
+    if (allStreamsCounts[tab] > totalCountsRef.current[tab]) {
+      totalCountsRef.current[tab] = allStreamsCounts[tab];
+    }
+  }, [allStreamsCounts, activeTab]);
+
+  /* ── BUG FIX 3: Items to render = first visibleCount of filteredStreams ── */
+  const paginatedItems = useMemo(() => filteredStreams.slice(0, visibleCount), [filteredStreams, visibleCount]);
+  const hasMorePages = visibleCount < filteredStreams.length;
 
   // Trial prompt overlay instead of video player
   if (trialPromptItem) {
@@ -654,13 +646,14 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                         <span className="truncate flex-1 text-right">
                           {activeTab === 'live' ? 'كل القنوات' : activeTab === 'vod' ? 'كل الأفلام' : 'كل المسلسلات'}
                         </span>
-                        {allStreamsCounts[activeTab] > 0 && (
+                        {/* BUG FIX 2: Use totalCountsRef for stable count that never shrinks */}
+                        {(totalCountsRef.current[activeTab] > 0 || allStreamsCounts[activeTab] > 0) && (
                           <span className={`text-[10px] px-1.5 py-0.5 rounded-full min-w-[28px] text-center ${
                             isAllSelected && !selectedCategory
                               ? 'bg-primary-foreground/20 text-primary-foreground'
                               : 'bg-primary/10 text-primary'
                           }`}>
-                            {allStreamsCounts[activeTab].toLocaleString('ar-SA')}{allHasMoreByTab[activeTab] ? '+' : ''}
+                            {(totalCountsRef.current[activeTab] || allStreamsCounts[activeTab]).toLocaleString('ar-SA')}{allHasMoreByTab[activeTab] ? '+' : ''}
                           </span>
                         )}
                       </button>
@@ -825,23 +818,27 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
           </div>
         ) : (
           /* ══════════════════════════════════════════
-           * VIRTUAL SCROLLING CONTAINER
-           * Only renders visible rows + buffer.
-           * Ghost div maintains correct scrollbar height.
+           * BUG FIX 3: LOAD MORE PAGINATION
+           * Renders first `visibleCount` items normally.
+           * No virtual scroll, no ghost divs.
            * ══════════════════════════════════════════ */
-          <div
-            ref={virtualContainerRef as React.RefObject<HTMLDivElement>}
-            className="flex-1 overflow-y-auto"
-            onScroll={onVirtualScroll}
-          >
+          <div className="flex-1 overflow-y-auto">
             <div className="p-4">
+              {/* BUG FIX 1: Correct empty state logic:
+                  - If still loading more in "all" mode AND searching → show spinner
+                  - If data loaded AND filtered results = 0 AND search query → show "no results"
+                  - If data loaded AND filtered results = 0 AND no query → show empty category
+                  - Otherwise → show content grid */}
               {filteredStreams.length > 0 ? (
-                <div style={{ height: totalHeight, position: 'relative' }}>
-                  <div
-                    style={{ transform: `translateY(${offsetY}px)` }}
-                    className={`grid gap-3 ${isAllSelected ? 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8' : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'}`}
-                  >
-                    {visibleItems.map((item) => (
+                <>
+                  {/* BUG FIX 3: Result count above grid */}
+                  <p className="font-body text-[13px] text-muted-foreground pb-2">
+                    عرض {paginatedItems.length.toLocaleString('ar-SA')} من أصل {filteredStreams.length.toLocaleString('ar-SA')} نتيجة
+                  </p>
+
+                  {/* Normal grid — no virtual scroll wrappers */}
+                  <div className={`grid gap-3 ${isAllSelected ? 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8' : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'}`}>
+                    {paginatedItems.map((item) => (
                       <MemoizedContentCard
                         key={item.stream_id || item.series_id}
                         item={item}
@@ -849,11 +846,24 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                       />
                     ))}
                   </div>
-                </div>
+
+                  {/* BUG FIX 3: "Load more" button for local pagination */}
+                  {hasMorePages && (
+                    <div className="flex justify-center mt-6">
+                      <button
+                        onClick={() => setVisibleCount(prev => prev + PAGE_SIZE)}
+                        className="px-8 py-3 rounded-xl bg-gradient-to-l from-primary to-primary/80 text-primary-foreground font-display text-sm font-bold hover:brightness-110 transition-all shadow-lg shadow-primary/25"
+                      >
+                        عرض المزيد ({(filteredStreams.length - visibleCount).toLocaleString('ar-SA')} متبقي)
+                      </button>
+                    </div>
+                  )}
+                </>
               ) : (
-                /* Empty / loading state */
+                /* BUG FIX 1: Correct empty/no-results/loading state */
                 <div className="flex flex-col items-center justify-center py-16 gap-3">
                   {(allModeLoadingMore || (isAllSelected && allModeHasMore && debouncedInCategorySearch.trim())) ? (
+                    /* Still fetching more batches while searching — show spinner */
                     <>
                       <div className="relative w-10 h-10">
                         <div className="absolute inset-0 rounded-full border-[3px] border-primary/20" />
@@ -863,24 +873,34 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                         {debouncedInCategorySearch.trim() ? `جاري البحث عن "${inCategorySearch}"...` : 'جاري تحميل المزيد...'}
                       </p>
                     </>
-                  ) : (
+                  ) : debouncedInCategorySearch.trim() ? (
+                    /* BUG FIX 1: Data loaded, search has no matches → show "no results" (NOT spinner) */
                     <>
                       <svg className="text-muted-foreground/40" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.5">
                         <circle cx="18" cy="18" r="12" />
                         <path d="M27 27L35 35" strokeLinecap="round" />
                         <path d="M12 18H24" strokeLinecap="round" />
                       </svg>
-                      <p className="font-body text-sm text-muted-foreground">
-                        {inCategorySearch
-                          ? `لا توجد نتائج لـ "${inCategorySearch}"`
-                          : 'لا يوجد محتوى في هذه الفئة'}
+                      <p className="font-body text-lg text-muted-foreground">لا توجد نتائج</p>
+                      <p className="font-body text-sm text-muted-foreground/70">
+                        لم يتم العثور على "{inCategorySearch}" — جرّب كلمة أخرى
                       </p>
+                    </>
+                  ) : (
+                    /* No search query, just empty category */
+                    <>
+                      <svg className="text-muted-foreground/40" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.5">
+                        <circle cx="18" cy="18" r="12" />
+                        <path d="M27 27L35 35" strokeLinecap="round" />
+                        <path d="M12 18H24" strokeLinecap="round" />
+                      </svg>
+                      <p className="font-body text-sm text-muted-foreground">لا يوجد محتوى في هذه الفئة</p>
                     </>
                   )}
                 </div>
               )}
 
-              {/* Load more button (only when not searching and more data exists) */}
+              {/* Server-side "load more" for fetching additional categories in "all" mode */}
               {isAllSelected && !debouncedInCategorySearch.trim() && allModeHasMore && (
                 <div className="flex justify-center mt-4">
                   <button
@@ -888,7 +908,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                     disabled={allModeLoadingMore}
                     className="px-5 py-2.5 rounded-lg bg-primary/10 text-primary font-display text-xs font-bold hover:bg-primary/20 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
                   >
-                    {allModeLoadingMore ? 'جاري تحميل المزيد...' : 'تحميل المزيد'}
+                    {allModeLoadingMore ? 'جاري تحميل المزيد...' : 'تحميل المزيد من الخادم'}
                   </button>
                 </div>
               )}
