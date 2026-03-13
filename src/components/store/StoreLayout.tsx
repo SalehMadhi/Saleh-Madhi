@@ -8,6 +8,7 @@ import logoIcon from '@/assets/logo-icon-transparent.png';
    ═══════════════════════════════════════════ */
 
 type Section = 'store' | 'live' | 'vod' | 'series' | 'trial' | 'speedtest';
+const CONTENT_SECTIONS: Section[] = ['live', 'vod', 'series'];
 
 interface StoreLayoutProps {
   activeSection: Section;
@@ -59,46 +60,60 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ activeSection, onNavigate, ch
     setSidebarOpen(false);
   };
 
+  const isContentSection = CONTENT_SECTIONS.includes(activeSection);
+
   return (
     <div className="min-h-screen bg-background" dir="rtl">
       {/* ── Fixed Transparent Navbar ── */}
-      <header className="fixed top-0 left-0 right-0 z-[100] transition-all duration-300 navbar-scroll">
-        <div className="flex items-center gap-3 px-4 py-3">
-          {/* Hamburger menu */}
-          <button
-            onClick={() => setSidebarOpen(true)}
-            className="w-9 h-9 rounded-lg flex items-center justify-center text-foreground/80 hover:text-foreground hover:bg-white/10 transition-colors"
-          >
-            <svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M3 5H17M3 10H17M3 15H17" />
-            </svg>
-          </button>
-
-          {/* Logo in navbar (moved from hero) */}
-          <div className="flex items-center gap-2.5 flex-1">
-            <img src={logoIcon} alt="فليكس برو" className="h-9 w-9 object-contain" />
-            <div>
-              <h1 className="font-display text-base font-bold text-foreground leading-tight">فليكس برو</h1>
-              <p className="font-body text-[10px] text-muted-foreground/70 leading-none">متجر سوبريم</p>
-            </div>
-          </div>
-
-          {/* Back to store button (non-store sections) */}
-          {activeSection !== 'store' && (
+      {!isContentSection && (
+        <header className="fixed top-0 left-0 right-0 z-[100] transition-all duration-300 navbar-scroll">
+          <div className="flex items-center gap-3 px-4 py-3">
+            {/* Hamburger menu */}
             <button
-              onClick={() => onNavigate('store')}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 backdrop-blur-sm text-foreground/80 hover:text-foreground hover:bg-white/20 font-body text-xs transition-all"
+              onClick={() => setSidebarOpen(true)}
+              className="w-9 h-9 rounded-lg flex items-center justify-center text-foreground/80 hover:text-foreground hover:bg-white/10 transition-colors"
             >
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <path d="M5 3L9 7L5 11" />
+              <svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M3 5H17M3 10H17M3 15H17" />
               </svg>
-              رجوع للمتجر
             </button>
-          )}
-        </div>
-        {/* Thin gradient bottom border */}
-        <div className="h-[1px] bg-gradient-to-l from-transparent via-primary/30 to-transparent" />
-      </header>
+
+            {/* Logo in navbar */}
+            <div className="flex items-center gap-2.5 flex-1">
+              <img src={logoIcon} alt="فليكس برو" className="h-9 w-9 object-contain" />
+              <div>
+                <h1 className="font-display text-base font-bold text-foreground leading-tight">فليكس برو</h1>
+                <p className="font-body text-[10px] text-muted-foreground/70 leading-none">متجر سوبريم</p>
+              </div>
+            </div>
+
+            {/* Speed test button (like Netflix login) */}
+            {activeSection === 'store' && (
+              <button
+                onClick={() => onNavigate('speedtest')}
+                className="px-3 py-1.5 rounded-md bg-primary text-primary-foreground font-display text-[11px] font-bold hover:bg-primary/90 transition-colors"
+              >
+                اختبار السرعة
+              </button>
+            )}
+
+            {/* Back to store button (non-store, non-content sections) */}
+            {activeSection !== 'store' && (
+              <button
+                onClick={() => onNavigate('store')}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 backdrop-blur-sm text-foreground/80 hover:text-foreground hover:bg-white/20 font-body text-xs transition-all"
+              >
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <path d="M5 3L9 7L5 11" />
+                </svg>
+                رجوع للمتجر
+              </button>
+            )}
+          </div>
+          {/* Thin gradient bottom border */}
+          <div className="h-[1px] bg-gradient-to-l from-transparent via-primary/30 to-transparent" />
+        </header>
+      )}
 
       {/* ── Mobile Sidebar Overlay ── */}
       {sidebarOpen && (
@@ -160,6 +175,16 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ activeSection, onNavigate, ch
           {/* Divider */}
           <div className="mx-5 my-2 h-px bg-border/30" />
 
+          <MenuItem
+            icon="🚀"
+            label="اختبار سرعة الإنترنت"
+            active={activeSection === 'speedtest'}
+            onClick={() => handleNav('speedtest')}
+          />
+
+          {/* Divider */}
+          <div className="mx-5 my-2 h-px bg-border/30" />
+
           {/* Section: معلومات */}
           <SectionHeader label="معلومات" />
           <MenuItem
@@ -176,20 +201,18 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ activeSection, onNavigate, ch
           {/* Divider */}
           <div className="mx-5 my-2 h-px bg-border/30" />
 
-          {/* Special: Speed Test */}
-          <div className="px-3 py-2">
-            <button
-              onClick={() => handleNav('speedtest')}
-              className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-xl font-display text-[15px] font-bold transition-all border ${
-                activeSection === 'speedtest'
-                  ? 'border-primary/40 bg-primary/10 text-primary'
-                  : 'border-border/30 bg-muted/30 text-foreground hover:bg-muted/50 hover:border-primary/20'
-              }`}
-            >
-              <span className="text-xl">🚀</span>
-              <span className="bg-gradient-to-l from-gold to-primary bg-clip-text text-transparent font-bold">اختبار سرعة الإنترنت</span>
-            </button>
-          </div>
+          {/* Section: تواصل معنا */}
+          <SectionHeader label="تواصل معنا" />
+          <MenuItem
+            icon="📷"
+            label="إنستغرام"
+            onClick={() => window.open('https://instagram.com/FLIXPRO.KSA', '_blank')}
+          />
+          <MenuItem
+            icon="💬"
+            label="واتساب"
+            onClick={() => window.open('https://wa.me/966506936877', '_blank')}
+          />
         </nav>
 
         {/* Footer */}
