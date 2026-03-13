@@ -554,6 +554,17 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
             <button
               onClick={() => {
                 setTrialPromptItem(null);
+                document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' });
+                navigate('/');
+              }}
+              className="px-8 py-3.5 rounded-xl font-display font-bold text-base hover:brightness-110 transition-all shadow-lg text-white"
+              style={{ background: '#E50914', boxShadow: '0 8px 25px rgba(229,9,20,0.3)' }}
+            >
+              اشترك الآن
+            </button>
+            <button
+              onClick={() => {
+                setTrialPromptItem(null);
                 navigate('/free-trial');
               }}
               className="px-8 py-3.5 rounded-xl bg-trial text-trial-foreground font-display font-bold text-base hover:brightness-110 transition-all shadow-lg shadow-trial/25"

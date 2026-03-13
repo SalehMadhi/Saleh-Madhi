@@ -2,77 +2,83 @@
  * Smart Local Search Engine
  * 
  * Provides fuzzy matching, Arabic/English text normalization,
- * and partial word search — all locally with ZERO cost.
- * 
- * Features:
- * 1. Arabic normalization (إأآا → ا, ة → ه, ى → ي, remove tashkeel)
- * 2. Fuzzy matching via Levenshtein distance for typo tolerance
- * 3. Partial/substring matching
- * 4. Multi-term AND search (all words must match)
+ * alias mapping for common channels, and partial word search — all locally with ZERO cost.
  */
 
 /* ── Arabic text normalization ── */
 
-/** Map of Arabic character variants → normalized form */
 const ARABIC_NORM_MAP: Record<string, string> = {
-  'إ': 'ا', 'أ': 'ا', 'آ': 'ا', 'ٱ': 'ا',  // all alef forms → bare alef
-  'ة': 'ه',  // taa marbuta → haa
-  'ى': 'ي',  // alef maqsura → yaa
-  'ؤ': 'و',  // waw with hamza → waw
-  'ئ': 'ي',  // yaa with hamza → yaa
+  'إ': 'ا', 'أ': 'ا', 'آ': 'ا', 'ٱ': 'ا',
+  'ة': 'ه',
+  'ى': 'ي',
+  'ؤ': 'و',
+  'ئ': 'ي',
 };
 
-/** Regex to strip Arabic diacritics/tashkeel (فتحة ضمة كسرة شدة سكون تنوين) */
 const TASHKEEL_REGEX = /[\u064B-\u065F\u0670]/g;
 
-/**
- * Normalize text for search comparison:
- * - Lowercase
- * - Strip Arabic tashkeel
- * - Normalize Arabic character variants
- * - Collapse whitespace
- */
 export function normalizeText(text: string): string {
   if (!text) return '';
-
   let result = text.toLowerCase();
-
-  // Remove Arabic diacritics
   result = result.replace(TASHKEEL_REGEX, '');
-
-  // Normalize Arabic character variants
   let normalized = '';
   for (let i = 0; i < result.length; i++) {
     const ch = result[i];
     normalized += ARABIC_NORM_MAP[ch] || ch;
   }
-
-  // Collapse whitespace
   return normalized.replace(/\s+/g, ' ').trim();
+}
+
+/* ── Alias mapping: Arabic ↔ English brand names ── */
+const ALIASES: [string[], string[]][] = [
+  // [Arabic variants, English variants] — both directions
+  [['بي ان', 'بي إن', 'بي ان سبورت', 'بي إن سبورت', 'بي ان سبورتس', 'بيان', 'بين'], ['bein', 'bein sport', 'bein sports', 'beinsport', 'beinsports']],
+  [['ام بي سي', 'إم بي سي', 'ام بى سى'], ['mbc']],
+  [['ثمانيه', 'ثمانية'], ['thmanyah', 'thamaniyah', 'thmanya']],
+  [['الكاس', 'الكأس'], ['alkass', 'al-kass', 'al kass', 'alkass']],
+  [['شاهد'], ['shahid', 'shaheed']],
+  [['سما دبي', 'سما'], ['sama dubai', 'sama', 'samadubai']],
+];
+
+/** Build a flat lookup: normalized alias → list of all related aliases */
+const ALIAS_LOOKUP: Map<string, string[]> = new Map();
+for (const [arVariants, enVariants] of ALIASES) {
+  const allNormalized = [
+    ...arVariants.map(normalizeText),
+    ...enVariants.map(v => v.toLowerCase()),
+  ];
+  for (const alias of allNormalized) {
+    ALIAS_LOOKUP.set(alias, allNormalized);
+  }
+}
+
+/** Expand a search term into all its alias variants */
+function expandAliases(term: string): string[] {
+  const results = [term];
+  // Check exact match
+  if (ALIAS_LOOKUP.has(term)) {
+    results.push(...ALIAS_LOOKUP.get(term)!);
+  }
+  // Check if term is a substring of any alias key
+  for (const [key, values] of ALIAS_LOOKUP) {
+    if (key.includes(term) || term.includes(key)) {
+      results.push(...values);
+    }
+  }
+  return [...new Set(results)];
 }
 
 /* ── Levenshtein distance for fuzzy matching ── */
 
-/**
- * Calculate edit distance between two strings.
- * Optimized with single-row DP to minimize memory allocation.
- * Returns number of edits needed to transform `a` into `b`.
- */
 function levenshtein(a: string, b: string): number {
   if (a === b) return 0;
   if (a.length === 0) return b.length;
   if (b.length === 0) return a.length;
-
-  // Use shorter string as column to minimize memory
   if (a.length > b.length) { const t = a; a = b; b = t; }
-
   const aLen = a.length;
   const bLen = b.length;
   const row = new Uint16Array(aLen + 1);
-
-  // Initialize first row
   for (let i = 0; i <= aLen; i++) row[i] = i;
-
   for (let j = 1; j <= bLen; j++) {
     let prev = row[0];
     row[0] = j;
@@ -84,14 +90,9 @@ function levenshtein(a: string, b: string): number {
       row[i] = val;
     }
   }
-
   return row[aLen];
 }
 
-/**
- * Calculate similarity ratio (0-1) between two strings.
- * 1.0 = identical, 0.0 = completely different.
- */
 function similarity(a: string, b: string): number {
   if (a === b) return 1;
   const maxLen = Math.max(a.length, b.length);
@@ -103,18 +104,11 @@ function similarity(a: string, b: string): number {
 
 export interface SmartSearchEntry {
   id: number;
-  /** Original name (for display) */
   originalName: string;
-  /** Normalized text for exact/partial matching */
   normalizedText: string;
-  /** Individual normalized words for fuzzy per-word matching */
   words: string[];
 }
 
-/**
- * Build a search index from content items.
- * Call once when data loads; store in useRef.
- */
 export function buildSmartIndex(items: { stream_id?: number; series_id?: number; name: string }[]): SmartSearchEntry[] {
   return items.map((item) => {
     const normalized = normalizeText(item.name || '');
@@ -128,35 +122,18 @@ export function buildSmartIndex(items: { stream_id?: number; series_id?: number;
 }
 
 /* ── Fuzzy search threshold ── */
-const FUZZY_THRESHOLD = 0.65; // 65% similarity = match (tolerates ~2-3 char typos in short words)
+const FUZZY_THRESHOLD = 0.65;
 
-/**
- * Check if a single search term matches any word in the entry.
- * Uses three strategies in order of speed:
- * 1. Substring match (fastest — "سبونج" matches "سبونجبوب")
- * 2. Fuzzy word match (Levenshtein — "سبيدرمان" ≈ "سبايدرمان")
- */
 function termMatchesEntry(term: string, entry: SmartSearchEntry): boolean {
-  // Strategy 1: Substring match on full normalized text (fast path)
-  if (entry.normalizedText.includes(term)) {
-    return true;
-  }
+  // Strategy 1: Substring match
+  if (entry.normalizedText.includes(term)) return true;
 
   // Strategy 2: Fuzzy match against individual words
-  // Only apply fuzzy if term is at least 3 chars (avoid false positives on short terms)
   if (term.length >= 3) {
     for (const word of entry.words) {
-      // Skip very short words for fuzzy (too many false positives)
       if (word.length < 3) continue;
-
-      const sim = similarity(term, word);
-      if (sim >= FUZZY_THRESHOLD) {
-        return true;
-      }
-
-      // Also check if either contains a large portion of the other (partial fuzzy)
+      if (similarity(term, word) >= FUZZY_THRESHOLD) return true;
       if (word.length > term.length + 2) {
-        // Check sliding window on longer word
         for (let i = 0; i <= word.length - term.length; i++) {
           const slice = word.substring(i, i + term.length);
           if (similarity(term, slice) >= 0.75) return true;
@@ -164,15 +141,20 @@ function termMatchesEntry(term: string, entry: SmartSearchEntry): boolean {
       }
     }
   }
-
   return false;
 }
 
 /**
- * Search the index with a query string.
- * All terms must match (AND logic).
- * Returns array of matching IDs sorted by relevance.
+ * Check if a term (with alias expansion) matches an entry.
  */
+function termWithAliasesMatchesEntry(term: string, entry: SmartSearchEntry): boolean {
+  const expanded = expandAliases(term);
+  for (const variant of expanded) {
+    if (termMatchesEntry(variant, entry)) return true;
+  }
+  return false;
+}
+
 export function smartSearch(
   query: string,
   index: SmartSearchEntry[]
@@ -186,23 +168,17 @@ export function smartSearch(
   const results: { id: number; score: number }[] = [];
 
   for (const entry of index) {
-    // All terms must match
     let allMatch = true;
     let totalScore = 0;
 
     for (const term of terms) {
-      if (!termMatchesEntry(term, entry)) {
+      if (!termWithAliasesMatchesEntry(term, entry)) {
         allMatch = false;
         break;
       }
-
-      // Calculate relevance score for sorting
       if (entry.normalizedText.includes(term)) {
-        // Exact substring = high score
-        // Bonus if it's at the start
         totalScore += entry.normalizedText.startsWith(term) ? 3 : 2;
       } else {
-        // Fuzzy match = lower score
         totalScore += 1;
       }
     }
@@ -212,8 +188,6 @@ export function smartSearch(
     }
   }
 
-  // Sort by score descending (most relevant first)
   results.sort((a, b) => b.score - a.score);
-
   return results;
 }

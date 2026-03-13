@@ -402,19 +402,19 @@ const StorePage: React.FC = () => {
             ))}
           </div>
 
-          {/* Trust points under packages */}
+          {/* Trust points under packages — 2x2 grid */}
           <div className="mt-8">
             <p className="font-display text-sm font-bold text-foreground mb-4 text-center">لماذا يختارنا العملاء؟</p>
-            <div className="flex flex-col gap-2.5 w-fit mx-auto">
+            <div className="grid grid-cols-2 gap-3">
               {[
-                'التفعيل فوري خلال أقل من دقيقة',
-                'يعمل على جميع الأجهزة والتطبيقات',
-                'سيرفرات مستقرة بدون تقطيع',
-                'دعم فني سريع عبر واتساب',
+                { icon: '⚡', text: 'تفعيل فوري خلال أقل من دقيقة' },
+                { icon: '🛡️', text: 'ضمان مدة الاشتراك كاملة' },
+                { icon: '📡', text: 'سيرفرات مستقرة بدون تقطيع' },
+                { icon: '📱', text: 'يعمل على جميع الأجهزة' },
               ].map((point, i) => (
-                <div key={i} className="font-body text-sm text-muted-foreground flex items-center gap-2">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-success shrink-0"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>{point}</span>
+                <div key={i} className="flex items-center gap-2.5 p-3 rounded-xl bg-card border border-border/50">
+                  <span className="text-xl shrink-0">{point.icon}</span>
+                  <span className="font-body text-xs text-muted-foreground leading-snug">{point.text}</span>
                 </div>
               ))}
             </div>
