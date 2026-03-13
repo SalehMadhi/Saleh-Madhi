@@ -564,11 +564,13 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series'; onNavigateTo
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 animate-fade-in">
-              {(Array.isArray(streams) ? streams : []).map((item) => (
+              {(Array.isArray(filteredStreams) ? filteredStreams : []).map((item) => (
                 <ContentCard key={item.stream_id || item.series_id} item={item} onClick={() => handleStreamClick(item)} />
               ))}
-              {streams.length === 0 && (
-                <p className="col-span-full text-center text-muted-foreground font-body py-12">لا يوجد محتوى في هذه الفئة</p>
+              {filteredStreams.length === 0 && (
+                <p className="col-span-full text-center text-muted-foreground font-body py-12">
+                  {inCategorySearch ? `لا توجد نتائج لـ "${inCategorySearch}"` : 'لا يوجد محتوى في هذه الفئة'}
+                </p>
               )}
             </div>
           )}
