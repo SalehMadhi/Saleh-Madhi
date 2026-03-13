@@ -69,13 +69,8 @@ const ALL_CATEGORY_BATCH = 8;
 /* ── BUG FIX 3: Page size for "load more" pagination ── */
 const PAGE_SIZE = 40;
 
-/* ── Build search index once for instant filtering ── */
-function buildSearchIndex(items: StreamItem[]): SearchIndexEntry[] {
-  return items.map((item) => ({
-    id: (item.stream_id || item.series_id)!,
-    searchText: (item.name || '').toLowerCase(),
-  }));
-}
+/* ── Build smart search index once for instant fuzzy filtering ── */
+/* (Logic moved to src/lib/smartSearch.ts) */
 
 const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initialTab }) => {
   const navigate = useNavigate();
