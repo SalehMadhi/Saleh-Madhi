@@ -201,10 +201,8 @@ const ContentShowcase: React.FC = () => {
     setErrors(newErrors);
     setIsLoading(false);
 
-    // Show summary toast
-    if (totalSuccess > 0 && totalFail === 0) {
-      toast.success('تم تحميل جميع الأقسام بنجاح ✓', { duration: 3000 });
-    } else if (totalSuccess > 0 && totalFail > 0) {
+    // Show toast only for errors
+    if (totalSuccess > 0 && totalFail > 0) {
       toast.warning(`تم تحميل ${totalSuccess} أقسام، وفشل ${totalFail}`, { duration: 4000 });
     } else if (totalFail > 0) {
       toast.error('تعذر الاتصال بالخادم — تحقق من اتصالك بالإنترنت', { duration: 5000 });
