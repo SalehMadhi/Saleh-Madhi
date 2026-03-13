@@ -153,7 +153,14 @@ const StorePage: React.FC = () => {
   const [showSummary, setShowSummary] = useState(false);
   const [showMoreDetails, setShowMoreDetails] = useState(false);
   const [faqOpen, setFaqOpen] = useState(false);
+  const [showWhatsApp, setShowWhatsApp] = useState(false);
   const heroRef = useRef<HTMLElement>(null);
+
+  /* ── Delay WhatsApp button by 30 seconds ── */
+  useEffect(() => {
+    const timer = setTimeout(() => setShowWhatsApp(true), 30000);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Ordered for 2x2 grid: yearly, semi, quarterly, monthly
   const gridVariants = ['yearly', 'semi', 'quarterly', 'monthly']
