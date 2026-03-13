@@ -24,11 +24,7 @@ interface StreamItem {
   container_extension?: string;
 }
 
-/* ── Search index entry — pre-computed lowercase text for O(1)-ish filtering ── */
-interface SearchIndexEntry {
-  id: number;
-  searchText: string;
-}
+/* ── Smart search index type (imported from smartSearch.ts) ── */
 
 const FALLBACK_IMG = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="280" fill="%231A1D23"><rect width="200" height="280"/><text x="100" y="140" text-anchor="middle" fill="%23888B94" font-size="14" font-family="sans-serif">لا صورة</text></svg>';
 
