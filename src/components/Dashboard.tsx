@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchCategories, fetchStreams, fetchSeriesInfo, buildStreamUrl, searchAllContent, onFailoverStatus } from '@/lib/xtream';
 import { toast } from 'sonner';
