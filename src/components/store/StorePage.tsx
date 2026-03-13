@@ -280,15 +280,15 @@ const StorePage: React.FC = () => {
               {/* Primary CTA — standalone */}
               <button
                 onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })}
-                className="btn-cta-primary font-display text-lg py-4 w-full max-w-sm"
+                className="btn-cta-primary font-display text-lg py-2.5 w-full max-w-sm"
               >
                 اشترك الآن
               </button>
               {/* Secondary links — small, no background */}
-              <div className="flex items-center justify-center gap-4 w-full max-w-sm">
+              <div className="flex items-center justify-center gap-2">
                 <button
                   onClick={() => navigate('/channels')}
-                  className="flex-1 font-display text-sm font-medium transition-colors hover:text-foreground text-center"
+                  className="font-display text-sm font-medium transition-colors hover:text-foreground text-center"
                   style={{ color: '#aaa' }}
                 >
                   مشاهدة الاشتراك
@@ -296,7 +296,7 @@ const StorePage: React.FC = () => {
                 <span style={{ color: '#555' }}>|</span>
                 <button
                   onClick={() => navigate('/free-trial')}
-                  className="flex-1 font-display text-sm font-medium transition-colors hover:text-foreground text-center"
+                  className="font-display text-sm font-medium transition-colors hover:text-foreground text-center"
                   style={{ color: '#aaa' }}
                 >
                   تجربة مجانية
