@@ -281,7 +281,7 @@ const StorePage: React.FC = () => {
                 <span className="sm:hidden">مشاهدة الاشتراك</span>
               </button>
               <button
-                onClick={() => onNavigate('trial')}
+                onClick={() => navigate('/free-trial')}
                 className="btn-cta-secondary font-display"
                 style={{ borderColor: 'hsl(168, 72%, 45%, 0.6)' }}
               >
