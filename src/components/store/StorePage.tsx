@@ -11,13 +11,8 @@ import {
 } from '@/components/ui/accordion';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
 
-// Cinematic poster thumbnails for hero background grid — 4 rows of posters
-const POSTER_ROWS = [
-  Array.from({ length: 10 }, (_, i) => `https://picsum.photos/id/${10 + i}/200/300`),
-  Array.from({ length: 10 }, (_, i) => `https://picsum.photos/id/${20 + i}/200/300`),
-  Array.from({ length: 10 }, (_, i) => `https://picsum.photos/id/${30 + i}/200/300`),
-  Array.from({ length: 10 }, (_, i) => `https://picsum.photos/id/${40 + i}/200/300`),
-];
+// Hero background image path
+const HERO_BG = '/images/hero-bg.jpeg';
 
 const WA_LINK = 'https://wa.me/966506936877';
 
