@@ -489,20 +489,7 @@ const SpeedTestPage: React.FC<SpeedTestPageProps> = ({ onBack }) => {
   return (
     <div className="min-h-screen bg-background" dir="rtl">
       <div className="max-w-2xl mx-auto px-4 py-8 md:py-12">
-        {/* Header with back button */}
-        <button
-          onClick={onBack}
-          className="flex items-center gap-2 text-muted-foreground hover:text-foreground
-                     font-body text-sm transition-colors mb-8"
-        >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"
-               stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <path d="M6 12L10 8L6 4" />
-          </svg>
-          الرجوع إلى المتجر
-        </button>
-
-        {/* Page title */}
+        {/* Page title — back button removed (navbar already has one) */}
         <div className="text-center mb-10">
           <h1 className="font-display text-3xl md:text-4xl font-black text-foreground mb-3">
             تحليل قوة الإنترنت

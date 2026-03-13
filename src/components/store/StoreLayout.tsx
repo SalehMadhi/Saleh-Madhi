@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import logoIcon from '@/assets/logo-icon.png';
+import logoIcon from '@/assets/logo-icon-transparent.png';
 
 /* ═══════════════════════════════════════════
    STORE LAYOUT — Redesigned sidebar + navbar
