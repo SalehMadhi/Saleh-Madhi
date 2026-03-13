@@ -1,29 +1,56 @@
 import { lazy, Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { AuthProvider } from "@/contexts/AuthContext";
 
-const Index = lazy(() => import("./pages/Index.tsx"));
-const NotFound = lazy(() => import("./pages/NotFound.tsx"));
+/* ── Lazy-loaded page components ── */
+const StorePage = lazy(() => import("./pages/StorePage"));
+const ChannelsPage = lazy(() => import("./pages/ChannelsPage"));
+const MoviesPage = lazy(() => import("./pages/MoviesPage"));
+const SeriesPage = lazy(() => import("./pages/SeriesPage"));
+const SpeedPage = lazy(() => import("./pages/SpeedPage"));
+const FreeTrialPage = lazy(() => import("./pages/FreeTrialPage"));
+const FaqPage = lazy(() => import("./pages/FaqPage"));
+const PrivacyPage = lazy(() => import("./pages/PrivacyPage"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
+
+/* ── Animated Routes wrapper ── */
+const AnimatedRoutes = () => {
+  const location = useLocation();
+  return (
+    <div key={location.pathname} className="page-enter">
+      <Suspense fallback={<div className="min-h-screen bg-background" />}>
+        <Routes location={location}>
+          <Route path="/" element={<StorePage />} />
+          <Route path="/channels" element={<ChannelsPage />} />
+          <Route path="/movies" element={<MoviesPage />} />
+          <Route path="/series" element={<SeriesPage />} />
+          <Route path="/speed" element={<SpeedPage />} />
+          <Route path="/free-trial" element={<FreeTrialPage />} />
+          <Route path="/faq" element={<FaqPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
+    </div>
+  );
+};
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />
       <Sonner />
-      <BrowserRouter>
-        <Suspense fallback={<div className="min-h-screen bg-background" />}>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </Suspense>
-      </BrowserRouter>
+      <AuthProvider>
+        <BrowserRouter>
+          <AnimatedRoutes />
+        </BrowserRouter>
+      </AuthProvider>
     </TooltipProvider>
   </QueryClientProvider>
 );
