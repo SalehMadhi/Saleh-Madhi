@@ -513,26 +513,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     return streams;
   }, [streams, searchMode]);
 
-  // بحث تدريجي في وضع "الكل": إذا النتائج قليلة، حمّل دفعة إضافية تلقائياً
-  useEffect(() => {
-    if (!isAllSelected || !debouncedInCategorySearch.trim()) return;
-    if (loadingStreams || allModeLoadingMore || !allModeHasMore) return;
-    if (filteredStreams.length >= 24) return;
-
-    const t = setTimeout(() => {
-      void loadMoreAllContent(false);
-    }, 220);
-
-    return () => clearTimeout(t);
-  }, [
-    isAllSelected,
-    debouncedInCategorySearch,
-    loadingStreams,
-    allModeLoadingMore,
-    allModeHasMore,
-    filteredStreams.length,
-    loadMoreAllContent,
-  ]);
+  /* (Removed: progressive search in "all" mode — no longer needed with server-side search) */
 
   /* ── BUG FIX 3: Reset visibleCount when category/search changes ── */
   useEffect(() => {
