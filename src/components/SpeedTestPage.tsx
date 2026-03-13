@@ -7,9 +7,7 @@ import { toast } from '@/hooks/use-toast';
    quality-level streaming analysis.
    ═══════════════════════════════════════════════════════════════ */
 
-interface SpeedTestPageProps {
-  onBack: () => void;
-}
+/* Props are now optional — component uses useNavigate internally */
 
 type Phase = 'idle' | 'ping' | 'download' | 'upload' | 'done';
 
