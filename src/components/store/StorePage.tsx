@@ -147,7 +147,8 @@ const AnimatedCounter: React.FC<{ target: number; suffix?: string; prefix?: stri
   return <p ref={ref} className="font-display text-2xl md:text-4xl font-black text-primary">{prefix}{formatted}{suffix}</p>;
 };
 
-const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
+const StorePage: React.FC = () => {
+  const navigate = useNavigate();
   const [selectedVariant, setSelectedVariant] = useState<string | null>(null);
   const [showStickyBtn, setShowStickyBtn] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
