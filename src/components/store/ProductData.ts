@@ -24,7 +24,7 @@ export const product = {
     { icon: 'headset', text: 'دعم عربي 24/7' },
     { icon: 'layout', text: 'واجهة استخدام سهلة' },
     { icon: 'monitor', text: 'متوافق مع Android TV وSmart TV وiOS وWindows' },
-    { icon: 'tv', text: 'أكثر من 14,600 قناة + مكتبة أفلام ومسلسلات ضخمة' },
+    { icon: 'tv', text: 'أكثر من 14,903 قناة + مكتبة أفلام ومسلسلات ضخمة' },
     { icon: 'hd', text: 'بث حتى 4K وخوادم مصممة لوقت المباريات' },
   ],
 };
