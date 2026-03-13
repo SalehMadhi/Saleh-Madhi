@@ -152,6 +152,7 @@ const StorePage: React.FC = () => {
   const [selectedVariant, setSelectedVariant] = useState<string | null>(null);
   const [showStickyBtn, setShowStickyBtn] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
+  const [showMoreDetails, setShowMoreDetails] = useState(false);
   const heroRef = useRef<HTMLElement>(null);
 
   // Ordered for 2x2 grid: yearly, semi, quarterly, monthly
