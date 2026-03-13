@@ -780,7 +780,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                 type="text"
                 placeholder={`بحث في ${isAllSelected ? (activeTab === 'live' ? 'كل القنوات' : activeTab === 'vod' ? 'كل الأفلام' : 'كل المسلسلات') : categories.find(c => c.category_id === selectedCategory)?.category_name || 'الفئة'}...`}
                 value={inCategorySearch}
-                onChange={(e) => setInCategorySearch(e.target.value)}
+                onChange={(e) => handleInCategorySearch(e.target.value)}
                 className="w-full bg-muted border-none rounded-lg py-2.5 pr-9 pl-3 text-sm font-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
               />
               {inCategorySearch && (
