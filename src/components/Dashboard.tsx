@@ -440,12 +440,12 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
   /* ── FIX 3: Generation counter to cancel stale search results ── */
   const searchGenRef = useRef(0);
 
-  /* ── Indexed search: use the pre-built index for instant filtering ── */
+  /* ── FIX 3: Indexed search with generation guard to discard stale results ── */
   const filteredStreams = useMemo(() => {
     const q = debouncedInCategorySearch.trim().toLowerCase();
     if (!q) return streams;
 
-    // Use the search index for fast lookup
+    const currentGen = searchGenRef.current;
     const index = searchIndexRef.current;
     const terms = q.split(/\s+/).filter(Boolean);
 
@@ -462,8 +462,27 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
       if (match) matchingIds.add(entry.id);
     }
 
+    /* Only return results if this is still the latest generation */
+    if (currentGen !== searchGenRef.current) return streams;
+
     return streams.filter((s) => matchingIds.has((s.stream_id || s.series_id)!));
   }, [streams, debouncedInCategorySearch]);
+
+  /* ── FIX 2: Update searchStatus after filtering completes ── */
+  useEffect(() => {
+    if (debouncedInCategorySearch.trim() === '') {
+      setSearchStatus('idle');
+      return;
+    }
+    if (filteredStreams.length === 0) {
+      /* Only mark no_results if not still loading more in "all" mode */
+      if (!allModeLoadingMore && !(isAllSelected && allModeHasMore)) {
+        setSearchStatus('no_results');
+      }
+    } else {
+      setSearchStatus('done');
+    }
+  }, [filteredStreams, debouncedInCategorySearch, allModeLoadingMore, isAllSelected, allModeHasMore]);
 
   // بحث تدريجي في وضع "الكل": إذا النتائج قليلة، حمّل دفعة إضافية تلقائياً
   useEffect(() => {
