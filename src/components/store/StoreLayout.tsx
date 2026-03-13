@@ -1,18 +1,36 @@
 import React, { useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import logoIcon from '@/assets/logo-icon-transparent.png';
 
 /* ═══════════════════════════════════════════
-   STORE LAYOUT — Redesigned sidebar + navbar
-   - Transparent navbar merges with hero
-   - Restructured sidebar with section headers
+   STORE LAYOUT — Route-aware sidebar + navbar
+   Uses useNavigate/useLocation for URL routing
    ═══════════════════════════════════════════ */
 
-type Section = 'store' | 'live' | 'vod' | 'series' | 'trial' | 'speedtest';
-const CONTENT_SECTIONS: Section[] = ['live', 'vod', 'series'];
+/* ── Route → section mapping ── */
+const ROUTE_MAP: Record<string, string> = {
+  '/': 'store',
+  '/channels': 'live',
+  '/movies': 'vod',
+  '/series': 'series',
+  '/speed': 'speedtest',
+  '/free-trial': 'trial',
+  '/faq': 'store',
+  '/privacy': 'store',
+};
+
+const SECTION_ROUTE: Record<string, string> = {
+  store: '/',
+  live: '/channels',
+  vod: '/movies',
+  series: '/series',
+  speedtest: '/speed',
+  trial: '/free-trial',
+};
+
+const CONTENT_SECTIONS = ['live', 'vod', 'series'];
 
 interface StoreLayoutProps {
-  activeSection: Section;
-  onNavigate: (section: Section) => void;
   children: React.ReactNode;
 }
 
@@ -52,15 +70,20 @@ const MenuItem: React.FC<{
   </button>
 );
 
-const StoreLayout: React.FC<StoreLayoutProps> = ({ activeSection, onNavigate, children }) => {
+const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
 
-  const handleNav = (section: Section) => {
-    onNavigate(section);
+  /* ── Derive active section from current URL ── */
+  const activeSection = ROUTE_MAP[location.pathname] || 'store';
+  const isContentSection = CONTENT_SECTIONS.includes(activeSection);
+
+  const handleNav = (section: string) => {
+    const route = SECTION_ROUTE[section] || '/';
+    navigate(route);
     setSidebarOpen(false);
   };
-
-  const isContentSection = CONTENT_SECTIONS.includes(activeSection);
 
   return (
     <div className="min-h-screen bg-background" dir="rtl">
@@ -90,7 +113,7 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ activeSection, onNavigate, ch
             {/* Speed test button (like Netflix login) */}
             {activeSection === 'store' && (
               <button
-                onClick={() => onNavigate('speedtest')}
+                onClick={() => navigate('/speed')}
                 className="px-3 py-1.5 rounded-md bg-primary text-primary-foreground font-display text-[11px] font-bold hover:bg-primary/90 transition-colors"
               >
                 اختبار السرعة
@@ -100,7 +123,7 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ activeSection, onNavigate, ch
             {/* Back to store button (non-store, non-content sections) */}
             {activeSection !== 'store' && (
               <button
-                onClick={() => onNavigate('store')}
+                onClick={() => navigate('/')}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 backdrop-blur-sm text-foreground/80 hover:text-foreground hover:bg-white/20 font-body text-xs transition-all"
               >
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -162,6 +185,12 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ activeSection, onNavigate, ch
             active={activeSection === 'trial'}
             onClick={() => handleNav('trial')}
           />
+          <MenuItem
+            icon="🚀"
+            label="اختبار سرعة الإنترنت"
+            active={activeSection === 'speedtest'}
+            onClick={() => handleNav('speedtest')}
+          />
 
           {/* Divider */}
           <div className="mx-5 my-2 h-px bg-border/30" />
@@ -175,27 +204,19 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ activeSection, onNavigate, ch
           {/* Divider */}
           <div className="mx-5 my-2 h-px bg-border/30" />
 
-          <MenuItem
-            icon="🚀"
-            label="اختبار سرعة الإنترنت"
-            active={activeSection === 'speedtest'}
-            onClick={() => handleNav('speedtest')}
-          />
-
-          {/* Divider */}
-          <div className="mx-5 my-2 h-px bg-border/30" />
-
           {/* Section: معلومات */}
           <SectionHeader label="معلومات" />
           <MenuItem
             icon="❓"
             label="الأسئلة الشائعة"
-            onClick={() => { handleNav('store'); setTimeout(() => document.getElementById('faq')?.scrollIntoView({ behavior: 'smooth' }), 100); }}
+            active={location.pathname === '/faq'}
+            onClick={() => { navigate('/faq'); setSidebarOpen(false); }}
           />
           <MenuItem
             icon="📄"
             label="سياسة الاستخدام"
-            onClick={() => { handleNav('store'); setTimeout(() => document.getElementById('details')?.scrollIntoView({ behavior: 'smooth' }), 100); }}
+            active={location.pathname === '/privacy'}
+            onClick={() => { navigate('/privacy'); setSidebarOpen(false); }}
           />
 
           {/* Divider */}
