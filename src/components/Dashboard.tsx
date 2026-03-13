@@ -584,7 +584,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
               query={searchQuery}
               onItemClick={handleStreamClick}
             />
-          ) : !selectedCategory ? (
+          ) : !selectedCategory && !isAllSelected ? (
             <div className="p-6 animate-fade-in">
               <h2 className="font-display text-xl font-bold text-foreground mb-2 text-center">اختر نوع المحتوى</h2>
               <p className="font-body text-sm text-muted-foreground text-center mb-8">اضغط على أي قسم ثم اختر الفئة لتصفح المحتوى</p>
