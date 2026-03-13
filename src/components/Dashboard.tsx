@@ -159,6 +159,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
         setLoadProgress(step.progress);
         try {
           const cats = await fetchCategories(credentials, step.type);
+          categoriesByTabRef.current[step.type] = cats;
           if (cats.length > 0) hasAnyData = true;
           if (step.type === 'live') liveCategories = cats;
           if (step.type === activeTab) setCategories(cats);
@@ -191,6 +192,11 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     loadAll();
   }, [credentials]);
 
+  useEffect(() => {
+    activeTabRef.current = activeTab;
+    setAllModeHasMore(allModeStateRef.current[activeTab].hasMore);
+  }, [activeTab]);
+
   // Tab change: fetch categories (skip if initial load handles it)
   useEffect(() => {
     if (!credentials || initialLoading) return;
@@ -201,22 +207,12 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     setSeriesInfo(null);
     setSelectedSeries(null);
     fetchCategories(credentials, activeTab)
-      .then(setCategories)
+      .then((cats) => {
+        categoriesByTabRef.current[activeTab] = cats;
+        setCategories(cats);
+      })
       .catch(() => setCategories([]))
       .finally(() => setLoadingCategories(false));
-  }, [activeTab, credentials, initialLoading]);
-
-  // Fetch all streams count — only once per tab, tracked by ref
-  const countsFetchedRef = useRef<Record<string, boolean>>({});
-  useEffect(() => {
-    if (!credentials || initialLoading) return;
-    if (countsFetchedRef.current[activeTab]) return; // already fetched
-    countsFetchedRef.current[activeTab] = true;
-    fetchAllStreams(credentials, activeTab)
-      .then((all) => {
-        setAllStreamsCounts(prev => ({ ...prev, [activeTab]: all.length }));
-      })
-      .catch(() => {});
   }, [activeTab, credentials, initialLoading]);
 
   useEffect(() => {
