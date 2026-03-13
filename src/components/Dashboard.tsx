@@ -59,7 +59,8 @@ const TAB_CONFIG: { key: TabType; label: string; icon: React.ReactNode }[] = [
   },
 ];
 
-const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series'; onNavigateToTrial?: () => void; onNavigateToStore?: () => void }> = ({ initialTab, onNavigateToTrial, onNavigateToStore }) => {
+const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initialTab }) => {
+  const navigate = useNavigate();
   const { credentials, logout } = useAuth();
   const [activeTab, setActiveTab] = useState<TabType>(initialTab || 'live');
   const [categories, setCategories] = useState<Category[]>([]);
