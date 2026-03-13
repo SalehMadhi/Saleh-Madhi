@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { fetchCategories, fetchStreams, fetchSeriesInfo, buildStreamUrl, searchAllContent, onFailoverStatus } from '@/lib/xtream';
+import { fetchCategories, fetchStreams, fetchAllStreams, fetchSeriesInfo, buildStreamUrl, searchAllContent, onFailoverStatus } from '@/lib/xtream';
 import { toast } from 'sonner';
 import VideoPlayer from './VideoPlayer';
 
@@ -65,6 +65,8 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
   const [activeTab, setActiveTab] = useState<TabType>(initialTab || 'live');
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [isAllSelected, setIsAllSelected] = useState(false);
+  const [allStreamsCounts, setAllStreamsCounts] = useState<Record<TabType, number>>({ live: 0, vod: 0, series: 0 });
   const [streams, setStreams] = useState<StreamItem[]>([]);
   const [loadingCategories, setLoadingCategories] = useState(false);
   const [loadingStreams, setLoadingStreams] = useState(false);
@@ -179,6 +181,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     if (!credentials || initialLoading) return;
     setLoadingCategories(true);
     setSelectedCategory(null);
+    setIsAllSelected(false);
     setStreams([]);
     setSeriesInfo(null);
     setSelectedSeries(null);
@@ -186,6 +189,16 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
       .then(setCategories)
       .catch(() => setCategories([]))
       .finally(() => setLoadingCategories(false));
+  }, [activeTab, credentials, initialLoading]);
+
+  // Fetch all streams count for current tab when categories load
+  useEffect(() => {
+    if (!credentials || initialLoading) return;
+    fetchAllStreams(credentials, activeTab)
+      .then((all) => {
+        setAllStreamsCounts(prev => ({ ...prev, [activeTab]: all.length }));
+      })
+      .catch(() => {});
   }, [activeTab, credentials, initialLoading]);
 
   useEffect(() => {
@@ -196,6 +209,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     setShowSearch(false);
     setSearchQuery('');
     setInCategorySearch('');
+    setIsAllSelected(false);
     fetchStreams(credentials, activeTab, selectedCategory)
       .then(setStreams)
       .catch(() => setStreams([]))
@@ -227,8 +241,31 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     setSearchQuery('');
   };
 
+  const handleAllSelect = () => {
+    if (!credentials) return;
+    setSelectedCategory(null);
+    setIsAllSelected(true);
+    setLoadingStreams(true);
+    setSeriesInfo(null);
+    setSelectedSeries(null);
+    setShowSearch(false);
+    setSearchQuery('');
+    setInCategorySearch('');
+    fetchAllStreams(credentials, activeTab)
+      .then((all) => {
+        setStreams(all);
+        setAllStreamsCounts(prev => ({ ...prev, [activeTab]: all.length }));
+      })
+      .catch(() => setStreams([]))
+      .finally(() => setLoadingStreams(false));
+    if (window.innerWidth < 768) {
+      setSidebarOpen(false);
+    }
+  };
+
   const handleCategorySelect = (catId: string) => {
     setSelectedCategory(catId);
+    setIsAllSelected(false);
     setShowSearch(false);
     setSearchQuery('');
     // On mobile, close sidebar after selecting
@@ -415,6 +452,28 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                     </div>
                   ) : (
                     <div className="max-h-[50vh] overflow-y-auto">
+                      {/* "All" option */}
+                      <button
+                        onClick={handleAllSelect}
+                        className={`w-full flex items-center justify-between px-6 py-2.5 font-body text-xs font-bold transition-all border-b border-border/30 ${
+                          isAllSelected && !selectedCategory
+                            ? 'bg-primary text-primary-foreground'
+                            : 'text-foreground hover:bg-muted'
+                        }`}
+                      >
+                        <span className="truncate flex-1 text-right">
+                          {activeTab === 'live' ? 'كل القنوات' : activeTab === 'vod' ? 'كل الأفلام' : 'كل المسلسلات'}
+                        </span>
+                        {allStreamsCounts[activeTab] > 0 && (
+                          <span className={`text-[10px] px-1.5 py-0.5 rounded-full min-w-[28px] text-center ${
+                            isAllSelected && !selectedCategory
+                              ? 'bg-primary-foreground/20 text-primary-foreground'
+                              : 'bg-primary/10 text-primary'
+                          }`}>
+                            {allStreamsCounts[activeTab].toLocaleString('ar-SA')}
+                          </span>
+                        )}
+                      </button>
                       {filteredCategories.map((cat) => (
                         <button
                           key={cat.category_id}
@@ -478,14 +537,16 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
 
           {/* Current section label */}
           <h2 className="font-display text-sm text-foreground truncate flex-1">
-            {selectedCategory
-              ? categories.find(c => c.category_id === selectedCategory)?.category_name || ''
-              : TAB_CONFIG.find(t => t.key === activeTab)?.label}
+            {isAllSelected && !selectedCategory
+              ? (activeTab === 'live' ? 'كل القنوات' : activeTab === 'vod' ? 'كل الأفلام' : 'كل المسلسلات')
+              : selectedCategory
+                ? categories.find(c => c.category_id === selectedCategory)?.category_name || ''
+                : TAB_CONFIG.find(t => t.key === activeTab)?.label}
           </h2>
         </div>
 
         {/* Search bar (when a category is selected) */}
-        {selectedCategory && (
+        {(selectedCategory || isAllSelected) && (
           <div className="px-3 py-2 border-b border-border/50 bg-card/50 shrink-0">
             <div className="relative">
               <svg className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -494,7 +555,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
               </svg>
               <input
                 type="text"
-                placeholder={`بحث في ${categories.find(c => c.category_id === selectedCategory)?.category_name || 'الفئة'}...`}
+                placeholder={`بحث في ${isAllSelected ? (activeTab === 'live' ? 'كل القنوات' : activeTab === 'vod' ? 'كل الأفلام' : 'كل المسلسلات') : categories.find(c => c.category_id === selectedCategory)?.category_name || 'الفئة'}...`}
                 value={inCategorySearch}
                 onChange={(e) => setInCategorySearch(e.target.value)}
                 className="w-full bg-muted border-none rounded-lg py-2.5 pr-9 pl-3 text-sm font-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
@@ -523,7 +584,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
               query={searchQuery}
               onItemClick={handleStreamClick}
             />
-          ) : !selectedCategory ? (
+          ) : !selectedCategory && !isAllSelected ? (
             <div className="p-6 animate-fade-in">
               <h2 className="font-display text-xl font-bold text-foreground mb-2 text-center">اختر نوع المحتوى</h2>
               <p className="font-body text-sm text-muted-foreground text-center mb-8">اضغط على أي قسم ثم اختر الفئة لتصفح المحتوى</p>
@@ -560,13 +621,13 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
               onEpisodeClick={handleEpisodeClick}
             />
           ) : loadingStreams ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+            <div className={`grid gap-3 ${isAllSelected ? 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8' : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'}`}>
               {Array.from({ length: 12 }).map((_, i) => (
                 <div key={i} className="aspect-[2/3] rounded-lg bg-muted animate-pulse" />
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 animate-fade-in">
+            <div className={`grid gap-3 animate-fade-in ${isAllSelected ? 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8' : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'}`}>
               {(Array.isArray(filteredStreams) ? filteredStreams : []).map((item) => (
                 <ContentCard key={item.stream_id || item.series_id} item={item} onClick={() => handleStreamClick(item)} />
               ))}

@@ -177,6 +177,18 @@ export const fetchStreams = async (creds: Credentials, type: 'live' | 'vod' | 's
   return Array.isArray(data) ? data : [];
 };
 
+/** Fetch ALL streams for a content type (no category filter). */
+export const fetchAllStreams = async (creds: Credentials, type: 'live' | 'vod' | 'series') => {
+  const actionMap = {
+    live: 'get_live_streams',
+    vod: 'get_vod_streams',
+    series: 'get_series',
+  };
+  const path = buildQueryString(creds, actionMap[type]);
+  const data = await fetchFromServer(path, creds);
+  return Array.isArray(data) ? data : [];
+};
+
 /** Fetch detailed series info (seasons + episodes). */
 export const fetchSeriesInfo = async (creds: Credentials, seriesId: string) => {
   const path = buildQueryString(creds, 'get_series_info', { series_id: seriesId });
