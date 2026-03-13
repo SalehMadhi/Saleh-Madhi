@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchCategories, fetchStreams, fetchSeriesInfo, buildStreamUrl, searchAllContent, onFailoverStatus } from '@/lib/xtream';
 import { toast } from 'sonner';
@@ -58,7 +59,8 @@ const TAB_CONFIG: { key: TabType; label: string; icon: React.ReactNode }[] = [
   },
 ];
 
-const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series'; onNavigateToTrial?: () => void; onNavigateToStore?: () => void }> = ({ initialTab, onNavigateToTrial, onNavigateToStore }) => {
+const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initialTab }) => {
+  const navigate = useNavigate();
   const { credentials, logout } = useAuth();
   const [activeTab, setActiveTab] = useState<TabType>(initialTab || 'live');
   const [categories, setCategories] = useState<Category[]>([]);
@@ -285,7 +287,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series'; onNavigateTo
             <button
               onClick={() => {
                 setTrialPromptItem(null);
-                onNavigateToTrial?.();
+                navigate('/free-trial');
               }}
               className="px-8 py-3.5 rounded-xl bg-trial text-trial-foreground font-display font-bold text-base hover:brightness-110 transition-all shadow-lg shadow-trial/25"
             >
@@ -455,7 +457,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series'; onNavigateTo
         <div className="border-b border-border bg-card/80 backdrop-blur-sm px-3 py-2.5 flex items-center gap-2 shrink-0 sticky top-0 z-20">
           {/* Back to store */}
           <button
-            onClick={() => onNavigateToStore?.()}
+            onClick={() => navigate('/')}
             className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 font-display text-xs font-bold transition-colors shrink-0"
           >
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">

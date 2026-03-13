@@ -7,9 +7,7 @@ import { toast } from '@/hooks/use-toast';
    quality-level streaming analysis.
    ═══════════════════════════════════════════════════════════════ */
 
-interface SpeedTestPageProps {
-  onBack: () => void;
-}
+/* Props are now optional — component uses useNavigate internally */
 
 type Phase = 'idle' | 'ping' | 'download' | 'upload' | 'done';
 
@@ -396,7 +394,7 @@ function getCapabilities(speed: number): CapabilityRow[] {
 /* ══════════════════════════════════════
    MAIN SPEED TEST PAGE
    ══════════════════════════════════════ */
-const SpeedTestPage: React.FC<SpeedTestPageProps> = ({ onBack }) => {
+const SpeedTestPage: React.FC = () => {
   const [phase, setPhase] = useState<Phase>('idle');
   const [displayValue, setDisplayValue] = useState(0);
   const [statusText, setStatusText] = useState('');

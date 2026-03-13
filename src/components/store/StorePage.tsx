@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { product, variants, faqs, reviews, type Variant } from './ProductData';
 
 import ContentShowcase from './ContentShowcase';
@@ -8,10 +9,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-
-interface StorePageProps {
-  onNavigate: (section: string) => void;
-}
 
 // Cinematic poster thumbnails for hero background grid
 const POSTER_URLS = Array.from({ length: 18 }, (_, i) => {
@@ -150,7 +147,8 @@ const AnimatedCounter: React.FC<{ target: number; suffix?: string; prefix?: stri
   return <p ref={ref} className="font-display text-2xl md:text-4xl font-black text-primary">{prefix}{formatted}{suffix}</p>;
 };
 
-const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
+const StorePage: React.FC = () => {
+  const navigate = useNavigate();
   const [selectedVariant, setSelectedVariant] = useState<string | null>(null);
   const [showStickyBtn, setShowStickyBtn] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
@@ -276,14 +274,14 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
                 اشترك الآن
               </button>
               <button
-                onClick={() => onNavigate('live')}
+                onClick={() => navigate('/channels')}
                 className="btn-cta-secondary font-display"
               >
                 <span className="hidden sm:inline">مشاهدة القنوات والأفلام والمسلسلات</span>
                 <span className="sm:hidden">مشاهدة الاشتراك</span>
               </button>
               <button
-                onClick={() => onNavigate('trial')}
+                onClick={() => navigate('/free-trial')}
                 className="btn-cta-secondary font-display"
                 style={{ borderColor: 'hsl(168, 72%, 45%, 0.6)' }}
               >
@@ -364,7 +362,7 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
       </section>
 
       {/* Content Showcase - Poster Marquees */}
-      <ContentShowcase onNavigate={onNavigate} />
+      <ContentShowcase />
 
       {/* Why Flix Pro */}
       <section className="py-10 bg-card/20">

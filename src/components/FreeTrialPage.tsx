@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 
 const WA_NUMBER = '966506936877';
@@ -55,7 +56,8 @@ const steps = [
   },
 ];
 
-const FreeTrialPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+const FreeTrialPage: React.FC = () => {
+  const navigate = useNavigate();
   const [macAddress, setMacAddress] = useState('');
   const [deviceKey, setDeviceKey] = useState('');
   const [barcodeImage, setBarcodeImage] = useState<File | null>(null);
@@ -126,7 +128,7 @@ const FreeTrialPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       <div className="max-w-2xl mx-auto px-4 py-8 md:py-16">
         {/* Back button */}
         <button
-          onClick={onBack}
+          onClick={() => navigate('/')}
           className="flex items-center gap-2 mb-6 font-display text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6"/></svg>

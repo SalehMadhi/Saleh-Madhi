@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchStreams, fetchCategories, searchAllContent, onFailoverStatus } from '@/lib/xtream';
 import { toast } from 'sonner';
@@ -103,7 +104,8 @@ const PosterMarquee: React.FC<{ items: any[]; reverse?: boolean }> = ({ items })
 
 // ── Main component ──
 
-const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ onNavigate }) => {
+const ContentShowcase: React.FC = () => {
+  const navigate = useNavigate();
   const { credentials, isAuthenticated } = useAuth();
 
   const [data, setData] = useState<ContentCacheData>({ live: [], vod: [], series: [] });
@@ -297,7 +299,7 @@ const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ 
               {/* Section Header */}
               <div className="flex items-center justify-between">
                 <button
-                  onClick={() => onNavigate(section.key)}
+                  onClick={() => navigate(section.key === 'live' ? '/channels' : section.key === 'vod' ? '/movies' : '/series')}
                   className="flex items-center gap-2 group"
                 >
                   <span className="text-xl">{section.icon}</span>
