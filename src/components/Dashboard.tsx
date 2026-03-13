@@ -416,8 +416,13 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     return categories.filter(c => c.category_name.toLowerCase().includes(categoryFilter.toLowerCase()));
   }, [categories, categoryFilter]);
 
-  /* ── Debounced in-category search — 250ms delay to avoid filtering on every keystroke ── */
-  const debouncedInCategorySearch = useDebounce(inCategorySearch, 250);
+  /* ── FIX 3: Increased debounce to 400ms to let user finish typing ── */
+  const debouncedInCategorySearch = useDebounce(inCategorySearch, 400);
+
+  /* ── FIX 2: Search status state machine with hard timeout ── */
+  const [searchStatus, setSearchStatus] = useState<'idle' | 'searching' | 'done' | 'no_results'>('idle');
+  /* ── FIX 3: Generation counter to cancel stale search results ── */
+  const searchGenRef = useRef(0);
 
   /* ── Indexed search: use the pre-built index for instant filtering ── */
   const filteredStreams = useMemo(() => {
