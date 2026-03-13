@@ -535,9 +535,10 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     }
   }, [allStreamsCounts, activeTab]);
 
-  /* ── BUG FIX 3: Items to render = first visibleCount of filteredStreams ── */
-  const paginatedItems = useMemo(() => filteredStreams.slice(0, visibleCount), [filteredStreams, visibleCount]);
-  const hasMorePages = visibleCount < filteredStreams.length;
+  /* ── Items to render: in search mode use server results, in browse mode use paginated streams ── */
+  const displayItems = searchMode === 'search' ? serverSearchResults : filteredStreams;
+  const paginatedItems = useMemo(() => displayItems.slice(0, visibleCount), [displayItems, visibleCount]);
+  const hasMorePages = visibleCount < displayItems.length;
 
   // Trial prompt overlay instead of video player
   if (trialPromptItem) {
