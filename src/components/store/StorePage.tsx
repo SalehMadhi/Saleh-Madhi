@@ -285,10 +285,10 @@ const StorePage: React.FC = () => {
                 اشترك الآن
               </button>
               {/* Secondary links — small, no background */}
-              <div className="flex items-center gap-6">
+              <div className="flex items-center justify-center gap-4 w-full max-w-sm">
                 <button
                   onClick={() => navigate('/channels')}
-                  className="font-display text-sm font-medium transition-colors hover:text-foreground"
+                  className="flex-1 font-display text-sm font-medium transition-colors hover:text-foreground text-center"
                   style={{ color: '#aaa' }}
                 >
                   مشاهدة الاشتراك
@@ -296,7 +296,7 @@ const StorePage: React.FC = () => {
                 <span style={{ color: '#555' }}>|</span>
                 <button
                   onClick={() => navigate('/free-trial')}
-                  className="font-display text-sm font-medium transition-colors hover:text-foreground"
+                  className="flex-1 font-display text-sm font-medium transition-colors hover:text-foreground text-center"
                   style={{ color: '#aaa' }}
                 >
                   تجربة مجانية
