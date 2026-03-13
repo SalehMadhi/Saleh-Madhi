@@ -581,7 +581,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                               ? 'bg-primary-foreground/20 text-primary-foreground'
                               : 'bg-primary/10 text-primary'
                           }`}>
-                            {allStreamsCounts[activeTab].toLocaleString('ar-SA')}
+                            {allStreamsCounts[activeTab].toLocaleString('ar-SA')}{allHasMoreByTab[activeTab] ? '+' : ''}
                           </span>
                         )}
                       </button>
