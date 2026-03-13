@@ -136,12 +136,12 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
   const allModeInFlightRef = useRef<Record<TabType, boolean>>({ live: false, vod: false, series: false });
   const activeTabRef = useRef<TabType>(activeTab);
 
-  /* ── Search index — built once per data load, stored in ref to avoid re-renders ── */
-  const searchIndexRef = useRef<SearchIndexEntry[]>([]);
+  /* ── Smart search index — built once per data load, stored in ref ── */
+  const searchIndexRef = useRef<SmartSearchEntry[]>([]);
 
-  // Rebuild search index whenever streams array changes
+  // Rebuild smart search index whenever streams array changes
   useEffect(() => {
-    searchIndexRef.current = buildSearchIndex(streams);
+    searchIndexRef.current = buildSmartIndex(streams);
   }, [streams]);
 
   // Initial data loading progress — default to false if no credentials
