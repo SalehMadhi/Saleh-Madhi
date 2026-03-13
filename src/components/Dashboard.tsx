@@ -241,8 +241,31 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     setSearchQuery('');
   };
 
+  const handleAllSelect = () => {
+    if (!credentials) return;
+    setSelectedCategory(null);
+    setIsAllSelected(true);
+    setLoadingStreams(true);
+    setSeriesInfo(null);
+    setSelectedSeries(null);
+    setShowSearch(false);
+    setSearchQuery('');
+    setInCategorySearch('');
+    fetchAllStreams(credentials, activeTab)
+      .then((all) => {
+        setStreams(all);
+        setAllStreamsCounts(prev => ({ ...prev, [activeTab]: all.length }));
+      })
+      .catch(() => setStreams([]))
+      .finally(() => setLoadingStreams(false));
+    if (window.innerWidth < 768) {
+      setSidebarOpen(false);
+    }
+  };
+
   const handleCategorySelect = (catId: string) => {
     setSelectedCategory(catId);
+    setIsAllSelected(false);
     setShowSearch(false);
     setSearchQuery('');
     // On mobile, close sidebar after selecting
