@@ -354,6 +354,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
   const handleCategorySelect = (catId: string) => {
     setSelectedCategory(catId);
     setIsAllSelected(false);
+    setAllModeLoadingMore(false);
     setShowSearch(false);
     setSearchQuery('');
     // On mobile, close sidebar after selecting
