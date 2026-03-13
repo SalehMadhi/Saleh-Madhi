@@ -785,7 +785,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
               />
               {inCategorySearch && (
                 <button
-                  onClick={() => setInCategorySearch('')}
+                  onClick={() => handleInCategorySearch('')}
                   className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
