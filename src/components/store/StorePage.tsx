@@ -11,13 +11,8 @@ import {
 } from '@/components/ui/accordion';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
 
-// Cinematic poster thumbnails for hero background grid — 4 rows of posters
-const POSTER_ROWS = [
-  Array.from({ length: 10 }, (_, i) => `https://picsum.photos/id/${10 + i}/200/300`),
-  Array.from({ length: 10 }, (_, i) => `https://picsum.photos/id/${20 + i}/200/300`),
-  Array.from({ length: 10 }, (_, i) => `https://picsum.photos/id/${30 + i}/200/300`),
-  Array.from({ length: 10 }, (_, i) => `https://picsum.photos/id/${40 + i}/200/300`),
-];
+// Hero background image path
+const HERO_BG = '/images/hero-bg.jpeg';
 
 const WA_LINK = 'https://wa.me/966506936877';
 
@@ -224,27 +219,15 @@ const StorePage: React.FC = () => {
     <div className="min-h-screen bg-background" dir="rtl">
       {/* ═══ Hero Section ═══ */}
       <section ref={heroRef} id="hero" className="relative overflow-hidden min-h-[85vh] flex items-end">
-        {/* Scrolling poster grid background */}
-        <div className="absolute inset-0" style={{ opacity: 0.6 }}>
-          <div className="absolute inset-0" style={{ transform: 'rotate(-15deg) scale(1.5)', transformOrigin: 'center center' }}>
-            {POSTER_ROWS.map((row, rowIdx) => (
-              <div
-                key={rowIdx}
-                className="flex gap-1.5 mb-1.5"
-                style={{
-                  animation: `heroMarquee${rowIdx % 2 === 0 ? '' : 'Reverse'} 40s linear infinite`,
-                  width: 'max-content',
-                }}
-              >
-                {/* Double the posters for seamless loop */}
-                {[...row, ...row].map((url, i) => (
-                  <div key={i} className="w-[120px] md:w-[150px] shrink-0 aspect-[2/3] rounded-md overflow-hidden bg-card">
-                    <img src={url} alt="" loading="lazy" draggable={false} className="w-full h-full object-cover" />
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
+        {/* Single hero background image — subtle ken burns */}
+        <div className="absolute inset-0">
+          <img
+            src={HERO_BG}
+            alt=""
+            draggable={false}
+            className="w-full h-full object-cover ken-burns"
+            style={{ opacity: 0.35, filter: 'blur(1px)' }}
+          />
         </div>
 
         {/* Gradient overlay — transparent top, dark bottom */}
@@ -260,7 +243,10 @@ const StorePage: React.FC = () => {
               className="font-display font-black animate-fade-in"
               style={{
                 fontSize: 'clamp(1.8rem, 5vw, 3rem)',
-                color: '#f0f0f0',
+                background: 'linear-gradient(135deg, #ff6b35, #e0245e, #ff6b35)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                backgroundClip: 'text',
               }}
             >
               بث مستقر بدون تقطيع
@@ -294,15 +280,15 @@ const StorePage: React.FC = () => {
               {/* Primary CTA — standalone */}
               <button
                 onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })}
-                className="btn-cta-primary font-display text-lg px-10 py-4"
+                className="btn-cta-primary font-display text-lg py-4 w-full max-w-sm"
               >
                 اشترك الآن
               </button>
               {/* Secondary links — small, no background */}
-              <div className="flex items-center gap-6">
+              <div className="flex items-center justify-center gap-4 w-full max-w-sm">
                 <button
                   onClick={() => navigate('/channels')}
-                  className="font-display text-sm font-medium transition-colors hover:text-foreground"
+                  className="flex-1 font-display text-sm font-medium transition-colors hover:text-foreground text-center"
                   style={{ color: '#aaa' }}
                 >
                   مشاهدة الاشتراك
@@ -310,7 +296,7 @@ const StorePage: React.FC = () => {
                 <span style={{ color: '#555' }}>|</span>
                 <button
                   onClick={() => navigate('/free-trial')}
-                  className="font-display text-sm font-medium transition-colors hover:text-foreground"
+                  className="flex-1 font-display text-sm font-medium transition-colors hover:text-foreground text-center"
                   style={{ color: '#aaa' }}
                 >
                   تجربة مجانية
@@ -322,7 +308,7 @@ const StorePage: React.FC = () => {
       </section>
 
       {/* Cinematic section divider */}
-      <div className="hero-divider" />
+      <div className="hero-divider mx-auto" style={{ maxWidth: '100%' }} />
 
       {/* Stats Counter Strip — moved up right after hero */}
       <section className="border-y border-border/50 bg-card/30 backdrop-blur-sm py-6">
