@@ -243,7 +243,10 @@ const StorePage: React.FC = () => {
               className="font-display font-black animate-fade-in"
               style={{
                 fontSize: 'clamp(1.8rem, 5vw, 3rem)',
-                color: '#f0f0f0',
+                background: 'linear-gradient(135deg, #ff6b35, #e0245e, #ff6b35)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                backgroundClip: 'text',
               }}
             >
               بث مستقر بدون تقطيع
