@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { product, variants, faqs, reviews, type Variant } from './ProductData';
 
 import ContentShowcase from './ContentShowcase';
@@ -8,10 +9,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-
-interface StorePageProps {
-  onNavigate: (section: string) => void;
-}
 
 // Cinematic poster thumbnails for hero background grid
 const POSTER_URLS = Array.from({ length: 18 }, (_, i) => {
