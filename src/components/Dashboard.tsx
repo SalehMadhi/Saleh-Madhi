@@ -4,6 +4,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { fetchCategories, fetchStreams, fetchSeriesInfo, buildStreamUrl, searchAllContent, onFailoverStatus } from '@/lib/xtream';
 import { toast } from 'sonner';
 import VideoPlayer from './VideoPlayer';
+import { useVirtualGrid } from '@/hooks/useVirtualGrid';
+import { useDebounce } from '@/hooks/useDebounce';
 
 type TabType = 'live' | 'vod' | 'series';
 
@@ -20,6 +22,12 @@ interface StreamItem {
   stream_icon?: string;
   cover?: string;
   container_extension?: string;
+}
+
+/* ── Search index entry — pre-computed lowercase text for O(1)-ish filtering ── */
+interface SearchIndexEntry {
+  id: number;
+  searchText: string;
 }
 
 const FALLBACK_IMG = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="280" fill="%231A1D23"><rect width="200" height="280"/><text x="100" y="140" text-anchor="middle" fill="%23888B94" font-size="14" font-family="sans-serif">لا صورة</text></svg>';
@@ -61,6 +69,42 @@ const TAB_CONFIG: { key: TabType; label: string; icon: React.ReactNode }[] = [
 
 const ALL_PAGE_TARGET = 180;
 const ALL_CATEGORY_BATCH = 8;
+
+/* ── Responsive column count helper ── */
+const getColumns = (isAllSelected: boolean): number => {
+  const w = typeof window !== 'undefined' ? window.innerWidth : 1024;
+  if (isAllSelected) {
+    if (w < 640) return 3;
+    if (w < 768) return 4;
+    if (w < 1024) return 5;
+    if (w < 1280) return 6;
+    return 8;
+  }
+  if (w < 640) return 2;
+  if (w < 768) return 3;
+  if (w < 1024) return 4;
+  if (w < 1280) return 5;
+  return 6;
+};
+
+/* ── Row height: card aspect-[2/3] + gap. Estimated per viewport. ── */
+const getRowHeight = (isAllSelected: boolean): number => {
+  const w = typeof window !== 'undefined' ? window.innerWidth : 1024;
+  const cols = getColumns(isAllSelected);
+  const gap = 12; // gap-3 = 12px
+  const padding = 32; // p-4 on each side = 32
+  const cardWidth = (w - padding - gap * (cols - 1)) / cols;
+  const cardHeight = cardWidth * 1.5; // aspect 2/3
+  return cardHeight + gap;
+};
+
+/* ── Build search index once for instant filtering ── */
+function buildSearchIndex(items: StreamItem[]): SearchIndexEntry[] {
+  return items.map((item) => ({
+    id: (item.stream_id || item.series_id)!,
+    searchText: (item.name || '').toLowerCase(),
+  }));
+}
 
 const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initialTab }) => {
   const navigate = useNavigate();
@@ -112,6 +156,14 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
   });
   const allModeInFlightRef = useRef<Record<TabType, boolean>>({ live: false, vod: false, series: false });
   const activeTabRef = useRef<TabType>(activeTab);
+
+  /* ── Search index — built once per data load, stored in ref to avoid re-renders ── */
+  const searchIndexRef = useRef<SearchIndexEntry[]>([]);
+
+  // Rebuild search index whenever streams array changes
+  useEffect(() => {
+    searchIndexRef.current = buildSearchIndex(streams);
+  }, [streams]);
 
   // Initial data loading progress — default to false if no credentials
   const [initialLoading, setInitialLoading] = useState(!!credentials);
@@ -318,7 +370,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     setSearchQuery('');
   };
 
-  const handleAllSelect = async () => {
+  const handleAllSelect = useCallback(async () => {
     if (!credentials) return;
 
     setSelectedCategory(null);
@@ -341,9 +393,9 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     if (window.innerWidth < 768) {
       setSidebarOpen(false);
     }
-  };
+  }, [credentials, activeTab, loadMoreAllContent]);
 
-  const handleCategorySelect = (catId: string) => {
+  const handleCategorySelect = useCallback((catId: string) => {
     setSelectedCategory(catId);
     setIsAllSelected(false);
     setAllModeLoadingMore(false);
@@ -353,9 +405,9 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     if (window.innerWidth < 768) {
       setSidebarOpen(false);
     }
-  };
+  }, []);
 
-  const handleStreamClick = (item: StreamItem, type?: TabType) => {
+  const handleStreamClick = useCallback((item: StreamItem, type?: TabType) => {
     if (!credentials) return;
     const effectiveTab = type || activeTab;
 
@@ -372,26 +424,49 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
 
     // Instead of playing, show trial prompt
     setTrialPromptItem(item.name);
-  };
+  }, [credentials, activeTab]);
 
-  const handleEpisodeClick = (episode: any) => {
+  const handleEpisodeClick = useCallback((episode: any) => {
     // Instead of playing, show trial prompt
     setTrialPromptItem(episode.title || `الحلقة ${episode.episode_num || ''}`);
-  };
+  }, []);
 
-  const filteredCategories = categoryFilter
-    ? categories.filter(c => c.category_name.toLowerCase().includes(categoryFilter.toLowerCase()))
-    : categories;
+  const filteredCategories = useMemo(() => {
+    if (!categoryFilter) return categories;
+    return categories.filter(c => c.category_name.toLowerCase().includes(categoryFilter.toLowerCase()));
+  }, [categories, categoryFilter]);
 
+  /* ── Debounced in-category search — 250ms delay to avoid filtering on every keystroke ── */
+  const debouncedInCategorySearch = useDebounce(inCategorySearch, 250);
+
+  /* ── Indexed search: use the pre-built index for instant filtering ── */
   const filteredStreams = useMemo(() => {
-    const q = inCategorySearch.trim().toLowerCase();
+    const q = debouncedInCategorySearch.trim().toLowerCase();
     if (!q) return streams;
-    return streams.filter((s) => s.name.toLowerCase().includes(q));
-  }, [streams, inCategorySearch]);
+
+    // Use the search index for fast lookup
+    const index = searchIndexRef.current;
+    const terms = q.split(/\s+/).filter(Boolean);
+
+    const matchingIds = new Set<number>();
+    for (let i = 0; i < index.length; i++) {
+      const entry = index[i];
+      let match = true;
+      for (let t = 0; t < terms.length; t++) {
+        if (!entry.searchText.includes(terms[t])) {
+          match = false;
+          break;
+        }
+      }
+      if (match) matchingIds.add(entry.id);
+    }
+
+    return streams.filter((s) => matchingIds.has((s.stream_id || s.series_id)!));
+  }, [streams, debouncedInCategorySearch]);
 
   // بحث تدريجي في وضع "الكل": إذا النتائج قليلة، حمّل دفعة إضافية تلقائياً
   useEffect(() => {
-    if (!isAllSelected || !inCategorySearch.trim()) return;
+    if (!isAllSelected || !debouncedInCategorySearch.trim()) return;
     if (loadingStreams || allModeLoadingMore || !allModeHasMore) return;
     if (filteredStreams.length >= 24) return;
 
@@ -402,13 +477,25 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     return () => clearTimeout(t);
   }, [
     isAllSelected,
-    inCategorySearch,
+    debouncedInCategorySearch,
     loadingStreams,
     allModeLoadingMore,
     allModeHasMore,
     filteredStreams.length,
     loadMoreAllContent,
   ]);
+
+  /* ── Virtual grid configuration ── */
+  const columns = useMemo(() => getColumns(isAllSelected), [isAllSelected]);
+  const rowHeight = useMemo(() => getRowHeight(isAllSelected), [isAllSelected]);
+
+  const {
+    visibleItems,
+    totalHeight,
+    offsetY,
+    onScroll: onVirtualScroll,
+    containerRef: virtualContainerRef,
+  } = useVirtualGrid(filteredStreams, columns, rowHeight, 4);
 
   // Trial prompt overlay instead of video player
   if (trialPromptItem) {
@@ -677,17 +764,19 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
           </div>
         )}
 
-        {/* Content Grid */}
-        <div className="flex-1 overflow-y-auto p-4">
-          {showSearch && searchQuery ? (
-            // Search results
+        {/* Content area */}
+        {showSearch && searchQuery ? (
+          // Search results — not virtualized (small result sets)
+          <div className="flex-1 overflow-y-auto p-4">
             <SearchResults
               results={searchResults}
               isSearching={isSearching}
               query={searchQuery}
               onItemClick={handleStreamClick}
             />
-          ) : !selectedCategory && !isAllSelected ? (
+          </div>
+        ) : !selectedCategory && !isAllSelected ? (
+          <div className="flex-1 overflow-y-auto p-4">
             <div className="p-6 animate-fade-in">
               <h2 className="font-display text-xl font-bold text-foreground mb-2 text-center">اختر نوع المحتوى</h2>
               <p className="font-body text-sm text-muted-foreground text-center mb-8">اضغط على أي قسم ثم اختر الفئة لتصفح المحتوى</p>
@@ -716,57 +805,84 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                 ))}
               </div>
             </div>
-          ) : seriesInfo && selectedSeries ? (
+          </div>
+        ) : seriesInfo && selectedSeries ? (
+          <div className="flex-1 overflow-y-auto p-4">
             <SeriesDetail
               info={seriesInfo}
               title={selectedSeries.name}
               onBack={() => { setSeriesInfo(null); setSelectedSeries(null); }}
               onEpisodeClick={handleEpisodeClick}
             />
-          ) : loadingStreams ? (
+          </div>
+        ) : loadingStreams ? (
+          <div className="flex-1 overflow-y-auto p-4">
             <div className={`grid gap-3 ${isAllSelected ? 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8' : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'}`}>
               {Array.from({ length: 12 }).map((_, i) => (
                 <div key={i} className="aspect-[2/3] rounded-lg bg-muted animate-pulse" />
               ))}
             </div>
-          ) : (
-            <div className="space-y-4">
-              <div className={`grid gap-3 animate-fade-in ${isAllSelected ? 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8' : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'}`}>
-                {(Array.isArray(filteredStreams) ? filteredStreams : []).map((item) => (
-                  <ContentCard key={item.stream_id || item.series_id} item={item} onClick={() => handleStreamClick(item)} />
-                ))}
-                {filteredStreams.length === 0 && (
-                  <div className="col-span-full flex flex-col items-center justify-center py-16 gap-3">
-                    {(allModeLoadingMore || (isAllSelected && allModeHasMore && inCategorySearch.trim())) ? (
-                      <>
-                        <div className="relative w-10 h-10">
-                          <div className="absolute inset-0 rounded-full border-[3px] border-primary/20" />
-                          <div className="absolute inset-0 rounded-full border-[3px] border-transparent border-t-primary animate-spin" />
-                        </div>
-                        <p className="font-body text-sm text-muted-foreground">
-                          {inCategorySearch.trim() ? `جاري البحث عن "${inCategorySearch}"...` : 'جاري تحميل المزيد...'}
-                        </p>
-                      </>
-                    ) : (
-                      <>
-                        <svg className="text-muted-foreground/40" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.5">
-                          <circle cx="18" cy="18" r="12" />
-                          <path d="M27 27L35 35" strokeLinecap="round" />
-                          <path d="M12 18H24" strokeLinecap="round" />
-                        </svg>
-                        <p className="font-body text-sm text-muted-foreground">
-                          {inCategorySearch
-                            ? `لا توجد نتائج لـ "${inCategorySearch}"`
-                            : 'لا يوجد محتوى في هذه الفئة'}
-                        </p>
-                      </>
-                    )}
+          </div>
+        ) : (
+          /* ══════════════════════════════════════════
+           * VIRTUAL SCROLLING CONTAINER
+           * Only renders visible rows + buffer.
+           * Ghost div maintains correct scrollbar height.
+           * ══════════════════════════════════════════ */
+          <div
+            ref={virtualContainerRef as React.RefObject<HTMLDivElement>}
+            className="flex-1 overflow-y-auto"
+            onScroll={onVirtualScroll}
+          >
+            <div className="p-4">
+              {filteredStreams.length > 0 ? (
+                <div style={{ height: totalHeight, position: 'relative' }}>
+                  <div
+                    style={{ transform: `translateY(${offsetY}px)` }}
+                    className={`grid gap-3 ${isAllSelected ? 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8' : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'}`}
+                  >
+                    {visibleItems.map((item) => (
+                      <MemoizedContentCard
+                        key={item.stream_id || item.series_id}
+                        item={item}
+                        onClick={() => handleStreamClick(item)}
+                      />
+                    ))}
                   </div>
-                )}
-              </div>
+                </div>
+              ) : (
+                /* Empty / loading state */
+                <div className="flex flex-col items-center justify-center py-16 gap-3">
+                  {(allModeLoadingMore || (isAllSelected && allModeHasMore && debouncedInCategorySearch.trim())) ? (
+                    <>
+                      <div className="relative w-10 h-10">
+                        <div className="absolute inset-0 rounded-full border-[3px] border-primary/20" />
+                        <div className="absolute inset-0 rounded-full border-[3px] border-transparent border-t-primary animate-spin" />
+                      </div>
+                      <p className="font-body text-sm text-muted-foreground">
+                        {debouncedInCategorySearch.trim() ? `جاري البحث عن "${inCategorySearch}"...` : 'جاري تحميل المزيد...'}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <svg className="text-muted-foreground/40" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.5">
+                        <circle cx="18" cy="18" r="12" />
+                        <path d="M27 27L35 35" strokeLinecap="round" />
+                        <path d="M12 18H24" strokeLinecap="round" />
+                      </svg>
+                      <p className="font-body text-sm text-muted-foreground">
+                        {inCategorySearch
+                          ? `لا توجد نتائج لـ "${inCategorySearch}"`
+                          : 'لا يوجد محتوى في هذه الفئة'}
+                      </p>
+                    </>
+                  )}
+                </div>
+              )}
 
-              {isAllSelected && !inCategorySearch.trim() && allModeHasMore && (
-                <div className="flex justify-center">
+              {/* Load more button (only when not searching and more data exists) */}
+              {isAllSelected && !debouncedInCategorySearch.trim() && allModeHasMore && (
+                <div className="flex justify-center mt-4">
                   <button
                     onClick={() => void loadMoreAllContent(false)}
                     disabled={allModeLoadingMore}
@@ -777,14 +893,14 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                 </div>
               )}
 
-              {isAllSelected && inCategorySearch.trim() && allModeHasMore && (
-                <p className="text-center text-[11px] text-muted-foreground font-body">
+              {isAllSelected && debouncedInCategorySearch.trim() && allModeHasMore && (
+                <p className="text-center text-[11px] text-muted-foreground font-body mt-4">
                   يتم توسيع نتائج البحث تدريجياً أثناء الكتابة...
                 </p>
               )}
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </main>
     </div>
   );
@@ -833,7 +949,7 @@ const SearchResults: React.FC<{
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
             {items.map((item: any) => (
-              <ContentCard
+              <MemoizedContentCard
                 key={item.stream_id || item.series_id}
                 item={item}
                 onClick={() => onItemClick(item, type)}
@@ -862,6 +978,7 @@ const proxyImageUrl = (url: string): string => {
   return optimized;
 };
 
+/* ── ContentCard wrapped in React.memo to prevent unnecessary re-renders ── */
 const ContentCard: React.FC<{ item: StreamItem; onClick: () => void }> = ({ item, onClick }) => {
   const [imgError, setImgError] = useState(false);
   const rawImg = item.stream_icon || item.cover;
@@ -878,6 +995,7 @@ const ContentCard: React.FC<{ item: StreamItem; onClick: () => void }> = ({ item
         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
         onError={() => setImgError(true)}
         loading="lazy"
+        decoding="async"
       />
       <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
       <div className="absolute bottom-0 left-0 right-0 p-2 bg-gradient-to-t from-background/90 to-transparent">
@@ -891,6 +1009,14 @@ const ContentCard: React.FC<{ item: StreamItem; onClick: () => void }> = ({ item
     </button>
   );
 };
+
+/* React.memo — only re-render when item id or onClick reference changes */
+const MemoizedContentCard = React.memo(ContentCard, (prev, next) => {
+  return (
+    (prev.item.stream_id || prev.item.series_id) === (next.item.stream_id || next.item.series_id) &&
+    prev.onClick === next.onClick
+  );
+});
 
 const SeriesDetail: React.FC<{
   info: any;
