@@ -422,7 +422,7 @@ const StorePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Product Details - Accordion */}
+      {/* Product Details - Collapsible */}
       <section id="details" className="py-10 bg-card/20">
         <div className="max-w-3xl mx-auto px-4">
           <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-2">وصف المنتج</h2>
@@ -431,63 +431,66 @@ const StorePage: React.FC = () => {
           <div className="p-5 rounded-2xl bg-card border border-border/50 mb-6">
             <h3 className="font-display text-base font-bold text-foreground mb-2 flex items-center gap-2">✨ اشتراك Flix Pro – سيرفر أجنبي بثبات عالي</h3>
             <p className="font-body text-sm text-muted-foreground leading-relaxed">لو تبي اشتراك ما يقطع ولا يعلّق، هذا هو الخيار الصح. سيرفر أجنبي قوي ومدعوم باللغة العربية 100% (قنوات + ترجمة + محتوى).</p>
+
+            {!showMoreDetails && (
+              <button
+                onClick={() => setShowMoreDetails(true)}
+                className="mt-4 flex items-center gap-1.5 font-display text-sm font-bold text-primary hover:text-primary/80 transition-colors mx-auto"
+              >
+                المزيد
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+            )}
           </div>
 
-          <Accordion type="single" collapsible className="space-y-3">
-            <AccordionItem value="content" className="border border-border/50 rounded-xl overflow-hidden bg-card">
-              <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">🔥 المحتوى</AccordionTrigger>
-              <AccordionContent className="px-5 pb-5">
-                <ul className="space-y-3 font-body text-sm text-muted-foreground">
-                  <li className="flex items-start gap-2.5"><span className="shrink-0">📡</span><span><strong className="text-foreground">+14,903 قناة عربية وعالمية</strong> — تشمل كل اللي تحتاجه:<br/>⚽ beIN Sports – MBC – ثمانية – قنوات رياضية وترفيهية كاملة</span></li>
-                  <li className="flex items-start gap-2.5"><span className="shrink-0">🎬</span><span><strong className="text-foreground">أكثر من 63,576 فيلم</strong></span></li>
-                  <li className="flex items-start gap-2.5"><span className="shrink-0">📺</span><span><strong className="text-foreground">أكثر من 14,793 مسلسل</strong></span></li>
-                  <li className="text-xs text-muted-foreground/70 pr-7">مكتبة ضخمة ومحدثة باستمرار</li>
-                </ul>
-              </AccordionContent>
-            </AccordionItem>
+          {showMoreDetails && (
+            <Accordion type="single" collapsible className="space-y-3 animate-fade-in">
+              <AccordionItem value="content" className="border border-border/50 rounded-xl overflow-hidden bg-card">
+                <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">🔥 المحتوى</AccordionTrigger>
+                <AccordionContent className="px-5 pb-5">
+                  <ul className="space-y-3 font-body text-sm text-muted-foreground">
+                    <li className="flex items-start gap-2.5"><span className="shrink-0">📡</span><span><strong className="text-foreground">+14,903 قناة عربية وعالمية</strong> — تشمل كل اللي تحتاجه:<br/>⚽ beIN Sports – MBC – ثمانية – قنوات رياضية وترفيهية كاملة</span></li>
+                    <li className="flex items-start gap-2.5"><span className="shrink-0">🎬</span><span><strong className="text-foreground">أكثر من 63,576 فيلم</strong></span></li>
+                    <li className="flex items-start gap-2.5"><span className="shrink-0">📺</span><span><strong className="text-foreground">أكثر من 14,793 مسلسل</strong></span></li>
+                    <li className="text-xs text-muted-foreground/70 pr-7">مكتبة ضخمة ومحدثة باستمرار</li>
+                  </ul>
+                </AccordionContent>
+              </AccordionItem>
 
-            <AccordionItem value="quality" className="border border-border/50 rounded-xl overflow-hidden bg-card">
-              <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">⚡ الجودة والثبات</AccordionTrigger>
-              <AccordionContent className="px-5 pb-5">
-                <ul className="space-y-2.5 font-body text-sm text-muted-foreground">
-                  <li className="flex items-center gap-2.5"><span className="text-primary">✅</span> بث مستقر بدون تقطيع أو تأخير</li>
-                  <li className="flex items-center gap-2.5"><span className="text-primary">✅</span> جودة عالية تصل إلى 4K</li>
-                  <li className="flex items-center gap-2.5"><span className="text-primary">✅</span> السيرفر مصمم لتحمّل الضغط وقت المباريات</li>
-                </ul>
-              </AccordionContent>
-            </AccordionItem>
+              <AccordionItem value="quality" className="border border-border/50 rounded-xl overflow-hidden bg-card">
+                <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">⚡ الجودة والثبات</AccordionTrigger>
+                <AccordionContent className="px-5 pb-5">
+                  <ul className="space-y-2.5 font-body text-sm text-muted-foreground">
+                    <li className="flex items-center gap-2.5"><span className="text-primary">✅</span> بث مستقر بدون تقطيع أو تأخير</li>
+                    <li className="flex items-center gap-2.5"><span className="text-primary">✅</span> جودة عالية تصل إلى 4K</li>
+                    <li className="flex items-center gap-2.5"><span className="text-primary">✅</span> السيرفر مصمم لتحمّل الضغط وقت المباريات</li>
+                  </ul>
+                </AccordionContent>
+              </AccordionItem>
 
-            <AccordionItem value="compat" className="border border-border/50 rounded-xl overflow-hidden bg-card">
-              <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">📱 التوافق</AccordionTrigger>
-              <AccordionContent className="px-5 pb-5">
-                <p className="font-body text-sm text-muted-foreground mb-3">يشتغل على:</p>
-                <div className="grid grid-cols-2 gap-2.5 font-body text-sm text-muted-foreground">
-                  <span className="flex items-center gap-2">📺 الشاشات الذكية</span>
-                  <span className="flex items-center gap-2">📱 الجوال</span>
-                  <span className="flex items-center gap-2">💻 الكمبيوتر</span>
-                  <span className="flex items-center gap-2">📡 أجهزة IPTV</span>
-                </div>
-              </AccordionContent>
-            </AccordionItem>
+              <AccordionItem value="compat" className="border border-border/50 rounded-xl overflow-hidden bg-card">
+                <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">📱 التوافق</AccordionTrigger>
+                <AccordionContent className="px-5 pb-5">
+                  <p className="font-body text-sm text-muted-foreground mb-3">يشتغل على:</p>
+                  <div className="grid grid-cols-2 gap-2.5 font-body text-sm text-muted-foreground">
+                    <span className="flex items-center gap-2">📺 الشاشات الذكية</span>
+                    <span className="flex items-center gap-2">📱 الجوال</span>
+                    <span className="flex items-center gap-2">💻 الكمبيوتر</span>
+                    <span className="flex items-center gap-2">📡 أجهزة IPTV</span>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
 
-            <AccordionItem value="activate" className="border border-border/50 rounded-xl overflow-hidden bg-card">
-              <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">🚀 طرق التفعيل</AccordionTrigger>
-              <AccordionContent className="px-5 pb-5">
-                <p className="font-body text-sm text-muted-foreground leading-relaxed">
-                  بعد إتمام الدفع، ستصلك بيانات التفعيل عبر الواتساب خلال دقائق.
-                </p>
-              </AccordionContent>
-            </AccordionItem>
-
-            <AccordionItem value="refund" className="border border-border/50 rounded-xl overflow-hidden bg-card">
-              <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">🔄 سياسة الاسترداد</AccordionTrigger>
-              <AccordionContent className="px-5 pb-5">
-                <p className="font-body text-sm text-muted-foreground leading-relaxed">
-                  الاشتراكات الرقمية غير قابلة للاسترداد بعد التفعيل. ننصح بتجربة الباقة الشهرية أولاً. في حال وجود مشكلة تقنية، فريق الدعم جاهز لمساعدتك.
-                </p>
-              </AccordionContent>
-            </AccordionItem>
-          </Accordion>
+              <AccordionItem value="activate" className="border border-border/50 rounded-xl overflow-hidden bg-card">
+                <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">🚀 طرق التفعيل</AccordionTrigger>
+                <AccordionContent className="px-5 pb-5">
+                  <p className="font-body text-sm text-muted-foreground leading-relaxed">
+                    بعد إتمام الدفع، ستصلك بيانات التفعيل عبر الواتساب خلال دقائق.
+                  </p>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          )}
         </div>
       </section>
 

@@ -52,7 +52,7 @@ const TAB_CONFIG: { key: TabType; label: string; icon: React.ReactNode }[] = [
   },
   {
     key: 'series',
-    label: 'المسلسلات',
+    label: '🍿 المسلسلات',
     icon: (
       <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5">
         <rect x="1" y="4" width="11" height="10" rx="1.5" />
