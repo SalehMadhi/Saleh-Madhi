@@ -65,9 +65,7 @@ const ReviewsCarousel: React.FC = () => {
 
   const r = reviews[current];
 
-  // RTL: "next" slides from left, "prev" slides from right
   const exitTransform = slideDir === 'next' ? 'translate-x-full' : '-translate-x-full';
-  const enterFrom = slideDir === 'next' ? '-translate-x-full' : 'translate-x-full';
 
   return (
     <div className="relative" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
@@ -154,6 +152,9 @@ const AnimatedCounter: React.FC<{ target: number; suffix?: string; prefix?: stri
 
 const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
   const [selectedVariant, setSelectedVariant] = useState<string | null>(null);
+  const [showStickyBtn, setShowStickyBtn] = useState(false);
+  const [showSummary, setShowSummary] = useState(false);
+  const heroRef = useRef<HTMLElement>(null);
 
   // Ordered for 2x2 grid: yearly, semi, quarterly, monthly
   const gridVariants = ['yearly', 'semi', 'quarterly', 'monthly']
@@ -162,10 +163,55 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
 
   const selectedV = variants.find(v => v.id === selectedVariant) || null;
 
+  /* ── IntersectionObserver for sticky CTA ── */
+  useEffect(() => {
+    const hero = heroRef.current;
+    if (!hero) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        // Show sticky CTA when hero leaves viewport
+        setShowStickyBtn(!entry.isIntersecting);
+      },
+      { threshold: 0 }
+    );
+    observer.observe(hero);
+    return () => observer.disconnect();
+  }, []);
+
+  /* ── Navbar scroll transparency ── */
+  useEffect(() => {
+    const handleScroll = () => {
+      const navbar = document.querySelector('.navbar-scroll') as HTMLElement;
+      if (!navbar) return;
+      if (window.scrollY > 50) {
+        navbar.style.background = 'rgba(0,0,0,0.85)';
+        navbar.style.backdropFilter = 'blur(12px)';
+      } else {
+        navbar.style.background = 'transparent';
+        navbar.style.backdropFilter = 'none';
+      }
+    };
+    handleScroll(); // initial
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  /* ── Show summary bar when package selected ── */
+  useEffect(() => {
+    if (selectedV) {
+      setShowSummary(true);
+    }
+  }, [selectedV]);
+
+  const closeSummary = () => {
+    setShowSummary(false);
+    setSelectedVariant(null);
+  };
+
   return (
     <div className="min-h-screen bg-background" dir="rtl">
-      {/* Hero Section — Cinematic Netflix-inspired background */}
-      <section id="hero" className="relative overflow-hidden min-h-[85vh] flex items-center">
+      {/* ═══ Hero Section — Logo removed, now in navbar ═══ */}
+      <section ref={heroRef} id="hero" className="relative overflow-hidden min-h-[85vh] flex items-center">
         {/* Diagonal poster grid background with Ken Burns */}
         <div className="absolute inset-0 ken-burns">
           <div className="poster-grid">
@@ -177,21 +223,17 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
           </div>
         </div>
 
-        {/* Dark gradient overlay for text readability */}
+        {/* Dark gradient overlay */}
         <div className="absolute inset-0 hero-overlay" />
-        {/* Extra bottom fade to next section */}
+        {/* Bottom fade */}
         <div className="absolute bottom-0 left-0 right-0 h-40 bg-gradient-to-t from-background to-transparent" />
 
-        <div className="relative max-w-6xl mx-auto px-4 py-20 md:py-28 w-full z-10">
+        {/* padding-top for fixed navbar clearance */}
+        <div className="relative max-w-6xl mx-auto px-4 pt-28 pb-20 md:pt-32 md:pb-28 w-full z-10">
           <div className="text-center space-y-6">
-            {/* Logo with animation */}
-            <div className="flex justify-center mb-2">
-              <img src="/logo-icon-transparent.png" alt="فليكس برو" width={149} height={128} fetchPriority="high" className="h-24 md:h-32 object-contain drop-shadow-2xl animate-[fadeInScale_1.2s_ease-out_forwards]" />
-            </div>
-
-            {/* Brand Name — larger, bolder, with text-shadow */}
+            {/* Brand Name — larger, bolder */}
             <div>
-              <h1
+              <h2
                 className="font-display font-black bg-gradient-to-l from-gold via-gold to-primary bg-clip-text text-transparent animate-fade-in"
                 style={{
                   fontSize: 'clamp(2rem, 5vw, 3.5rem)',
@@ -199,12 +241,11 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
                 }}
               >
                 فليكس برو
-              </h1>
-              {/* Gradient underline accent */}
+              </h2>
               <span className="headline-underline" />
             </div>
 
-            {/* Subtitle — slightly larger, lighter color */}
+            {/* Subtitle */}
             <p
               className="font-display text-xl md:text-2xl font-medium animate-fade-in leading-relaxed max-w-3xl mx-auto"
               style={{ animationDelay: '0.2s', animationFillMode: 'both', color: '#e5e5e5' }}
@@ -226,7 +267,7 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
               ))}
             </div>
 
-            {/* CTA Buttons — Netflix-style */}
+            {/* CTA Buttons */}
             <div className="flex flex-wrap items-center justify-center gap-4 mt-8 animate-fade-in" style={{ animationDelay: '0.6s', animationFillMode: 'both' }}>
               <button
                 onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })}
@@ -389,7 +430,6 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
           <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-2">وصف المنتج</h2>
           <p className="font-body text-muted-foreground text-center mb-6">كل اللي تحتاج تعرفه عن اشتراك Flix Pro</p>
 
-          {/* Intro text */}
           <div className="p-5 rounded-2xl bg-card border border-border/50 mb-6">
             <h3 className="font-display text-base font-bold text-foreground mb-2 flex items-center gap-2">✨ اشتراك Flix Pro – سيرفر أجنبي بثبات عالي</h3>
             <p className="font-body text-sm text-muted-foreground leading-relaxed">لو تبي اشتراك ما يقطع ولا يعلّق، هذا هو الخيار الصح. سيرفر أجنبي قوي ومدعوم باللغة العربية 100% (قنوات + ترجمة + محتوى).</p>
@@ -453,7 +493,7 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-      {/* Reviews – Auto-scrolling carousel */}
+      {/* Reviews */}
       <section className="py-10">
         <div className="max-w-4xl mx-auto px-4">
           <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-6">آراء العملاء</h2>
@@ -495,7 +535,7 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-      {/* Floating WhatsApp Button - above sticky bar */}
+      {/* Floating WhatsApp Button */}
       <a
         href={WA_LINK}
         target="_blank"
@@ -516,30 +556,65 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
         </div>
       </a>
 
-      {/* Sticky Bottom Action Bar - only when a package is selected */}
-      {selectedV && (
-        <div className="fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-md border-t border-border/50 shadow-2xl shadow-background/80 animate-fade-in">
-          <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3" dir="rtl">
-            <div className="flex-1 min-w-0">
-              <p className="font-body text-xs text-muted-foreground truncate">
-                إجمالي الاشتراك ({selectedV.label}):
-              </p>
-              <p className="font-display text-lg font-bold text-foreground">{selectedV.price} ر.س</p>
-            </div>
-            <button
-              onClick={() => {
-                if (selectedV.paymentUrl) {
-                  window.open(selectedV.paymentUrl, '_blank');
-                }
-              }}
-              className="shrink-0 px-6 py-3 rounded-full bg-gradient-to-l from-primary to-primary/80 text-primary-foreground font-display font-bold text-sm hover:brightness-110 transition-all duration-300 shadow-lg shadow-primary/25 border border-primary-foreground/10"
-            >
-              اشترك الآن - {selectedV.price} ر.س
-            </button>
-          </div>
-        </div>
+      {/* ═══ CHANGE 3: Sticky Bottom CTA (scroll-triggered) ═══ */}
+      {showStickyBtn && !showSummary && (
+        <button
+          onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })}
+          className="fixed bottom-0 left-0 right-0 z-40 h-14 font-display font-bold text-lg text-primary-foreground flex items-center justify-center transition-transform duration-300"
+          style={{
+            background: 'linear-gradient(90deg, hsl(var(--gold)), hsl(var(--primary)))',
+            boxShadow: '0 -4px 20px rgba(0,0,0,0.4)',
+            animation: 'slideUpIn 0.3s ease forwards',
+          }}
+        >
+          اشترك الآن
+        </button>
       )}
 
+      {/* ═══ CHANGE 4: Pricing Summary Bar ═══ */}
+      {showSummary && selectedV && (
+        <>
+          {/* Backdrop to dismiss */}
+          <div className="fixed inset-0 z-40" onClick={closeSummary} />
+          <div
+            className="fixed bottom-0 left-0 right-0 z-50 transition-transform duration-[350ms]"
+            style={{
+              background: '#1a1a2e',
+              borderTop: '2px solid transparent',
+              borderImage: 'linear-gradient(90deg, hsl(var(--gold)), hsl(var(--primary))) 1',
+              animation: 'slideUpIn 0.35s cubic-bezier(0.4,0,0.2,1) forwards',
+            }}
+            dir="rtl"
+          >
+            {/* Drag handle */}
+            <div className="flex justify-center pt-3 pb-1">
+              <div className="w-10 h-1 rounded-full bg-muted-foreground/30" />
+            </div>
+            <div className="px-5 pb-5 space-y-3">
+              {/* Row 1: Package name | Duration */}
+              <div className="flex items-center justify-between">
+                <span className="font-display text-sm font-bold text-foreground">{selectedV.label}</span>
+                <span className="font-body text-sm text-muted-foreground">{selectedV.duration}</span>
+              </div>
+              {/* Row 2: Total */}
+              <div className="flex items-center justify-between">
+                <span className="font-body text-sm text-muted-foreground">إجمالي الاشتراك</span>
+                <span className="font-display text-2xl font-bold text-foreground">{selectedV.price} <span className="text-sm font-normal text-muted-foreground">ر.س</span></span>
+              </div>
+              {/* Row 3: CTA button */}
+              <button
+                onClick={() => {
+                  if (selectedV.paymentUrl) window.open(selectedV.paymentUrl, '_blank');
+                }}
+                className="w-full py-3 rounded-lg font-display font-bold text-base text-primary-foreground transition-all hover:brightness-110"
+                style={{ background: 'linear-gradient(90deg, hsl(var(--gold)), hsl(var(--primary)))' }}
+              >
+                أتمم الاشتراك
+              </button>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 };

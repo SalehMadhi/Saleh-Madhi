@@ -85,6 +85,12 @@
   }
 }
 
+/* Slide up animation for sticky bottom elements */
+@keyframes slideUpIn {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
 @keyframes fadeInScale {
   0% {
     opacity: 0;

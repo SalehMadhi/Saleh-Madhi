@@ -5,8 +5,9 @@ import StoreLayout from '@/components/store/StoreLayout';
 const Dashboard = lazy(() => import('@/components/Dashboard'));
 const StorePage = lazy(() => import('@/components/store/StorePage'));
 const FreeTrialPage = lazy(() => import('@/components/FreeTrialPage'));
+const SpeedTestPage = lazy(() => import('@/components/SpeedTestPage'));
 
-type Section = 'store' | 'live' | 'vod' | 'series' | 'trial';
+type Section = 'store' | 'live' | 'vod' | 'series' | 'trial' | 'speedtest';
 
 const AppContent = () => {
   const { isAuthenticated } = useAuth();
@@ -16,11 +17,22 @@ const AppContent = () => {
     // If not authenticated, still show store but IPTV sections will need login
   }
 
+  // Full-screen pages (no layout wrapper)
   if (activeSection === 'trial') {
     return (
       <Suspense fallback={<div className="min-h-screen bg-background" />}>
         <FreeTrialPage onBack={() => setActiveSection('store')} />
       </Suspense>
+    );
+  }
+
+  if (activeSection === 'speedtest') {
+    return (
+      <StoreLayout activeSection={activeSection} onNavigate={setActiveSection}>
+        <Suspense fallback={<div className="min-h-screen bg-background" />}>
+          <SpeedTestPage onBack={() => setActiveSection('store')} />
+        </Suspense>
+      </StoreLayout>
     );
   }
 
