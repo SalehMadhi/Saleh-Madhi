@@ -69,33 +69,8 @@ const TAB_CONFIG: { key: TabType; label: string; icon: React.ReactNode }[] = [
 const ALL_PAGE_TARGET = 180;
 const ALL_CATEGORY_BATCH = 8;
 
-/* ── Responsive column count helper ── */
-const getColumns = (isAllSelected: boolean): number => {
-  const w = typeof window !== 'undefined' ? window.innerWidth : 1024;
-  if (isAllSelected) {
-    if (w < 640) return 3;
-    if (w < 768) return 4;
-    if (w < 1024) return 5;
-    if (w < 1280) return 6;
-    return 8;
-  }
-  if (w < 640) return 2;
-  if (w < 768) return 3;
-  if (w < 1024) return 4;
-  if (w < 1280) return 5;
-  return 6;
-};
-
-/* ── Row height: card aspect-[2/3] + gap. Estimated per viewport. ── */
-const getRowHeight = (isAllSelected: boolean): number => {
-  const w = typeof window !== 'undefined' ? window.innerWidth : 1024;
-  const cols = getColumns(isAllSelected);
-  const gap = 12; // gap-3 = 12px
-  const padding = 32; // p-4 on each side = 32
-  const cardWidth = (w - padding - gap * (cols - 1)) / cols;
-  const cardHeight = cardWidth * 1.5; // aspect 2/3
-  return cardHeight + gap;
-};
+/* ── BUG FIX 3: Page size for "load more" pagination ── */
+const PAGE_SIZE = 40;
 
 /* ── Build search index once for instant filtering ── */
 function buildSearchIndex(items: StreamItem[]): SearchIndexEntry[] {
