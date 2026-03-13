@@ -122,6 +122,13 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
   const [allModeHasMore, setAllModeHasMore] = useState(false);
   const [allHasMoreByTab, setAllHasMoreByTab] = useState<Record<TabType, boolean>>({ live: false, vod: false, series: false });
 
+  /* ── SERVER-SIDE SEARCH: mode, results, loading, cache ── */
+  const [searchMode, setSearchMode] = useState<'browse' | 'search'>('browse');
+  const [serverSearchResults, setServerSearchResults] = useState<StreamItem[]>([]);
+  const [serverSearchLoading, setServerSearchLoading] = useState(false);
+  /* Cache full content lists per type so server is called only once per type per session */
+  const fullContentCacheRef = useRef<Record<TabType, StreamItem[] | null>>({ live: null, vod: null, series: null });
+
   /* ── BUG FIX 2: Store total counts in a ref so they never change after first load ── */
   const totalCountsRef = useRef<Record<TabType, number>>({ live: 0, vod: 0, series: 0 });
 
