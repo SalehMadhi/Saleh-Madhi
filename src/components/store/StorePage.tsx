@@ -503,20 +503,32 @@ const StorePage: React.FC = () => {
         </div>
       </section>
 
-      {/* FAQ */}
+      {/* FAQ — wrapped in a single collapsible */}
       <section id="faq" className="py-10 bg-card/20">
         <div className="max-w-3xl mx-auto px-4">
-          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-6">الأسئلة الشائعة</h2>
-          <Accordion type="single" collapsible className="space-y-3">
-            {faqs.map((faq, i) => (
-              <AccordionItem key={i} value={`faq-${i}`} className="border border-border/50 rounded-xl overflow-hidden bg-card">
-                <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">{faq.q}</AccordionTrigger>
-                <AccordionContent className="px-5 pb-5">
-                  <p className="font-body text-sm text-muted-foreground leading-relaxed">{faq.a}</p>
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
+          <Collapsible open={faqOpen} onOpenChange={setFaqOpen}>
+            <CollapsibleTrigger className="w-full flex items-center justify-center gap-2 mb-6 group cursor-pointer">
+              <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground">الأسئلة الشائعة</h2>
+              <svg
+                width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"
+                className={`text-muted-foreground transition-transform duration-300 ${faqOpen ? 'rotate-180' : ''}`}
+              >
+                <path d="M6 9l6 6 6-6"/>
+              </svg>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <Accordion type="single" collapsible className="space-y-3">
+                {faqs.map((faq, i) => (
+                  <AccordionItem key={i} value={`faq-${i}`} className="border border-border/50 rounded-xl overflow-hidden bg-card">
+                    <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">{faq.q}</AccordionTrigger>
+                    <AccordionContent className="px-5 pb-5">
+                      <p className="font-body text-sm text-muted-foreground leading-relaxed">{faq.a}</p>
+                    </AccordionContent>
+                  </AccordionItem>
+                ))}
+              </Accordion>
+            </CollapsibleContent>
+          </Collapsible>
         </div>
       </section>
 
