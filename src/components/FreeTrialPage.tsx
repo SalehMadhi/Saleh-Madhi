@@ -155,8 +155,13 @@ const FreeTrialPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             return (
               <div
                 key={i}
-                className="relative flex gap-4 animate-fade-in"
-                style={{ animationDelay: `${0.12 * (i + 1)}s`, animationFillMode: 'both' }}
+                ref={el => { stepRefs.current[i] = el; }}
+                className="relative flex gap-4 transition-all duration-700 ease-out"
+                style={{
+                  opacity: visibleSteps[i] ? 1 : 0,
+                  transform: visibleSteps[i] ? 'translateY(0)' : 'translateY(30px)',
+                  transitionDelay: `${i * 120}ms`,
+                }}
               >
                 {/* Timeline column: circle + line */}
                 <div className="flex flex-col items-center shrink-0" style={{ width: 48 }}>
