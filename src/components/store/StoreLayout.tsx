@@ -175,6 +175,16 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ activeSection, onNavigate, ch
           {/* Divider */}
           <div className="mx-5 my-2 h-px bg-border/30" />
 
+          <MenuItem
+            icon="🚀"
+            label="اختبار سرعة الإنترنت"
+            active={activeSection === 'speedtest'}
+            onClick={() => handleNav('speedtest')}
+          />
+
+          {/* Divider */}
+          <div className="mx-5 my-2 h-px bg-border/30" />
+
           {/* Section: معلومات */}
           <SectionHeader label="معلومات" />
           <MenuItem
@@ -191,20 +201,18 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ activeSection, onNavigate, ch
           {/* Divider */}
           <div className="mx-5 my-2 h-px bg-border/30" />
 
-          {/* Special: Speed Test */}
-          <div className="px-3 py-2">
-            <button
-              onClick={() => handleNav('speedtest')}
-              className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-xl font-display text-[15px] font-bold transition-all border ${
-                activeSection === 'speedtest'
-                  ? 'border-primary/40 bg-primary/10 text-primary'
-                  : 'border-border/30 bg-muted/30 text-foreground hover:bg-muted/50 hover:border-primary/20'
-              }`}
-            >
-              <span className="text-xl">🚀</span>
-              <span className="bg-gradient-to-l from-gold to-primary bg-clip-text text-transparent font-bold">اختبار سرعة الإنترنت</span>
-            </button>
-          </div>
+          {/* Section: تواصل معنا */}
+          <SectionHeader label="تواصل معنا" />
+          <MenuItem
+            icon="📷"
+            label="إنستغرام"
+            onClick={() => window.open('https://instagram.com/FLIXPRO.KSA', '_blank')}
+          />
+          <MenuItem
+            icon="💬"
+            label="واتساب"
+            onClick={() => window.open('https://wa.me/966506936877', '_blank')}
+          />
         </nav>
 
         {/* Footer */}
