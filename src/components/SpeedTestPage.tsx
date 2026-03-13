@@ -394,7 +394,7 @@ function getCapabilities(speed: number): CapabilityRow[] {
 /* ══════════════════════════════════════
    MAIN SPEED TEST PAGE
    ══════════════════════════════════════ */
-const SpeedTestPage: React.FC<SpeedTestPageProps> = ({ onBack }) => {
+const SpeedTestPage: React.FC = () => {
   const [phase, setPhase] = useState<Phase>('idle');
   const [displayValue, setDisplayValue] = useState(0);
   const [statusText, setStatusText] = useState('');

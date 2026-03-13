@@ -362,7 +362,7 @@ const StorePage: React.FC = () => {
       </section>
 
       {/* Content Showcase - Poster Marquees */}
-      <ContentShowcase onNavigate={onNavigate} />
+      <ContentShowcase />
 
       {/* Why Flix Pro */}
       <section className="py-10 bg-card/20">

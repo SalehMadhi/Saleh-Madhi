@@ -103,7 +103,8 @@ const PosterMarquee: React.FC<{ items: any[]; reverse?: boolean }> = ({ items })
 
 // ── Main component ──
 
-const ContentShowcase: React.FC<{ onNavigate: (section: string) => void }> = ({ onNavigate }) => {
+const ContentShowcase: React.FC = () => {
+  const navigate = useNavigate();
   const { credentials, isAuthenticated } = useAuth();
 
   const [data, setData] = useState<ContentCacheData>({ live: [], vod: [], series: [] });
