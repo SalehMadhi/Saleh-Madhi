@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
 const WA_NUMBER = '966506936877';
@@ -62,6 +62,28 @@ const FreeTrialPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const stepRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const [visibleSteps, setVisibleSteps] = useState<boolean[]>(new Array(steps.length).fill(false));
+
+  /* Scroll-triggered animations for timeline steps */
+  useEffect(() => {
+    const observers: IntersectionObserver[] = [];
+    stepRefs.current.forEach((el, i) => {
+      if (!el) return;
+      const obs = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) {
+            setVisibleSteps(prev => { const next = [...prev]; next[i] = true; return next; });
+            obs.disconnect();
+          }
+        },
+        { threshold: 0.2 }
+      );
+      obs.observe(el);
+      observers.push(obs);
+    });
+    return () => observers.forEach(o => o.disconnect());
+  }, []);
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -102,6 +124,15 @@ const FreeTrialPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   return (
     <div className="min-h-screen bg-background" dir="rtl">
       <div className="max-w-2xl mx-auto px-4 py-8 md:py-16">
+        {/* Back button */}
+        <button
+          onClick={onBack}
+          className="flex items-center gap-2 mb-6 font-display text-sm text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          الرجوع إلى المتجر
+        </button>
+
         {/* Header */}
         <div className="text-center mb-10">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-accent/10 text-accent font-display text-xs font-bold mb-4 animate-fade-in">
@@ -124,8 +155,13 @@ const FreeTrialPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             return (
               <div
                 key={i}
-                className="relative flex gap-4 animate-fade-in"
-                style={{ animationDelay: `${0.12 * (i + 1)}s`, animationFillMode: 'both' }}
+                ref={el => { stepRefs.current[i] = el; }}
+                className="relative flex gap-4 transition-all duration-700 ease-out"
+                style={{
+                  opacity: visibleSteps[i] ? 1 : 0,
+                  transform: visibleSteps[i] ? 'translateY(0)' : 'translateY(30px)',
+                  transitionDelay: `${i * 120}ms`,
+                }}
               >
                 {/* Timeline column: circle + line */}
                 <div className="flex flex-col items-center shrink-0" style={{ width: 48 }}>

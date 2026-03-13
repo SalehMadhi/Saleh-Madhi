@@ -17,9 +17,9 @@ interface ContentSection {
 }
 
 const sections: ContentSection[] = [
-  { key: 'live', title: 'القنوات المباشرة', count: '+14,600 قناة', icon: '📺' },
-  { key: 'vod', title: 'أفلام', count: '+63,000 فيلم', icon: '🎬' },
-  { key: 'series', title: 'مسلسلات', count: '+14,000 مسلسل', icon: '📀' },
+  { key: 'live', title: 'القنوات المباشرة', count: '+14,903 قناة', icon: '📺' },
+  { key: 'vod', title: 'أفلام', count: '+63,576 فيلم', icon: '🎬' },
+  { key: 'series', title: 'مسلسلات', count: '+14,793 مسلسل', icon: '📀' },
 ];
 
 // ── Image helpers ──

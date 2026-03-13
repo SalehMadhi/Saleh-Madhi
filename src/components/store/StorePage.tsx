@@ -342,8 +342,8 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
               {[
                 '⚽ دوريات عالمية ومحلية',
                 '🎬 أفلام ومسلسلات حصرية',
-                '📺 أكثر من 14,000 قناة',
-                '🎥 أكثر من 62,000 فيلم',
+                '📺 أكثر من 14,903 قناة',
+                '🎥 أكثر من 63,576 فيلم',
                 '🎞️ وثائقيات حصرية',
                 '🛠️ دعم فني 24 ساعة',
                 '🌐 سيرفرات أجنبية قوية',
@@ -440,9 +440,9 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
               <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">🔥 المحتوى</AccordionTrigger>
               <AccordionContent className="px-5 pb-5">
                 <ul className="space-y-3 font-body text-sm text-muted-foreground">
-                  <li className="flex items-start gap-2.5"><span className="shrink-0">📡</span><span><strong className="text-foreground">+14,600 قناة عربية وعالمية</strong> — تشمل كل اللي تحتاجه:<br/>⚽ beIN Sports – MBC – ثمانية – قنوات رياضية وترفيهية كاملة</span></li>
-                  <li className="flex items-start gap-2.5"><span className="shrink-0">🎬</span><span><strong className="text-foreground">أكثر من 63,000 فيلم</strong></span></li>
-                  <li className="flex items-start gap-2.5"><span className="shrink-0">📺</span><span><strong className="text-foreground">أكثر من 14,000 مسلسل</strong></span></li>
+                  <li className="flex items-start gap-2.5"><span className="shrink-0">📡</span><span><strong className="text-foreground">+14,903 قناة عربية وعالمية</strong> — تشمل كل اللي تحتاجه:<br/>⚽ beIN Sports – MBC – ثمانية – قنوات رياضية وترفيهية كاملة</span></li>
+                  <li className="flex items-start gap-2.5"><span className="shrink-0">🎬</span><span><strong className="text-foreground">أكثر من 63,576 فيلم</strong></span></li>
+                  <li className="flex items-start gap-2.5"><span className="shrink-0">📺</span><span><strong className="text-foreground">أكثر من 14,793 مسلسل</strong></span></li>
                   <li className="text-xs text-muted-foreground/70 pr-7">مكتبة ضخمة ومحدثة باستمرار</li>
                 </ul>
               </AccordionContent>
@@ -476,7 +476,7 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
               <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">🚀 طرق التفعيل</AccordionTrigger>
               <AccordionContent className="px-5 pb-5">
                 <p className="font-body text-sm text-muted-foreground leading-relaxed">
-                  بعد إتمام الدفع، ستصلك بيانات التفعيل عبر البريد الإلكتروني والواتساب خلال دقائق. يمكنك أيضاً الوصول لبيانات اشتراكك من صفحة حسابك.
+                  بعد إتمام الدفع، ستصلك بيانات التفعيل عبر الواتساب خلال دقائق.
                 </p>
               </AccordionContent>
             </AccordionItem>
