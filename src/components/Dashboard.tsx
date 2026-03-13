@@ -864,19 +864,20 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
            * ══════════════════════════════════════════ */
           <div className="flex-1 overflow-y-auto">
             <div className="p-4">
-              {/* BUG FIX 1: Correct empty state logic:
-                  - If still loading more in "all" mode AND searching → show spinner
-                  - If data loaded AND filtered results = 0 AND search query → show "no results"
-                  - If data loaded AND filtered results = 0 AND no query → show empty category
-                  - Otherwise → show content grid */}
-              {filteredStreams.length > 0 ? (
-                <>
-                  {/* BUG FIX 3: Result count above grid */}
-                  <p className="font-body text-[13px] text-muted-foreground pb-2">
-                    عرض {paginatedItems.length.toLocaleString('ar-SA')} من أصل {filteredStreams.length.toLocaleString('ar-SA')} نتيجة
+              {/* FIX 2: searchStatus state machine controls empty states */}
+              {searchStatus === 'searching' && filteredStreams.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-16 gap-3">
+                  <div className="relative w-10 h-10">
+                    <div className="absolute inset-0 rounded-full border-[3px] border-primary/20" />
+                    <div className="absolute inset-0 rounded-full border-[3px] border-transparent border-t-primary animate-spin" />
+                  </div>
+                  <p className="font-body text-sm text-muted-foreground">
+                    جاري البحث عن "{inCategorySearch}"...
                   </p>
-
-                  {/* Normal grid — no virtual scroll wrappers */}
+                </div>
+              ) : filteredStreams.length > 0 ? (
+                <>
+                  {/* FIX 1: Grid — removed result count line */}
                   <div className={`grid gap-3 ${isAllSelected ? 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8' : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'}`}>
                     {paginatedItems.map((item) => (
                       <MemoizedContentCard
@@ -887,58 +888,40 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                     ))}
                   </div>
 
-                  {/* BUG FIX 3: "Load more" button for local pagination */}
+                  {/* FIX 1: Simplified "Load More" — text only, no counts */}
                   {hasMorePages && (
-                    <div className="flex justify-center mt-6">
+                    <div className="flex justify-center py-8">
                       <button
                         onClick={() => setVisibleCount(prev => prev + PAGE_SIZE)}
                         className="px-8 py-3 rounded-xl bg-gradient-to-l from-primary to-primary/80 text-primary-foreground font-display text-sm font-bold hover:brightness-110 transition-all shadow-lg shadow-primary/25"
                       >
-                        عرض المزيد ({(filteredStreams.length - visibleCount).toLocaleString('ar-SA')} متبقي)
+                        عرض المزيد
                       </button>
                     </div>
                   )}
                 </>
-              ) : (
-                /* BUG FIX 1: Correct empty/no-results/loading state */
-                <div className="flex flex-col items-center justify-center py-16 gap-3">
-                  {(allModeLoadingMore || (isAllSelected && allModeHasMore && debouncedInCategorySearch.trim())) ? (
-                    /* Still fetching more batches while searching — show spinner */
-                    <>
-                      <div className="relative w-10 h-10">
-                        <div className="absolute inset-0 rounded-full border-[3px] border-primary/20" />
-                        <div className="absolute inset-0 rounded-full border-[3px] border-transparent border-t-primary animate-spin" />
-                      </div>
-                      <p className="font-body text-sm text-muted-foreground">
-                        {debouncedInCategorySearch.trim() ? `جاري البحث عن "${inCategorySearch}"...` : 'جاري تحميل المزيد...'}
-                      </p>
-                    </>
-                  ) : debouncedInCategorySearch.trim() ? (
-                    /* BUG FIX 1: Data loaded, search has no matches → show "no results" (NOT spinner) */
-                    <>
-                      <svg className="text-muted-foreground/40" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.5">
-                        <circle cx="18" cy="18" r="12" />
-                        <path d="M27 27L35 35" strokeLinecap="round" />
-                        <path d="M12 18H24" strokeLinecap="round" />
-                      </svg>
-                      <p className="font-body text-lg text-muted-foreground">لا توجد نتائج</p>
-                      <p className="font-body text-sm text-muted-foreground/70">
-                        لم يتم العثور على "{inCategorySearch}" — جرّب كلمة أخرى
-                      </p>
-                    </>
-                  ) : (
-                    /* No search query, just empty category */
-                    <>
-                      <svg className="text-muted-foreground/40" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.5">
-                        <circle cx="18" cy="18" r="12" />
-                        <path d="M27 27L35 35" strokeLinecap="round" />
-                        <path d="M12 18H24" strokeLinecap="round" />
-                      </svg>
-                      <p className="font-body text-sm text-muted-foreground">لا يوجد محتوى في هذه الفئة</p>
-                    </>
-                  )}
+              ) : debouncedInCategorySearch.trim() ? (
+                /* FIX 2: No results — shown after searchStatus resolves */
+                <div className="flex flex-col items-center justify-center py-16 gap-2">
+                  <svg className="text-muted-foreground/40" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.5">
+                    <circle cx="18" cy="18" r="12" />
+                    <path d="M27 27L35 35" strokeLinecap="round" />
+                    <path d="M12 18H24" strokeLinecap="round" />
+                  </svg>
+                  <p className="font-body text-lg text-muted-foreground">لا توجد نتائج لـ "{inCategorySearch}"</p>
+                  <p className="font-body text-sm text-muted-foreground/70">جرّب كلمة مختلفة أو تحقق من التهجئة</p>
                 </div>
-              )}
+              ) : (
+                /* Empty category */
+                <div className="flex flex-col items-center justify-center py-16 gap-2">
+                  <svg className="text-muted-foreground/40" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.5">
+                    <circle cx="18" cy="18" r="12" />
+                    <path d="M27 27L35 35" strokeLinecap="round" />
+                    <path d="M12 18H24" strokeLinecap="round" />
+                  </svg>
+                  <p className="font-body text-sm text-muted-foreground">لا يوجد محتوى في هذه الفئة</p>
+                </div>
+              )
 
               {/* Server-side "load more" for fetching additional categories in "all" mode */}
               {isAllSelected && !debouncedInCategorySearch.trim() && allModeHasMore && (
