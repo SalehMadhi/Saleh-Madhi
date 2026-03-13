@@ -193,6 +193,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series'; onNavigateTo
     setSelectedSeries(null);
     setShowSearch(false);
     setSearchQuery('');
+    setInCategorySearch('');
     fetchStreams(credentials, activeTab, selectedCategory)
       .then(setStreams)
       .catch(() => setStreams([]))
