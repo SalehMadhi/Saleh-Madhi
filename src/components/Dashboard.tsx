@@ -122,6 +122,12 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
   const [allModeHasMore, setAllModeHasMore] = useState(false);
   const [allHasMoreByTab, setAllHasMoreByTab] = useState<Record<TabType, boolean>>({ live: false, vod: false, series: false });
 
+  /* ── BUG FIX 2: Store total counts in a ref so they never change after first load ── */
+  const totalCountsRef = useRef<Record<TabType, number>>({ live: 0, vod: 0, series: 0 });
+
+  /* ── BUG FIX 3: "Load more" pagination state — replaces virtual scroll ── */
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
   const categoriesByTabRef = useRef<Record<TabType, Category[]>>({ live: [], vod: [], series: [] });
   const allModeStateRef = useRef<Record<TabType, { items: StreamItem[]; nextCategoryIndex: number; hasMore: boolean }>>({
     live: { items: [], nextCategoryIndex: 0, hasMore: false },
