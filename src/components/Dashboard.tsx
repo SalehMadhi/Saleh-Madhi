@@ -100,6 +100,18 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
   const searchTimeout = useRef<ReturnType<typeof setTimeout>>();
   const [categoryFilter, setCategoryFilter] = useState('');
   const [inCategorySearch, setInCategorySearch] = useState('');
+  const [allModeLoadingMore, setAllModeLoadingMore] = useState(false);
+  const [allModeHasMore, setAllModeHasMore] = useState(false);
+  const [allHasMoreByTab, setAllHasMoreByTab] = useState<Record<TabType, boolean>>({ live: false, vod: false, series: false });
+
+  const categoriesByTabRef = useRef<Record<TabType, Category[]>>({ live: [], vod: [], series: [] });
+  const allModeStateRef = useRef<Record<TabType, { items: StreamItem[]; nextCategoryIndex: number; hasMore: boolean }>>({
+    live: { items: [], nextCategoryIndex: 0, hasMore: false },
+    vod: { items: [], nextCategoryIndex: 0, hasMore: false },
+    series: { items: [], nextCategoryIndex: 0, hasMore: false },
+  });
+  const allModeInFlightRef = useRef<Record<TabType, boolean>>({ live: false, vod: false, series: false });
+  const activeTabRef = useRef<TabType>(activeTab);
 
   // Initial data loading progress — default to false if no credentials
   const [initialLoading, setInitialLoading] = useState(!!credentials);
