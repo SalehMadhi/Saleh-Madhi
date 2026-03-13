@@ -11,11 +11,13 @@ import {
 } from '@/components/ui/accordion';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
 
-// Cinematic poster thumbnails for hero background grid
-const POSTER_URLS = Array.from({ length: 18 }, (_, i) => {
-  const ids = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 23, 24, 25, 26, 27, 28];
-  return `https://picsum.photos/id/${ids[i]}/200/300`;
-});
+// Cinematic poster thumbnails for hero background grid — 4 rows of posters
+const POSTER_ROWS = [
+  Array.from({ length: 10 }, (_, i) => `https://picsum.photos/id/${10 + i}/200/300`),
+  Array.from({ length: 10 }, (_, i) => `https://picsum.photos/id/${20 + i}/200/300`),
+  Array.from({ length: 10 }, (_, i) => `https://picsum.photos/id/${30 + i}/200/300`),
+  Array.from({ length: 10 }, (_, i) => `https://picsum.photos/id/${40 + i}/200/300`),
+];
 
 const WA_LINK = 'https://wa.me/966506936877';
 
@@ -152,6 +154,7 @@ const StorePage: React.FC = () => {
   const navigate = useNavigate();
   const [selectedVariant, setSelectedVariant] = useState<string | null>(null);
   const [showStickyBtn, setShowStickyBtn] = useState(false);
+  const [stickyVisible, setStickyVisible] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
   const [showMoreDetails, setShowMoreDetails] = useState(false);
   const [faqOpen, setFaqOpen] = useState(false);
@@ -170,8 +173,16 @@ const StorePage: React.FC = () => {
     if (!hero) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        // Show sticky CTA when hero leaves viewport
-        setShowStickyBtn(!entry.isIntersecting);
+        const shouldShow = !entry.isIntersecting;
+        if (shouldShow) {
+          setShowStickyBtn(true);
+          // small delay so DOM renders before animating in
+          requestAnimationFrame(() => setStickyVisible(true));
+        } else {
+          setStickyVisible(false);
+          // wait for slide-down animation to finish before unmounting
+          setTimeout(() => setShowStickyBtn(false), 350);
+        }
       },
       { threshold: 0 }
     );
@@ -192,7 +203,7 @@ const StorePage: React.FC = () => {
         navbar.style.backdropFilter = 'none';
       }
     };
-    handleScroll(); // initial
+    handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
@@ -211,85 +222,100 @@ const StorePage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background" dir="rtl">
-      {/* ═══ Hero Section — Logo removed, now in navbar ═══ */}
-      <section ref={heroRef} id="hero" className="relative overflow-hidden min-h-[85vh] flex items-center">
-        {/* Diagonal poster grid background with Ken Burns */}
-        <div className="absolute inset-0 ken-burns">
-          <div className="poster-grid">
-            {POSTER_URLS.map((url, i) => (
-              <div key={i} className="poster-grid-item">
-                <img src={url} alt="" loading={i < 8 ? 'eager' : 'lazy'} draggable={false} />
+      {/* ═══ Hero Section ═══ */}
+      <section ref={heroRef} id="hero" className="relative overflow-hidden min-h-[85vh] flex items-end">
+        {/* Scrolling poster grid background */}
+        <div className="absolute inset-0" style={{ opacity: 0.6 }}>
+          <div className="absolute inset-0" style={{ transform: 'rotate(-15deg) scale(1.5)', transformOrigin: 'center center' }}>
+            {POSTER_ROWS.map((row, rowIdx) => (
+              <div
+                key={rowIdx}
+                className="flex gap-1.5 mb-1.5"
+                style={{
+                  animation: `heroMarquee${rowIdx % 2 === 0 ? '' : 'Reverse'} 40s linear infinite`,
+                  width: 'max-content',
+                }}
+              >
+                {/* Double the posters for seamless loop */}
+                {[...row, ...row].map((url, i) => (
+                  <div key={i} className="w-[120px] md:w-[150px] shrink-0 aspect-[2/3] rounded-md overflow-hidden bg-card">
+                    <img src={url} alt="" loading="lazy" draggable={false} className="w-full h-full object-cover" />
+                  </div>
+                ))}
               </div>
             ))}
           </div>
         </div>
 
-        {/* Dark gradient overlay */}
-        <div className="absolute inset-0 hero-overlay" />
-        {/* Bottom fade */}
-        <div className="absolute bottom-0 left-0 right-0 h-40 bg-gradient-to-t from-background to-transparent" />
+        {/* Gradient overlay — transparent top, dark bottom */}
+        <div className="absolute inset-0" style={{
+          background: 'linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.3) 30%, rgba(0,0,0,0.75) 55%, rgba(0,0,0,0.92) 75%, hsl(240 7% 6%) 100%)',
+        }} />
 
-        {/* padding-top for fixed navbar clearance */}
-        <div className="relative max-w-6xl mx-auto px-4 pt-28 pb-20 md:pt-32 md:pb-28 w-full z-10">
-          <div className="text-center space-y-6">
-            {/* Brand Name — larger, bolder */}
-            <div>
-              <h2
-                className="font-display font-black bg-gradient-to-l from-gold via-gold to-primary bg-clip-text text-transparent animate-fade-in"
-                style={{
-                  fontSize: 'clamp(2rem, 5vw, 3.5rem)',
-                  textShadow: '0 4px 30px rgba(0,0,0,0.5)',
-                }}
-              >
-                فليكس برو
-              </h2>
-              <span className="headline-underline" />
-            </div>
-
-            {/* Subtitle */}
-            <p
-              className="font-display text-xl md:text-2xl font-medium animate-fade-in leading-relaxed max-w-3xl mx-auto"
-              style={{ animationDelay: '0.2s', animationFillMode: 'both', color: '#e5e5e5' }}
+        {/* Content */}
+        <div className="relative max-w-6xl mx-auto px-4 pb-12 md:pb-16 w-full z-10">
+          <div className="text-center space-y-5">
+            {/* Marketing text line 1 — bold large */}
+            <h1
+              className="font-display font-black animate-fade-in"
+              style={{
+                fontSize: 'clamp(1.8rem, 5vw, 3rem)',
+                color: '#f0f0f0',
+              }}
             >
-              أكثر من 14 ألف قناة وأكثر من 62 ألف فيلم ومسلسل في اشتراك واحد، ويعمل على كل الأجهزة
+              بث مستقر بدون تقطيع
+            </h1>
+
+            {/* Marketing text line 2 — smaller */}
+            <p
+              className="font-display text-base md:text-xl font-medium animate-fade-in"
+              style={{ animationDelay: '0.15s', animationFillMode: 'both', color: '#b0b0b0' }}
+            >
+              سيرفرات أجنبية قوية مدعومة بالعربي بالكامل
             </p>
 
-            {/* Features pills */}
-            <div className="flex flex-wrap justify-center gap-3 animate-fade-in" style={{ animationDelay: '0.4s', animationFillMode: 'both' }}>
+            {/* Stats row — channels, movies, series */}
+            <div className="flex items-center justify-center gap-6 md:gap-10 animate-fade-in" style={{ animationDelay: '0.3s', animationFillMode: 'both' }}>
               {[
-                { icon: '🔴', text: 'بث مستقر 100%' },
-                { icon: '🎬', text: 'مكتبة ضخمة من الأفلام والمسلسلات والقنوات الرياضية' },
-                { icon: '⚡', text: 'تفعيل فوري' },
-              ].map((f, i) => (
-                <span key={i} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-black/50 border border-white/10 backdrop-blur-md font-body text-sm text-white/90">
-                  <span>{f.icon}</span>
-                  {f.text}
-                </span>
+                { number: '+14,903', label: 'قناة', icon: '📡' },
+                { number: '+63,576', label: 'فيلم', icon: '🎬' },
+                { number: '+14,793', label: 'مسلسل', icon: '🍿' },
+              ].map((s, i) => (
+                <div key={i} className="text-center">
+                  <span className="text-lg md:text-xl">{s.icon}</span>
+                  <p className="font-display text-lg md:text-2xl font-black" style={{ color: '#e0e0e0' }}>{s.number}</p>
+                  <p className="font-body text-xs md:text-sm" style={{ color: '#999' }}>{s.label}</p>
+                </div>
               ))}
             </div>
 
-            {/* CTA Buttons */}
-            <div className="flex flex-wrap items-center justify-center gap-4 mt-8 animate-fade-in" style={{ animationDelay: '0.6s', animationFillMode: 'both' }}>
+            {/* CTA Buttons — reordered */}
+            <div className="flex flex-col items-center gap-3 mt-6 animate-fade-in" style={{ animationDelay: '0.5s', animationFillMode: 'both' }}>
+              {/* Primary CTA — standalone */}
               <button
                 onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })}
-                className="btn-cta-primary font-display"
+                className="btn-cta-primary font-display text-lg px-10 py-4"
               >
                 اشترك الآن
               </button>
-              <button
-                onClick={() => navigate('/channels')}
-                className="btn-cta-secondary font-display"
-              >
-                <span className="hidden sm:inline">مشاهدة القنوات والأفلام والمسلسلات</span>
-                <span className="sm:hidden">مشاهدة الاشتراك</span>
-              </button>
-              <button
-                onClick={() => navigate('/free-trial')}
-                className="btn-cta-secondary font-display"
-                style={{ borderColor: 'hsl(168, 72%, 45%, 0.6)' }}
-              >
-                تجربة مجانية
-              </button>
+              {/* Secondary links — small, no background */}
+              <div className="flex items-center gap-6">
+                <button
+                  onClick={() => navigate('/channels')}
+                  className="font-display text-sm font-medium transition-colors hover:text-foreground"
+                  style={{ color: '#aaa' }}
+                >
+                  مشاهدة الاشتراك
+                </button>
+                <span style={{ color: '#555' }}>|</span>
+                <button
+                  onClick={() => navigate('/free-trial')}
+                  className="font-display text-sm font-medium transition-colors hover:text-foreground"
+                  style={{ color: '#aaa' }}
+                >
+                  تجربة مجانية
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -298,7 +324,7 @@ const StorePage: React.FC = () => {
       {/* Cinematic section divider */}
       <div className="hero-divider" />
 
-      {/* Stats Counter Strip */}
+      {/* Stats Counter Strip — moved up right after hero */}
       <section className="border-y border-border/50 bg-card/30 backdrop-blur-sm py-6">
         <div className="max-w-6xl mx-auto px-4">
           <div className="grid grid-cols-3 gap-4 md:gap-8 text-center">
@@ -602,25 +628,25 @@ const StorePage: React.FC = () => {
         </div>
       </a>
 
-      {/* ═══ CHANGE 3: Sticky Bottom CTA (scroll-triggered) ═══ */}
+      {/* ═══ Sticky Bottom CTA (scroll-triggered) with smooth slide animation ═══ */}
       {showStickyBtn && !showSummary && (
         <button
           onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })}
-          className="fixed bottom-0 left-0 right-0 z-40 h-14 font-display font-bold text-lg text-primary-foreground flex items-center justify-center transition-transform duration-300"
+          className="fixed bottom-0 left-0 right-0 z-40 h-14 font-display font-bold text-lg text-primary-foreground flex items-center justify-center"
           style={{
             background: 'linear-gradient(90deg, hsl(var(--gold)), hsl(var(--primary)))',
             boxShadow: '0 -4px 20px rgba(0,0,0,0.4)',
-            animation: 'slideUpIn 0.3s ease forwards',
+            transform: stickyVisible ? 'translateY(0)' : 'translateY(100%)',
+            transition: 'transform 0.35s cubic-bezier(0.4, 0, 0.2, 1)',
           }}
         >
           اشترك الآن
         </button>
       )}
 
-      {/* ═══ CHANGE 4: Pricing Summary Bar ═══ */}
+      {/* ═══ Pricing Summary Bar ═══ */}
       {showSummary && selectedV && (
         <>
-          {/* Backdrop to dismiss */}
           <div className="fixed inset-0 z-40" onClick={closeSummary} />
           <div
             className="fixed bottom-0 left-0 right-0 z-50 transition-transform duration-[350ms]"
@@ -632,22 +658,18 @@ const StorePage: React.FC = () => {
             }}
             dir="rtl"
           >
-            {/* Drag handle */}
             <div className="flex justify-center pt-3 pb-1">
               <div className="w-10 h-1 rounded-full bg-muted-foreground/30" />
             </div>
             <div className="px-5 pb-5 space-y-3">
-              {/* Row 1: Package name | Duration */}
               <div className="flex items-center justify-between">
                 <span className="font-display text-sm font-bold text-foreground">{selectedV.label}</span>
                 <span className="font-body text-sm text-muted-foreground">{selectedV.duration}</span>
               </div>
-              {/* Row 2: Total */}
               <div className="flex items-center justify-between">
                 <span className="font-body text-sm text-muted-foreground">إجمالي الاشتراك</span>
                 <span className="font-display text-2xl font-bold text-foreground">{selectedV.price} <span className="text-sm font-normal text-muted-foreground">ر.س</span></span>
               </div>
-              {/* Row 3: CTA button */}
               <button
                 onClick={() => {
                   if (selectedV.paymentUrl) window.open(selectedV.paymentUrl, '_blank');

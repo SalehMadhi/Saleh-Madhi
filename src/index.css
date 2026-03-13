@@ -126,6 +126,16 @@
   animation: kenBurns 20s ease-in-out infinite;
 }
 
+/* Hero scrolling poster rows */
+@keyframes heroMarquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+@keyframes heroMarqueeReverse {
+  0% { transform: translateX(-50%); }
+  100% { transform: translateX(0); }
+}
+
 /* Speed test gauge animations */
 @keyframes breathe {
   0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(249,115,22,0.4); }
