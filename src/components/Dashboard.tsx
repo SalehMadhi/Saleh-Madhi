@@ -331,23 +331,17 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series'; onNavigateTo
 
   const typeLabel = { live: 'قناة', vod: 'فيلم', series: 'مسلسل' };
 
+  // In-category search
+  const [inCategorySearch, setInCategorySearch] = useState('');
+  const filteredStreams = inCategorySearch
+    ? streams.filter(s => s.name.toLowerCase().includes(inCategorySearch.toLowerCase()))
+    : streams;
+
   return (
     <div className="min-h-screen bg-background flex" dir="rtl">
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div className="fixed inset-0 bg-background/60 backdrop-blur-sm z-30 md:hidden" onClick={() => setSidebarOpen(false)} />
-      )}
-
-      {/* Hamburger Button (mobile) */}
-      {!sidebarOpen && (
-        <button
-          onClick={() => setSidebarOpen(true)}
-          className="fixed top-3 right-3 z-40 w-10 h-10 rounded-lg bg-card border border-border flex items-center justify-center text-foreground hover:bg-muted transition-colors md:hidden"
-        >
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <path d="M3 5H17M3 10H17M3 15H17" />
-          </svg>
-        </button>
       )}
 
       {/* Sidebar */}
@@ -359,8 +353,8 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series'; onNavigateTo
         {/* Header */}
         <div className="p-4 border-b border-border flex items-center justify-between shrink-0">
           <div>
-            <h1 className="font-display text-xl font-bold text-foreground">SUPREME</h1>
-            <p className="font-body text-xs text-muted-foreground">متجر سوبريم</p>
+            <h1 className="font-display text-xl font-bold text-foreground">تصفح المحتوى</h1>
+            <p className="font-body text-xs text-muted-foreground">اختر الفئة</p>
           </div>
           <button
             onClick={() => setSidebarOpen(false)}
@@ -370,37 +364,6 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series'; onNavigateTo
               <path d="M4 4L12 12M12 4L4 12" />
             </svg>
           </button>
-        </div>
-
-        {/* Search */}
-        <div className="p-3 border-b border-border shrink-0">
-          <div className="relative">
-            <svg className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-              <circle cx="7" cy="7" r="5" />
-              <path d="M11 11L14 14" strokeLinecap="round" />
-            </svg>
-            <input
-              type="text"
-              placeholder="بحث عن قناة، فيلم، مسلسل..."
-              value={searchQuery}
-              onChange={(e) => {
-                handleSearch(e.target.value);
-                setShowSearch(true);
-              }}
-              onFocus={() => searchQuery && setShowSearch(true)}
-              className="w-full bg-muted border-none rounded-lg py-2.5 pr-9 pl-3 text-sm font-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => { setSearchQuery(''); setSearchResults([]); setShowSearch(false); }}
-                className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-              >
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                  <path d="M3 3L11 11M11 3L3 11" />
-                </svg>
-              </button>
-            )}
-          </div>
         </div>
 
         {/* Tabs + Categories */}
@@ -488,24 +451,65 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series'; onNavigateTo
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col min-h-screen overflow-hidden">
-        {/* Top bar with current category name */}
-        <div className="border-b border-border bg-card/50 px-4 py-3 flex items-center gap-3 shrink-0">
+        {/* Top bar: back to store + hamburger + search */}
+        <div className="border-b border-border bg-card/80 backdrop-blur-sm px-3 py-2.5 flex items-center gap-2 shrink-0 sticky top-0 z-20">
+          {/* Back to store */}
+          <button
+            onClick={() => onNavigateToStore?.()}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 font-display text-xs font-bold transition-colors shrink-0"
+          >
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M5 3L9 7L5 11" />
+            </svg>
+            المتجر
+          </button>
+
+          {/* Hamburger (mobile) */}
           <button
             onClick={() => setSidebarOpen(true)}
-            className="w-8 h-8 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors hidden md:flex"
+            className="w-9 h-9 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors md:hidden shrink-0"
           >
-            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M3 4H15M3 9H15M3 14H15" />
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M3 5H17M3 10H17M3 15H17" />
             </svg>
           </button>
-          <h2 className="font-display text-sm text-foreground truncate">
-            {showSearch && searchQuery
-              ? `نتائج البحث: "${searchQuery}"`
-              : selectedCategory
-                ? categories.find(c => c.category_id === selectedCategory)?.category_name || ''
-                : TAB_CONFIG.find(t => t.key === activeTab)?.label}
+
+          {/* Current section label */}
+          <h2 className="font-display text-sm text-foreground truncate flex-1">
+            {selectedCategory
+              ? categories.find(c => c.category_id === selectedCategory)?.category_name || ''
+              : TAB_CONFIG.find(t => t.key === activeTab)?.label}
           </h2>
         </div>
+
+        {/* Search bar (when a category is selected) */}
+        {selectedCategory && (
+          <div className="px-3 py-2 border-b border-border/50 bg-card/50 shrink-0">
+            <div className="relative">
+              <svg className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <circle cx="7" cy="7" r="5" />
+                <path d="M11 11L14 14" strokeLinecap="round" />
+              </svg>
+              <input
+                type="text"
+                placeholder={`بحث في ${categories.find(c => c.category_id === selectedCategory)?.category_name || 'الفئة'}...`}
+                value={inCategorySearch}
+                onChange={(e) => setInCategorySearch(e.target.value)}
+                className="w-full bg-muted border-none rounded-lg py-2.5 pr-9 pl-3 text-sm font-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+              />
+              {inCategorySearch && (
+                <button
+                  onClick={() => setInCategorySearch('')}
+                  className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M3 3L11 11M11 3L3 11" />
+                  </svg>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Content Grid */}
         <div className="flex-1 overflow-y-auto p-4">
