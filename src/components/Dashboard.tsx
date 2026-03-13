@@ -181,6 +181,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     if (!credentials || initialLoading) return;
     setLoadingCategories(true);
     setSelectedCategory(null);
+    setIsAllSelected(false);
     setStreams([]);
     setSeriesInfo(null);
     setSelectedSeries(null);
@@ -188,6 +189,16 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
       .then(setCategories)
       .catch(() => setCategories([]))
       .finally(() => setLoadingCategories(false));
+  }, [activeTab, credentials, initialLoading]);
+
+  // Fetch all streams count for current tab when categories load
+  useEffect(() => {
+    if (!credentials || initialLoading) return;
+    fetchAllStreams(credentials, activeTab)
+      .then((all) => {
+        setAllStreamsCounts(prev => ({ ...prev, [activeTab]: all.length }));
+      })
+      .catch(() => {});
   }, [activeTab, credentials, initialLoading]);
 
   useEffect(() => {
@@ -198,6 +209,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     setShowSearch(false);
     setSearchQuery('');
     setInCategorySearch('');
+    setIsAllSelected(false);
     fetchStreams(credentials, activeTab, selectedCategory)
       .then(setStreams)
       .catch(() => setStreams([]))
