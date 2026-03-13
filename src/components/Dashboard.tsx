@@ -191,9 +191,12 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
       .finally(() => setLoadingCategories(false));
   }, [activeTab, credentials, initialLoading]);
 
-  // Fetch all streams count for current tab when categories load
+  // Fetch all streams count — only once per tab, tracked by ref
+  const countsFetchedRef = useRef<Record<string, boolean>>({});
   useEffect(() => {
     if (!credentials || initialLoading) return;
+    if (countsFetchedRef.current[activeTab]) return; // already fetched
+    countsFetchedRef.current[activeTab] = true;
     fetchAllStreams(credentials, activeTab)
       .then((all) => {
         setAllStreamsCounts(prev => ({ ...prev, [activeTab]: all.length }));
