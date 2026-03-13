@@ -230,6 +230,77 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
       .finally(() => setLoadingStreams(false));
   }, [selectedCategory, credentials, activeTab]);
 
+  const loadMoreAllContent = useCallback(async (reset = false) => {
+    if (!credentials) return;
+
+    const tab = activeTab;
+    if (allModeInFlightRef.current[tab]) return;
+
+    allModeInFlightRef.current[tab] = true;
+    if (reset) {
+      setLoadingStreams(true);
+      setStreams([]);
+    } else {
+      setAllModeLoadingMore(true);
+    }
+
+    try {
+      let tabCategories = categoriesByTabRef.current[tab];
+      if (!tabCategories.length) {
+        tabCategories = await fetchCategories(credentials, tab);
+        categoriesByTabRef.current[tab] = tabCategories;
+        if (activeTabRef.current === tab) setCategories(tabCategories);
+      }
+
+      const currentState = allModeStateRef.current[tab];
+      const mergedItems = reset ? [] : [...currentState.items];
+      let nextCategoryIndex = reset ? 0 : currentState.nextCategoryIndex;
+      let loadedInThisBatch = 0;
+      let categoryCalls = 0;
+
+      while (
+        nextCategoryIndex < tabCategories.length &&
+        loadedInThisBatch < ALL_PAGE_TARGET &&
+        categoryCalls < ALL_CATEGORY_BATCH
+      ) {
+        const category = tabCategories[nextCategoryIndex];
+        nextCategoryIndex += 1;
+        categoryCalls += 1;
+
+        try {
+          const categoryStreams = await fetchStreams(credentials, tab, category.category_id);
+          if (categoryStreams.length > 0) {
+            mergedItems.push(...categoryStreams);
+            loadedInThisBatch += categoryStreams.length;
+          }
+        } catch {
+          // تجاهل فشل فئة واحدة وإكمال باقي الدفعة
+        }
+      }
+
+      const hasMore = nextCategoryIndex < tabCategories.length;
+      allModeStateRef.current[tab] = {
+        items: mergedItems,
+        nextCategoryIndex,
+        hasMore,
+      };
+
+      setAllHasMoreByTab(prev => ({ ...prev, [tab]: hasMore }));
+      setAllStreamsCounts(prev => ({ ...prev, [tab]: mergedItems.length }));
+
+      if (activeTabRef.current === tab) {
+        setStreams(mergedItems);
+        setAllModeHasMore(hasMore);
+      }
+    } finally {
+      allModeInFlightRef.current[tab] = false;
+      if (activeTabRef.current === tab) {
+        setLoadingStreams(false);
+        setAllModeLoadingMore(false);
+      }
+    }
+  }, [activeTab, credentials]);
+
   const handleSearch = useCallback((query: string) => {
     setSearchQuery(query);
     if (searchTimeout.current) clearTimeout(searchTimeout.current);
@@ -255,23 +326,26 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     setSearchQuery('');
   };
 
-  const handleAllSelect = () => {
+  const handleAllSelect = async () => {
     if (!credentials) return;
+
     setSelectedCategory(null);
     setIsAllSelected(true);
-    setLoadingStreams(true);
     setSeriesInfo(null);
     setSelectedSeries(null);
     setShowSearch(false);
     setSearchQuery('');
     setInCategorySearch('');
-    fetchAllStreams(credentials, activeTab)
-      .then((all) => {
-        setStreams(all);
-        setAllStreamsCounts(prev => ({ ...prev, [activeTab]: all.length }));
-      })
-      .catch(() => setStreams([]))
-      .finally(() => setLoadingStreams(false));
+
+    const cached = allModeStateRef.current[activeTab];
+    if (cached.items.length > 0) {
+      setStreams(cached.items);
+      setAllModeHasMore(cached.hasMore);
+      setAllStreamsCounts(prev => ({ ...prev, [activeTab]: cached.items.length }));
+    } else {
+      await loadMoreAllContent(true);
+    }
+
     if (window.innerWidth < 768) {
       setSidebarOpen(false);
     }
