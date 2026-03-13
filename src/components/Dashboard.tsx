@@ -67,6 +67,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [isAllSelected, setIsAllSelected] = useState(false);
   const [allStreamsCounts, setAllStreamsCounts] = useState<Record<TabType, number>>({ live: 0, vod: 0, series: 0 });
+  const [streams, setStreams] = useState<StreamItem[]>([]);
   const [loadingCategories, setLoadingCategories] = useState(false);
   const [loadingStreams, setLoadingStreams] = useState(false);
   const [playerUrl, setPlayerUrl] = useState<string | null>(null);
