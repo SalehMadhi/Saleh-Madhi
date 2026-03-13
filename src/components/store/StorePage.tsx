@@ -219,27 +219,15 @@ const StorePage: React.FC = () => {
     <div className="min-h-screen bg-background" dir="rtl">
       {/* ═══ Hero Section ═══ */}
       <section ref={heroRef} id="hero" className="relative overflow-hidden min-h-[85vh] flex items-end">
-        {/* Scrolling poster grid background */}
-        <div className="absolute inset-0" style={{ opacity: 0.6 }}>
-          <div className="absolute inset-0" style={{ transform: 'rotate(-15deg) scale(1.5)', transformOrigin: 'center center' }}>
-            {POSTER_ROWS.map((row, rowIdx) => (
-              <div
-                key={rowIdx}
-                className="flex gap-1.5 mb-1.5"
-                style={{
-                  animation: `heroMarquee${rowIdx % 2 === 0 ? '' : 'Reverse'} 40s linear infinite`,
-                  width: 'max-content',
-                }}
-              >
-                {/* Double the posters for seamless loop */}
-                {[...row, ...row].map((url, i) => (
-                  <div key={i} className="w-[120px] md:w-[150px] shrink-0 aspect-[2/3] rounded-md overflow-hidden bg-card">
-                    <img src={url} alt="" loading="lazy" draggable={false} className="w-full h-full object-cover" />
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
+        {/* Single hero background image — subtle ken burns */}
+        <div className="absolute inset-0">
+          <img
+            src={HERO_BG}
+            alt=""
+            draggable={false}
+            className="w-full h-full object-cover ken-burns"
+            style={{ opacity: 0.35, filter: 'blur(1px)' }}
+          />
         </div>
 
         {/* Gradient overlay — transparent top, dark bottom */}
