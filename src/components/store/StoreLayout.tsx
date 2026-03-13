@@ -199,7 +199,7 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
           <SectionHeader label="تصفح المحتوى" />
           <MenuItem icon="📺" label="القنوات" active={activeSection === 'live'} onClick={() => handleNav('live')} />
           <MenuItem icon="🎬" label="الأفلام" active={activeSection === 'vod'} onClick={() => handleNav('vod')} />
-          <MenuItem icon="📀" label="المسلسلات" active={activeSection === 'series'} onClick={() => handleNav('series')} />
+          <MenuItem icon="🍿" label="المسلسلات" active={activeSection === 'series'} onClick={() => handleNav('series')} />
 
           {/* Divider */}
           <div className="mx-5 my-2 h-px bg-border/30" />
