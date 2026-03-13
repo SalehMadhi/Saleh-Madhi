@@ -735,9 +735,13 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                 {(Array.isArray(filteredStreams) ? filteredStreams : []).map((item) => (
                   <ContentCard key={item.stream_id || item.series_id} item={item} onClick={() => handleStreamClick(item)} />
                 ))}
-                {filteredStreams.length === 0 && (
+                {filteredStreams.length === 0 && !allModeLoadingMore && (
                   <p className="col-span-full text-center text-muted-foreground font-body py-12">
-                    {inCategorySearch ? `لا توجد نتائج لـ "${inCategorySearch}"` : 'لا يوجد محتوى في هذه الفئة'}
+                    {inCategorySearch
+                      ? (isAllSelected && allModeHasMore
+                          ? 'جاري البحث في المزيد من المحتوى...'
+                          : `لا توجد نتائج لـ "${inCategorySearch}"`)
+                      : 'لا يوجد محتوى في هذه الفئة'}
                   </p>
                 )}
               </div>
