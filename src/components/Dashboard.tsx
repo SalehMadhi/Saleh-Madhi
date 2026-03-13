@@ -92,6 +92,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series'; onNavigateTo
   const [showSearch, setShowSearch] = useState(false);
   const searchTimeout = useRef<ReturnType<typeof setTimeout>>();
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [inCategorySearch, setInCategorySearch] = useState('');
 
   // Initial data loading progress — default to false if no credentials
   const [initialLoading, setInitialLoading] = useState(!!credentials);
