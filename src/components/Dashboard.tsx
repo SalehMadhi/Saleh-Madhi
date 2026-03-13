@@ -287,7 +287,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
             <button
               onClick={() => {
                 setTrialPromptItem(null);
-                onNavigateToTrial?.();
+                navigate('/free-trial');
               }}
               className="px-8 py-3.5 rounded-xl bg-trial text-trial-foreground font-display font-bold text-base hover:brightness-110 transition-all shadow-lg shadow-trial/25"
             >
