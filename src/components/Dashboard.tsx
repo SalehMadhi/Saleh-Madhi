@@ -391,6 +391,33 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     ? categories.filter(c => c.category_name.toLowerCase().includes(categoryFilter.toLowerCase()))
     : categories;
 
+  const filteredStreams = useMemo(() => {
+    const q = inCategorySearch.trim().toLowerCase();
+    if (!q) return streams;
+    return streams.filter((s) => s.name.toLowerCase().includes(q));
+  }, [streams, inCategorySearch]);
+
+  // بحث تدريجي في وضع "الكل": إذا النتائج قليلة، حمّل دفعة إضافية تلقائياً
+  useEffect(() => {
+    if (!isAllSelected || !inCategorySearch.trim()) return;
+    if (loadingStreams || allModeLoadingMore || !allModeHasMore) return;
+    if (filteredStreams.length >= 24) return;
+
+    const t = setTimeout(() => {
+      void loadMoreAllContent(false);
+    }, 220);
+
+    return () => clearTimeout(t);
+  }, [
+    isAllSelected,
+    inCategorySearch,
+    loadingStreams,
+    allModeLoadingMore,
+    allModeHasMore,
+    filteredStreams.length,
+    loadMoreAllContent,
+  ]);
+
   // Trial prompt overlay instead of video player
   if (trialPromptItem) {
     return (
