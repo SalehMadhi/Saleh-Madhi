@@ -1,9 +1,10 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
+import { toast } from '@/hooks/use-toast';
 
 /* ═══════════════════════════════════════════════════════════════
    SPEED TEST PAGE — Premium SVG gauge with accurate measurements
-   Complete rewrite: smooth rAF animations, parallel downloads,
-   outlier-removed ping, streaming capability analysis.
+   Smooth rAF animations, parallel downloads, retry logic,
+   quality-level streaming analysis.
    ═══════════════════════════════════════════════════════════════ */
 
 interface SpeedTestPageProps {
@@ -49,15 +50,15 @@ function animateValue(
 /* ══════════════════════════════════════
    PREMIUM SVG GAUGE COMPONENT
    240° arc, needle with overshoot,
-   concentric rings, glow effects
+   concentric rings, glow effects.
+   Slower animations for visual impact.
    ══════════════════════════════════════ */
 const SpeedGauge: React.FC<{
-  displayValue: number;   // smoothly animated display value
+  displayValue: number;
   phase: Phase;
   onStart: () => void;
   isRunning: boolean;
 }> = ({ displayValue, phase, onStart, isRunning }) => {
-  /* Responsive size: 300 mobile, 380 desktop (handled by viewBox + CSS) */
   const size = 380;
   const cx = size / 2;
   const cy = size / 2;
@@ -65,7 +66,6 @@ const SpeedGauge: React.FC<{
   const strokeWidth = 16;
   const maxValue = 200;
 
-  /* 240° arc: starts at 150° (bottom-left), ends at 390° (bottom-right) */
   const startAngleDeg = 150;
   const sweepDeg = 240;
   const endAngleDeg = startAngleDeg + sweepDeg;
@@ -76,23 +76,14 @@ const SpeedGauge: React.FC<{
     y: cy + r * Math.sin(toRad(angle)),
   });
 
-  /* SVG arc path using stroke-dasharray/offset for smooth fill */
   const arcCircumference = 2 * Math.PI * radius;
   const arcLength = (sweepDeg / 360) * arcCircumference;
   const fraction = Math.min(displayValue / maxValue, 1);
   const filledLength = arcLength * fraction;
   const dashOffset = arcLength - filledLength;
 
-  /* Needle rotation: 0 Mbps → -120°, 200 Mbps → +120° (relative to 12 o'clock) */
-  /* In our coordinate system: startAngle=150° maps to needle rotation,
-     endAngle=390° maps to max. We rotate the needle group. */
   const needleRotation = startAngleDeg + sweepDeg * fraction + 90;
-  /* +90 because SVG 0° is 3-o'clock, needle points "up" by default */
 
-  /* Arc start point for the stroke path */
-  const arcStart = polar(startAngleDeg, radius);
-
-  /* Describe the arc as a path for stroke-dasharray technique */
   const describeArcPath = () => {
     const s = polar(startAngleDeg, radius);
     const e = polar(endAngleDeg, radius);
@@ -101,29 +92,23 @@ const SpeedGauge: React.FC<{
   };
 
   const arcPath = describeArcPath();
-
-  /* Scale labels with positions */
   const scaleLabels = [0, 10, 25, 50, 100, 200];
 
   return (
     <div className="relative flex items-center justify-center">
       <svg
-        /* Responsive: 300px on mobile via CSS, viewBox keeps coords consistent */
-        className="w-[300px] h-[300px] md:w-[380px] md:h-[380px]"
+        className="w-[280px] h-[280px] md:w-[380px] md:h-[380px]"
         viewBox={`0 0 ${size} ${size}`}
       >
         <defs>
-          {/* Brand gradient for arc fill */}
           <linearGradient id="arcGradient" x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stopColor="#f97316" />
             <stop offset="100%" stopColor="#ec4899" />
           </linearGradient>
-          {/* Needle tip glow */}
           <radialGradient id="needleTipGlow">
             <stop offset="0%" stopColor="#f97316" stopOpacity="0.8" />
             <stop offset="100%" stopColor="#ec4899" stopOpacity="0" />
           </radialGradient>
-          {/* Glow filter for active arc */}
           <filter id="arcGlow" x="-20%" y="-20%" width="140%" height="140%">
             <feGaussianBlur stdDeviation="6" result="blur" />
             <feMerge>
@@ -133,33 +118,21 @@ const SpeedGauge: React.FC<{
           </filter>
         </defs>
 
-        {/* Ring 1: Outer decorative ring */}
-        <circle
-          cx={cx} cy={cy} r={radius + 20}
-          fill="none" stroke="rgba(255,255,255,0.05)"
-          strokeWidth="1"
-        />
+        {/* Outer decorative ring */}
+        <circle cx={cx} cy={cy} r={radius + 20} fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
 
-        {/* Ring 3: Inner glow ring — pulses during test */}
+        {/* Inner glow ring — pulses during test */}
         <circle
           cx={cx} cy={cy} r={radius - 20}
-          fill="none"
-          stroke="url(#arcGradient)"
-          strokeWidth="1"
+          fill="none" stroke="url(#arcGradient)" strokeWidth="1"
           opacity={isRunning ? 0.3 : 0.08}
           className={isRunning ? 'animate-[gaugeGlowPulse_1.5s_ease-in-out_infinite]' : ''}
         />
 
-        {/* Ring 2: Background arc track */}
-        <path
-          d={arcPath}
-          fill="none"
-          stroke="#1e1e2e"
-          strokeWidth={strokeWidth}
-          strokeLinecap="round"
-        />
+        {/* Background arc track */}
+        <path d={arcPath} fill="none" stroke="#1e1e2e" strokeWidth={strokeWidth} strokeLinecap="round" />
 
-        {/* Ring 2: Active arc fill — uses dasharray for smooth animation */}
+        {/* Active arc fill — slower transition for visible movement */}
         {phase !== 'idle' && (
           <path
             d={arcPath}
@@ -170,7 +143,7 @@ const SpeedGauge: React.FC<{
             strokeDasharray={`${arcLength}`}
             strokeDashoffset={dashOffset}
             filter={isRunning ? 'url(#arcGlow)' : undefined}
-            style={{ transition: 'stroke-dashoffset 300ms cubic-bezier(0.25, 1, 0.5, 1)' }}
+            style={{ transition: 'stroke-dashoffset 600ms cubic-bezier(0.25, 1, 0.5, 1)' }}
           />
         )}
 
@@ -180,16 +153,13 @@ const SpeedGauge: React.FC<{
           const innerTick = polar(angleDeg, radius - strokeWidth / 2 - 4);
           const outerTick = polar(angleDeg, radius + strokeWidth / 2 + 3);
           const labelPos = polar(angleDeg, radius + 28);
-          /* Highlight label nearest to current speed */
           const isActive = phase !== 'idle' && phase !== 'done'
             && Math.abs(displayValue - label) < (label === 0 ? 5 : label * 0.3);
           return (
             <g key={label}>
               <line
-                x1={innerTick.x} y1={innerTick.y}
-                x2={outerTick.x} y2={outerTick.y}
-                stroke={isActive ? '#f97316' : 'rgba(255,255,255,0.2)'}
-                strokeWidth="1.5"
+                x1={innerTick.x} y1={innerTick.y} x2={outerTick.x} y2={outerTick.y}
+                stroke={isActive ? '#f97316' : 'rgba(255,255,255,0.2)'} strokeWidth="1.5"
               />
               <text
                 x={labelPos.x} y={labelPos.y}
@@ -206,35 +176,21 @@ const SpeedGauge: React.FC<{
           );
         })}
 
-        {/* Needle — uses CSS transform for smooth overshoot animation */}
+        {/* Needle — slower transition for visible ascending/descending */}
         {phase !== 'idle' && (
           <g
             style={{
               transform: `rotate(${needleRotation}deg)`,
               transformOrigin: `${cx}px ${cy}px`,
-              transition: 'transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+              transition: 'transform 600ms cubic-bezier(0.34, 1.56, 0.64, 1)',
             }}
           >
-            {/* Needle line */}
             <line
-              x1={cx} y1={cy}
-              x2={cx} y2={cy - radius + 25}
-              stroke="url(#arcGradient)"
-              strokeWidth="2"
-              strokeLinecap="round"
+              x1={cx} y1={cy} x2={cx} y2={cy - radius + 25}
+              stroke="url(#arcGradient)" strokeWidth="2" strokeLinecap="round"
             />
-            {/* Needle tip glow circle */}
-            <circle
-              cx={cx} cy={cy - radius + 25}
-              r="4"
-              fill="#f97316"
-            />
-            <circle
-              cx={cx} cy={cy - radius + 25}
-              r="8"
-              fill="url(#needleTipGlow)"
-              opacity="0.6"
-            />
+            <circle cx={cx} cy={cy - radius + 25} r="4" fill="#f97316" />
+            <circle cx={cx} cy={cy - radius + 25} r="8" fill="url(#needleTipGlow)" opacity="0.6" />
           </g>
         )}
 
@@ -246,15 +202,12 @@ const SpeedGauge: React.FC<{
       {/* Center content overlay */}
       <div className="absolute inset-0 flex items-center justify-center">
         {phase === 'idle' ? (
-          /* Start button with breathing animation */
           <button
             onClick={onStart}
             className="w-20 h-20 rounded-full font-display font-bold text-lg text-white
                        flex items-center justify-center shadow-lg
                        animate-[breathe_2s_ease-in-out_infinite]"
-            style={{
-              background: 'linear-gradient(135deg, #f97316, #ec4899)',
-            }}
+            style={{ background: 'linear-gradient(135deg, #f97316, #ec4899)' }}
           >
             ابدأ
           </button>
@@ -278,26 +231,37 @@ const SpeedGauge: React.FC<{
 
 /* ══════════════════════════════════════
    MEASUREMENT ENGINE
-   Parallel downloads, outlier-removed ping
+   With retry logic and error handling
    ══════════════════════════════════════ */
+
+const MAX_RETRIES = 2;
+
+async function withRetry<T>(fn: () => Promise<T>, retries = MAX_RETRIES): Promise<T> {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (attempt === retries) throw err;
+      await new Promise(r => setTimeout(r, 500));
+    }
+  }
+  throw new Error('Max retries exceeded');
+}
 
 async function measurePingAccurate(signal?: AbortSignal): Promise<number> {
   const samples: number[] = [];
   for (let i = 0; i < 5; i++) {
+    if (signal?.aborted) throw new Error('Aborted');
     const t = performance.now();
-    try {
-      await fetch('https://speed.cloudflare.com/__down?bytes=0', {
-        cache: 'no-store',
-        method: 'HEAD',
-        signal,
-      });
-    } catch { /* ignore aborted */ }
+    const res = await fetch('https://speed.cloudflare.com/__down?bytes=0', {
+      cache: 'no-store', method: 'HEAD', signal,
+    });
+    if (!res.ok) throw new Error(`Ping failed: ${res.status}`);
     samples.push(performance.now() - t);
     await new Promise(r => setTimeout(r, 200));
   }
-  /* Remove highest outlier */
   samples.sort((a, b) => a - b);
-  samples.pop();
+  samples.pop(); // remove highest outlier
   return Math.round(samples.reduce((a, b) => a + b, 0) / samples.length);
 }
 
@@ -307,17 +271,18 @@ async function measureDownloadParallel(
 ): Promise<number> {
   const startTime = performance.now();
   let totalBytesReceived = 0;
+  let hasData = false;
 
-  /* 4 parallel streams × ~6.25MB each = ~25MB total */
   const streams = Array(4).fill(null).map(() =>
     fetch('https://speed.cloudflare.com/__down?bytes=6250000', {
-      cache: 'no-store',
-      signal,
+      cache: 'no-store', signal,
     }).then(async (res) => {
+      if (!res.ok) throw new Error(`Download failed: ${res.status}`);
       const reader = res.body!.getReader();
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
+        hasData = true;
         totalBytesReceived += value.byteLength;
         const elapsed = (performance.now() - startTime) / 1000;
         if (elapsed > 0.1) {
@@ -325,10 +290,11 @@ async function measureDownloadParallel(
           onProgress(currentMbps);
         }
       }
-    }).catch(() => { /* aborted */ })
+    })
   );
 
   await Promise.all(streams);
+  if (!hasData) throw new Error('No download data received');
   const totalElapsed = (performance.now() - startTime) / 1000;
   return totalElapsed > 0 ? (totalBytesReceived * 8) / totalElapsed / 1_000_000 : 0;
 }
@@ -340,14 +306,10 @@ async function measureUploadAccurate(
   const blob = new Blob([new ArrayBuffer(2_000_000)]);
   const startTime = performance.now();
 
-  try {
-    await fetch('https://speed.cloudflare.com/__up', {
-      method: 'POST',
-      body: blob,
-      cache: 'no-store',
-      signal,
-    });
-  } catch { /* ignore */ }
+  const res = await fetch('https://speed.cloudflare.com/__up', {
+    method: 'POST', body: blob, cache: 'no-store', signal,
+  });
+  if (!res.ok) throw new Error(`Upload failed: ${res.status}`);
 
   const elapsed = (performance.now() - startTime) / 1000;
   const speedMbps = elapsed > 0 ? (blob.size * 8) / elapsed / 1_000_000 : 0;
@@ -357,33 +319,77 @@ async function measureUploadAccurate(
 
 /* ══════════════════════════════════════
    STREAMING CAPABILITY ANALYSIS
-   Detailed thresholds per speed tier
+   Quality levels: ممتاز، جيد جداً، جيد، ضعيف
    ══════════════════════════════════════ */
-function getCapabilities(speed: number): { icon: string; text: string; ok: boolean }[] {
+
+type QualityLevel = 'excellent' | 'very-good' | 'good' | 'weak';
+
+interface CapabilityRow {
+  text: string;
+  quality: QualityLevel;
+}
+
+function getQualityLabel(q: QualityLevel): string {
+  switch (q) {
+    case 'excellent': return 'ممتاز';
+    case 'very-good': return 'جيد جداً';
+    case 'good': return 'جيد';
+    case 'weak': return 'ضعيف';
+  }
+}
+
+function getQualityColor(q: QualityLevel): string {
+  switch (q) {
+    case 'excellent': return 'bg-success/20 text-success';
+    case 'very-good': return 'bg-primary/20 text-primary';
+    case 'good': return 'bg-gold/20 text-gold';
+    case 'weak': return 'bg-destructive/20 text-destructive';
+  }
+}
+
+function getQualityIcon(q: QualityLevel): string {
+  switch (q) {
+    case 'excellent': return '✅';
+    case 'very-good': return '👍';
+    case 'good': return '⚠️';
+    case 'weak': return '❌';
+  }
+}
+
+function getOverallRating(speed: number): { label: string; color: string } {
+  if (speed >= 25) return { label: 'ممتاز', color: 'text-success' };
+  if (speed >= 10) return { label: 'جيد جداً', color: 'text-primary' };
+  if (speed >= 5) return { label: 'جيد', color: 'text-gold' };
+  return { label: 'ضعيف', color: 'text-destructive' };
+}
+
+function getCapabilities(speed: number): CapabilityRow[] {
   if (speed < 3) return [
-    { icon: '⚠️', text: 'سرعتك منخفضة جداً — البث غير مستقر', ok: false },
-    { icon: '⚠️', text: 'قد تواجه انقطاعاً مستمراً في جميع الخدمات', ok: false },
+    { text: 'البث غير مستقر — سرعتك منخفضة جداً', quality: 'weak' },
+    { text: 'قد تواجه انقطاعاً مستمراً في جميع الخدمات', quality: 'weak' },
   ];
   if (speed < 5) return [
-    { icon: '✅', text: 'بث القنوات المباشرة بجودة SD', ok: true },
-    { icon: '⚠️', text: 'الأفلام والمسلسلات قد تتوقف للتحميل', ok: false },
+    { text: 'بث القنوات المباشرة بجودة SD', quality: 'good' },
+    { text: 'مشاهدة المسلسلات بجودة SD', quality: 'good' },
+    { text: 'الأفلام قد تتوقف للتحميل أثناء المشاهدة', quality: 'weak' },
   ];
   if (speed < 10) return [
-    { icon: '✅', text: 'بث القنوات المباشرة بجودة HD', ok: true },
-    { icon: '✅', text: 'مشاهدة المسلسلات بجودة HD', ok: true },
-    { icon: '⚠️', text: 'الأفلام بجودة Full HD قد تكون غير مستقرة', ok: false },
+    { text: 'بث القنوات المباشرة بجودة HD', quality: 'very-good' },
+    { text: 'مشاهدة المسلسلات بجودة HD', quality: 'very-good' },
+    { text: 'الأفلام بجودة Full HD قد تكون غير مستقرة', quality: 'good' },
+    { text: 'بث 4K غير متاح بهذه السرعة', quality: 'weak' },
   ];
   if (speed < 25) return [
-    { icon: '✅', text: 'بث القنوات المباشرة بجودة Full HD', ok: true },
-    { icon: '✅', text: 'مشاهدة الأفلام بجودة Full HD', ok: true },
-    { icon: '✅', text: 'المسلسلات بجودة 4K', ok: true },
-    { icon: '⚠️', text: 'بث 4K للأفلام قد يكون متقطعاً أحياناً', ok: false },
+    { text: 'بث القنوات المباشرة بجودة Full HD', quality: 'excellent' },
+    { text: 'مشاهدة الأفلام بجودة Full HD', quality: 'excellent' },
+    { text: 'المسلسلات بجودة 4K', quality: 'very-good' },
+    { text: 'بث 4K للأفلام قد يكون متقطعاً أحياناً', quality: 'good' },
   ];
   return [
-    { icon: '✅', text: 'بث كامل بجودة 4K Ultra HD', ok: true },
-    { icon: '✅', text: 'مشاهدة أكثر من شاشة في نفس الوقت', ok: true },
-    { icon: '✅', text: 'جميع الخدمات تعمل بأعلى جودة ممكنة', ok: true },
-    { icon: '✅', text: 'مثالي لاشتراك فليكس برو بالكامل', ok: true },
+    { text: 'بث كامل بجودة 4K Ultra HD', quality: 'excellent' },
+    { text: 'مشاهدة أكثر من شاشة في نفس الوقت', quality: 'excellent' },
+    { text: 'جميع الخدمات تعمل بأعلى جودة ممكنة', quality: 'excellent' },
+    { text: 'مثالي لاشتراك فليكس برو بالكامل', quality: 'excellent' },
   ];
 }
 
@@ -398,18 +404,18 @@ const SpeedTestPage: React.FC<SpeedTestPageProps> = ({ onBack }) => {
   const [overallProgress, setOverallProgress] = useState(0);
   const [phaseTextKey, setPhaseTextKey] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
-  const displayRef = useRef(0); // tracks current animated display value
+  const displayRef = useRef(0);
 
-  /* Smoothly animate displayValue using rAF */
+  /* Smoothly animate displayValue — slower 600ms for visible movement */
   const smoothSetValue = useCallback((target: number) => {
     const from = displayRef.current;
-    animateValue(from, target, 300, (v) => {
+    animateValue(from, target, 600, (v) => {
       displayRef.current = v;
       setDisplayValue(v);
     });
   }, []);
 
-  /* ── Run full test ── */
+  /* ── Run full test with retry and error handling ── */
   const runTest = useCallback(async () => {
     abortRef.current = new AbortController();
     const signal = abortRef.current.signal;
@@ -418,47 +424,60 @@ const SpeedTestPage: React.FC<SpeedTestPageProps> = ({ onBack }) => {
     setDisplayValue(0);
     setOverallProgress(0);
 
-    /* Phase 1: Ping (0–20% of overall progress) */
-    setPhase('ping');
-    setPhaseTextKey(k => k + 1);
-    setStatusText('جاري قياس زمن الاستجابة...');
-    setOverallProgress(5);
-    const ping = await measurePingAccurate(signal);
-    smoothSetValue(ping);
-    setOverallProgress(20);
-    await new Promise(r => setTimeout(r, 800));
+    try {
+      /* Phase 1: Ping */
+      setPhase('ping');
+      setPhaseTextKey(k => k + 1);
+      setStatusText('جاري قياس زمن الاستجابة...');
+      setOverallProgress(5);
+      const ping = await withRetry(() => measurePingAccurate(signal));
+      smoothSetValue(ping);
+      setOverallProgress(20);
+      await new Promise(r => setTimeout(r, 1000));
 
-    /* Phase 2: Download (20–75% of overall progress) */
-    setPhase('download');
-    setPhaseTextKey(k => k + 1);
-    setStatusText('جاري قياس سرعة التنزيل...');
-    displayRef.current = 0;
-    setDisplayValue(0);
-    const download = await measureDownloadParallel((v) => {
-      smoothSetValue(v);
-      setOverallProgress(20 + Math.min((v / 200) * 55, 55));
-    }, signal);
-    smoothSetValue(download);
-    setOverallProgress(75);
-    await new Promise(r => setTimeout(r, 500));
+      /* Phase 2: Download */
+      setPhase('download');
+      setPhaseTextKey(k => k + 1);
+      setStatusText('جاري قياس سرعة التنزيل...');
+      displayRef.current = 0;
+      setDisplayValue(0);
+      const download = await withRetry(() => measureDownloadParallel((v) => {
+        smoothSetValue(v);
+        setOverallProgress(20 + Math.min((v / 200) * 55, 55));
+      }, signal));
+      smoothSetValue(download);
+      setOverallProgress(75);
+      await new Promise(r => setTimeout(r, 800));
 
-    /* Phase 3: Upload (75–100% of overall progress) */
-    setPhase('upload');
-    setPhaseTextKey(k => k + 1);
-    setStatusText('جاري قياس سرعة الرفع...');
-    displayRef.current = 0;
-    setDisplayValue(0);
-    const upload = await measureUploadAccurate((v) => {
-      smoothSetValue(v);
-    }, signal);
-    smoothSetValue(upload);
-    setOverallProgress(100);
-    await new Promise(r => setTimeout(r, 500));
+      /* Phase 3: Upload */
+      setPhase('upload');
+      setPhaseTextKey(k => k + 1);
+      setStatusText('جاري قياس سرعة الرفع...');
+      displayRef.current = 0;
+      setDisplayValue(0);
+      const upload = await withRetry(() => measureUploadAccurate((v) => {
+        smoothSetValue(v);
+      }, signal));
+      smoothSetValue(upload);
+      setOverallProgress(100);
+      await new Promise(r => setTimeout(r, 800));
 
-    /* Done */
-    setPhase('done');
-    setStatusText('');
-    setResults({ ping, download, upload });
+      /* Done */
+      setPhase('done');
+      setStatusText('');
+      setResults({ ping, download, upload });
+    } catch (err) {
+      /* If aborted by user, silently reset */
+      if (signal.aborted) return;
+
+      /* Show error toast */
+      toast({
+        title: 'فشل في الاختبار',
+        description: 'تعذّر إكمال اختبار السرعة. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.',
+        variant: 'destructive',
+      });
+      resetTest();
+    }
   }, [smoothSetValue]);
 
   const resetTest = () => {
@@ -477,24 +496,27 @@ const SpeedTestPage: React.FC<SpeedTestPageProps> = ({ onBack }) => {
   const [animatedResults, setAnimatedResults] = useState({ ping: 0, download: 0, upload: 0 });
   useEffect(() => {
     if (!results) return;
-    animateValue(0, results.ping, 600, (v) => setAnimatedResults(prev => ({ ...prev, ping: Math.round(v) })));
+    animateValue(0, results.ping, 800, (v) => setAnimatedResults(prev => ({ ...prev, ping: Math.round(v) })));
     setTimeout(() => {
-      animateValue(0, results.download, 800, (v) => setAnimatedResults(prev => ({ ...prev, download: v })));
-    }, 150);
+      animateValue(0, results.download, 1000, (v) => setAnimatedResults(prev => ({ ...prev, download: v })));
+    }, 200);
     setTimeout(() => {
-      animateValue(0, results.upload, 800, (v) => setAnimatedResults(prev => ({ ...prev, upload: v })));
-    }, 300);
+      animateValue(0, results.upload, 1000, (v) => setAnimatedResults(prev => ({ ...prev, upload: v })));
+    }, 400);
   }, [results]);
+
+  const rating = results ? getOverallRating(results.download) : null;
 
   return (
     <div className="min-h-screen bg-background" dir="rtl">
-      <div className="max-w-2xl mx-auto px-4 py-8 md:py-12">
-        {/* Page title — back button removed (navbar already has one) */}
-        <div className="text-center mb-10">
-          <h1 className="font-display text-3xl md:text-4xl font-black text-foreground mb-3">
+      {/* pt-20 accounts for the fixed navbar height */}
+      <div className="max-w-2xl mx-auto px-4 pt-20 pb-8 md:pt-24 md:pb-12">
+        {/* Page title — pushed down with extra margin */}
+        <div className="text-center mb-8 mt-4">
+          <h1 className="font-display text-2xl md:text-4xl font-black text-foreground mb-2">
             تحليل قوة الإنترنت
           </h1>
-          <p className="font-body text-muted-foreground">
+          <p className="font-body text-sm text-muted-foreground">
             اكتشف مدى قدرة إنترنتك على البث والمشاهدة
           </p>
         </div>
@@ -508,17 +530,15 @@ const SpeedTestPage: React.FC<SpeedTestPageProps> = ({ onBack }) => {
             isRunning={isRunning}
           />
 
-          {/* Phase indicator with animated text transitions */}
+          {/* Phase indicator */}
           {statusText && (
             <div className="mt-6 text-center w-full max-w-xs mx-auto">
               <p
                 key={phaseTextKey}
-                className="font-body text-sm text-muted-foreground
-                           animate-[phaseTextIn_400ms_ease_forwards]"
+                className="font-body text-sm text-muted-foreground animate-[phaseTextIn_400ms_ease_forwards]"
               >
                 {statusText}
               </p>
-              {/* Overall progress bar */}
               <div className="mt-3 h-1 w-full rounded-full bg-muted/30 overflow-hidden">
                 <div
                   className="h-full rounded-full"
@@ -536,12 +556,22 @@ const SpeedTestPage: React.FC<SpeedTestPageProps> = ({ onBack }) => {
         {/* Results */}
         {results && (
           <div className="space-y-8">
-            {/* Metric cards with staggered animation */}
+            {/* Overall rating badge */}
+            {rating && (
+              <div className="text-center animate-[resultCardIn_500ms_ease-out_forwards]" style={{ opacity: 0 }}>
+                <p className="font-body text-sm text-muted-foreground mb-1">التقييم العام</p>
+                <p className={`font-display text-3xl font-black ${rating.color}`}>
+                  {rating.label}
+                </p>
+              </div>
+            )}
+
+            {/* Metric cards */}
             <div className="grid grid-cols-3 gap-3">
               {[
-                { label: 'سرعة التنزيل', value: animatedResults.download.toFixed(1), unit: 'Mbps', delay: 0 },
-                { label: 'سرعة الرفع', value: animatedResults.upload.toFixed(1), unit: 'Mbps', delay: 150 },
-                { label: 'زمن الاستجابة', value: `${animatedResults.ping}`, unit: 'ms', delay: 300 },
+                { label: 'سرعة التنزيل', value: animatedResults.download.toFixed(1), unit: 'Mbps', delay: 100 },
+                { label: 'سرعة الرفع', value: animatedResults.upload.toFixed(1), unit: 'Mbps', delay: 250 },
+                { label: 'زمن الاستجابة', value: `${animatedResults.ping}`, unit: 'ms', delay: 400 },
               ].map((m, i) => (
                 <div
                   key={i}
@@ -563,7 +593,7 @@ const SpeedTestPage: React.FC<SpeedTestPageProps> = ({ onBack }) => {
               ))}
             </div>
 
-            {/* Streaming capability analysis */}
+            {/* Streaming capability analysis with quality levels */}
             <div>
               <h3 className="font-display text-lg font-bold text-foreground text-center mb-4">
                 ماذا يمكن لإنترنتك أن يشغّل؟
@@ -574,14 +604,12 @@ const SpeedTestPage: React.FC<SpeedTestPageProps> = ({ onBack }) => {
                     key={i}
                     className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border/50
                                animate-[resultCardIn_500ms_ease-out_forwards]"
-                    style={{ animationDelay: `${400 + i * 100}ms`, opacity: 0 }}
+                    style={{ animationDelay: `${500 + i * 120}ms`, opacity: 0 }}
                   >
-                    <span className="text-xl shrink-0">{cap.icon}</span>
+                    <span className="text-xl shrink-0">{getQualityIcon(cap.quality)}</span>
                     <span className="font-body text-sm text-foreground flex-1">{cap.text}</span>
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-display font-bold ${
-                      cap.ok ? 'bg-success/20 text-success' : 'bg-gold/20 text-gold'
-                    }`}>
-                      {cap.ok ? 'متاح' : 'ضعيف'}
+                    <span className={`px-2.5 py-1 rounded-full text-xs font-display font-bold whitespace-nowrap ${getQualityColor(cap.quality)}`}>
+                      {getQualityLabel(cap.quality)}
                     </span>
                   </div>
                 ))}
