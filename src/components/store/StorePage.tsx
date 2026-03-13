@@ -285,7 +285,7 @@ const StorePage: React.FC = () => {
                 اشترك الآن
               </button>
               {/* Secondary links — small, no background */}
-              <div className="flex items-center justify-center gap-4 w-full max-w-sm">
+              <div className="flex items-center justify-center gap-2">
                 <button
                   onClick={() => navigate('/channels')}
                   className="flex-1 font-display text-sm font-medium transition-colors hover:text-foreground text-center"
