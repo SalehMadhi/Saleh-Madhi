@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { fetchCategories, fetchStreams, fetchAllStreams, fetchSeriesInfo, buildStreamUrl, searchAllContent, onFailoverStatus } from '@/lib/xtream';
+import { fetchCategories, fetchStreams, fetchSeriesInfo, buildStreamUrl, searchAllContent, onFailoverStatus } from '@/lib/xtream';
 import { toast } from 'sonner';
 import VideoPlayer from './VideoPlayer';
 
@@ -59,6 +59,9 @@ const TAB_CONFIG: { key: TabType; label: string; icon: React.ReactNode }[] = [
   },
 ];
 
+const ALL_PAGE_TARGET = 180;
+const ALL_CATEGORY_BATCH = 8;
+
 const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initialTab }) => {
   const navigate = useNavigate();
   const { credentials, logout } = useAuth();
@@ -97,6 +100,18 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
   const searchTimeout = useRef<ReturnType<typeof setTimeout>>();
   const [categoryFilter, setCategoryFilter] = useState('');
   const [inCategorySearch, setInCategorySearch] = useState('');
+  const [allModeLoadingMore, setAllModeLoadingMore] = useState(false);
+  const [allModeHasMore, setAllModeHasMore] = useState(false);
+  const [allHasMoreByTab, setAllHasMoreByTab] = useState<Record<TabType, boolean>>({ live: false, vod: false, series: false });
+
+  const categoriesByTabRef = useRef<Record<TabType, Category[]>>({ live: [], vod: [], series: [] });
+  const allModeStateRef = useRef<Record<TabType, { items: StreamItem[]; nextCategoryIndex: number; hasMore: boolean }>>({
+    live: { items: [], nextCategoryIndex: 0, hasMore: false },
+    vod: { items: [], nextCategoryIndex: 0, hasMore: false },
+    series: { items: [], nextCategoryIndex: 0, hasMore: false },
+  });
+  const allModeInFlightRef = useRef<Record<TabType, boolean>>({ live: false, vod: false, series: false });
+  const activeTabRef = useRef<TabType>(activeTab);
 
   // Initial data loading progress — default to false if no credentials
   const [initialLoading, setInitialLoading] = useState(!!credentials);
@@ -144,6 +159,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
         setLoadProgress(step.progress);
         try {
           const cats = await fetchCategories(credentials, step.type);
+          categoriesByTabRef.current[step.type] = cats;
           if (cats.length > 0) hasAnyData = true;
           if (step.type === 'live') liveCategories = cats;
           if (step.type === activeTab) setCategories(cats);
@@ -176,6 +192,11 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     loadAll();
   }, [credentials]);
 
+  useEffect(() => {
+    activeTabRef.current = activeTab;
+    setAllModeHasMore(allModeStateRef.current[activeTab].hasMore);
+  }, [activeTab]);
+
   // Tab change: fetch categories (skip if initial load handles it)
   useEffect(() => {
     if (!credentials || initialLoading) return;
@@ -186,22 +207,12 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     setSeriesInfo(null);
     setSelectedSeries(null);
     fetchCategories(credentials, activeTab)
-      .then(setCategories)
+      .then((cats) => {
+        categoriesByTabRef.current[activeTab] = cats;
+        setCategories(cats);
+      })
       .catch(() => setCategories([]))
       .finally(() => setLoadingCategories(false));
-  }, [activeTab, credentials, initialLoading]);
-
-  // Fetch all streams count — only once per tab, tracked by ref
-  const countsFetchedRef = useRef<Record<string, boolean>>({});
-  useEffect(() => {
-    if (!credentials || initialLoading) return;
-    if (countsFetchedRef.current[activeTab]) return; // already fetched
-    countsFetchedRef.current[activeTab] = true;
-    fetchAllStreams(credentials, activeTab)
-      .then((all) => {
-        setAllStreamsCounts(prev => ({ ...prev, [activeTab]: all.length }));
-      })
-      .catch(() => {});
   }, [activeTab, credentials, initialLoading]);
 
   useEffect(() => {
@@ -218,6 +229,77 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
       .catch(() => setStreams([]))
       .finally(() => setLoadingStreams(false));
   }, [selectedCategory, credentials, activeTab]);
+
+  const loadMoreAllContent = useCallback(async (reset = false) => {
+    if (!credentials) return;
+
+    const tab = activeTab;
+    if (allModeInFlightRef.current[tab]) return;
+
+    allModeInFlightRef.current[tab] = true;
+    if (reset) {
+      setLoadingStreams(true);
+      setStreams([]);
+    } else {
+      setAllModeLoadingMore(true);
+    }
+
+    try {
+      let tabCategories = categoriesByTabRef.current[tab];
+      if (!tabCategories.length) {
+        tabCategories = await fetchCategories(credentials, tab);
+        categoriesByTabRef.current[tab] = tabCategories;
+        if (activeTabRef.current === tab) setCategories(tabCategories);
+      }
+
+      const currentState = allModeStateRef.current[tab];
+      const mergedItems = reset ? [] : [...currentState.items];
+      let nextCategoryIndex = reset ? 0 : currentState.nextCategoryIndex;
+      let loadedInThisBatch = 0;
+      let categoryCalls = 0;
+
+      while (
+        nextCategoryIndex < tabCategories.length &&
+        loadedInThisBatch < ALL_PAGE_TARGET &&
+        categoryCalls < ALL_CATEGORY_BATCH
+      ) {
+        const category = tabCategories[nextCategoryIndex];
+        nextCategoryIndex += 1;
+        categoryCalls += 1;
+
+        try {
+          const categoryStreams = await fetchStreams(credentials, tab, category.category_id);
+          if (categoryStreams.length > 0) {
+            mergedItems.push(...categoryStreams);
+            loadedInThisBatch += categoryStreams.length;
+          }
+        } catch {
+          // تجاهل فشل فئة واحدة وإكمال باقي الدفعة
+        }
+      }
+
+      const hasMore = nextCategoryIndex < tabCategories.length;
+      allModeStateRef.current[tab] = {
+        items: mergedItems,
+        nextCategoryIndex,
+        hasMore,
+      };
+
+      setAllHasMoreByTab(prev => ({ ...prev, [tab]: hasMore }));
+      setAllStreamsCounts(prev => ({ ...prev, [tab]: mergedItems.length }));
+
+      if (activeTabRef.current === tab) {
+        setStreams(mergedItems);
+        setAllModeHasMore(hasMore);
+      }
+    } finally {
+      allModeInFlightRef.current[tab] = false;
+      if (activeTabRef.current === tab) {
+        setLoadingStreams(false);
+        setAllModeLoadingMore(false);
+      }
+    }
+  }, [activeTab, credentials]);
 
   const handleSearch = useCallback((query: string) => {
     setSearchQuery(query);
@@ -244,23 +326,26 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     setSearchQuery('');
   };
 
-  const handleAllSelect = () => {
+  const handleAllSelect = async () => {
     if (!credentials) return;
+
     setSelectedCategory(null);
     setIsAllSelected(true);
-    setLoadingStreams(true);
     setSeriesInfo(null);
     setSelectedSeries(null);
     setShowSearch(false);
     setSearchQuery('');
     setInCategorySearch('');
-    fetchAllStreams(credentials, activeTab)
-      .then((all) => {
-        setStreams(all);
-        setAllStreamsCounts(prev => ({ ...prev, [activeTab]: all.length }));
-      })
-      .catch(() => setStreams([]))
-      .finally(() => setLoadingStreams(false));
+
+    const cached = allModeStateRef.current[activeTab];
+    if (cached.items.length > 0) {
+      setStreams(cached.items);
+      setAllModeHasMore(cached.hasMore);
+      setAllStreamsCounts(prev => ({ ...prev, [activeTab]: cached.items.length }));
+    } else {
+      await loadMoreAllContent(true);
+    }
+
     if (window.innerWidth < 768) {
       setSidebarOpen(false);
     }
@@ -269,6 +354,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
   const handleCategorySelect = (catId: string) => {
     setSelectedCategory(catId);
     setIsAllSelected(false);
+    setAllModeLoadingMore(false);
     setShowSearch(false);
     setSearchQuery('');
     // On mobile, close sidebar after selecting
@@ -304,6 +390,33 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
   const filteredCategories = categoryFilter
     ? categories.filter(c => c.category_name.toLowerCase().includes(categoryFilter.toLowerCase()))
     : categories;
+
+  const filteredStreams = useMemo(() => {
+    const q = inCategorySearch.trim().toLowerCase();
+    if (!q) return streams;
+    return streams.filter((s) => s.name.toLowerCase().includes(q));
+  }, [streams, inCategorySearch]);
+
+  // بحث تدريجي في وضع "الكل": إذا النتائج قليلة، حمّل دفعة إضافية تلقائياً
+  useEffect(() => {
+    if (!isAllSelected || !inCategorySearch.trim()) return;
+    if (loadingStreams || allModeLoadingMore || !allModeHasMore) return;
+    if (filteredStreams.length >= 24) return;
+
+    const t = setTimeout(() => {
+      void loadMoreAllContent(false);
+    }, 220);
+
+    return () => clearTimeout(t);
+  }, [
+    isAllSelected,
+    inCategorySearch,
+    loadingStreams,
+    allModeLoadingMore,
+    allModeHasMore,
+    filteredStreams.length,
+    loadMoreAllContent,
+  ]);
 
   // Trial prompt overlay instead of video player
   if (trialPromptItem) {
@@ -373,11 +486,6 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     );
   }
 
-  const typeLabel = { live: 'قناة', vod: 'فيلم', series: 'مسلسل' };
-
-  const filteredStreams = inCategorySearch
-    ? streams.filter(s => s.name.toLowerCase().includes(inCategorySearch.toLowerCase()))
-    : streams;
 
   return (
     <div className="min-h-screen bg-background flex" dir="rtl">
@@ -473,7 +581,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                               ? 'bg-primary-foreground/20 text-primary-foreground'
                               : 'bg-primary/10 text-primary'
                           }`}>
-                            {allStreamsCounts[activeTab].toLocaleString('ar-SA')}
+                            {allStreamsCounts[activeTab].toLocaleString('ar-SA')}{allHasMoreByTab[activeTab] ? '+' : ''}
                           </span>
                         )}
                       </button>
@@ -630,13 +738,33 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
               ))}
             </div>
           ) : (
-            <div className={`grid gap-3 animate-fade-in ${isAllSelected ? 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8' : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'}`}>
-              {(Array.isArray(filteredStreams) ? filteredStreams : []).map((item) => (
-                <ContentCard key={item.stream_id || item.series_id} item={item} onClick={() => handleStreamClick(item)} />
-              ))}
-              {filteredStreams.length === 0 && (
-                <p className="col-span-full text-center text-muted-foreground font-body py-12">
-                  {inCategorySearch ? `لا توجد نتائج لـ "${inCategorySearch}"` : 'لا يوجد محتوى في هذه الفئة'}
+            <div className="space-y-4">
+              <div className={`grid gap-3 animate-fade-in ${isAllSelected ? 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8' : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'}`}>
+                {(Array.isArray(filteredStreams) ? filteredStreams : []).map((item) => (
+                  <ContentCard key={item.stream_id || item.series_id} item={item} onClick={() => handleStreamClick(item)} />
+                ))}
+                {filteredStreams.length === 0 && (
+                  <p className="col-span-full text-center text-muted-foreground font-body py-12">
+                    {inCategorySearch ? `لا توجد نتائج لـ "${inCategorySearch}"` : 'لا يوجد محتوى في هذه الفئة'}
+                  </p>
+                )}
+              </div>
+
+              {isAllSelected && !inCategorySearch.trim() && allModeHasMore && (
+                <div className="flex justify-center">
+                  <button
+                    onClick={() => void loadMoreAllContent(false)}
+                    disabled={allModeLoadingMore}
+                    className="px-5 py-2.5 rounded-lg bg-primary/10 text-primary font-display text-xs font-bold hover:bg-primary/20 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+                  >
+                    {allModeLoadingMore ? 'جاري تحميل المزيد...' : 'تحميل المزيد'}
+                  </button>
+                </div>
+              )}
+
+              {isAllSelected && inCategorySearch.trim() && allModeHasMore && (
+                <p className="text-center text-[11px] text-muted-foreground font-body">
+                  يتم توسيع نتائج البحث تدريجياً أثناء الكتابة...
                 </p>
               )}
             </div>
