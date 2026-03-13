@@ -56,7 +56,8 @@ const steps = [
   },
 ];
 
-const FreeTrialPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+const FreeTrialPage: React.FC = () => {
+  const navigate = useNavigate();
   const [macAddress, setMacAddress] = useState('');
   const [deviceKey, setDeviceKey] = useState('');
   const [barcodeImage, setBarcodeImage] = useState<File | null>(null);

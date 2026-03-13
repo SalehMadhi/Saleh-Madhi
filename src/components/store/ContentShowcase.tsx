@@ -299,7 +299,7 @@ const ContentShowcase: React.FC = () => {
               {/* Section Header */}
               <div className="flex items-center justify-between">
                 <button
-                  onClick={() => onNavigate(section.key)}
+                  onClick={() => navigate(section.key === 'live' ? '/channels' : section.key === 'vod' ? '/movies' : '/series')}
                   className="flex items-center gap-2 group"
                 >
                   <span className="text-xl">{section.icon}</span>
