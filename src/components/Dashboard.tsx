@@ -537,9 +537,11 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
 
           {/* Current section label */}
           <h2 className="font-display text-sm text-foreground truncate flex-1">
-            {selectedCategory
-              ? categories.find(c => c.category_id === selectedCategory)?.category_name || ''
-              : TAB_CONFIG.find(t => t.key === activeTab)?.label}
+            {isAllSelected && !selectedCategory
+              ? (activeTab === 'live' ? 'كل القنوات' : activeTab === 'vod' ? 'كل الأفلام' : 'كل المسلسلات')
+              : selectedCategory
+                ? categories.find(c => c.category_id === selectedCategory)?.category_name || ''
+                : TAB_CONFIG.find(t => t.key === activeTab)?.label}
           </h2>
         </div>
 
