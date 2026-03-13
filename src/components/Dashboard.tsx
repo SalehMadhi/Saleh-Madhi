@@ -457,7 +457,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
         <div className="border-b border-border bg-card/80 backdrop-blur-sm px-3 py-2.5 flex items-center gap-2 shrink-0 sticky top-0 z-20">
           {/* Back to store */}
           <button
-            onClick={() => onNavigateToStore?.()}
+            onClick={() => navigate('/')}
             className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 font-display text-xs font-bold transition-colors shrink-0"
           >
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
