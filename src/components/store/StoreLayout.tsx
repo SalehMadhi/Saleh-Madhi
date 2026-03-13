@@ -8,6 +8,7 @@ import logoIcon from '@/assets/logo-icon-transparent.png';
    ═══════════════════════════════════════════ */
 
 type Section = 'store' | 'live' | 'vod' | 'series' | 'trial' | 'speedtest';
+const CONTENT_SECTIONS: Section[] = ['live', 'vod', 'series'];
 
 interface StoreLayoutProps {
   activeSection: Section;
