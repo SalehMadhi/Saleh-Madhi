@@ -476,7 +476,7 @@ const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
               <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">🚀 طرق التفعيل</AccordionTrigger>
               <AccordionContent className="px-5 pb-5">
                 <p className="font-body text-sm text-muted-foreground leading-relaxed">
-                  بعد إتمام الدفع، ستصلك بيانات التفعيل عبر البريد الإلكتروني والواتساب خلال دقائق. يمكنك أيضاً الوصول لبيانات اشتراكك من صفحة حسابك.
+                  بعد إتمام الدفع، ستصلك بيانات التفعيل عبر الواتساب خلال دقائق.
                 </p>
               </AccordionContent>
             </AccordionItem>
