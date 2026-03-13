@@ -465,17 +465,29 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     loadMoreAllContent,
   ]);
 
-  /* ── Virtual grid configuration ── */
-  const columns = useMemo(() => getColumns(isAllSelected), [isAllSelected]);
-  const rowHeight = useMemo(() => getRowHeight(isAllSelected), [isAllSelected]);
+  /* ── BUG FIX 3: Reset visibleCount when category/search changes ── */
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [selectedCategory, debouncedInCategorySearch, isAllSelected]);
 
-  const {
-    visibleItems,
-    totalHeight,
-    offsetY,
-    onScroll: onVirtualScroll,
-    containerRef: virtualContainerRef,
-  } = useVirtualGrid(filteredStreams, columns, rowHeight, 4);
+  /* ── BUG FIX 2: Lock total counts on first load — never update again ── */
+  useEffect(() => {
+    if (streams.length > 0 && isAllSelected && totalCountsRef.current[activeTab] === 0) {
+      totalCountsRef.current[activeTab] = streams.length;
+    }
+  }, [streams, isAllSelected, activeTab]);
+
+  // Update total counts ref when allStreamsCounts increases (more batches loaded)
+  useEffect(() => {
+    const tab = activeTab;
+    if (allStreamsCounts[tab] > totalCountsRef.current[tab]) {
+      totalCountsRef.current[tab] = allStreamsCounts[tab];
+    }
+  }, [allStreamsCounts, activeTab]);
+
+  /* ── BUG FIX 3: Items to render = first visibleCount of filteredStreams ── */
+  const paginatedItems = useMemo(() => filteredStreams.slice(0, visibleCount), [filteredStreams, visibleCount]);
+  const hasMorePages = visibleCount < filteredStreams.length;
 
   // Trial prompt overlay instead of video player
   if (trialPromptItem) {
