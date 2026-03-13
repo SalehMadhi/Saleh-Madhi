@@ -296,7 +296,7 @@ const StorePage: React.FC = () => {
                 <span style={{ color: '#555' }}>|</span>
                 <button
                   onClick={() => navigate('/free-trial')}
-                  className="flex-1 font-display text-sm font-medium transition-colors hover:text-foreground text-center"
+                  className="font-display text-sm font-medium transition-colors hover:text-foreground text-center"
                   style={{ color: '#aaa' }}
                 >
                   تجربة مجانية
