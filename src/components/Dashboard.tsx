@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { fetchCategories, fetchStreams, fetchSeriesInfo, buildStreamUrl, searchAllContent, onFailoverStatus } from '@/lib/xtream';
+import { fetchCategories, fetchStreams, fetchAllStreams, fetchSeriesInfo, buildStreamUrl, searchAllContent, onFailoverStatus } from '@/lib/xtream';
 import { toast } from 'sonner';
 import VideoPlayer from './VideoPlayer';
 import { useDebounce } from '@/hooks/useDebounce';
@@ -121,6 +121,13 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
   const [allModeLoadingMore, setAllModeLoadingMore] = useState(false);
   const [allModeHasMore, setAllModeHasMore] = useState(false);
   const [allHasMoreByTab, setAllHasMoreByTab] = useState<Record<TabType, boolean>>({ live: false, vod: false, series: false });
+
+  /* ── SERVER-SIDE SEARCH: mode, results, loading, cache ── */
+  const [searchMode, setSearchMode] = useState<'browse' | 'search'>('browse');
+  const [serverSearchResults, setServerSearchResults] = useState<StreamItem[]>([]);
+  const [serverSearchLoading, setServerSearchLoading] = useState(false);
+  /* Cache full content lists per type so server is called only once per type per session */
+  const fullContentCacheRef = useRef<Record<TabType, StreamItem[] | null>>({ live: null, vod: null, series: null });
 
   /* ── BUG FIX 2: Store total counts in a ref so they never change after first load ── */
   const totalCountsRef = useRef<Record<TabType, number>>({ live: 0, vod: 0, series: 0 });
@@ -343,19 +350,20 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     }, 500);
   }, [credentials]);
 
-  /* ── FIX 3: Increment search generation on every in-category search change ── */
+  /* ── SERVER-SIDE SEARCH: handles in-category search input ── */
   const handleInCategorySearch = useCallback((query: string) => {
     searchGenRef.current += 1; /* invalidate previous search */
     setInCategorySearch(query);
-    if (query.trim()) {
-      setSearchStatus('searching');
-      /* FIX 2: Hard timeout — force stop spinner after 1.5s */
-      const gen = searchGenRef.current;
-      setTimeout(() => {
-        setSearchStatus(prev => prev === 'searching' ? 'done' : prev);
-      }, 1500);
-    } else {
+    if (!query.trim()) {
+      /* Clear search → back to browse mode */
+      setSearchMode('browse');
+      setServerSearchResults([]);
+      setServerSearchLoading(false);
       setSearchStatus('idle');
+    } else {
+      /* Enter search mode */
+      setSearchMode('search');
+      setSearchStatus('searching');
     }
   }, []);
 
@@ -440,70 +448,72 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
   /* ── FIX 3: Generation counter to cancel stale search results ── */
   const searchGenRef = useRef(0);
 
-  /* ── FIX 3: Indexed search with generation guard to discard stale results ── */
-  const filteredStreams = useMemo(() => {
-    const q = debouncedInCategorySearch.trim().toLowerCase();
-    if (!q) return streams;
-
-    const currentGen = searchGenRef.current;
-    const index = searchIndexRef.current;
-    const terms = q.split(/\s+/).filter(Boolean);
-
-    const matchingIds = new Set<number>();
-    for (let i = 0; i < index.length; i++) {
-      const entry = index[i];
-      let match = true;
-      for (let t = 0; t < terms.length; t++) {
-        if (!entry.searchText.includes(terms[t])) {
-          match = false;
-          break;
-        }
-      }
-      if (match) matchingIds.add(entry.id);
-    }
-
-    /* Only return results if this is still the latest generation */
-    if (currentGen !== searchGenRef.current) return streams;
-
-    return streams.filter((s) => matchingIds.has((s.stream_id || s.series_id)!));
-  }, [streams, debouncedInCategorySearch]);
-
-  /* ── FIX 2: Update searchStatus after filtering completes ── */
+  /* ── SERVER-SIDE SEARCH: fetch all items from server, cache, then filter locally ── */
   useEffect(() => {
-    if (debouncedInCategorySearch.trim() === '') {
+    const q = debouncedInCategorySearch.trim();
+    if (!q) {
+      setSearchMode('browse');
+      setServerSearchResults([]);
+      setServerSearchLoading(false);
       setSearchStatus('idle');
       return;
     }
-    if (filteredStreams.length === 0) {
-      /* Only mark no_results if not still loading more in "all" mode */
-      if (!allModeLoadingMore && !(isAllSelected && allModeHasMore)) {
+
+    if (!credentials) return;
+
+    const currentGen = searchGenRef.current;
+    setServerSearchLoading(true);
+    setSearchStatus('searching');
+
+    const doSearch = async () => {
+      try {
+        let allItems: StreamItem[];
+        /* Check cache first — only fetch from server once per content type */
+        if (fullContentCacheRef.current[activeTab]) {
+          allItems = fullContentCacheRef.current[activeTab]!;
+        } else {
+          /* Fetch ALL items for this content type from server */
+          allItems = await fetchAllStreams(credentials, activeTab);
+          /* Store in cache so subsequent searches are instant */
+          fullContentCacheRef.current[activeTab] = allItems;
+        }
+
+        /* Only apply if this is still the latest search generation */
+        if (currentGen !== searchGenRef.current) return;
+
+        /* Filter locally using the query */
+        const normalizedQuery = q.toLowerCase();
+        const terms = normalizedQuery.split(/\s+/).filter(Boolean);
+        const results = allItems.filter((item: StreamItem) => {
+          const name = (item.name || '').toLowerCase();
+          return terms.every(term => name.includes(term));
+        });
+
+        setServerSearchResults(results);
+        setSearchStatus(results.length === 0 ? 'no_results' : 'done');
+      } catch (err) {
+        console.error('[Search] Server search failed:', err);
+        if (currentGen !== searchGenRef.current) return;
+        setServerSearchResults([]);
         setSearchStatus('no_results');
+      } finally {
+        if (currentGen === searchGenRef.current) {
+          setServerSearchLoading(false);
+        }
       }
-    } else {
-      setSearchStatus('done');
-    }
-  }, [filteredStreams, debouncedInCategorySearch, allModeLoadingMore, isAllSelected, allModeHasMore]);
+    };
 
-  // بحث تدريجي في وضع "الكل": إذا النتائج قليلة، حمّل دفعة إضافية تلقائياً
-  useEffect(() => {
-    if (!isAllSelected || !debouncedInCategorySearch.trim()) return;
-    if (loadingStreams || allModeLoadingMore || !allModeHasMore) return;
-    if (filteredStreams.length >= 24) return;
+    doSearch();
+  }, [debouncedInCategorySearch, credentials, activeTab]);
 
-    const t = setTimeout(() => {
-      void loadMoreAllContent(false);
-    }, 220);
+  /* ── Local filtering for browse mode (no search query) ── */
+  const filteredStreams = useMemo(() => {
+    /* In search mode, we use serverSearchResults instead */
+    if (searchMode === 'search') return streams;
+    return streams;
+  }, [streams, searchMode]);
 
-    return () => clearTimeout(t);
-  }, [
-    isAllSelected,
-    debouncedInCategorySearch,
-    loadingStreams,
-    allModeLoadingMore,
-    allModeHasMore,
-    filteredStreams.length,
-    loadMoreAllContent,
-  ]);
+  /* (Removed: progressive search in "all" mode — no longer needed with server-side search) */
 
   /* ── BUG FIX 3: Reset visibleCount when category/search changes ── */
   useEffect(() => {
@@ -525,9 +535,10 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     }
   }, [allStreamsCounts, activeTab]);
 
-  /* ── BUG FIX 3: Items to render = first visibleCount of filteredStreams ── */
-  const paginatedItems = useMemo(() => filteredStreams.slice(0, visibleCount), [filteredStreams, visibleCount]);
-  const hasMorePages = visibleCount < filteredStreams.length;
+  /* ── Items to render: in search mode use server results, in browse mode use paginated streams ── */
+  const displayItems = searchMode === 'search' ? serverSearchResults : filteredStreams;
+  const paginatedItems = useMemo(() => displayItems.slice(0, visibleCount), [displayItems, visibleCount]);
+  const hasMorePages = visibleCount < displayItems.length;
 
   // Trial prompt overlay instead of video player
   if (trialPromptItem) {
@@ -686,16 +697,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                         <span className="truncate flex-1 text-right">
                           {activeTab === 'live' ? 'كل القنوات' : activeTab === 'vod' ? 'كل الأفلام' : 'كل المسلسلات'}
                         </span>
-                        {/* BUG FIX 2: Use totalCountsRef for stable count that never shrinks */}
-                        {(totalCountsRef.current[activeTab] > 0 || allStreamsCounts[activeTab] > 0) && (
-                          <span className={`text-[10px] px-1.5 py-0.5 rounded-full min-w-[28px] text-center ${
-                            isAllSelected && !selectedCategory
-                              ? 'bg-primary-foreground/20 text-primary-foreground'
-                              : 'bg-primary/10 text-primary'
-                          }`}>
-                            {(totalCountsRef.current[activeTab] || allStreamsCounts[activeTab]).toLocaleString('ar-SA')}{allHasMoreByTab[activeTab] ? '+' : ''}
-                          </span>
-                        )}
+                        {/* Count badge hidden as requested */}
                       </button>
                       {filteredCategories.map((cat) => (
                         <button
@@ -864,8 +866,8 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
            * ══════════════════════════════════════════ */
           <div className="flex-1 overflow-y-auto">
             <div className="p-4">
-              {/* FIX 2: searchStatus state machine controls empty states */}
-              {searchStatus === 'searching' && filteredStreams.length === 0 ? (
+              {/* SERVER-SIDE SEARCH: show spinner while fetching from server */}
+              {searchMode === 'search' && serverSearchLoading ? (
                 <div className="flex flex-col items-center justify-center py-16 gap-3">
                   <div className="relative w-10 h-10">
                     <div className="absolute inset-0 rounded-full border-[3px] border-primary/20" />
@@ -875,9 +877,20 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                     جاري البحث عن "{inCategorySearch}"...
                   </p>
                 </div>
-              ) : filteredStreams.length > 0 ? (
+              ) : searchMode === 'search' && !serverSearchLoading && serverSearchResults.length === 0 ? (
+                /* No results from server */
+                <div className="flex flex-col items-center justify-center py-16 gap-2">
+                  <svg className="text-muted-foreground/40" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.5">
+                    <circle cx="18" cy="18" r="12" />
+                    <path d="M27 27L35 35" strokeLinecap="round" />
+                    <path d="M12 18H24" strokeLinecap="round" />
+                  </svg>
+                  <p className="font-body text-lg text-muted-foreground">لا توجد نتائج لـ "{inCategorySearch}"</p>
+                  <p className="font-body text-sm text-muted-foreground/70">جرّب كلمة مختلفة أو تحقق من التهجئة</p>
+                </div>
+              ) : searchMode === 'search' && serverSearchResults.length > 0 ? (
+                /* Server search results — show all with load more */
                 <>
-                  {/* FIX 1: Grid — removed result count line */}
                   <div className={`grid gap-3 ${isAllSelected ? 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8' : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'}`}>
                     {paginatedItems.map((item) => (
                       <MemoizedContentCard
@@ -887,8 +900,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                       />
                     ))}
                   </div>
-
-                  {/* FIX 1: Simplified "Load More" — text only, no counts */}
+                  {/* Load more for search results pagination */}
                   {hasMorePages && (
                     <div className="flex justify-center py-8">
                       <button
@@ -900,17 +912,30 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                     </div>
                   )}
                 </>
-              ) : debouncedInCategorySearch.trim() ? (
-                /* FIX 2: No results — shown after searchStatus resolves */
-                <div className="flex flex-col items-center justify-center py-16 gap-2">
-                  <svg className="text-muted-foreground/40" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.5">
-                    <circle cx="18" cy="18" r="12" />
-                    <path d="M27 27L35 35" strokeLinecap="round" />
-                    <path d="M12 18H24" strokeLinecap="round" />
-                  </svg>
-                  <p className="font-body text-lg text-muted-foreground">لا توجد نتائج لـ "{inCategorySearch}"</p>
-                  <p className="font-body text-sm text-muted-foreground/70">جرّب كلمة مختلفة أو تحقق من التهجئة</p>
-                </div>
+              ) : displayItems.length > 0 ? (
+                /* BROWSE MODE: paginated content */
+                <>
+                  <div className={`grid gap-3 ${isAllSelected ? 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8' : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'}`}>
+                    {paginatedItems.map((item) => (
+                      <MemoizedContentCard
+                        key={item.stream_id || item.series_id}
+                        item={item}
+                        onClick={() => handleStreamClick(item)}
+                      />
+                    ))}
+                  </div>
+                  {/* Load more button — only in browse mode */}
+                  {hasMorePages && (
+                    <div className="flex justify-center py-8">
+                      <button
+                        onClick={() => setVisibleCount(prev => prev + PAGE_SIZE)}
+                        className="px-8 py-3 rounded-xl bg-gradient-to-l from-primary to-primary/80 text-primary-foreground font-display text-sm font-bold hover:brightness-110 transition-all shadow-lg shadow-primary/25"
+                      >
+                        عرض المزيد
+                      </button>
+                    </div>
+                  )}
+                </>
               ) : (
                 /* Empty category */
                 <div className="flex flex-col items-center justify-center py-16 gap-2">
@@ -921,25 +946,6 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                   </svg>
                   <p className="font-body text-sm text-muted-foreground">لا يوجد محتوى في هذه الفئة</p>
                 </div>
-              )}
-
-              {/* Server-side "load more" for fetching additional categories in "all" mode */}
-              {isAllSelected && !debouncedInCategorySearch.trim() && allModeHasMore && (
-                <div className="flex justify-center mt-4">
-                  <button
-                    onClick={() => void loadMoreAllContent(false)}
-                    disabled={allModeLoadingMore}
-                    className="px-5 py-2.5 rounded-lg bg-primary/10 text-primary font-display text-xs font-bold hover:bg-primary/20 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
-                  >
-                    {allModeLoadingMore ? 'جاري تحميل المزيد...' : 'تحميل المزيد من الخادم'}
-                  </button>
-                </div>
-              )}
-
-              {isAllSelected && debouncedInCategorySearch.trim() && allModeHasMore && (
-                <p className="text-center text-[11px] text-muted-foreground font-body mt-4">
-                  يتم توسيع نتائج البحث تدريجياً أثناء الكتابة...
-                </p>
               )}
             </div>
           </div>
