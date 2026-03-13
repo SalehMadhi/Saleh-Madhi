@@ -448,49 +448,70 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
   /* ── FIX 3: Generation counter to cancel stale search results ── */
   const searchGenRef = useRef(0);
 
-  /* ── FIX 3: Indexed search with generation guard to discard stale results ── */
-  const filteredStreams = useMemo(() => {
-    const q = debouncedInCategorySearch.trim().toLowerCase();
-    if (!q) return streams;
-
-    const currentGen = searchGenRef.current;
-    const index = searchIndexRef.current;
-    const terms = q.split(/\s+/).filter(Boolean);
-
-    const matchingIds = new Set<number>();
-    for (let i = 0; i < index.length; i++) {
-      const entry = index[i];
-      let match = true;
-      for (let t = 0; t < terms.length; t++) {
-        if (!entry.searchText.includes(terms[t])) {
-          match = false;
-          break;
-        }
-      }
-      if (match) matchingIds.add(entry.id);
-    }
-
-    /* Only return results if this is still the latest generation */
-    if (currentGen !== searchGenRef.current) return streams;
-
-    return streams.filter((s) => matchingIds.has((s.stream_id || s.series_id)!));
-  }, [streams, debouncedInCategorySearch]);
-
-  /* ── FIX 2: Update searchStatus after filtering completes ── */
+  /* ── SERVER-SIDE SEARCH: fetch all items from server, cache, then filter locally ── */
   useEffect(() => {
-    if (debouncedInCategorySearch.trim() === '') {
+    const q = debouncedInCategorySearch.trim();
+    if (!q) {
+      setSearchMode('browse');
+      setServerSearchResults([]);
+      setServerSearchLoading(false);
       setSearchStatus('idle');
       return;
     }
-    if (filteredStreams.length === 0) {
-      /* Only mark no_results if not still loading more in "all" mode */
-      if (!allModeLoadingMore && !(isAllSelected && allModeHasMore)) {
+
+    if (!credentials) return;
+
+    const currentGen = searchGenRef.current;
+    setServerSearchLoading(true);
+    setSearchStatus('searching');
+
+    const doSearch = async () => {
+      try {
+        let allItems: StreamItem[];
+        /* Check cache first — only fetch from server once per content type */
+        if (fullContentCacheRef.current[activeTab]) {
+          allItems = fullContentCacheRef.current[activeTab]!;
+        } else {
+          /* Fetch ALL items for this content type from server */
+          allItems = await fetchAllStreams(credentials, activeTab);
+          /* Store in cache so subsequent searches are instant */
+          fullContentCacheRef.current[activeTab] = allItems;
+        }
+
+        /* Only apply if this is still the latest search generation */
+        if (currentGen !== searchGenRef.current) return;
+
+        /* Filter locally using the query */
+        const normalizedQuery = q.toLowerCase();
+        const terms = normalizedQuery.split(/\s+/).filter(Boolean);
+        const results = allItems.filter((item: StreamItem) => {
+          const name = (item.name || '').toLowerCase();
+          return terms.every(term => name.includes(term));
+        });
+
+        setServerSearchResults(results);
+        setSearchStatus(results.length === 0 ? 'no_results' : 'done');
+      } catch (err) {
+        console.error('[Search] Server search failed:', err);
+        if (currentGen !== searchGenRef.current) return;
+        setServerSearchResults([]);
         setSearchStatus('no_results');
+      } finally {
+        if (currentGen === searchGenRef.current) {
+          setServerSearchLoading(false);
+        }
       }
-    } else {
-      setSearchStatus('done');
-    }
-  }, [filteredStreams, debouncedInCategorySearch, allModeLoadingMore, isAllSelected, allModeHasMore]);
+    };
+
+    doSearch();
+  }, [debouncedInCategorySearch, credentials, activeTab]);
+
+  /* ── Local filtering for browse mode (no search query) ── */
+  const filteredStreams = useMemo(() => {
+    /* In search mode, we use serverSearchResults instead */
+    if (searchMode === 'search') return streams;
+    return streams;
+  }, [streams, searchMode]);
 
   // بحث تدريجي في وضع "الكل": إذا النتائج قليلة، حمّل دفعة إضافية تلقائياً
   useEffect(() => {
