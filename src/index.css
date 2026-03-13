@@ -78,10 +78,10 @@
 
 @layer utilities {
   .font-display {
-    font-family: 'Tajawal', sans-serif;
+    font-family: 'Rubik', 'Tajawal', sans-serif;
   }
   .font-body {
-    font-family: 'Cairo', sans-serif;
+    font-family: 'Rubik', 'Cairo', sans-serif;
   }
 }
 
