@@ -866,8 +866,8 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
            * ══════════════════════════════════════════ */
           <div className="flex-1 overflow-y-auto">
             <div className="p-4">
-              {/* FIX 2: searchStatus state machine controls empty states */}
-              {searchStatus === 'searching' && filteredStreams.length === 0 ? (
+              {/* SERVER-SIDE SEARCH: show spinner while fetching from server */}
+              {searchMode === 'search' && serverSearchLoading ? (
                 <div className="flex flex-col items-center justify-center py-16 gap-3">
                   <div className="relative w-10 h-10">
                     <div className="absolute inset-0 rounded-full border-[3px] border-primary/20" />
@@ -877,9 +877,20 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                     جاري البحث عن "{inCategorySearch}"...
                   </p>
                 </div>
-              ) : filteredStreams.length > 0 ? (
+              ) : searchMode === 'search' && !serverSearchLoading && serverSearchResults.length === 0 ? (
+                /* No results from server */
+                <div className="flex flex-col items-center justify-center py-16 gap-2">
+                  <svg className="text-muted-foreground/40" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.5">
+                    <circle cx="18" cy="18" r="12" />
+                    <path d="M27 27L35 35" strokeLinecap="round" />
+                    <path d="M12 18H24" strokeLinecap="round" />
+                  </svg>
+                  <p className="font-body text-lg text-muted-foreground">لا توجد نتائج لـ "{inCategorySearch}"</p>
+                  <p className="font-body text-sm text-muted-foreground/70">جرّب كلمة مختلفة أو تحقق من التهجئة</p>
+                </div>
+              ) : searchMode === 'search' && serverSearchResults.length > 0 ? (
+                /* Server search results — show all with load more */
                 <>
-                  {/* FIX 1: Grid — removed result count line */}
                   <div className={`grid gap-3 ${isAllSelected ? 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8' : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'}`}>
                     {paginatedItems.map((item) => (
                       <MemoizedContentCard
@@ -889,8 +900,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                       />
                     ))}
                   </div>
-
-                  {/* FIX 1: Simplified "Load More" — text only, no counts */}
+                  {/* Load more for search results pagination */}
                   {hasMorePages && (
                     <div className="flex justify-center py-8">
                       <button
@@ -902,17 +912,30 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                     </div>
                   )}
                 </>
-              ) : debouncedInCategorySearch.trim() ? (
-                /* FIX 2: No results — shown after searchStatus resolves */
-                <div className="flex flex-col items-center justify-center py-16 gap-2">
-                  <svg className="text-muted-foreground/40" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.5">
-                    <circle cx="18" cy="18" r="12" />
-                    <path d="M27 27L35 35" strokeLinecap="round" />
-                    <path d="M12 18H24" strokeLinecap="round" />
-                  </svg>
-                  <p className="font-body text-lg text-muted-foreground">لا توجد نتائج لـ "{inCategorySearch}"</p>
-                  <p className="font-body text-sm text-muted-foreground/70">جرّب كلمة مختلفة أو تحقق من التهجئة</p>
-                </div>
+              ) : displayItems.length > 0 ? (
+                /* BROWSE MODE: paginated content */
+                <>
+                  <div className={`grid gap-3 ${isAllSelected ? 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8' : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'}`}>
+                    {paginatedItems.map((item) => (
+                      <MemoizedContentCard
+                        key={item.stream_id || item.series_id}
+                        item={item}
+                        onClick={() => handleStreamClick(item)}
+                      />
+                    ))}
+                  </div>
+                  {/* Load more button — only in browse mode */}
+                  {hasMorePages && (
+                    <div className="flex justify-center py-8">
+                      <button
+                        onClick={() => setVisibleCount(prev => prev + PAGE_SIZE)}
+                        className="px-8 py-3 rounded-xl bg-gradient-to-l from-primary to-primary/80 text-primary-foreground font-display text-sm font-bold hover:brightness-110 transition-all shadow-lg shadow-primary/25"
+                      >
+                        عرض المزيد
+                      </button>
+                    </div>
+                  )}
+                </>
               ) : (
                 /* Empty category */
                 <div className="flex flex-col items-center justify-center py-16 gap-2">
@@ -923,26 +946,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                   </svg>
                   <p className="font-body text-sm text-muted-foreground">لا يوجد محتوى في هذه الفئة</p>
                 </div>
-              )}
-
-              {/* Server-side "load more" for fetching additional categories in "all" mode */}
-              {isAllSelected && !debouncedInCategorySearch.trim() && allModeHasMore && (
-                <div className="flex justify-center mt-4">
-                  <button
-                    onClick={() => void loadMoreAllContent(false)}
-                    disabled={allModeLoadingMore}
-                    className="px-5 py-2.5 rounded-lg bg-primary/10 text-primary font-display text-xs font-bold hover:bg-primary/20 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
-                  >
-                    {allModeLoadingMore ? 'جاري تحميل المزيد...' : 'تحميل المزيد من الخادم'}
-                  </button>
-                </div>
-              )}
-
-              {isAllSelected && debouncedInCategorySearch.trim() && allModeHasMore && (
-                <p className="text-center text-[11px] text-muted-foreground font-body mt-4">
-                  يتم توسيع نتائج البحث تدريجياً أثناء الكتابة...
-                </p>
-              )}
+              )
             </div>
           </div>
         )}
