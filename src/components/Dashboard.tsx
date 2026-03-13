@@ -119,17 +119,9 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
   const [loadMessage, setLoadMessage] = useState('جاري الاتصال بالخادم...');
   const initialLoadDone = useRef(false);
 
-  // Register failover status listener for toast notifications
+  // Failover status — disabled to avoid spammy toasts
   useEffect(() => {
-    onFailoverStatus((message, type) => {
-      if (type === 'success') {
-        toast.success(message, { duration: 2000 });
-      } else if (type === 'error') {
-        toast.error(message, { duration: 5000 });
-      } else {
-        toast.info(message, { duration: 3000 });
-      }
-    });
+    onFailoverStatus(null);
     return () => { onFailoverStatus(null); };
   }, []);
 
