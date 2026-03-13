@@ -4,7 +4,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { fetchCategories, fetchStreams, fetchSeriesInfo, buildStreamUrl, searchAllContent, onFailoverStatus } from '@/lib/xtream';
 import { toast } from 'sonner';
 import VideoPlayer from './VideoPlayer';
-import { useVirtualGrid } from '@/hooks/useVirtualGrid';
 import { useDebounce } from '@/hooks/useDebounce';
 
 type TabType = 'live' | 'vod' | 'series';
