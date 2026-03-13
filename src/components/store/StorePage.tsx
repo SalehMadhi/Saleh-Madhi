@@ -308,7 +308,7 @@ const StorePage: React.FC = () => {
       </section>
 
       {/* Cinematic section divider */}
-      <div className="hero-divider" />
+      <div className="hero-divider mx-auto" style={{ maxWidth: '100%' }} />
 
       {/* Stats Counter Strip — moved up right after hero */}
       <section className="border-y border-border/50 bg-card/30 backdrop-blur-sm py-6">
