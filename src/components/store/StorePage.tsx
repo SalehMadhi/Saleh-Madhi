@@ -274,7 +274,7 @@ const StorePage: React.FC = () => {
                 اشترك الآن
               </button>
               <button
-                onClick={() => onNavigate('live')}
+                onClick={() => navigate('/channels')}
                 className="btn-cta-secondary font-display"
               >
                 <span className="hidden sm:inline">مشاهدة القنوات والأفلام والمسلسلات</span>
