@@ -280,7 +280,7 @@ const StorePage: React.FC = () => {
               {/* Primary CTA — standalone */}
               <button
                 onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })}
-                className="btn-cta-primary font-display text-lg py-4 w-full max-w-sm"
+                className="btn-cta-primary font-display text-lg py-2.5 w-full max-w-sm"
               >
                 اشترك الآن
               </button>
