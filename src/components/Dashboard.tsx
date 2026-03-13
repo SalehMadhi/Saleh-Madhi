@@ -735,14 +735,33 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                 {(Array.isArray(filteredStreams) ? filteredStreams : []).map((item) => (
                   <ContentCard key={item.stream_id || item.series_id} item={item} onClick={() => handleStreamClick(item)} />
                 ))}
-                {filteredStreams.length === 0 && !allModeLoadingMore && (
-                  <p className="col-span-full text-center text-muted-foreground font-body py-12">
-                    {inCategorySearch
-                      ? (isAllSelected && allModeHasMore
-                          ? 'جاري البحث في المزيد من المحتوى...'
-                          : `لا توجد نتائج لـ "${inCategorySearch}"`)
-                      : 'لا يوجد محتوى في هذه الفئة'}
-                  </p>
+                {filteredStreams.length === 0 && (
+                  <div className="col-span-full flex flex-col items-center justify-center py-16 gap-3">
+                    {(allModeLoadingMore || (isAllSelected && allModeHasMore && inCategorySearch.trim())) ? (
+                      <>
+                        <div className="relative w-10 h-10">
+                          <div className="absolute inset-0 rounded-full border-[3px] border-primary/20" />
+                          <div className="absolute inset-0 rounded-full border-[3px] border-transparent border-t-primary animate-spin" />
+                        </div>
+                        <p className="font-body text-sm text-muted-foreground">
+                          {inCategorySearch.trim() ? `جاري البحث عن "${inCategorySearch}"...` : 'جاري تحميل المزيد...'}
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <svg className="text-muted-foreground/40" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.5">
+                          <circle cx="18" cy="18" r="12" />
+                          <path d="M27 27L35 35" strokeLinecap="round" />
+                          <path d="M12 18H24" strokeLinecap="round" />
+                        </svg>
+                        <p className="font-body text-sm text-muted-foreground">
+                          {inCategorySearch
+                            ? `لا توجد نتائج لـ "${inCategorySearch}"`
+                            : 'لا يوجد محتوى في هذه الفئة'}
+                        </p>
+                      </>
+                    )}
+                  </div>
                 )}
               </div>
 
