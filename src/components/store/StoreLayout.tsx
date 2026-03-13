@@ -174,7 +174,7 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
           <SectionHeader label="الباقات والمميزات" />
           <MenuItem
             icon="📦"
-            label="مشاهدة الاشتراك"
+            label="الشاشة الرئيسية"
             active={activeSection === 'store'}
             onClick={() => handleNav('store')}
           />
