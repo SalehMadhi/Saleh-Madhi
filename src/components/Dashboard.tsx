@@ -946,7 +946,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                   </svg>
                   <p className="font-body text-sm text-muted-foreground">لا يوجد محتوى في هذه الفئة</p>
                 </div>
-              )
+              )}
             </div>
           </div>
         )}
