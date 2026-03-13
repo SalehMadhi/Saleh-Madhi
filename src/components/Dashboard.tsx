@@ -817,23 +817,27 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
           </div>
         ) : (
           /* ══════════════════════════════════════════
-           * VIRTUAL SCROLLING CONTAINER
-           * Only renders visible rows + buffer.
-           * Ghost div maintains correct scrollbar height.
+           * BUG FIX 3: LOAD MORE PAGINATION
+           * Renders first `visibleCount` items normally.
+           * No virtual scroll, no ghost divs.
            * ══════════════════════════════════════════ */
-          <div
-            ref={virtualContainerRef as React.RefObject<HTMLDivElement>}
-            className="flex-1 overflow-y-auto"
-            onScroll={onVirtualScroll}
-          >
+          <div className="flex-1 overflow-y-auto">
             <div className="p-4">
+              {/* BUG FIX 1: Correct empty state logic:
+                  - If still loading more in "all" mode AND searching → show spinner
+                  - If data loaded AND filtered results = 0 AND search query → show "no results"
+                  - If data loaded AND filtered results = 0 AND no query → show empty category
+                  - Otherwise → show content grid */}
               {filteredStreams.length > 0 ? (
-                <div style={{ height: totalHeight, position: 'relative' }}>
-                  <div
-                    style={{ transform: `translateY(${offsetY}px)` }}
-                    className={`grid gap-3 ${isAllSelected ? 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8' : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'}`}
-                  >
-                    {visibleItems.map((item) => (
+                <>
+                  {/* BUG FIX 3: Result count above grid */}
+                  <p className="font-body text-[13px] text-muted-foreground pb-2">
+                    عرض {paginatedItems.length.toLocaleString('ar-SA')} من أصل {filteredStreams.length.toLocaleString('ar-SA')} نتيجة
+                  </p>
+
+                  {/* Normal grid — no virtual scroll wrappers */}
+                  <div className={`grid gap-3 ${isAllSelected ? 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8' : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'}`}>
+                    {paginatedItems.map((item) => (
                       <MemoizedContentCard
                         key={item.stream_id || item.series_id}
                         item={item}
@@ -841,11 +845,24 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                       />
                     ))}
                   </div>
-                </div>
+
+                  {/* BUG FIX 3: "Load more" button for local pagination */}
+                  {hasMorePages && (
+                    <div className="flex justify-center mt-6">
+                      <button
+                        onClick={() => setVisibleCount(prev => prev + PAGE_SIZE)}
+                        className="px-8 py-3 rounded-xl bg-gradient-to-l from-primary to-primary/80 text-primary-foreground font-display text-sm font-bold hover:brightness-110 transition-all shadow-lg shadow-primary/25"
+                      >
+                        عرض المزيد ({(filteredStreams.length - visibleCount).toLocaleString('ar-SA')} متبقي)
+                      </button>
+                    </div>
+                  )}
+                </>
               ) : (
-                /* Empty / loading state */
+                /* BUG FIX 1: Correct empty/no-results/loading state */
                 <div className="flex flex-col items-center justify-center py-16 gap-3">
                   {(allModeLoadingMore || (isAllSelected && allModeHasMore && debouncedInCategorySearch.trim())) ? (
+                    /* Still fetching more batches while searching — show spinner */
                     <>
                       <div className="relative w-10 h-10">
                         <div className="absolute inset-0 rounded-full border-[3px] border-primary/20" />
@@ -855,24 +872,34 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                         {debouncedInCategorySearch.trim() ? `جاري البحث عن "${inCategorySearch}"...` : 'جاري تحميل المزيد...'}
                       </p>
                     </>
-                  ) : (
+                  ) : debouncedInCategorySearch.trim() ? (
+                    /* BUG FIX 1: Data loaded, search has no matches → show "no results" (NOT spinner) */
                     <>
                       <svg className="text-muted-foreground/40" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.5">
                         <circle cx="18" cy="18" r="12" />
                         <path d="M27 27L35 35" strokeLinecap="round" />
                         <path d="M12 18H24" strokeLinecap="round" />
                       </svg>
-                      <p className="font-body text-sm text-muted-foreground">
-                        {inCategorySearch
-                          ? `لا توجد نتائج لـ "${inCategorySearch}"`
-                          : 'لا يوجد محتوى في هذه الفئة'}
+                      <p className="font-body text-lg text-muted-foreground">لا توجد نتائج</p>
+                      <p className="font-body text-sm text-muted-foreground/70">
+                        لم يتم العثور على "{inCategorySearch}" — جرّب كلمة أخرى
                       </p>
+                    </>
+                  ) : (
+                    /* No search query, just empty category */
+                    <>
+                      <svg className="text-muted-foreground/40" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.5">
+                        <circle cx="18" cy="18" r="12" />
+                        <path d="M27 27L35 35" strokeLinecap="round" />
+                        <path d="M12 18H24" strokeLinecap="round" />
+                      </svg>
+                      <p className="font-body text-sm text-muted-foreground">لا يوجد محتوى في هذه الفئة</p>
                     </>
                   )}
                 </div>
               )}
 
-              {/* Load more button (only when not searching and more data exists) */}
+              {/* Server-side "load more" for fetching additional categories in "all" mode */}
               {isAllSelected && !debouncedInCategorySearch.trim() && allModeHasMore && (
                 <div className="flex justify-center mt-4">
                   <button
@@ -880,7 +907,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                     disabled={allModeLoadingMore}
                     className="px-5 py-2.5 rounded-lg bg-primary/10 text-primary font-display text-xs font-bold hover:bg-primary/20 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
                   >
-                    {allModeLoadingMore ? 'جاري تحميل المزيد...' : 'تحميل المزيد'}
+                    {allModeLoadingMore ? 'جاري تحميل المزيد...' : 'تحميل المزيد من الخادم'}
                   </button>
                 </div>
               )}
