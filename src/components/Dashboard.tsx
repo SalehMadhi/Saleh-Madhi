@@ -473,13 +473,13 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
         /* Only apply if this is still the latest search generation */
         if (currentGen !== searchGenRef.current) return;
 
-        /* Filter locally using the query */
-        const normalizedQuery = q.toLowerCase();
-        const terms = normalizedQuery.split(/\s+/).filter(Boolean);
-        const results = allItems.filter((item: StreamItem) => {
-          const name = (item.name || '').toLowerCase();
-          return terms.every(term => name.includes(term));
-        });
+        /* ── SMART SEARCH: fuzzy + normalized matching ── */
+        const index = buildSmartIndex(allItems);
+        const matches = smartSearch(q, index);
+        const matchingIds = new Set(matches.map(m => m.id));
+        const results = allItems.filter((item: StreamItem) =>
+          matchingIds.has((item.stream_id || item.series_id)!)
+        );
 
         setServerSearchResults(results);
         setSearchStatus(results.length === 0 ? 'no_results' : 'done');
