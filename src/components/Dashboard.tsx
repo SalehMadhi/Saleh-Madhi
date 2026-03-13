@@ -697,16 +697,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                         <span className="truncate flex-1 text-right">
                           {activeTab === 'live' ? 'كل القنوات' : activeTab === 'vod' ? 'كل الأفلام' : 'كل المسلسلات'}
                         </span>
-                        {/* BUG FIX 2: Use totalCountsRef for stable count that never shrinks */}
-                        {(totalCountsRef.current[activeTab] > 0 || allStreamsCounts[activeTab] > 0) && (
-                          <span className={`text-[10px] px-1.5 py-0.5 rounded-full min-w-[28px] text-center ${
-                            isAllSelected && !selectedCategory
-                              ? 'bg-primary-foreground/20 text-primary-foreground'
-                              : 'bg-primary/10 text-primary'
-                          }`}>
-                            {(totalCountsRef.current[activeTab] || allStreamsCounts[activeTab]).toLocaleString('ar-SA')}{allHasMoreByTab[activeTab] ? '+' : ''}
-                          </span>
-                        )}
+                        {/* Count badge hidden as requested */}
                       </button>
                       {filteredCategories.map((cat) => (
                         <button
