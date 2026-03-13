@@ -332,8 +332,6 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series'; onNavigateTo
 
   const typeLabel = { live: 'قناة', vod: 'فيلم', series: 'مسلسل' };
 
-  // In-category search
-  const [inCategorySearch, setInCategorySearch] = useState('');
   const filteredStreams = inCategorySearch
     ? streams.filter(s => s.name.toLowerCase().includes(inCategorySearch.toLowerCase()))
     : streams;
