@@ -59,6 +59,9 @@ const TAB_CONFIG: { key: TabType; label: string; icon: React.ReactNode }[] = [
   },
 ];
 
+const ALL_PAGE_TARGET = 180;
+const ALL_CATEGORY_BATCH = 8;
+
 const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initialTab }) => {
   const navigate = useNavigate();
   const { credentials, logout } = useAuth();
