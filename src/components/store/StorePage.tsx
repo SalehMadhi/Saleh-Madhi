@@ -9,6 +9,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
+import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
 
 // Cinematic poster thumbnails for hero background grid
 const POSTER_URLS = Array.from({ length: 18 }, (_, i) => {
