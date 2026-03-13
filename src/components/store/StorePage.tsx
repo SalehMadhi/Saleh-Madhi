@@ -152,6 +152,7 @@ const StorePage: React.FC = () => {
   const [selectedVariant, setSelectedVariant] = useState<string | null>(null);
   const [showStickyBtn, setShowStickyBtn] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
+  const [showMoreDetails, setShowMoreDetails] = useState(false);
   const heroRef = useRef<HTMLElement>(null);
 
   // Ordered for 2x2 grid: yearly, semi, quarterly, monthly
@@ -422,7 +423,7 @@ const StorePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Product Details - Accordion */}
+      {/* Product Details - Collapsible */}
       <section id="details" className="py-10 bg-card/20">
         <div className="max-w-3xl mx-auto px-4">
           <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center mb-2">وصف المنتج</h2>
@@ -431,63 +432,66 @@ const StorePage: React.FC = () => {
           <div className="p-5 rounded-2xl bg-card border border-border/50 mb-6">
             <h3 className="font-display text-base font-bold text-foreground mb-2 flex items-center gap-2">✨ اشتراك Flix Pro – سيرفر أجنبي بثبات عالي</h3>
             <p className="font-body text-sm text-muted-foreground leading-relaxed">لو تبي اشتراك ما يقطع ولا يعلّق، هذا هو الخيار الصح. سيرفر أجنبي قوي ومدعوم باللغة العربية 100% (قنوات + ترجمة + محتوى).</p>
+
+            {!showMoreDetails && (
+              <button
+                onClick={() => setShowMoreDetails(true)}
+                className="mt-4 flex items-center gap-1.5 font-display text-sm font-bold text-primary hover:text-primary/80 transition-colors mx-auto"
+              >
+                المزيد
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+            )}
           </div>
 
-          <Accordion type="single" collapsible className="space-y-3">
-            <AccordionItem value="content" className="border border-border/50 rounded-xl overflow-hidden bg-card">
-              <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">🔥 المحتوى</AccordionTrigger>
-              <AccordionContent className="px-5 pb-5">
-                <ul className="space-y-3 font-body text-sm text-muted-foreground">
-                  <li className="flex items-start gap-2.5"><span className="shrink-0">📡</span><span><strong className="text-foreground">+14,903 قناة عربية وعالمية</strong> — تشمل كل اللي تحتاجه:<br/>⚽ beIN Sports – MBC – ثمانية – قنوات رياضية وترفيهية كاملة</span></li>
-                  <li className="flex items-start gap-2.5"><span className="shrink-0">🎬</span><span><strong className="text-foreground">أكثر من 63,576 فيلم</strong></span></li>
-                  <li className="flex items-start gap-2.5"><span className="shrink-0">📺</span><span><strong className="text-foreground">أكثر من 14,793 مسلسل</strong></span></li>
-                  <li className="text-xs text-muted-foreground/70 pr-7">مكتبة ضخمة ومحدثة باستمرار</li>
-                </ul>
-              </AccordionContent>
-            </AccordionItem>
+          {showMoreDetails && (
+            <Accordion type="single" collapsible className="space-y-3 animate-fade-in">
+              <AccordionItem value="content" className="border border-border/50 rounded-xl overflow-hidden bg-card">
+                <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">🔥 المحتوى</AccordionTrigger>
+                <AccordionContent className="px-5 pb-5">
+                  <ul className="space-y-3 font-body text-sm text-muted-foreground">
+                    <li className="flex items-start gap-2.5"><span className="shrink-0">📡</span><span><strong className="text-foreground">+14,903 قناة عربية وعالمية</strong> — تشمل كل اللي تحتاجه:<br/>⚽ beIN Sports – MBC – ثمانية – قنوات رياضية وترفيهية كاملة</span></li>
+                    <li className="flex items-start gap-2.5"><span className="shrink-0">🎬</span><span><strong className="text-foreground">أكثر من 63,576 فيلم</strong></span></li>
+                    <li className="flex items-start gap-2.5"><span className="shrink-0">📺</span><span><strong className="text-foreground">أكثر من 14,793 مسلسل</strong></span></li>
+                    <li className="text-xs text-muted-foreground/70 pr-7">مكتبة ضخمة ومحدثة باستمرار</li>
+                  </ul>
+                </AccordionContent>
+              </AccordionItem>
 
-            <AccordionItem value="quality" className="border border-border/50 rounded-xl overflow-hidden bg-card">
-              <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">⚡ الجودة والثبات</AccordionTrigger>
-              <AccordionContent className="px-5 pb-5">
-                <ul className="space-y-2.5 font-body text-sm text-muted-foreground">
-                  <li className="flex items-center gap-2.5"><span className="text-primary">✅</span> بث مستقر بدون تقطيع أو تأخير</li>
-                  <li className="flex items-center gap-2.5"><span className="text-primary">✅</span> جودة عالية تصل إلى 4K</li>
-                  <li className="flex items-center gap-2.5"><span className="text-primary">✅</span> السيرفر مصمم لتحمّل الضغط وقت المباريات</li>
-                </ul>
-              </AccordionContent>
-            </AccordionItem>
+              <AccordionItem value="quality" className="border border-border/50 rounded-xl overflow-hidden bg-card">
+                <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">⚡ الجودة والثبات</AccordionTrigger>
+                <AccordionContent className="px-5 pb-5">
+                  <ul className="space-y-2.5 font-body text-sm text-muted-foreground">
+                    <li className="flex items-center gap-2.5"><span className="text-primary">✅</span> بث مستقر بدون تقطيع أو تأخير</li>
+                    <li className="flex items-center gap-2.5"><span className="text-primary">✅</span> جودة عالية تصل إلى 4K</li>
+                    <li className="flex items-center gap-2.5"><span className="text-primary">✅</span> السيرفر مصمم لتحمّل الضغط وقت المباريات</li>
+                  </ul>
+                </AccordionContent>
+              </AccordionItem>
 
-            <AccordionItem value="compat" className="border border-border/50 rounded-xl overflow-hidden bg-card">
-              <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">📱 التوافق</AccordionTrigger>
-              <AccordionContent className="px-5 pb-5">
-                <p className="font-body text-sm text-muted-foreground mb-3">يشتغل على:</p>
-                <div className="grid grid-cols-2 gap-2.5 font-body text-sm text-muted-foreground">
-                  <span className="flex items-center gap-2">📺 الشاشات الذكية</span>
-                  <span className="flex items-center gap-2">📱 الجوال</span>
-                  <span className="flex items-center gap-2">💻 الكمبيوتر</span>
-                  <span className="flex items-center gap-2">📡 أجهزة IPTV</span>
-                </div>
-              </AccordionContent>
-            </AccordionItem>
+              <AccordionItem value="compat" className="border border-border/50 rounded-xl overflow-hidden bg-card">
+                <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">📱 التوافق</AccordionTrigger>
+                <AccordionContent className="px-5 pb-5">
+                  <p className="font-body text-sm text-muted-foreground mb-3">يشتغل على:</p>
+                  <div className="grid grid-cols-2 gap-2.5 font-body text-sm text-muted-foreground">
+                    <span className="flex items-center gap-2">📺 الشاشات الذكية</span>
+                    <span className="flex items-center gap-2">📱 الجوال</span>
+                    <span className="flex items-center gap-2">💻 الكمبيوتر</span>
+                    <span className="flex items-center gap-2">📡 أجهزة IPTV</span>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
 
-            <AccordionItem value="activate" className="border border-border/50 rounded-xl overflow-hidden bg-card">
-              <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">🚀 طرق التفعيل</AccordionTrigger>
-              <AccordionContent className="px-5 pb-5">
-                <p className="font-body text-sm text-muted-foreground leading-relaxed">
-                  بعد إتمام الدفع، ستصلك بيانات التفعيل عبر الواتساب خلال دقائق.
-                </p>
-              </AccordionContent>
-            </AccordionItem>
-
-            <AccordionItem value="refund" className="border border-border/50 rounded-xl overflow-hidden bg-card">
-              <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">🔄 سياسة الاسترداد</AccordionTrigger>
-              <AccordionContent className="px-5 pb-5">
-                <p className="font-body text-sm text-muted-foreground leading-relaxed">
-                  الاشتراكات الرقمية غير قابلة للاسترداد بعد التفعيل. ننصح بتجربة الباقة الشهرية أولاً. في حال وجود مشكلة تقنية، فريق الدعم جاهز لمساعدتك.
-                </p>
-              </AccordionContent>
-            </AccordionItem>
-          </Accordion>
+              <AccordionItem value="activate" className="border border-border/50 rounded-xl overflow-hidden bg-card">
+                <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">🚀 طرق التفعيل</AccordionTrigger>
+                <AccordionContent className="px-5 pb-5">
+                  <p className="font-body text-sm text-muted-foreground leading-relaxed">
+                    بعد إتمام الدفع، ستصلك بيانات التفعيل عبر الواتساب خلال دقائق.
+                  </p>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          )}
         </div>
       </section>
 
@@ -527,6 +531,36 @@ const StorePage: React.FC = () => {
           >
             اشترك الآن
           </button>
+
+          {/* Social Media Links */}
+          <div className="flex items-center justify-center gap-5 mt-8">
+            <a
+              href="https://instagram.com/FLIXPRO.KSA"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2.5 px-5 py-3 rounded-xl bg-card border border-border/50 hover:border-pink-500/40 transition-all group"
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" className="text-pink-400 group-hover:scale-110 transition-transform">
+                <rect x="2" y="2" width="20" height="20" rx="5" stroke="currentColor" strokeWidth="1.5"/>
+                <circle cx="12" cy="12" r="5" stroke="currentColor" strokeWidth="1.5"/>
+                <circle cx="17.5" cy="6.5" r="1.5" fill="currentColor"/>
+              </svg>
+              <span className="font-display text-sm text-muted-foreground group-hover:text-foreground transition-colors">FLIXPRO.KSA</span>
+            </a>
+            <a
+              href="https://wa.me/966506936877"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2.5 px-5 py-3 rounded-xl bg-card border border-border/50 hover:border-success/40 transition-all group"
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" className="text-success group-hover:scale-110 transition-transform">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
+                <path d="M12 0C5.373 0 0 5.373 0 12c0 2.12.553 4.113 1.519 5.845L.055 23.455a.5.5 0 0 0 .6.6l5.61-1.464A11.948 11.948 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22a9.94 9.94 0 0 1-5.376-1.568l-.386-.23-3.325.868.884-3.234-.252-.4A9.96 9.96 0 0 1 2 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/>
+              </svg>
+              <span className="font-display text-sm text-muted-foreground group-hover:text-foreground transition-colors">واتساب</span>
+            </a>
+          </div>
+
           <p className="font-body text-xs text-muted-foreground mt-10">
             سوبريم — متجر معتمد | شروط الاستخدام | سياسة الاسترجاع
           </p>

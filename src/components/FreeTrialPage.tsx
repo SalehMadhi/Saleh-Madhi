@@ -108,12 +108,20 @@ const FreeTrialPage: React.FC = () => {
       const { error } = await supabase.storage.from('trial-barcodes').upload(fileName, barcodeImage);
       if (error) throw error;
 
-      const { data: urlData, error: signError } = await supabase.storage
-        .from('trial-barcodes')
-        .createSignedUrl(fileName, 3600);
-      if (signError || !urlData?.signedUrl) throw signError || new Error('Failed to generate URL');
+      const shortUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/image-redirect?f=${fileName}`;
 
-      const message = `🔹 *طلب تجربة مجانية - فليكس برو*\n\n📌 *عنوان الماك (MAC Address):*\n${macAddress.trim()}\n\n🔑 *مفتاح الجهاز (Device Key):*\n${deviceKey.trim()}\n\n📷 *صورة الباركود:*\n${urlData.signedUrl}`;
+      const message = [
+        '🔹 *طلب تجربة مجانية - فليكس برو*',
+        '',
+        '📌 *عنوان الماك (MAC Address):*',
+        macAddress.trim(),
+        '',
+        '🔑 *مفتاح الجهاز (Device Key):*',
+        deviceKey.trim(),
+        '',
+        '📷 *صورة الباركود:*',
+        shortUrl,
+      ].join('\n');
       window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(message)}`, '_blank');
     } catch (err) {
       console.error('Upload error:', err);
