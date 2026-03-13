@@ -343,6 +343,22 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     }, 500);
   }, [credentials]);
 
+  /* ── FIX 3: Increment search generation on every in-category search change ── */
+  const handleInCategorySearch = useCallback((query: string) => {
+    searchGenRef.current += 1; /* invalidate previous search */
+    setInCategorySearch(query);
+    if (query.trim()) {
+      setSearchStatus('searching');
+      /* FIX 2: Hard timeout — force stop spinner after 1.5s */
+      const gen = searchGenRef.current;
+      setTimeout(() => {
+        setSearchStatus(prev => prev === 'searching' ? 'done' : prev);
+      }, 1500);
+    } else {
+      setSearchStatus('idle');
+    }
+  }, []);
+
   const handleTabClick = (tab: TabType) => {
     setActiveTab(tab);
     setExpandedTab(expandedTab === tab ? null : tab);
