@@ -452,6 +452,28 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                     </div>
                   ) : (
                     <div className="max-h-[50vh] overflow-y-auto">
+                      {/* "All" option */}
+                      <button
+                        onClick={handleAllSelect}
+                        className={`w-full flex items-center justify-between px-6 py-2.5 font-body text-xs font-bold transition-all border-b border-border/30 ${
+                          isAllSelected && !selectedCategory
+                            ? 'bg-primary text-primary-foreground'
+                            : 'text-foreground hover:bg-muted'
+                        }`}
+                      >
+                        <span className="truncate flex-1 text-right">
+                          {activeTab === 'live' ? 'كل القنوات' : activeTab === 'vod' ? 'كل الأفلام' : 'كل المسلسلات'}
+                        </span>
+                        {allStreamsCounts[activeTab] > 0 && (
+                          <span className={`text-[10px] px-1.5 py-0.5 rounded-full min-w-[28px] text-center ${
+                            isAllSelected && !selectedCategory
+                              ? 'bg-primary-foreground/20 text-primary-foreground'
+                              : 'bg-primary/10 text-primary'
+                          }`}>
+                            {allStreamsCounts[activeTab].toLocaleString('ar-SA')}
+                          </span>
+                        )}
+                      </button>
                       {filteredCategories.map((cat) => (
                         <button
                           key={cat.category_id}
