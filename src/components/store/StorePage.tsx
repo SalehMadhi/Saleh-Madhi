@@ -713,7 +713,7 @@ const PricingCard: React.FC<{
       </div>
       <div className="space-y-2 text-xs font-body text-muted-foreground">
         <p>المدة: {variant.duration}</p>
-        <p>الأجهزة: {variant.devices}</p>
+        <p className={isYearly ? 'text-gold font-bold' : ''}>الأجهزة: {variant.devices}</p>
       </div>
       {isSelected && (
         <div className="absolute top-3 left-3 w-6 h-6 rounded-full bg-primary flex items-center justify-center">
