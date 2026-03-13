@@ -5,6 +5,7 @@ import { fetchCategories, fetchStreams, fetchAllStreams, fetchSeriesInfo, buildS
 import { toast } from 'sonner';
 import VideoPlayer from './VideoPlayer';
 import { useDebounce } from '@/hooks/useDebounce';
+import { buildSmartIndex, smartSearch, type SmartSearchEntry } from '@/lib/smartSearch';
 
 type TabType = 'live' | 'vod' | 'series';
 
