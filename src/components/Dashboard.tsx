@@ -738,13 +738,33 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
               ))}
             </div>
           ) : (
-            <div className={`grid gap-3 animate-fade-in ${isAllSelected ? 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8' : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'}`}>
-              {(Array.isArray(filteredStreams) ? filteredStreams : []).map((item) => (
-                <ContentCard key={item.stream_id || item.series_id} item={item} onClick={() => handleStreamClick(item)} />
-              ))}
-              {filteredStreams.length === 0 && (
-                <p className="col-span-full text-center text-muted-foreground font-body py-12">
-                  {inCategorySearch ? `لا توجد نتائج لـ "${inCategorySearch}"` : 'لا يوجد محتوى في هذه الفئة'}
+            <div className="space-y-4">
+              <div className={`grid gap-3 animate-fade-in ${isAllSelected ? 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8' : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'}`}>
+                {(Array.isArray(filteredStreams) ? filteredStreams : []).map((item) => (
+                  <ContentCard key={item.stream_id || item.series_id} item={item} onClick={() => handleStreamClick(item)} />
+                ))}
+                {filteredStreams.length === 0 && (
+                  <p className="col-span-full text-center text-muted-foreground font-body py-12">
+                    {inCategorySearch ? `لا توجد نتائج لـ "${inCategorySearch}"` : 'لا يوجد محتوى في هذه الفئة'}
+                  </p>
+                )}
+              </div>
+
+              {isAllSelected && !inCategorySearch.trim() && allModeHasMore && (
+                <div className="flex justify-center">
+                  <button
+                    onClick={() => void loadMoreAllContent(false)}
+                    disabled={allModeLoadingMore}
+                    className="px-5 py-2.5 rounded-lg bg-primary/10 text-primary font-display text-xs font-bold hover:bg-primary/20 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+                  >
+                    {allModeLoadingMore ? 'جاري تحميل المزيد...' : 'تحميل المزيد'}
+                  </button>
+                </div>
+              )}
+
+              {isAllSelected && inCategorySearch.trim() && allModeHasMore && (
+                <p className="text-center text-[11px] text-muted-foreground font-body">
+                  يتم توسيع نتائج البحث تدريجياً أثناء الكتابة...
                 </p>
               )}
             </div>
