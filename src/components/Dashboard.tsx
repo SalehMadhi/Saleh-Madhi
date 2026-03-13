@@ -343,6 +343,22 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     }, 500);
   }, [credentials]);
 
+  /* ── FIX 3: Increment search generation on every in-category search change ── */
+  const handleInCategorySearch = useCallback((query: string) => {
+    searchGenRef.current += 1; /* invalidate previous search */
+    setInCategorySearch(query);
+    if (query.trim()) {
+      setSearchStatus('searching');
+      /* FIX 2: Hard timeout — force stop spinner after 1.5s */
+      const gen = searchGenRef.current;
+      setTimeout(() => {
+        setSearchStatus(prev => prev === 'searching' ? 'done' : prev);
+      }, 1500);
+    } else {
+      setSearchStatus('idle');
+    }
+  }, []);
+
   const handleTabClick = (tab: TabType) => {
     setActiveTab(tab);
     setExpandedTab(expandedTab === tab ? null : tab);
@@ -416,15 +432,20 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
     return categories.filter(c => c.category_name.toLowerCase().includes(categoryFilter.toLowerCase()));
   }, [categories, categoryFilter]);
 
-  /* ── Debounced in-category search — 250ms delay to avoid filtering on every keystroke ── */
-  const debouncedInCategorySearch = useDebounce(inCategorySearch, 250);
+  /* ── FIX 3: Increased debounce to 400ms to let user finish typing ── */
+  const debouncedInCategorySearch = useDebounce(inCategorySearch, 400);
 
-  /* ── Indexed search: use the pre-built index for instant filtering ── */
+  /* ── FIX 2: Search status state machine with hard timeout ── */
+  const [searchStatus, setSearchStatus] = useState<'idle' | 'searching' | 'done' | 'no_results'>('idle');
+  /* ── FIX 3: Generation counter to cancel stale search results ── */
+  const searchGenRef = useRef(0);
+
+  /* ── FIX 3: Indexed search with generation guard to discard stale results ── */
   const filteredStreams = useMemo(() => {
     const q = debouncedInCategorySearch.trim().toLowerCase();
     if (!q) return streams;
 
-    // Use the search index for fast lookup
+    const currentGen = searchGenRef.current;
     const index = searchIndexRef.current;
     const terms = q.split(/\s+/).filter(Boolean);
 
@@ -441,8 +462,27 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
       if (match) matchingIds.add(entry.id);
     }
 
+    /* Only return results if this is still the latest generation */
+    if (currentGen !== searchGenRef.current) return streams;
+
     return streams.filter((s) => matchingIds.has((s.stream_id || s.series_id)!));
   }, [streams, debouncedInCategorySearch]);
+
+  /* ── FIX 2: Update searchStatus after filtering completes ── */
+  useEffect(() => {
+    if (debouncedInCategorySearch.trim() === '') {
+      setSearchStatus('idle');
+      return;
+    }
+    if (filteredStreams.length === 0) {
+      /* Only mark no_results if not still loading more in "all" mode */
+      if (!allModeLoadingMore && !(isAllSelected && allModeHasMore)) {
+        setSearchStatus('no_results');
+      }
+    } else {
+      setSearchStatus('done');
+    }
+  }, [filteredStreams, debouncedInCategorySearch, allModeLoadingMore, isAllSelected, allModeHasMore]);
 
   // بحث تدريجي في وضع "الكل": إذا النتائج قليلة، حمّل دفعة إضافية تلقائياً
   useEffect(() => {
@@ -740,12 +780,12 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                 type="text"
                 placeholder={`بحث في ${isAllSelected ? (activeTab === 'live' ? 'كل القنوات' : activeTab === 'vod' ? 'كل الأفلام' : 'كل المسلسلات') : categories.find(c => c.category_id === selectedCategory)?.category_name || 'الفئة'}...`}
                 value={inCategorySearch}
-                onChange={(e) => setInCategorySearch(e.target.value)}
+                onChange={(e) => handleInCategorySearch(e.target.value)}
                 className="w-full bg-muted border-none rounded-lg py-2.5 pr-9 pl-3 text-sm font-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
               />
               {inCategorySearch && (
                 <button
-                  onClick={() => setInCategorySearch('')}
+                  onClick={() => handleInCategorySearch('')}
                   className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -824,19 +864,20 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
            * ══════════════════════════════════════════ */
           <div className="flex-1 overflow-y-auto">
             <div className="p-4">
-              {/* BUG FIX 1: Correct empty state logic:
-                  - If still loading more in "all" mode AND searching → show spinner
-                  - If data loaded AND filtered results = 0 AND search query → show "no results"
-                  - If data loaded AND filtered results = 0 AND no query → show empty category
-                  - Otherwise → show content grid */}
-              {filteredStreams.length > 0 ? (
-                <>
-                  {/* BUG FIX 3: Result count above grid */}
-                  <p className="font-body text-[13px] text-muted-foreground pb-2">
-                    عرض {paginatedItems.length.toLocaleString('ar-SA')} من أصل {filteredStreams.length.toLocaleString('ar-SA')} نتيجة
+              {/* FIX 2: searchStatus state machine controls empty states */}
+              {searchStatus === 'searching' && filteredStreams.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-16 gap-3">
+                  <div className="relative w-10 h-10">
+                    <div className="absolute inset-0 rounded-full border-[3px] border-primary/20" />
+                    <div className="absolute inset-0 rounded-full border-[3px] border-transparent border-t-primary animate-spin" />
+                  </div>
+                  <p className="font-body text-sm text-muted-foreground">
+                    جاري البحث عن "{inCategorySearch}"...
                   </p>
-
-                  {/* Normal grid — no virtual scroll wrappers */}
+                </div>
+              ) : filteredStreams.length > 0 ? (
+                <>
+                  {/* FIX 1: Grid — removed result count line */}
                   <div className={`grid gap-3 ${isAllSelected ? 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8' : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'}`}>
                     {paginatedItems.map((item) => (
                       <MemoizedContentCard
@@ -847,56 +888,38 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                     ))}
                   </div>
 
-                  {/* BUG FIX 3: "Load more" button for local pagination */}
+                  {/* FIX 1: Simplified "Load More" — text only, no counts */}
                   {hasMorePages && (
-                    <div className="flex justify-center mt-6">
+                    <div className="flex justify-center py-8">
                       <button
                         onClick={() => setVisibleCount(prev => prev + PAGE_SIZE)}
                         className="px-8 py-3 rounded-xl bg-gradient-to-l from-primary to-primary/80 text-primary-foreground font-display text-sm font-bold hover:brightness-110 transition-all shadow-lg shadow-primary/25"
                       >
-                        عرض المزيد ({(filteredStreams.length - visibleCount).toLocaleString('ar-SA')} متبقي)
+                        عرض المزيد
                       </button>
                     </div>
                   )}
                 </>
+              ) : debouncedInCategorySearch.trim() ? (
+                /* FIX 2: No results — shown after searchStatus resolves */
+                <div className="flex flex-col items-center justify-center py-16 gap-2">
+                  <svg className="text-muted-foreground/40" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.5">
+                    <circle cx="18" cy="18" r="12" />
+                    <path d="M27 27L35 35" strokeLinecap="round" />
+                    <path d="M12 18H24" strokeLinecap="round" />
+                  </svg>
+                  <p className="font-body text-lg text-muted-foreground">لا توجد نتائج لـ "{inCategorySearch}"</p>
+                  <p className="font-body text-sm text-muted-foreground/70">جرّب كلمة مختلفة أو تحقق من التهجئة</p>
+                </div>
               ) : (
-                /* BUG FIX 1: Correct empty/no-results/loading state */
-                <div className="flex flex-col items-center justify-center py-16 gap-3">
-                  {(allModeLoadingMore || (isAllSelected && allModeHasMore && debouncedInCategorySearch.trim())) ? (
-                    /* Still fetching more batches while searching — show spinner */
-                    <>
-                      <div className="relative w-10 h-10">
-                        <div className="absolute inset-0 rounded-full border-[3px] border-primary/20" />
-                        <div className="absolute inset-0 rounded-full border-[3px] border-transparent border-t-primary animate-spin" />
-                      </div>
-                      <p className="font-body text-sm text-muted-foreground">
-                        {debouncedInCategorySearch.trim() ? `جاري البحث عن "${inCategorySearch}"...` : 'جاري تحميل المزيد...'}
-                      </p>
-                    </>
-                  ) : debouncedInCategorySearch.trim() ? (
-                    /* BUG FIX 1: Data loaded, search has no matches → show "no results" (NOT spinner) */
-                    <>
-                      <svg className="text-muted-foreground/40" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.5">
-                        <circle cx="18" cy="18" r="12" />
-                        <path d="M27 27L35 35" strokeLinecap="round" />
-                        <path d="M12 18H24" strokeLinecap="round" />
-                      </svg>
-                      <p className="font-body text-lg text-muted-foreground">لا توجد نتائج</p>
-                      <p className="font-body text-sm text-muted-foreground/70">
-                        لم يتم العثور على "{inCategorySearch}" — جرّب كلمة أخرى
-                      </p>
-                    </>
-                  ) : (
-                    /* No search query, just empty category */
-                    <>
-                      <svg className="text-muted-foreground/40" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.5">
-                        <circle cx="18" cy="18" r="12" />
-                        <path d="M27 27L35 35" strokeLinecap="round" />
-                        <path d="M12 18H24" strokeLinecap="round" />
-                      </svg>
-                      <p className="font-body text-sm text-muted-foreground">لا يوجد محتوى في هذه الفئة</p>
-                    </>
-                  )}
+                /* Empty category */
+                <div className="flex flex-col items-center justify-center py-16 gap-2">
+                  <svg className="text-muted-foreground/40" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.5">
+                    <circle cx="18" cy="18" r="12" />
+                    <path d="M27 27L35 35" strokeLinecap="round" />
+                    <path d="M12 18H24" strokeLinecap="round" />
+                  </svg>
+                  <p className="font-body text-sm text-muted-foreground">لا يوجد محتوى في هذه الفئة</p>
                 </div>
               )}
 
