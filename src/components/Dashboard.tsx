@@ -5,6 +5,7 @@ import { fetchCategories, fetchStreams, fetchAllStreams, fetchSeriesInfo, buildS
 import { toast } from 'sonner';
 import VideoPlayer from './VideoPlayer';
 import { useDebounce } from '@/hooks/useDebounce';
+import { buildSmartIndex, smartSearch, type SmartSearchEntry } from '@/lib/smartSearch';
 
 type TabType = 'live' | 'vod' | 'series';
 
@@ -23,11 +24,7 @@ interface StreamItem {
   container_extension?: string;
 }
 
-/* ── Search index entry — pre-computed lowercase text for O(1)-ish filtering ── */
-interface SearchIndexEntry {
-  id: number;
-  searchText: string;
-}
+/* ── Smart search index type (imported from smartSearch.ts) ── */
 
 const FALLBACK_IMG = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="280" fill="%231A1D23"><rect width="200" height="280"/><text x="100" y="140" text-anchor="middle" fill="%23888B94" font-size="14" font-family="sans-serif">لا صورة</text></svg>';
 
@@ -72,13 +69,8 @@ const ALL_CATEGORY_BATCH = 8;
 /* ── BUG FIX 3: Page size for "load more" pagination ── */
 const PAGE_SIZE = 40;
 
-/* ── Build search index once for instant filtering ── */
-function buildSearchIndex(items: StreamItem[]): SearchIndexEntry[] {
-  return items.map((item) => ({
-    id: (item.stream_id || item.series_id)!,
-    searchText: (item.name || '').toLowerCase(),
-  }));
-}
+/* ── Build smart search index once for instant fuzzy filtering ── */
+/* (Logic moved to src/lib/smartSearch.ts) */
 
 const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initialTab }) => {
   const navigate = useNavigate();
@@ -144,12 +136,12 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
   const allModeInFlightRef = useRef<Record<TabType, boolean>>({ live: false, vod: false, series: false });
   const activeTabRef = useRef<TabType>(activeTab);
 
-  /* ── Search index — built once per data load, stored in ref to avoid re-renders ── */
-  const searchIndexRef = useRef<SearchIndexEntry[]>([]);
+  /* ── Smart search index — built once per data load, stored in ref ── */
+  const searchIndexRef = useRef<SmartSearchEntry[]>([]);
 
-  // Rebuild search index whenever streams array changes
+  // Rebuild smart search index whenever streams array changes
   useEffect(() => {
-    searchIndexRef.current = buildSearchIndex(streams);
+    searchIndexRef.current = buildSmartIndex(streams);
   }, [streams]);
 
   // Initial data loading progress — default to false if no credentials
@@ -481,13 +473,13 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
         /* Only apply if this is still the latest search generation */
         if (currentGen !== searchGenRef.current) return;
 
-        /* Filter locally using the query */
-        const normalizedQuery = q.toLowerCase();
-        const terms = normalizedQuery.split(/\s+/).filter(Boolean);
-        const results = allItems.filter((item: StreamItem) => {
-          const name = (item.name || '').toLowerCase();
-          return terms.every(term => name.includes(term));
-        });
+        /* ── SMART SEARCH: fuzzy + normalized matching ── */
+        const index = buildSmartIndex(allItems);
+        const matches = smartSearch(q, index);
+        const matchingIds = new Set(matches.map(m => m.id));
+        const results = allItems.filter((item: StreamItem) =>
+          matchingIds.has((item.stream_id || item.series_id)!)
+        );
 
         setServerSearchResults(results);
         setSearchStatus(results.length === 0 ? 'no_results' : 'done');
