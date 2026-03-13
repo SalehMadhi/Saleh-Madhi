@@ -119,17 +119,9 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
   const [loadMessage, setLoadMessage] = useState('جاري الاتصال بالخادم...');
   const initialLoadDone = useRef(false);
 
-  // Register failover status listener for toast notifications
+  // Failover status — disabled to avoid spammy toasts
   useEffect(() => {
-    onFailoverStatus((message, type) => {
-      if (type === 'success') {
-        toast.success(message, { duration: 2000 });
-      } else if (type === 'error') {
-        toast.error(message, { duration: 5000 });
-      } else {
-        toast.info(message, { duration: 3000 });
-      }
-    });
+    onFailoverStatus(null);
     return () => { onFailoverStatus(null); };
   }, []);
 
@@ -743,9 +735,13 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
                 {(Array.isArray(filteredStreams) ? filteredStreams : []).map((item) => (
                   <ContentCard key={item.stream_id || item.series_id} item={item} onClick={() => handleStreamClick(item)} />
                 ))}
-                {filteredStreams.length === 0 && (
+                {filteredStreams.length === 0 && !allModeLoadingMore && (
                   <p className="col-span-full text-center text-muted-foreground font-body py-12">
-                    {inCategorySearch ? `لا توجد نتائج لـ "${inCategorySearch}"` : 'لا يوجد محتوى في هذه الفئة'}
+                    {inCategorySearch
+                      ? (isAllSelected && allModeHasMore
+                          ? 'جاري البحث في المزيد من المحتوى...'
+                          : `لا توجد نتائج لـ "${inCategorySearch}"`)
+                      : 'لا يوجد محتوى في هذه الفئة'}
                   </p>
                 )}
               </div>
