@@ -416,6 +416,7 @@ const CustomerAuthGate: React.FC<Props> = ({
                       setMode(mode === 'login' ? 'register' : 'login');
                       setStep('info');
                       setOtp('');
+                      setAuthError('');
                     }}
                     className="text-xs text-primary hover:text-primary/80 underline underline-offset-4 transition-colors"
                   >
