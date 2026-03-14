@@ -343,7 +343,7 @@ const CustomerAuthGate: React.FC<Props> = ({
                     <label className="text-sm font-medium text-foreground">الاسم الكامل</label>
                     <Input
                       type="text"
-                      placeholder="قمر صالح"
+                      placeholder="مثال: صالح"
                       value={name}
                       onChange={(e) => {
                         setName(e.target.value);
