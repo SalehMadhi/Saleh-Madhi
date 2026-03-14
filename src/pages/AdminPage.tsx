@@ -296,6 +296,24 @@ export default function AdminPage() {
     }
   };
 
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const action = deleteTarget.type === 'order' ? 'delete_order' : 'delete_customer';
+      const idKey = deleteTarget.type === 'order' ? 'order_id' : 'customer_id';
+      await apiFetch(action, "POST", { [idKey]: deleteTarget.id });
+      toast.success("تم الحذف بنجاح ✅");
+      setDeleteTarget(null);
+      if (deleteTarget.type === 'customer') setSelectedCustomer(null);
+      await loadData();
+    } catch (e: any) {
+      toast.error("فشل الحذف: " + e.message);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const formatDate = (d: string) => new Date(d).toLocaleDateString("ar-SA", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
   const statusBadge = (status: string) => {
