@@ -60,27 +60,70 @@ Deno.serve(async (req) => {
       }
 
       case "customers": {
-        // Get unique customers from subscriptions
-        const { data: subs, error } = await supabase.from("subscriptions").select("*").order("created_at", { ascending: false });
-        if (error) throw error;
-        
-        // Group by phone
-        const customerMap: Record<string, any> = {};
+        // Get all customers from customers table
+        const { data: customersList, error: custError } = await supabase
+          .from("customers")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(500);
+        if (custError) throw custError;
+
+        // Get all subscriptions
+        const { data: subs, error: subsError } = await supabase
+          .from("subscriptions")
+          .select("*")
+          .order("created_at", { ascending: false });
+        if (subsError) throw subsError;
+
+        // Build subscription map by phone
+        const subsByPhone: Record<string, any[]> = {};
         for (const sub of subs || []) {
-          if (!customerMap[sub.phone]) {
-            customerMap[sub.phone] = {
-              phone: sub.phone,
-              subscriptions: [],
-              total_subs: 0,
-              active_subs: 0,
-            };
-          }
-          customerMap[sub.phone].subscriptions.push(sub);
-          customerMap[sub.phone].total_subs++;
-          if (sub.status === "active") customerMap[sub.phone].active_subs++;
+          if (!subsByPhone[sub.phone]) subsByPhone[sub.phone] = [];
+          subsByPhone[sub.phone].push(sub);
         }
-        
-        return new Response(JSON.stringify({ customers: Object.values(customerMap) }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+        // Build customer list with subscription info and device data
+        const customers = (customersList || []).map(c => ({
+          id: c.id,
+          name: c.name,
+          phone: c.phone,
+          device_type: c.device_type || null,
+          device_os: c.device_os || null,
+          city: c.city || null,
+          country: c.country || null,
+          ip_address: c.ip_address || null,
+          user_agent: c.user_agent || null,
+          created_at: c.created_at,
+          updated_at: c.updated_at,
+          subscriptions: subsByPhone[c.phone] || [],
+          total_subs: (subsByPhone[c.phone] || []).length,
+          active_subs: (subsByPhone[c.phone] || []).filter((s: any) => s.status === "active").length,
+        }));
+
+        // Also include customers from subscriptions that don't have a customers record
+        const existingPhones = new Set((customersList || []).map(c => c.phone));
+        for (const phone of Object.keys(subsByPhone)) {
+          if (!existingPhones.has(phone)) {
+            customers.push({
+              id: null,
+              name: null,
+              phone,
+              device_type: null,
+              device_os: null,
+              city: null,
+              country: null,
+              ip_address: null,
+              user_agent: null,
+              created_at: subsByPhone[phone][0]?.created_at || null,
+              updated_at: null,
+              subscriptions: subsByPhone[phone],
+              total_subs: subsByPhone[phone].length,
+              active_subs: subsByPhone[phone].filter((s: any) => s.status === "active").length,
+            });
+          }
+        }
+
+        return new Response(JSON.stringify({ customers }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
       case "alerts": {
@@ -134,21 +177,25 @@ Deno.serve(async (req) => {
       }
 
       case "stats": {
-        const { data: orders } = await supabase.from("orders").select("status");
-        const { data: subs } = await supabase.from("subscriptions").select("status");
-        const { data: alerts } = await supabase.from("admin_alerts").select("resolved").eq("resolved", false);
+        const [ordersRes, subsRes, alertsRes, customersRes] = await Promise.all([
+          supabase.from("orders").select("status"),
+          supabase.from("subscriptions").select("status"),
+          supabase.from("admin_alerts").select("resolved").eq("resolved", false),
+          supabase.from("customers").select("id"),
+        ]);
         return new Response(JSON.stringify({
           orders: {
-            total: orders?.length || 0,
-            completed: orders?.filter(o => o.status === "completed").length || 0,
-            pending: orders?.filter(o => o.status === "pending").length || 0,
-            failed: orders?.filter(o => o.status === "failed").length || 0,
+            total: ordersRes.data?.length || 0,
+            completed: ordersRes.data?.filter(o => o.status === "completed").length || 0,
+            pending: ordersRes.data?.filter(o => o.status === "pending").length || 0,
+            failed: ordersRes.data?.filter(o => o.status === "failed").length || 0,
           },
           subscriptions: {
-            total: subs?.length || 0,
-            active: subs?.filter(s => s.status === "active").length || 0,
+            total: subsRes.data?.length || 0,
+            active: subsRes.data?.filter(s => s.status === "active").length || 0,
           },
-          unresolved_alerts: alerts?.length || 0,
+          customers_count: customersRes.data?.length || 0,
+          unresolved_alerts: alertsRes.data?.length || 0,
         }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 

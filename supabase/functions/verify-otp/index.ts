@@ -6,9 +6,14 @@ const corsHeaders = {
 };
 
 function normalizePhone(phone: string): string {
-  let p = phone.replace(/\s+/g, "").replace(/[^\d]/g, "");
-  if (p.startsWith("05")) p = "966" + p.slice(1);
-  if (!p.startsWith("966")) p = "966" + p;
+  let p = phone.replace(/[\s\-\(\)\.]/g, "").replace(/[^\d+]/g, "");
+  if (p.startsWith("+")) p = p.slice(1);
+  if (p.startsWith("00")) p = p.slice(2);
+  p = p.replace(/[^\d]/g, "");
+  if (p.startsWith("05") && p.length === 10) return "966" + p.slice(1);
+  if (p.startsWith("5") && p.length === 9) return "966" + p;
+  if (p.startsWith("01") && p.length === 11) return "20" + p.slice(1);
+  if (p.startsWith("0")) return "966" + p.slice(1);
   return p;
 }
 
@@ -18,7 +23,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { phone, code, name } = await req.json();
+    const { phone, code, name, device_info } = await req.json();
     if (!phone || !code) {
       return new Response(JSON.stringify({ error: "البيانات مطلوبة" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -49,12 +54,44 @@ Deno.serve(async (req) => {
     // Mark OTP as verified
     await supabase.from("otp_codes").update({ verified: true }).eq("id", otp.id);
 
-    // Upsert customer record
+    // Get client IP from headers
+    const clientIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || 
+                     req.headers.get("cf-connecting-ip") || 
+                     req.headers.get("x-real-ip") || null;
+
+    // Build customer upsert data
+    const customerData: Record<string, any> = {
+      phone: normalizedPhone,
+      updated_at: new Date().toISOString(),
+    };
+
+    if (name) customerData.name = name;
+    if (device_info?.device_type) customerData.device_type = device_info.device_type;
+    if (device_info?.device_os) customerData.device_os = device_info.device_os;
+    if (device_info?.user_agent) customerData.user_agent = device_info.user_agent?.slice(0, 500);
+    if (clientIp) customerData.ip_address = clientIp;
+
+    // Upsert customer - only update name if provided (new registration)
     if (name) {
-      await supabase.from("customers").upsert(
-        { phone: normalizedPhone, name, updated_at: new Date().toISOString() },
-        { onConflict: "phone" }
-      );
+      await supabase.from("customers").upsert(customerData, { onConflict: "phone" });
+    } else {
+      // Login only - update device info but not name
+      const { data: existing } = await supabase
+        .from("customers")
+        .select("id")
+        .eq("phone", normalizedPhone)
+        .maybeSingle();
+      
+      if (existing) {
+        // Update device info on login
+        const updateData: Record<string, any> = { updated_at: new Date().toISOString() };
+        if (device_info?.device_type) updateData.device_type = device_info.device_type;
+        if (device_info?.device_os) updateData.device_os = device_info.device_os;
+        if (device_info?.user_agent) updateData.user_agent = device_info.user_agent?.slice(0, 500);
+        if (clientIp) updateData.ip_address = clientIp;
+        
+        await supabase.from("customers").update(updateData).eq("phone", normalizedPhone);
+      }
     }
 
     // Check if customer exists
