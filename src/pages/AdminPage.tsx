@@ -10,8 +10,9 @@ import { toast } from "sonner";
 import {
   RefreshCw, AlertTriangle, CheckCircle, XCircle, Clock,
   CreditCard, Users, ShoppingCart, Loader2, Shield, LogOut,
-  Phone, Eye, Search, FileText, Bell, BarChart3, UserCircle, Mail, Lock, Download
+  Phone, Eye, Search, FileText, Bell, BarChart3, UserCircle, Mail, Lock, Download, Pencil
 } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
