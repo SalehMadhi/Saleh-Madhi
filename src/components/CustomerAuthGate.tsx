@@ -332,8 +332,9 @@ const CustomerAuthGate: React.FC<Props> = ({
                     placeholder="05XXXXXXXX أو 966XXXXXXXXX"
                     value={phone}
                     onChange={(e) => {
-                      setPhone(e.target.value);
-                      setPhoneError('');
+                      const nextValue = e.target.value;
+                      setPhone(nextValue);
+                      setPhoneError(hasInvalidPhoneInput(nextValue) ? GENERIC_PHONE_ERROR : '');
                     }}
                     className="text-center text-lg tracking-wider font-mono"
                     dir="ltr"
