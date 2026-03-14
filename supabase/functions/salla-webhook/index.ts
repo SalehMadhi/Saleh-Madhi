@@ -110,9 +110,22 @@ Deno.serve(async (req) => {
   const SITE_URL = "https://supreme-stream-hub.lovable.app";
 
   try {
-    // Validate Salla webhook
+    // Capture raw headers for logging
+    const headersObj: Record<string, string> = {};
+    req.headers.forEach((value, key) => { headersObj[key] = value; });
+
     const sallaSecret = req.headers.get("x-salla-secret");
     const body = await req.json();
+    const event = body.event || body.type || "unknown";
+
+    // 📝 Log EVERYTHING to webhook_logs before any processing
+    await supabase.from("webhook_logs").insert({
+      event_type: event,
+      headers: headersObj,
+      payload: body,
+      source: "salla",
+    });
+    console.log(`[Webhook] 📝 Raw payload logged. Event: ${event}`);
 
     // Validate webhook secret
     if (SALLA_WEBHOOK_SECRET) {
@@ -122,7 +135,6 @@ Deno.serve(async (req) => {
       }
     }
 
-    const event = body.event || body.type;
     const orderData = body.data || body;
     const orderStatus = (orderData.status?.slug || orderData.status?.name || (typeof orderData.status === "string" ? orderData.status : "")).toLowerCase();
     console.log(`[Webhook] Event: ${event}, Status: ${orderStatus}`);
