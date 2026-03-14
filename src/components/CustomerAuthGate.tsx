@@ -46,6 +46,7 @@ const CustomerAuthGate: React.FC<Props> = ({
   const [loading, setLoading] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [phoneError, setPhoneError] = useState('');
+  const [authError, setAuthError] = useState('');
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -111,19 +112,25 @@ const CustomerAuthGate: React.FC<Props> = ({
   const handleSendOtp = async () => {
     if (loading) return;
 
+    setAuthError('');
+
     if (mode === 'register' && (!name.trim() || name.trim().length < 2)) {
-      toast.error('يرجى إدخال الاسم');
+      const message = 'يرجى إدخال الاسم';
+      setAuthError(message);
+      toast.error(message);
       return;
     }
 
     if (hasInvalidPhoneInput(phone)) {
       setPhoneError(GENERIC_PHONE_ERROR);
+      setAuthError(GENERIC_PHONE_ERROR);
       toast.error(GENERIC_PHONE_ERROR);
       return;
     }
 
     const phoneResult = validatePhone();
     if (!phoneResult) {
+      setAuthError(GENERIC_PHONE_ERROR);
       toast.error(GENERIC_PHONE_ERROR);
       return;
     }
@@ -139,15 +146,20 @@ const CustomerAuthGate: React.FC<Props> = ({
 
       if (!res.ok) {
         if (typeof data.wait === 'number') setCooldown(data.wait);
-        toast.error(mapApiError(res.status, data, 'تعذر إرسال رمز التحقق'));
+        const message = mapApiError(res.status, data, 'تعذر إرسال رمز التحقق');
+        setAuthError(message);
+        toast.error(message);
         return;
       }
 
+      setAuthError('');
       toast.success('تم إرسال رمز التحقق عبر واتساب ✅');
       setStep('otp');
       setCooldown(60);
     } catch (error) {
-      toast.error(mapClientError(error, 'حدث خطأ'));
+      const message = mapClientError(error, 'حدث خطأ');
+      setAuthError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -156,21 +168,28 @@ const CustomerAuthGate: React.FC<Props> = ({
   const handleVerifyOtp = async () => {
     if (loading) return;
 
+    setAuthError('');
+
     if (!otp || otp.length !== 6) {
-      toast.error('يرجى إدخال رمز التحقق المكون من 6 أرقام');
+      const message = 'يرجى إدخال رمز التحقق المكون من 6 أرقام';
+      setAuthError(message);
+      toast.error(message);
       return;
     }
 
     if (hasInvalidPhoneInput(phone)) {
       setPhoneError(GENERIC_PHONE_ERROR);
+      setAuthError(GENERIC_PHONE_ERROR);
       toast.error(GENERIC_PHONE_ERROR);
       return;
     }
 
     const phoneResult = normalizePhone(phone);
     if (!phoneResult.isValid) {
-      setPhoneError(phoneResult.error || GENERIC_PHONE_ERROR);
-      toast.error(phoneResult.error || GENERIC_PHONE_ERROR);
+      const message = phoneResult.error || GENERIC_PHONE_ERROR;
+      setPhoneError(message);
+      setAuthError(message);
+      toast.error(message);
       return;
     }
 
@@ -185,19 +204,26 @@ const CustomerAuthGate: React.FC<Props> = ({
       });
 
       if (!res.ok) {
-        toast.error(mapApiError(res.status, data, 'رمز التحقق غير صحيح'));
+        const message = mapApiError(res.status, data, 'رمز التحقق غير صحيح');
+        setAuthError(message);
+        toast.error(message);
         return;
       }
 
       if (!data.customer) {
-        toast.error('تعذر تحميل بيانات الحساب، حاول مرة أخرى');
+        const message = 'تعذر تحميل بيانات الحساب، حاول مرة أخرى';
+        setAuthError(message);
+        toast.error(message);
         return;
       }
 
+      setAuthError('');
       login(data.customer, data.subscriptions || []);
       toast.success('تم تسجيل الدخول بنجاح ✅');
     } catch (error) {
-      toast.error(mapClientError(error, 'حدث خطأ أثناء التحقق'));
+      const message = mapClientError(error, 'حدث خطأ أثناء التحقق');
+      setAuthError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -235,6 +261,7 @@ const CustomerAuthGate: React.FC<Props> = ({
               onClick={() => {
                 setStep('info');
                 setOtp('');
+                setAuthError('');
               }}
             >
               رجوع
@@ -318,7 +345,10 @@ const CustomerAuthGate: React.FC<Props> = ({
                       type="text"
                       placeholder="مثال: محمد أحمد"
                       value={name}
-                      onChange={(e) => setName(e.target.value)}
+                      onChange={(e) => {
+                        setName(e.target.value);
+                        if (authError) setAuthError('');
+                      }}
                       className="text-right"
                       maxLength={50}
                     />
@@ -335,12 +365,14 @@ const CustomerAuthGate: React.FC<Props> = ({
                       const nextValue = e.target.value;
                       setPhone(nextValue);
                       setPhoneError(hasInvalidPhoneInput(nextValue) ? GENERIC_PHONE_ERROR : '');
+                      if (authError) setAuthError('');
                     }}
                     className="text-center text-lg tracking-wider font-mono"
                     dir="ltr"
                     maxLength={18}
                   />
                   {phoneError && <p className="text-xs text-destructive">{phoneError}</p>}
+                  {authError && <p className="text-xs text-destructive text-center">{authError}</p>}
                   <p className="text-[11px] text-muted-foreground">
                     ملاحظة: يجب أن يكون رقم الجوال مطابقًا لرقمك المستخدم في سلة حتى يتم جلب بيانات اشتراكك.
                   </p>
@@ -352,6 +384,7 @@ const CustomerAuthGate: React.FC<Props> = ({
                           setMode('register');
                           setStep('info');
                           setOtp('');
+                          setAuthError('');
                         }}
                         className="text-xs text-primary hover:text-primary/80 underline underline-offset-4 transition-colors"
                       >
@@ -383,6 +416,7 @@ const CustomerAuthGate: React.FC<Props> = ({
                       setMode(mode === 'login' ? 'register' : 'login');
                       setStep('info');
                       setOtp('');
+                      setAuthError('');
                     }}
                     className="text-xs text-primary hover:text-primary/80 underline underline-offset-4 transition-colors"
                   >
@@ -412,12 +446,17 @@ const CustomerAuthGate: React.FC<Props> = ({
                   inputMode="numeric"
                   placeholder="000000"
                   value={otp}
-                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  onChange={(e) => {
+                    setOtp(e.target.value.replace(/\D/g, '').slice(0, 6));
+                    if (authError) setAuthError('');
+                  }}
                   className="text-center text-3xl tracking-[0.6em] font-mono h-14"
                   dir="ltr"
                   maxLength={6}
                   autoFocus
                 />
+
+                {authError && <p className="text-xs text-destructive text-center">{authError}</p>}
 
                 <Button className="w-full h-12 text-base font-bold" onClick={handleVerifyOtp} disabled={loading}>
                   {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : 'تحقق'}
@@ -430,6 +469,7 @@ const CustomerAuthGate: React.FC<Props> = ({
                     onClick={() => {
                       setStep('info');
                       setOtp('');
+                      setAuthError('');
                     }}
                   >
                     تغيير الرقم
