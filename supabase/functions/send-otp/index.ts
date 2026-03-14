@@ -118,22 +118,27 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    // In login mode: customer must be registered first
-    if (mode === "login") {
-      const { data: existingCustomer, error: customerError } = await supabase
-        .from("customers")
-        .select("id")
-        .eq("phone", normalizedPhone)
-        .maybeSingle();
+    // Check customer existence based on mode
+    const { data: existingCustomer, error: customerError } = await supabase
+      .from("customers")
+      .select("id")
+      .eq("phone", normalizedPhone)
+      .maybeSingle();
 
-      if (customerError) throw customerError;
+    if (customerError) throw customerError;
 
-      if (!existingCustomer) {
-        return new Response(JSON.stringify({ error: "أنت لست مسجلاً" }), {
-          status: 404,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
+    if (mode === "login" && !existingCustomer) {
+      return new Response(JSON.stringify({ error: "أنت لست مسجلاً" }), {
+        status: 404,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (mode === "register" && existingCustomer) {
+      return new Response(JSON.stringify({ error: "الرقم موجود مسبقاً، يرجى تسجيل الدخول أو الإنشاء برقم آخر" }), {
+        status: 409,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     // Rate limit: max 1 OTP per 60 seconds

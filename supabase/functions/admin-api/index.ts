@@ -209,6 +209,34 @@ Deno.serve(async (req) => {
         }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
+      case "update_order": {
+        const body = await req.json();
+        const { order_id, ...updates } = body;
+        if (!order_id) throw new Error("order_id required");
+        const allowedFields = ["salla_order_id", "customer_name", "customer_phone", "product_name", "amount", "currency", "duration_months", "status", "error_message", "salla_product_id"];
+        const safeUpdates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+        for (const key of allowedFields) {
+          if (key in updates) safeUpdates[key] = updates[key];
+        }
+        const { error } = await supabase.from("orders").update(safeUpdates).eq("id", order_id);
+        if (error) throw error;
+        return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      case "update_customer": {
+        const body = await req.json();
+        const { customer_id, ...updates } = body;
+        if (!customer_id) throw new Error("customer_id required");
+        const allowedFields = ["name", "phone"];
+        const safeUpdates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+        for (const key of allowedFields) {
+          if (key in updates) safeUpdates[key] = updates[key];
+        }
+        const { error } = await supabase.from("customers").update(safeUpdates).eq("id", customer_id);
+        if (error) throw error;
+        return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
       default:
         return new Response(JSON.stringify({ error: "Invalid action" }), { status: 400, headers: corsHeaders });
     }
