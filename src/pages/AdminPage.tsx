@@ -699,12 +699,17 @@ export default function AdminPage() {
                           </TableCell>
                           <TableCell className="text-xs whitespace-nowrap">{formatDate(order.created_at)}</TableCell>
                           <TableCell>
-                            {(order.status === "failed" || order.status === "pending") && (
-                              <Button size="sm" variant="outline" disabled={retrying === order.id} onClick={() => handleRetry(order.id)} className="gap-1">
-                                {retrying === order.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
-                                إعادة
+                            <div className="flex items-center gap-1">
+                              <Button size="sm" variant="ghost" onClick={() => openEditOrder(order)} className="gap-1 h-7 w-7 p-0">
+                                <Pencil className="h-3 w-3" />
                               </Button>
-                            )}
+                              {(order.status === "failed" || order.status === "pending") && (
+                                <Button size="sm" variant="outline" disabled={retrying === order.id} onClick={() => handleRetry(order.id)} className="gap-1">
+                                  {retrying === order.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
+                                  إعادة
+                                </Button>
+                              )}
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))}
