@@ -66,8 +66,8 @@ Deno.serve(async (req) => {
     const KARZOUN_APP_KEY = Deno.env.get("KARZOUN_APP_KEY");
     const KARZOUN_AUTH_KEY = Deno.env.get("KARZOUN_AUTH_KEY");
 
-    console.log("[send-otp] KARZOUN_APP_KEY exists:", !!KARZOUN_APP_KEY);
-    console.log("[send-otp] KARZOUN_AUTH_KEY exists:", !!KARZOUN_AUTH_KEY);
+    console.log("[send-otp] KARZOUN_APP_KEY first 8 chars:", KARZOUN_APP_KEY?.slice(0, 8));
+    console.log("[send-otp] KARZOUN_AUTH_KEY first 8 chars:", KARZOUN_AUTH_KEY?.slice(0, 8));
 
     const message = `🔐 رمز التحقق الخاص بك: ${code}\n\nصالح لمدة 5 دقائق.\nلا تشاركه مع أحد.`;
 
