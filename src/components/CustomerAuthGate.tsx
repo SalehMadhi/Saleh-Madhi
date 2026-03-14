@@ -170,8 +170,8 @@ const CustomerAuthGate: React.FC<Props> = ({
 
     setAuthError('');
 
-    if (!otp || otp.length !== 6) {
-      const message = 'يرجى إدخال رمز التحقق المكون من 6 أرقام';
+    if (!otp || otp.length !== 4) {
+      const message = 'يرجى إدخال رمز التحقق المكون من 4 أرقام';
       setAuthError(message);
       toast.error(message);
       return;
@@ -343,7 +343,7 @@ const CustomerAuthGate: React.FC<Props> = ({
                     <label className="text-sm font-medium text-foreground">الاسم الكامل</label>
                     <Input
                       type="text"
-                      placeholder="قمر صالح"
+                      placeholder="مثال: صالح"
                       value={name}
                       onChange={(e) => {
                         setName(e.target.value);
@@ -429,15 +429,15 @@ const CustomerAuthGate: React.FC<Props> = ({
                 <Input
                   type="text"
                   inputMode="numeric"
-                  placeholder="000000"
+                  placeholder="0000"
                   value={otp}
                   onChange={(e) => {
-                    setOtp(e.target.value.replace(/\D/g, '').slice(0, 6));
+                    setOtp(e.target.value.replace(/\D/g, '').slice(0, 4));
                     if (authError) setAuthError('');
                   }}
                   className="text-center text-3xl tracking-[0.6em] font-mono h-14"
                   dir="ltr"
-                  maxLength={6}
+                  maxLength={4}
                   autoFocus
                 />
 

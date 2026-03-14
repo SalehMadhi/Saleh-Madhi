@@ -101,7 +101,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    if (!/^\d{6}$/.test(code)) {
+    if (!/^\d{4}$/.test(code)) {
       return new Response(JSON.stringify({ error: "رمز التحقق غير صحيح" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
