@@ -65,7 +65,7 @@ export default function MyAccountContent() {
           </div>
           {/* Logout */}
           <button
-            onClick={logout}
+            onClick={() => { logout(); navigate('/'); }}
             className="px-3 py-1.5 rounded-lg bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-muted font-body text-xs transition-all"
           >
             تسجيل خروج

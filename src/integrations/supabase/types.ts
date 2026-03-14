@@ -43,25 +43,43 @@ export type Database = {
       }
       customers: {
         Row: {
+          city: string | null
+          country: string | null
           created_at: string
+          device_os: string | null
+          device_type: string | null
           id: string
+          ip_address: string | null
           name: string
           phone: string
           updated_at: string
+          user_agent: string | null
         }
         Insert: {
+          city?: string | null
+          country?: string | null
           created_at?: string
+          device_os?: string | null
+          device_type?: string | null
           id?: string
+          ip_address?: string | null
           name: string
           phone: string
           updated_at?: string
+          user_agent?: string | null
         }
         Update: {
+          city?: string | null
+          country?: string | null
           created_at?: string
+          device_os?: string | null
+          device_type?: string | null
           id?: string
+          ip_address?: string | null
           name?: string
           phone?: string
           updated_at?: string
+          user_agent?: string | null
         }
         Relationships: []
       }
