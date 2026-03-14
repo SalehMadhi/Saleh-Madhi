@@ -170,8 +170,8 @@ const CustomerAuthGate: React.FC<Props> = ({
 
     setAuthError('');
 
-    if (!otp || otp.length !== 6) {
-      const message = 'يرجى إدخال رمز التحقق المكون من 6 أرقام';
+    if (!otp || otp.length !== 4) {
+      const message = 'يرجى إدخال رمز التحقق المكون من 4 أرقام';
       setAuthError(message);
       toast.error(message);
       return;
