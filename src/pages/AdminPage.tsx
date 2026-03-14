@@ -851,7 +851,18 @@ export default function AdminPage() {
                           <TableCell className="text-sm">{order.product_name || "-"}</TableCell>
                           <TableCell>{order.amount} ر.س</TableCell>
                           <TableCell>{order.duration_months} شهر</TableCell>
-                          <TableCell>{statusBadge(order.status)}</TableCell>
+                          <TableCell>
+                            <Select value={order.status} onValueChange={(val) => handleQuickStatusChange(order.id, val)}>
+                              <SelectTrigger className="h-7 w-24 text-xs border-none bg-transparent p-0 focus:ring-0">
+                                <SelectValue>{statusBadge(order.status)}</SelectValue>
+                              </SelectTrigger>
+                              <SelectContent>
+                                {statusOptions.map(s => (
+                                  <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </TableCell>
                           <TableCell className="max-w-[200px]">
                             {order.error_message && (
                               <span className="text-xs text-red-400 line-clamp-2">{order.error_message}</span>
