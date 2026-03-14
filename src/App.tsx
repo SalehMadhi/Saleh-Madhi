@@ -15,6 +15,8 @@ const SpeedPage = lazy(() => import("./pages/SpeedPage"));
 const FreeTrialPage = lazy(() => import("./pages/FreeTrialPage"));
 const FaqPage = lazy(() => import("./pages/FaqPage"));
 const PrivacyPage = lazy(() => import("./pages/PrivacyPage"));
+const MyAccountPage = lazy(() => import("./pages/MyAccountPage"));
+const AdminPage = lazy(() => import("./pages/AdminPage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
