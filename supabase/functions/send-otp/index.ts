@@ -27,25 +27,60 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { phone, name, device_info } = await req.json();
+    const body = await req.json().catch(() => ({}));
+    const phone = typeof body.phone === "string" ? body.phone : "";
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    const mode = body.mode === "register" ? "register" : "login";
+
     if (!phone || phone.length < 7) {
-      return new Response(JSON.stringify({ error: "رقم الجوال غير صحيح" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ error: "رقم الجوال غير صحيح" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (mode === "register" && name.length < 2) {
+      return new Response(JSON.stringify({ error: "يرجى إدخال الاسم بشكل صحيح" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     const normalizedPhone = normalizePhone(phone);
-    console.log("[send-otp] Normalized phone:", normalizedPhone);
+    console.log("[send-otp] Normalized phone:", normalizedPhone, "mode:", mode);
 
     if (normalizedPhone.length < 10 || normalizedPhone.length > 15) {
-      return new Response(JSON.stringify({ error: "رقم الجوال غير صالح" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ error: "رقم الجوال غير صالح" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
+    // In login mode: customer must be registered first
+    if (mode === "login") {
+      const { data: existingCustomer, error: customerError } = await supabase
+        .from("customers")
+        .select("id")
+        .eq("phone", normalizedPhone)
+        .maybeSingle();
+
+      if (customerError) throw customerError;
+
+      if (!existingCustomer) {
+        return new Response(JSON.stringify({ error: "أنت لست مسجلاً" }), {
+          status: 404,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
+
     // Rate limit: max 1 OTP per 60 seconds
-    const { data: recentOtp } = await supabase
+    const { data: recentOtp, error: recentOtpError } = await supabase
       .from("otp_codes")
       .select("created_at")
       .eq("phone", normalizedPhone)
@@ -54,36 +89,45 @@ Deno.serve(async (req) => {
       .limit(1)
       .maybeSingle();
 
+    if (recentOtpError) throw recentOtpError;
+
     if (recentOtp) {
       const diff = Date.now() - new Date(recentOtp.created_at).getTime();
       if (diff < 60000) {
-        return new Response(JSON.stringify({ error: "يرجى الانتظار قبل طلب رمز جديد", wait: Math.ceil((60000 - diff) / 1000) }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        return new Response(
+          JSON.stringify({
+            error: "يرجى الانتظار قبل طلب رمز جديد",
+            wait: Math.ceil((60000 - diff) / 1000),
+          }),
+          {
+            status: 429,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          },
+        );
       }
     }
 
-    // Generate and store OTP
     const code = generateOTP();
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
 
-    await supabase.from("otp_codes").insert({
+    const { error: insertOtpError } = await supabase.from("otp_codes").insert({
       phone: normalizedPhone,
       code,
       expires_at: expiresAt.toISOString(),
     });
 
-    // Send via WhatsApp
-    const KARZOUN_APP_KEY = Deno.env.get("KARZOUN_APP_KEY");
-    const KARZOUN_AUTH_KEY = Deno.env.get("KARZOUN_AUTH_KEY");
+    if (insertOtpError) throw insertOtpError;
+
+    const KARZOUN_APP_KEY = Deno.env.get("KARZOUN_APP_KEY") || "";
+    const KARZOUN_AUTH_KEY = Deno.env.get("KARZOUN_AUTH_KEY") || "";
 
     const message = `🔐 رمز التحقق الخاص بك: ${code}\n\nصالح لمدة 5 دقائق.\nلا تشاركه مع أحد.`;
 
     const params = new URLSearchParams();
-    params.append("appkey", KARZOUN_APP_KEY || "");
-    params.append("authkey", KARZOUN_AUTH_KEY || "");
+    params.append("appkey", KARZOUN_APP_KEY);
+    params.append("authkey", KARZOUN_AUTH_KEY);
     params.append("to", normalizedPhone);
     params.append("message", message);
-
-    console.log("[send-otp] Sending to Karzoun, phone:", normalizedPhone);
 
     const karzounRes = await fetch("https://karzoun.app/api/send", {
       method: "POST",
@@ -91,14 +135,34 @@ Deno.serve(async (req) => {
       body: params.toString(),
     });
 
-    const karzounData = await karzounRes.text();
+    const karzounRaw = await karzounRes.text();
     console.log("[send-otp] Karzoun response status:", karzounRes.status);
-    console.log("[send-otp] Karzoun response body:", karzounData);
+    console.log("[send-otp] Karzoun response body:", karzounRaw);
 
-    return new Response(JSON.stringify({ success: true, message: "تم إرسال رمز التحقق عبر واتساب" }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    let karzounData: any = null;
+    try {
+      karzounData = JSON.parse(karzounRaw);
+    } catch {
+      karzounData = null;
+    }
 
+    if (!karzounRes.ok || (karzounData?.status && karzounData.status !== "success")) {
+      // Keep behavior safe: don't expose internal provider errors to end-user.
+      return new Response(JSON.stringify({ error: "تعذر إرسال رمز التحقق حالياً، حاول مرة أخرى" }), {
+        status: 502,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    return new Response(JSON.stringify({ success: true, message: "تم إرسال رمز التحقق عبر واتساب" }), {
+      status: 200,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   } catch (e: any) {
     console.error("[send-otp] Error:", e);
-    return new Response(JSON.stringify({ error: "حدث خطأ، يرجى المحاولة لاحقاً" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ error: "حدث خطأ، يرجى المحاولة لاحقاً" }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
 });

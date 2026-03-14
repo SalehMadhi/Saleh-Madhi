@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -6,6 +7,7 @@ import { toast } from 'sonner';
 import { Loader2, Phone, Shield, ArrowRight, MessageCircle, UserPlus } from 'lucide-react';
 import { useCustomer } from '@/contexts/CustomerContext';
 import { normalizePhone } from '@/lib/phoneUtils';
+import logoIcon from '@/assets/logo-icon-transparent.png';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
@@ -15,12 +17,26 @@ interface Props {
   description?: string;
 }
 
+const NAV_ITEMS = [
+  { icon: '🏠', label: 'الرئيسية', path: '/' },
+  { icon: '📺', label: 'القنوات', path: '/channels' },
+  { icon: '🎬', label: 'الأفلام', path: '/movies' },
+  { icon: '🍿', label: 'المسلسلات', path: '/series' },
+  { icon: '🚀', label: 'اختبار السرعة', path: '/speed' },
+  { icon: '🎁', label: 'التجربة المجانية', path: '/free-trial' },
+  { icon: '👤', label: 'حسابي', path: '/my-account' },
+  { icon: '❓', label: 'الأسئلة الشائعة', path: '/faq' },
+];
+
 const CustomerAuthGate: React.FC<Props> = ({
   children,
   title = 'تسجيل الدخول',
   description = 'أدخل رقم جوالك للمتابعة',
 }) => {
+  const navigate = useNavigate();
   const { isLoggedIn, login } = useCustomer();
+
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [step, setStep] = useState<'info' | 'otp'>('info');
   const [name, setName] = useState('');
@@ -48,40 +64,55 @@ const CustomerAuthGate: React.FC<Props> = ({
     return result;
   };
 
+  const getDeviceInfo = () => ({
+    device_type: /Mobile|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'mobile' : 'desktop',
+    device_os: getDeviceOS(),
+    user_agent: navigator.userAgent.slice(0, 500),
+  });
+
+  const callAuthFunction = async (path: 'send-otp' | 'verify-otp', payload: Record<string, unknown>) => {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+
+    let data: any = {};
+    try {
+      data = await res.json();
+    } catch {
+      data = {};
+    }
+
+    return { res, data };
+  };
+
   const handleSendOtp = async () => {
     if (mode === 'register' && (!name.trim() || name.trim().length < 2)) {
       toast.error('يرجى إدخال الاسم');
       return;
     }
+
     const phoneResult = validatePhone();
     if (!phoneResult) {
-      toast.error(phoneError || 'يرجى إدخال رقم جوال صحيح');
+      toast.error('يرجى إدخال رقم جوال صحيح');
       return;
     }
 
     setLoading(true);
     try {
-      // Collect device info
-      const deviceInfo = {
-        device_type: /Mobile|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'mobile' : 'desktop',
-        device_os: getDeviceOS(),
-        user_agent: navigator.userAgent.slice(0, 500),
-      };
-
-      const res = await fetch(`${SUPABASE_URL}/functions/v1/send-otp`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          phone: phoneResult.normalized,
-          name: mode === 'register' ? name.trim() : undefined,
-          device_info: deviceInfo,
-        }),
+      const { res, data } = await callAuthFunction('send-otp', {
+        phone: phoneResult.normalized,
+        name: mode === 'register' ? name.trim() : undefined,
+        mode,
+        device_info: getDeviceInfo(),
       });
-      const data = await res.json();
+
       if (!res.ok) {
-        if (data.wait) setCooldown(data.wait);
-        throw new Error(data.error);
+        if (typeof data.wait === 'number') setCooldown(data.wait);
+        throw new Error(data.error || 'تعذر إرسال رمز التحقق');
       }
+
       toast.success('تم إرسال رمز التحقق عبر واتساب ✅');
       setStep('otp');
       setCooldown(60);
@@ -97,164 +128,279 @@ const CustomerAuthGate: React.FC<Props> = ({
       toast.error('يرجى إدخال رمز التحقق المكون من 6 أرقام');
       return;
     }
+
     const phoneResult = normalizePhone(phone);
+    if (!phoneResult.isValid) {
+      toast.error(phoneResult.error || 'رقم الجوال غير صحيح');
+      return;
+    }
+
     setLoading(true);
     try {
-      const deviceInfo = {
-        device_type: /Mobile|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'mobile' : 'desktop',
-        device_os: getDeviceOS(),
-        user_agent: navigator.userAgent.slice(0, 500),
-      };
-
-      const res = await fetch(`${SUPABASE_URL}/functions/v1/verify-otp`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          phone: phoneResult.normalized,
-          code: otp,
-          name: mode === 'register' ? name.trim() : undefined,
-          device_info: deviceInfo,
-        }),
+      const { res, data } = await callAuthFunction('verify-otp', {
+        phone: phoneResult.normalized,
+        code: otp,
+        name: mode === 'register' ? name.trim() : undefined,
+        mode,
+        device_info: getDeviceInfo(),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
 
-      const customer = data.customer || {
-        id: 'temp',
-        name: data.customer?.name || name.trim() || 'عميل',
-        phone: data.phone || phoneResult.normalized,
-      };
-      login(customer, data.subscriptions || []);
+      if (!res.ok) {
+        throw new Error(data.error || 'رمز التحقق غير صحيح');
+      }
+
+      if (!data.customer) {
+        throw new Error('تعذر تحميل بيانات الحساب، حاول مرة أخرى');
+      }
+
+      login(data.customer, data.subscriptions || []);
       toast.success('تم تسجيل الدخول بنجاح ✅');
     } catch (e: any) {
-      toast.error(e.message || 'رمز التحقق غير صحيح');
+      toast.error(e.message || 'حدث خطأ أثناء التحقق');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4 py-12" dir="rtl">
-      <Card className="w-full max-w-md border-border/50 bg-card/90 backdrop-blur-xl shadow-2xl">
-        {step === 'info' ? (
-          <>
-            <CardHeader className="text-center pb-2">
-              <div className="mx-auto w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mb-4 ring-4 ring-primary/5">
-                {mode === 'login' ? (
-                  <Phone className="h-9 w-9 text-primary" />
-                ) : (
-                  <UserPlus className="h-9 w-9 text-primary" />
-                )}
-              </div>
-              <CardTitle className="text-2xl font-display">
-                {mode === 'login' ? title : 'إنشاء حساب جديد'}
-              </CardTitle>
-              <p className="text-muted-foreground mt-2 text-sm">
-                {mode === 'login' ? description : 'أدخل اسمك ورقم جوالك لإنشاء حساب'}
+    <div className="min-h-screen bg-background" dir="rtl">
+      {/* Top bar with hamburger */}
+      <header className="fixed top-0 left-0 right-0 z-[100] bg-card/85 backdrop-blur-md border-b border-border/40">
+        <div className="flex items-center gap-3 px-4 py-3">
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="w-9 h-9 rounded-lg flex items-center justify-center text-foreground/80 hover:text-foreground hover:bg-muted/50 transition-colors"
+            aria-label="فتح القائمة"
+          >
+            <svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M3 5H17M3 10H17M3 15H17" />
+            </svg>
+          </button>
+
+          <div className="flex items-center gap-2.5 flex-1">
+            <img src={logoIcon} alt="فليكس برو" className="h-9 w-9 object-contain" />
+            <div>
+              <h1 className="font-display text-base font-bold text-foreground leading-tight">فليكس برو</h1>
+              <p className="font-body text-[10px] text-muted-foreground/70 leading-none">
+                {mode === 'login' ? 'تسجيل الدخول' : 'إنشاء حساب جديد'}
               </p>
-            </CardHeader>
-            <CardContent className="space-y-4 pt-4">
-              {mode === 'register' && (
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium text-foreground">الاسم الكامل</label>
-                  <Input
-                    type="text"
-                    placeholder="مثال: محمد أحمد"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="text-right"
-                    maxLength={50}
-                  />
+            </div>
+          </div>
+
+          {step === 'otp' && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setStep('info');
+                setOtp('');
+              }}
+            >
+              رجوع
+            </Button>
+          )}
+        </div>
+        <div className="h-[1px] bg-gradient-to-l from-transparent via-primary/30 to-transparent" />
+      </header>
+
+      {sidebarOpen && (
+        <div className="fixed inset-0 bg-background/60 backdrop-blur-sm z-[110]" onClick={() => setSidebarOpen(false)} />
+      )}
+
+      <aside
+        className={`fixed top-0 right-0 h-full z-[120] bg-card border-l border-border/50 flex flex-col transition-transform duration-300 w-72 ${
+          sidebarOpen ? 'translate-x-0' : 'translate-x-full'
+        }`}
+      >
+        <div className="p-4 border-b border-border/50 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <img src={logoIcon} alt="فليكس برو" className="w-9 h-9 object-contain" />
+            <div>
+              <h2 className="font-display text-lg font-bold text-foreground">فليكس برو</h2>
+              <p className="font-body text-[10px] text-muted-foreground">القائمة الرئيسية</p>
+            </div>
+          </div>
+          <button
+            onClick={() => setSidebarOpen(false)}
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            aria-label="إغلاق القائمة"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M4 4L12 12M12 4L4 12" />
+            </svg>
+          </button>
+        </div>
+
+        <nav className="flex-1 overflow-y-auto py-2">
+          {NAV_ITEMS.map((item) => (
+            <button
+              key={item.path}
+              onClick={() => {
+                navigate(item.path);
+                setSidebarOpen(false);
+              }}
+              className="w-full flex items-center gap-3 px-5 py-3 font-display text-[15px] text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-all"
+            >
+              <span className="text-lg w-6 text-center">{item.icon}</span>
+              <span className="flex-1 text-right">{item.label}</span>
+            </button>
+          ))}
+        </nav>
+      </aside>
+
+      {/* Auth content */}
+      <div className="min-h-screen flex items-center justify-center px-4 py-12 pt-28">
+        <Card className="w-full max-w-md border-border/50 bg-card/90 backdrop-blur-xl shadow-2xl">
+          {step === 'info' ? (
+            <>
+              <CardHeader className="text-center pb-2">
+                <div className="mx-auto w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mb-4 ring-4 ring-primary/5">
+                  {mode === 'login' ? (
+                    <Phone className="h-9 w-9 text-primary" />
+                  ) : (
+                    <UserPlus className="h-9 w-9 text-primary" />
+                  )}
                 </div>
-              )}
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-foreground">رقم الجوال</label>
+                <CardTitle className="text-2xl font-display">
+                  {mode === 'login' ? title : 'إنشاء حساب جديد'}
+                </CardTitle>
+                <p className="text-muted-foreground mt-2 text-sm">
+                  {mode === 'login' ? description : 'أدخل اسمك ورقم جوالك لإنشاء حساب'}
+                </p>
+              </CardHeader>
+
+              <CardContent className="space-y-4 pt-4">
+                {mode === 'register' && (
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-medium text-foreground">الاسم الكامل</label>
+                    <Input
+                      type="text"
+                      placeholder="مثال: محمد أحمد"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="text-right"
+                      maxLength={50}
+                    />
+                  </div>
+                )}
+
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium text-foreground">رقم الجوال</label>
+                  <Input
+                    type="tel"
+                    placeholder="05XXXXXXXX أو 966XXXXXXXXX"
+                    value={phone}
+                    onChange={(e) => {
+                      setPhone(e.target.value);
+                      setPhoneError('');
+                    }}
+                    className="text-center text-lg tracking-wider font-mono"
+                    dir="ltr"
+                    maxLength={18}
+                  />
+                  {phoneError && <p className="text-xs text-destructive">{phoneError}</p>}
+                  <p className="text-[11px] text-muted-foreground">
+                    ملاحظة: يجب أن يكون رقم الجوال مطابقًا لرقمك المستخدم في سلة حتى يتم جلب بيانات اشتراكك.
+                  </p>
+
+                  {mode === 'login' && (
+                    <div className="pt-1 text-center">
+                      <button
+                        onClick={() => {
+                          setMode('register');
+                          setStep('info');
+                          setOtp('');
+                        }}
+                        className="text-xs text-primary hover:text-primary/80 underline underline-offset-4 transition-colors"
+                      >
+                        إنشاء حساب جديد
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <Button className="w-full h-12 text-base font-bold" onClick={handleSendOtp} disabled={loading}>
+                  {loading ? (
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  ) : (
+                    <>
+                      إرسال رمز التحقق
+                      <ArrowRight className="h-4 w-4 mr-2" />
+                    </>
+                  )}
+                </Button>
+
+                <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  <span>سيصلك رمز التحقق عبر واتساب</span>
+                </div>
+
+                <div className="text-center pt-1">
+                  <button
+                    onClick={() => {
+                      setMode(mode === 'login' ? 'register' : 'login');
+                      setStep('info');
+                      setOtp('');
+                    }}
+                    className="text-xs text-primary hover:text-primary/80 underline underline-offset-4 transition-colors"
+                  >
+                    {mode === 'login' ? 'إنشاء حساب جديد' : 'لديك حساب؟ تسجيل الدخول'}
+                  </button>
+                </div>
+              </CardContent>
+            </>
+          ) : (
+            <>
+              <CardHeader className="text-center pb-2">
+                <div className="mx-auto w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mb-4 ring-4 ring-primary/5">
+                  <Shield className="h-9 w-9 text-primary" />
+                </div>
+                <CardTitle className="text-2xl font-display">رمز التحقق</CardTitle>
+                <p className="text-muted-foreground mt-2 text-sm">
+                  أدخل الرمز المرسل عبر واتساب إلى{' '}
+                  <span className="font-mono text-foreground" dir="ltr">
+                    {normalizePhone(phone).normalized}
+                  </span>
+                </p>
+              </CardHeader>
+
+              <CardContent className="space-y-4 pt-4">
                 <Input
-                  type="tel"
-                  placeholder="05XXXXXXXX أو 966XXXXXXXXX"
-                  value={phone}
-                  onChange={(e) => { setPhone(e.target.value); setPhoneError(''); }}
-                  className="text-center text-lg tracking-wider font-mono"
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="000000"
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  className="text-center text-3xl tracking-[0.6em] font-mono h-14"
                   dir="ltr"
-                  maxLength={15}
+                  maxLength={6}
+                  autoFocus
                 />
-                {phoneError && (
-                  <p className="text-xs text-destructive">{phoneError}</p>
-                )}
-              </div>
-              <Button className="w-full h-12 text-base font-bold" onClick={handleSendOtp} disabled={loading}>
-                {loading ? (
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                ) : (
-                  <>
-                    إرسال رمز التحقق
-                    <ArrowRight className="h-4 w-4 mr-2" />
-                  </>
-                )}
-              </Button>
-              <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
-                <MessageCircle className="h-3.5 w-3.5" />
-                <span>سيصلك رمز التحقق عبر واتساب</span>
-              </div>
-              {/* Toggle login/register */}
-              <div className="text-center pt-1">
-                <button
-                  onClick={() => setMode(mode === 'login' ? 'register' : 'login')}
-                  className="text-xs text-primary hover:text-primary/80 underline underline-offset-4 transition-colors"
-                >
-                  {mode === 'login' ? 'إنشاء حساب جديد' : 'لديك حساب؟ تسجيل الدخول'}
-                </button>
-              </div>
-            </CardContent>
-          </>
-        ) : (
-          <>
-            <CardHeader className="text-center pb-2">
-              <div className="mx-auto w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mb-4 ring-4 ring-primary/5">
-                <Shield className="h-9 w-9 text-primary" />
-              </div>
-              <CardTitle className="text-2xl font-display">رمز التحقق</CardTitle>
-              <p className="text-muted-foreground mt-2 text-sm">
-                أدخل الرمز المرسل عبر واتساب إلى{' '}
-                <span className="font-mono text-foreground" dir="ltr">
-                  {normalizePhone(phone).normalized}
-                </span>
-              </p>
-            </CardHeader>
-            <CardContent className="space-y-4 pt-4">
-              <Input
-                type="text"
-                inputMode="numeric"
-                placeholder="000000"
-                value={otp}
-                onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                className="text-center text-3xl tracking-[0.6em] font-mono h-14"
-                dir="ltr"
-                maxLength={6}
-                autoFocus
-              />
-              <Button className="w-full h-12 text-base font-bold" onClick={handleVerifyOtp} disabled={loading}>
-                {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : 'تحقق'}
-              </Button>
-              <div className="flex items-center justify-between">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setStep('info');
-                    setOtp('');
-                  }}
-                >
-                  تغيير الرقم
+
+                <Button className="w-full h-12 text-base font-bold" onClick={handleVerifyOtp} disabled={loading}>
+                  {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : 'تحقق'}
                 </Button>
-                <Button variant="link" size="sm" disabled={cooldown > 0} onClick={handleSendOtp}>
-                  {cooldown > 0 ? `إعادة الإرسال (${cooldown}ث)` : 'إعادة إرسال الرمز'}
-                </Button>
-              </div>
-            </CardContent>
-          </>
-        )}
-      </Card>
+
+                <div className="flex items-center justify-between">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setStep('info');
+                      setOtp('');
+                    }}
+                  >
+                    تغيير الرقم
+                  </Button>
+                  <Button variant="link" size="sm" disabled={cooldown > 0 || loading} onClick={handleSendOtp}>
+                    {cooldown > 0 ? `إعادة الإرسال (${cooldown}ث)` : 'إعادة إرسال الرمز'}
+                  </Button>
+                </div>
+              </CardContent>
+            </>
+          )}
+        </Card>
+      </div>
     </div>
   );
 };

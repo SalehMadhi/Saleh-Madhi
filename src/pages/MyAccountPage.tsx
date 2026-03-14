@@ -4,7 +4,7 @@ import CustomerAuthGate from '@/components/CustomerAuthGate';
 const MyAccountPage = () => (
   <CustomerAuthGate
     title="تسجيل الدخول"
-    description="أدخل اسمك ورقم جوالك للوصول إلى بيانات اشتراكك"
+    description="أدخل رقم جوالك للوصول إلى بيانات اشتراكك"
   >
     <MyAccountContent />
   </CustomerAuthGate>
