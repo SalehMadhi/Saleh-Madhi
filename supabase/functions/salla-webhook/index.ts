@@ -124,10 +124,18 @@ Deno.serve(async (req) => {
     }
 
     const event = body.event || body.type;
-    console.log(`[Webhook] Event: ${event}`);
+    const orderData = body.data || body;
+    const orderStatus = orderData.status?.slug || orderData.status?.name || orderData.status || "";
+    console.log(`[Webhook] Event: ${event}, Status: ${orderStatus}`);
 
-    // Only process completed orders
-    if (event !== "order.completed" && event !== "order.payment.confirmed") {
+    // Only process status updates where status is "completed" or "delivered"
+    if (event === "order.status.updated") {
+      const validStatuses = ["completed", "delivered", "تم التسليم", "مكتمل"];
+      if (!validStatuses.includes(orderStatus.toLowerCase())) {
+        console.log(`[Webhook] Status "${orderStatus}" ignored — waiting for completed/delivered`);
+        return new Response(JSON.stringify({ message: `Status "${orderStatus}" ignored` }), { status: 200, headers: corsHeaders });
+      }
+    } else if (event !== "order.completed" && event !== "order.payment.confirmed") {
       return new Response(JSON.stringify({ message: "Event ignored" }), { status: 200, headers: corsHeaders });
     }
 
