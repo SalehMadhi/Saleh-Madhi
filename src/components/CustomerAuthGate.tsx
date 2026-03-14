@@ -344,7 +344,10 @@ const CustomerAuthGate: React.FC<Props> = ({
                       type="text"
                       placeholder="مثال: محمد أحمد"
                       value={name}
-                      onChange={(e) => setName(e.target.value)}
+                      onChange={(e) => {
+                        setName(e.target.value);
+                        if (authError) setAuthError('');
+                      }}
                       className="text-right"
                       maxLength={50}
                     />
