@@ -146,22 +146,22 @@ export default function MyAccountContent() {
         {/* Quick actions */}
         <div className="grid grid-cols-2 gap-3 mb-6">
           <button
-            onClick={() => navigate("/speed")}
+            onClick={() => navigate("/my-account")}
             className="flex flex-col items-center gap-2 p-4 rounded-xl bg-card border border-border/30 hover:border-primary/30 hover:bg-primary/5 transition-all"
           >
             <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-              <Gauge className="h-5 w-5 text-primary" />
+              <Eye className="h-5 w-5 text-primary" />
             </div>
-            <span className="text-xs font-medium text-muted-foreground">اختبار السرعة</span>
+            <span className="text-xs font-medium text-muted-foreground">مشاهدة الاشتراك</span>
           </button>
           <button
-            onClick={() => navigate("/")}
+            onClick={() => navigate("/free-trial")}
             className="flex flex-col items-center gap-2 p-4 rounded-xl bg-card border border-border/30 hover:border-primary/30 hover:bg-primary/5 transition-all"
           >
             <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
               <ShoppingCart className="h-5 w-5 text-primary" />
             </div>
-            <span className="text-xs font-medium text-muted-foreground">تصفح الباقات</span>
+            <span className="text-xs font-medium text-muted-foreground">طلب تجربة</span>
           </button>
         </div>
 
