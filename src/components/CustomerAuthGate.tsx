@@ -131,7 +131,7 @@ const CustomerAuthGate: React.FC<Props> = ({
                 <label className="text-sm font-medium text-foreground">رقم الجوال</label>
                 <Input
                   type="tel"
-                  placeholder="05XXXXXXXX"
+                  placeholder="966XXXXXXXXX"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   className="text-center text-lg tracking-wider font-mono"
