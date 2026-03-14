@@ -255,6 +255,47 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
+      case "create_order": {
+        const body = await req.json();
+        const { salla_order_id, customer_name, customer_phone, product_name, amount, currency, duration_months, status: orderStatus } = body;
+        if (!customer_phone || !salla_order_id) throw new Error("customer_phone and salla_order_id required");
+        const { error } = await supabase.from("orders").insert({
+          salla_order_id,
+          customer_name: customer_name || null,
+          customer_phone,
+          product_name: product_name || null,
+          amount: amount || null,
+          currency: currency || "SAR",
+          duration_months: duration_months || 1,
+          status: orderStatus || "pending",
+        });
+        if (error) throw error;
+        return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      case "create_customer": {
+        const body = await req.json();
+        const { name, phone } = body;
+        if (!phone) throw new Error("phone required");
+        if (!name) throw new Error("name required");
+        const { error } = await supabase.from("customers").insert({ name, phone });
+        if (error) throw error;
+        return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      case "create_alert": {
+        const body = await req.json();
+        const { type: alertType, message: alertMessage, details: alertDetails } = body;
+        if (!alertType || !alertMessage) throw new Error("type and message required");
+        const { error } = await supabase.from("admin_alerts").insert({
+          type: alertType,
+          message: alertMessage,
+          details: alertDetails || null,
+        });
+        if (error) throw error;
+        return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
       default:
         return new Response(JSON.stringify({ error: "Invalid action" }), { status: 400, headers: corsHeaders });
     }
