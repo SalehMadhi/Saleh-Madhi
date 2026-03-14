@@ -267,6 +267,86 @@ export default function AdminPage() {
       c.subscriptions.some(s => s.username?.includes(searchQuery));
   });
 
+  const exportOrdersToExcel = () => {
+    if (filteredOrders.length === 0) {
+      toast.error("لا توجد طلبات للتصدير");
+      return;
+    }
+
+    const rows = filteredOrders.map((order) => ({
+      "رقم الطلب": order.salla_order_id,
+      "اسم العميل": order.customer_name || "-",
+      "رقم الجوال": order.customer_phone,
+      "اسم المنتج": order.product_name || "-",
+      "المبلغ": order.amount,
+      "العملة": "SAR",
+      "المدة بالأشهر": order.duration_months,
+      "الحالة": order.status,
+      "رسالة الخطأ": order.error_message || "",
+      "تاريخ الإنشاء": order.created_at,
+      "آخر تحديث": order.updated_at,
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Orders");
+    XLSX.writeFile(wb, `orders-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    toast.success("تم تصدير الطلبات بنجاح ✅");
+  };
+
+  const exportCustomersToExcel = () => {
+    if (filteredCustomers.length === 0) {
+      toast.error("لا توجد بيانات عملاء للتصدير");
+      return;
+    }
+
+    const rows = filteredCustomers.flatMap((customer) => {
+      if (!customer.subscriptions.length) {
+        return [{
+          "اسم العميل": customer.name || "بدون اسم",
+          "رقم الجوال": customer.phone,
+          "نوع الجهاز": customer.device_type || "",
+          "نظام التشغيل": customer.device_os || "",
+          "الدولة": customer.country || "",
+          "المدينة": customer.city || "",
+          "عنوان IP": customer.ip_address || "",
+          "الحالة": "بدون اشتراك",
+          "اسم المستخدم": "",
+          "كلمة المرور": "",
+          "Host": "",
+          "M3U": "",
+          "تاريخ التسجيل": customer.created_at || "",
+          "آخر نشاط": customer.updated_at || "",
+        }];
+      }
+
+      return customer.subscriptions.map((sub) => ({
+        "اسم العميل": customer.name || "بدون اسم",
+        "رقم الجوال": customer.phone,
+        "نوع الجهاز": customer.device_type || "",
+        "نظام التشغيل": customer.device_os || "",
+        "الدولة": customer.country || "",
+        "المدينة": customer.city || "",
+        "عنوان IP": customer.ip_address || "",
+        "الحالة": sub.status,
+        "اسم المستخدم": sub.username || "",
+        "كلمة المرور": sub.password || "",
+        "Host": sub.host || "",
+        "M3U": sub.m3u_link || "",
+        "اسم الباقة": sub.package_name || "",
+        "مدة الاشتراك": sub.duration_months,
+        "تاريخ التفعيل": sub.activated_at || "",
+        "تاريخ الانتهاء": sub.expires_at || "",
+      }));
+    });
+
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Customers");
+    XLSX.writeFile(wb, `customers-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    toast.success("تم تصدير العملاء بنجاح ✅");
+  };
+
   // ─── Loading State ───
   if (authState === "loading") {
     return (
