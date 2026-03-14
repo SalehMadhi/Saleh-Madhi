@@ -1306,7 +1306,6 @@ export default function AdminPage() {
                 { key: 'customer_phone', label: 'رقم الجوال' },
                 { key: 'product_name', label: 'اسم المنتج' },
                 { key: 'amount', label: 'المبلغ', type: 'number' },
-                { key: 'duration_months', label: 'المدة (أشهر)', type: 'number' },
                 { key: 'error_message', label: 'رسالة الخطأ' },
               ].map(({ key, label, type }) => (
                 <div key={key} className="space-y-1">
@@ -1320,16 +1319,27 @@ export default function AdminPage() {
                 </div>
               ))}
               <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">المدة</label>
+                <Select value={String(editOrderForm.duration_months || 1)} onValueChange={val => setEditOrderForm(prev => ({ ...prev, duration_months: Number(val) }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">شهر واحد</SelectItem>
+                    <SelectItem value="3">ثلاثة أشهر</SelectItem>
+                    <SelectItem value="6">ستة أشهر</SelectItem>
+                    <SelectItem value="12">سنة واحدة</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
                 <label className="text-xs text-muted-foreground">الحالة</label>
-                <select
-                  value={editOrderForm.status || 'pending'}
-                  onChange={e => setEditOrderForm(prev => ({ ...prev, status: e.target.value }))}
-                  className="w-full h-10 rounded-md border border-border bg-background px-3 text-sm"
-                >
-                  <option value="pending">معلق</option>
-                  <option value="completed">مكتمل</option>
-                  <option value="failed">فاشل</option>
-                </select>
+                <Select value={editOrderForm.status || 'pending'} onValueChange={val => setEditOrderForm(prev => ({ ...prev, status: val }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {statusOptions.map(s => (
+                      <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
             <DialogFooter className="gap-2">
