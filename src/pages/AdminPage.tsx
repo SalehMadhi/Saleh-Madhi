@@ -804,6 +804,11 @@ export default function AdminPage() {
                       {selectedCustomer.total_subs} اشتراك • {selectedCustomer.active_subs} نشط
                     </p>
                   </div>
+                  {selectedCustomer.id && (
+                    <Button variant="outline" size="sm" className="gap-1 mr-auto" onClick={() => openEditCustomer(selectedCustomer)}>
+                      <Pencil className="h-3 w-3" /> تعديل
+                    </Button>
+                  )}
                 </div>
               </CardHeader>
               <CardContent className="space-y-2">
