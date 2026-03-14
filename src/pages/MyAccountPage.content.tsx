@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Copy, User, Key, Globe, Link2, Clock, Phone, ShoppingCart, Gauge } from "lucide-react";
+import { Copy, User, Key, Globe, Link2, Clock, Phone, ShoppingCart, Eye } from "lucide-react";
 import { useCustomer } from "@/contexts/CustomerContext";
 import logoIcon from "@/assets/logo-icon-transparent.png";
 
