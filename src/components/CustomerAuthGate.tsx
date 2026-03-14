@@ -168,21 +168,28 @@ const CustomerAuthGate: React.FC<Props> = ({
   const handleVerifyOtp = async () => {
     if (loading) return;
 
+    setAuthError('');
+
     if (!otp || otp.length !== 6) {
-      toast.error('يرجى إدخال رمز التحقق المكون من 6 أرقام');
+      const message = 'يرجى إدخال رمز التحقق المكون من 6 أرقام';
+      setAuthError(message);
+      toast.error(message);
       return;
     }
 
     if (hasInvalidPhoneInput(phone)) {
       setPhoneError(GENERIC_PHONE_ERROR);
+      setAuthError(GENERIC_PHONE_ERROR);
       toast.error(GENERIC_PHONE_ERROR);
       return;
     }
 
     const phoneResult = normalizePhone(phone);
     if (!phoneResult.isValid) {
-      setPhoneError(phoneResult.error || GENERIC_PHONE_ERROR);
-      toast.error(phoneResult.error || GENERIC_PHONE_ERROR);
+      const message = phoneResult.error || GENERIC_PHONE_ERROR;
+      setPhoneError(message);
+      setAuthError(message);
+      toast.error(message);
       return;
     }
 
@@ -197,19 +204,26 @@ const CustomerAuthGate: React.FC<Props> = ({
       });
 
       if (!res.ok) {
-        toast.error(mapApiError(res.status, data, 'رمز التحقق غير صحيح'));
+        const message = mapApiError(res.status, data, 'رمز التحقق غير صحيح');
+        setAuthError(message);
+        toast.error(message);
         return;
       }
 
       if (!data.customer) {
-        toast.error('تعذر تحميل بيانات الحساب، حاول مرة أخرى');
+        const message = 'تعذر تحميل بيانات الحساب، حاول مرة أخرى';
+        setAuthError(message);
+        toast.error(message);
         return;
       }
 
+      setAuthError('');
       login(data.customer, data.subscriptions || []);
       toast.success('تم تسجيل الدخول بنجاح ✅');
     } catch (error) {
-      toast.error(mapClientError(error, 'حدث خطأ أثناء التحقق'));
+      const message = mapClientError(error, 'حدث خطأ أثناء التحقق');
+      setAuthError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
