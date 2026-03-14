@@ -1,28 +1,57 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Copy, User, Key, Globe, Link2, Clock, Phone, ShoppingCart, Eye } from "lucide-react";
+import { Copy, User, Key, Globe, Link2, Clock, Phone, ShoppingCart, Eye, FileText } from "lucide-react";
 import { useCustomer } from "@/contexts/CustomerContext";
+import { supabase } from "@/integrations/supabase/client";
 import logoIcon from "@/assets/logo-icon-transparent.png";
+
+interface Order {
+  id: string;
+  salla_order_id: string;
+  product_name: string | null;
+  amount: number | null;
+  duration_months: number;
+  status: string;
+  created_at: string;
+}
 
 export default function MyAccountContent() {
   const { customer, subscriptions, logout } = useCustomer();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [orders, setOrders] = useState<Order[]>([]);
+
+  // Fetch orders for this customer
+  useEffect(() => {
+    if (!customer?.phone) return;
+    const fetchOrders = async () => {
+      try {
+        const { data } = await supabase
+          .from("orders")
+          .select("id, salla_order_id, product_name, amount, duration_months, status, created_at")
+          .eq("customer_phone", customer.phone)
+          .order("created_at", { ascending: false });
+        if (data) setOrders(data);
+      } catch {}
+    };
+    fetchOrders();
+  }, [customer?.phone]);
 
   const copyToClipboard = (text: string, label: string) => {
     navigator.clipboard.writeText(text);
     toast.success(`تم نسخ ${label}`);
   };
 
-  const getStatusBadge = (status: string, expiresAt: string) => {
+  const getStatusBadge = (status: string, expiresAt?: string) => {
     const expired = expiresAt && new Date(expiresAt) < new Date();
     if (expired || status === "expired") return <Badge variant="destructive">منتهي</Badge>;
-    if (status === "active") return <Badge className="bg-emerald-600 hover:bg-emerald-700">نشط</Badge>;
+    if (status === "active" || status === "completed") return <Badge className="bg-emerald-600 hover:bg-emerald-700">{status === "completed" ? "مكتمل" : "نشط"}</Badge>;
     if (status === "pending") return <Badge variant="secondary">قيد الانتظار</Badge>;
+    if (status === "cancelled") return <Badge variant="outline">ملغي</Badge>;
     return <Badge variant="destructive">فشل</Badge>;
   };
 
@@ -43,19 +72,12 @@ export default function MyAccountContent() {
 
   return (
     <div className="min-h-screen bg-background text-foreground" dir="rtl">
-      {/* ── Navbar matching store identity ── */}
+      {/* ── Navbar ── */}
       <header className="fixed top-0 left-0 right-0 z-[100] bg-card/80 backdrop-blur-md border-b border-border/30">
         <div className="flex items-center gap-3 px-4 py-3">
-          {/* Hamburger */}
-          <button
-            onClick={() => setSidebarOpen(true)}
-            className="w-9 h-9 rounded-lg flex items-center justify-center text-foreground/80 hover:text-foreground hover:bg-muted/50 transition-colors"
-          >
-            <svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M3 5H17M3 10H17M3 15H17" />
-            </svg>
+          <button onClick={() => setSidebarOpen(true)} className="w-9 h-9 rounded-lg flex items-center justify-center text-foreground/80 hover:text-foreground hover:bg-muted/50 transition-colors">
+            <svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 5H17M3 10H17M3 15H17" /></svg>
           </button>
-          {/* Logo */}
           <div className="flex items-center gap-2.5 flex-1">
             <img src={logoIcon} alt="فليكس برو" className="h-9 w-9 object-contain" />
             <div>
@@ -63,11 +85,7 @@ export default function MyAccountContent() {
               <p className="font-body text-[10px] text-muted-foreground/70 leading-none">حسابي</p>
             </div>
           </div>
-          {/* Logout */}
-          <button
-            onClick={() => { logout(); navigate('/'); }}
-            className="px-3 py-1.5 rounded-lg bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-muted font-body text-xs transition-all"
-          >
+          <button onClick={() => { logout(); navigate('/'); }} className="px-3 py-1.5 rounded-lg bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-muted font-body text-xs transition-all">
             تسجيل خروج
           </button>
         </div>
@@ -75,16 +93,10 @@ export default function MyAccountContent() {
       </header>
 
       {/* ── Sidebar Overlay ── */}
-      {sidebarOpen && (
-        <div className="fixed inset-0 bg-background/60 backdrop-blur-sm z-[110]" onClick={() => setSidebarOpen(false)} />
-      )}
+      {sidebarOpen && <div className="fixed inset-0 bg-background/60 backdrop-blur-sm z-[110]" onClick={() => setSidebarOpen(false)} />}
 
       {/* ── Sidebar ── */}
-      <aside
-        className={`fixed top-0 right-0 h-full z-[120] bg-card border-l border-border/50 flex flex-col transition-transform duration-300 w-72 ${
-          sidebarOpen ? "translate-x-0" : "translate-x-full"
-        }`}
-      >
+      <aside className={`fixed top-0 right-0 h-full z-[120] bg-card border-l border-border/50 flex flex-col transition-transform duration-300 w-72 ${sidebarOpen ? "translate-x-0" : "translate-x-full"}`}>
         <div className="p-4 border-b border-border/50 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
             <img src={logoIcon} alt="فليكس برو" className="w-9 h-9 object-contain" />
@@ -93,13 +105,8 @@ export default function MyAccountContent() {
               <p className="font-body text-[10px] text-muted-foreground">متجر سوبريم</p>
             </div>
           </div>
-          <button
-            onClick={() => setSidebarOpen(false)}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-          >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M4 4L12 12M12 4L4 12" />
-            </svg>
+          <button onClick={() => setSidebarOpen(false)} className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 4L12 12M12 4L4 12" /></svg>
           </button>
         </div>
         <nav className="flex-1 overflow-y-auto py-2">
@@ -112,11 +119,7 @@ export default function MyAccountContent() {
             { icon: "🍿", label: "المسلسلات", path: "/series" },
             { icon: "❓", label: "الأسئلة الشائعة", path: "/faq" },
           ].map((item) => (
-            <button
-              key={item.path}
-              onClick={() => { navigate(item.path); setSidebarOpen(false); }}
-              className="w-full flex items-center gap-3 px-5 py-3 font-display text-[15px] text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-all"
-            >
+            <button key={item.path} onClick={() => { navigate(item.path); setSidebarOpen(false); }} className="w-full flex items-center gap-3 px-5 py-3 font-display text-[15px] text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-all">
               <span className="text-lg w-6 text-center">{item.icon}</span>
               <span className="flex-1 text-right">{item.label}</span>
             </button>
@@ -145,25 +148,56 @@ export default function MyAccountContent() {
 
         {/* Quick actions */}
         <div className="grid grid-cols-2 gap-3 mb-6">
-          <button
-            onClick={() => navigate("/my-account")}
-            className="flex flex-col items-center gap-2 p-4 rounded-xl bg-card border border-border/30 hover:border-primary/30 hover:bg-primary/5 transition-all"
-          >
-            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-              <Eye className="h-5 w-5 text-primary" />
-            </div>
+          <button onClick={() => navigate("/my-account")} className="flex flex-col items-center gap-2 p-4 rounded-xl bg-card border border-border/30 hover:border-primary/30 hover:bg-primary/5 transition-all">
+            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center"><Eye className="h-5 w-5 text-primary" /></div>
             <span className="text-xs font-medium text-muted-foreground">مشاهدة الاشتراك</span>
           </button>
-          <button
-            onClick={() => navigate("/free-trial")}
-            className="flex flex-col items-center gap-2 p-4 rounded-xl bg-card border border-border/30 hover:border-primary/30 hover:bg-primary/5 transition-all"
-          >
-            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-              <ShoppingCart className="h-5 w-5 text-primary" />
-            </div>
+          <button onClick={() => navigate("/free-trial")} className="flex flex-col items-center gap-2 p-4 rounded-xl bg-card border border-border/30 hover:border-primary/30 hover:bg-primary/5 transition-all">
+            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center"><ShoppingCart className="h-5 w-5 text-primary" /></div>
             <span className="text-xs font-medium text-muted-foreground">طلب تجربة</span>
           </button>
         </div>
+
+        {/* Orders section */}
+        {orders.length > 0 && (
+          <div className="mb-6 space-y-3">
+            <p className="text-sm font-medium text-muted-foreground px-1 flex items-center gap-2">
+              <FileText className="h-4 w-4" /> طلباتك ({orders.length})
+            </p>
+            {orders.map((order) => (
+              <Card key={order.id} className="border-border/50 bg-card/80">
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="font-mono text-xs text-muted-foreground">#{order.salla_order_id}</span>
+                    {getStatusBadge(order.status)}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-sm">
+                    {order.product_name && (
+                      <div>
+                        <span className="text-xs text-muted-foreground block">المنتج</span>
+                        <span className="text-xs">{order.product_name}</span>
+                      </div>
+                    )}
+                    {order.amount != null && (
+                      <div>
+                        <span className="text-xs text-muted-foreground block">المبلغ</span>
+                        <span className="text-xs">{order.amount} ر.س</span>
+                      </div>
+                    )}
+                    <div>
+                      <span className="text-xs text-muted-foreground block">المدة</span>
+                      <span className="text-xs">{order.duration_months} شهر</span>
+                    </div>
+                    <div>
+                      <span className="text-xs text-muted-foreground block">التاريخ</span>
+                      <span className="text-xs">{formatDate(order.created_at)}</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
 
         {/* Subscriptions */}
         {subscriptions.length === 0 ? (
@@ -174,9 +208,7 @@ export default function MyAccountContent() {
               </div>
               <p className="text-muted-foreground text-lg mb-1">لا توجد اشتراكات</p>
               <p className="text-muted-foreground/60 text-sm mb-5">اشترك الآن واستمتع بأفضل المحتوى</p>
-              <Button onClick={() => navigate("/")} className="px-8">
-                اشترك الآن
-              </Button>
+              <Button onClick={() => navigate("/")} className="px-8">اشترك الآن</Button>
             </CardContent>
           </Card>
         ) : (
@@ -215,7 +247,6 @@ export default function MyAccountContent() {
                       </Button>
                     </div>
                   ))}
-
                   {sub.m3u_link && (
                     <div className="p-2.5 rounded-lg bg-muted/30 border border-border/20">
                       <div className="flex items-center justify-between mb-1">
