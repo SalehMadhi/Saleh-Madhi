@@ -632,22 +632,29 @@ export default function AdminPage() {
         {tab === "orders" && (
           <div className="space-y-4">
             {/* Filter buttons */}
-            <div className="flex gap-2 flex-wrap">
-              {[
-                { id: "all", label: "الكل" },
-                { id: "completed", label: "مكتمل" },
-                { id: "pending", label: "معلق" },
-                { id: "failed", label: "فاشل" },
-              ].map(f => (
-                <Button
-                  key={f.id}
-                  variant={orderFilter === f.id ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setOrderFilter(f.id)}
-                >
-                  {f.label}
-                </Button>
-              ))}
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex gap-2 flex-wrap">
+                {[
+                  { id: "all", label: "الكل" },
+                  { id: "completed", label: "مكتمل" },
+                  { id: "pending", label: "معلق" },
+                  { id: "failed", label: "فاشل" },
+                ].map(f => (
+                  <Button
+                    key={f.id}
+                    variant={orderFilter === f.id ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setOrderFilter(f.id)}
+                  >
+                    {f.label}
+                  </Button>
+                ))}
+              </div>
+
+              <Button variant="outline" size="sm" className="gap-2" onClick={exportOrdersToExcel}>
+                <Download className="h-4 w-4" />
+                تصدير Excel
+              </Button>
             </div>
 
             <Card className="border-border/30 bg-card/80 overflow-hidden">
