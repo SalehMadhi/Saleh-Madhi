@@ -442,10 +442,42 @@ export default function AdminPage() {
       active: { cls: "bg-emerald-600 hover:bg-emerald-700", label: "نشط" },
       pending: { cls: "bg-yellow-600 hover:bg-yellow-700", label: "معلق" },
       failed: { cls: "bg-red-600 hover:bg-red-700", label: "فشل" },
+      cancelled: { cls: "bg-muted text-muted-foreground", label: "ملغي" },
       expired: { cls: "bg-muted text-muted-foreground", label: "منتهي" },
     };
     const s = map[status] || { cls: "bg-muted", label: status };
     return <Badge className={s.cls}>{s.label}</Badge>;
+  };
+
+  const statusOptions = [
+    { value: "pending", label: "معلق" },
+    { value: "completed", label: "مكتمل" },
+    { value: "failed", label: "فشل" },
+    { value: "cancelled", label: "ملغي" },
+  ];
+
+  // Webhook log description in Arabic
+  const getWebhookDescription = (log: any) => {
+    const eventType = log.event_type || '';
+    const payload = log.payload || {};
+    const orderId = payload?.data?.id || payload?.order_id || '';
+    const orderRef = payload?.data?.reference_id || payload?.data?.reference || '';
+
+    const eventDescriptions: Record<string, string> = {
+      'order.created': `تم استلام طلب جديد${orderRef ? ` رقم ${orderRef}` : ''}${orderId ? ` (ID: ${orderId})` : ''}`,
+      'order.updated': `تم تحديث حالة الطلب${orderRef ? ` رقم ${orderRef}` : ''}`,
+      'order.completed': `تم إكمال الطلب${orderRef ? ` رقم ${orderRef}` : ''} بنجاح`,
+      'order.cancelled': `تم إلغاء الطلب${orderRef ? ` رقم ${orderRef}` : ''}`,
+      'order.refunded': `تم استرجاع مبلغ الطلب${orderRef ? ` رقم ${orderRef}` : ''}`,
+      'order.payment.updated': `تم تحديث حالة الدفع للطلب${orderRef ? ` رقم ${orderRef}` : ''}`,
+      'customer.created': `تم تسجيل عميل جديد`,
+      'customer.updated': `تم تحديث بيانات عميل`,
+    };
+
+    if (eventDescriptions[eventType]) return eventDescriptions[eventType];
+    if (eventType.startsWith('order.')) return `حدث متعلق بالطلبات: ${eventType}`;
+    if (eventType.startsWith('customer.')) return `حدث متعلق بالعملاء: ${eventType}`;
+    return `حدث: ${eventType || 'غير معروف'}`;
   };
 
   const filteredOrders = orders.filter(o => {
