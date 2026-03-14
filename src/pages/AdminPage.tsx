@@ -102,6 +102,11 @@ export default function AdminPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [orderFilter, setOrderFilter] = useState<string>("all");
+  const [editingOrder, setEditingOrder] = useState<Order | null>(null);
+  const [editOrderForm, setEditOrderForm] = useState<Record<string, any>>({});
+  const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
+  const [editCustomerForm, setEditCustomerForm] = useState<{ name: string; phone: string }>({ name: '', phone: '' });
+  const [saving, setSaving] = useState(false);
 
   // Auth check
   useEffect(() => {
