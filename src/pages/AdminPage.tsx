@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import {
   RefreshCw, AlertTriangle, CheckCircle, XCircle, Clock,
   CreditCard, Users, ShoppingCart, Loader2, Shield, LogOut,
-  Phone, Eye, Search, FileText, Bell, BarChart3, UserCircle, Mail, Lock, Download, Pencil, Trash2
+  Phone, Eye, Search, FileText, Bell, BarChart3, UserCircle, Mail, Lock, Download, Pencil, Trash2, Plus, PieChart, MapPin, Monitor, Smartphone, Globe, TrendingUp, Activity
 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -69,7 +69,14 @@ interface Customer {
 interface Stats {
   orders: { total: number; completed: number; pending: number; failed: number };
   subscriptions: { total: number; active: number };
+  customers_count: number;
   unresolved_alerts: number;
+  analytics?: {
+    countries: Record<string, number>;
+    cities: Record<string, number>;
+    devices: Record<string, number>;
+    daily_registrations: Record<string, number>;
+  };
 }
 
 interface Alert {
@@ -81,7 +88,29 @@ interface Alert {
   details: any;
 }
 
-type Tab = "overview" | "orders" | "customers" | "alerts" | "logs";
+type Tab = "overview" | "orders" | "customers" | "reports" | "alerts" | "logs";
+
+/* ── Simple bar chart component ── */
+const SimpleBarChart: React.FC<{ data: { label: string; value: number }[]; color?: string; maxBars?: number }> = ({ data, color = "bg-primary", maxBars = 10 }) => {
+  const sorted = [...data].sort((a, b) => b.value - a.value).slice(0, maxBars);
+  const max = Math.max(...sorted.map(d => d.value), 1);
+  return (
+    <div className="space-y-2">
+      {sorted.map((item, i) => (
+        <div key={i} className="flex items-center gap-3">
+          <span className="text-xs text-muted-foreground w-24 truncate text-right">{item.label}</span>
+          <div className="flex-1 h-6 bg-muted/30 rounded-full overflow-hidden">
+            <div
+              className={`h-full ${color} rounded-full transition-all duration-700`}
+              style={{ width: `${(item.value / max) * 100}%`, animationDelay: `${i * 100}ms` }}
+            />
+          </div>
+          <span className="text-xs font-bold text-foreground w-10 text-left">{item.value}</span>
+        </div>
+      ))}
+    </div>
+  );
+};
 
 export default function AdminPage() {
   const [authState, setAuthState] = useState<"loading" | "login" | "signup" | "authenticated">("loading");
@@ -111,11 +140,16 @@ export default function AdminPage() {
   const [deleteTarget, setDeleteTarget] = useState<{ type: 'order' | 'customer'; id: string; label: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  // Create dialogs
+  const [showCreateOrder, setShowCreateOrder] = useState(false);
+  const [createOrderForm, setCreateOrderForm] = useState<Record<string, any>>({ salla_order_id: '', customer_name: '', customer_phone: '', product_name: '', amount: 0, duration_months: 1, status: 'pending' });
+  const [showCreateCustomer, setShowCreateCustomer] = useState(false);
+  const [createCustomerForm, setCreateCustomerForm] = useState<{ name: string; phone: string }>({ name: '', phone: '' });
+
   // Auth check
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (session?.user) {
-        // Check admin role
         const { data } = await supabase
           .from("user_roles")
           .select("role")
@@ -314,6 +348,46 @@ export default function AdminPage() {
     }
   };
 
+  const handleCreateOrder = async () => {
+    setSaving(true);
+    try {
+      await apiFetch("create_order", "POST", createOrderForm);
+      toast.success("تم إنشاء الطلب بنجاح ✅");
+      setShowCreateOrder(false);
+      setCreateOrderForm({ salla_order_id: '', customer_name: '', customer_phone: '', product_name: '', amount: 0, duration_months: 1, status: 'pending' });
+      await loadData();
+    } catch (e: any) {
+      toast.error("فشل الإنشاء: " + e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCreateCustomer = async () => {
+    setSaving(true);
+    try {
+      await apiFetch("create_customer", "POST", createCustomerForm);
+      toast.success("تم إضافة العميل بنجاح ✅");
+      setShowCreateCustomer(false);
+      setCreateCustomerForm({ name: '', phone: '' });
+      await loadData();
+    } catch (e: any) {
+      toast.error("فشل الإضافة: " + e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleResolveAlert = async (alertId: string) => {
+    try {
+      await apiFetch("resolve_alert", "POST", { alert_id: alertId });
+      toast.success("تم حل التنبيه ✅");
+      await loadData();
+    } catch {
+      toast.error("فشل تحديث التنبيه");
+    }
+  };
+
   const formatDate = (d: string) => new Date(d).toLocaleDateString("ar-SA", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
   const statusBadge = (status: string) => {
@@ -345,25 +419,14 @@ export default function AdminPage() {
   });
 
   const exportOrdersToExcel = () => {
-    if (filteredOrders.length === 0) {
-      toast.error("لا توجد طلبات للتصدير");
-      return;
-    }
-
+    if (filteredOrders.length === 0) { toast.error("لا توجد طلبات للتصدير"); return; }
     const rows = filteredOrders.map((order) => ({
-      "رقم الطلب": order.salla_order_id,
-      "اسم العميل": order.customer_name || "-",
-      "رقم الجوال": order.customer_phone,
-      "اسم المنتج": order.product_name || "-",
-      "المبلغ": order.amount,
-      "العملة": "SAR",
-      "المدة بالأشهر": order.duration_months,
-      "الحالة": order.status,
-      "رسالة الخطأ": order.error_message || "",
-      "تاريخ الإنشاء": order.created_at,
-      "آخر تحديث": order.updated_at,
+      "رقم الطلب": order.salla_order_id, "اسم العميل": order.customer_name || "-",
+      "رقم الجوال": order.customer_phone, "اسم المنتج": order.product_name || "-",
+      "المبلغ": order.amount, "العملة": "SAR", "المدة بالأشهر": order.duration_months,
+      "الحالة": order.status, "رسالة الخطأ": order.error_message || "",
+      "تاريخ الإنشاء": order.created_at, "آخر تحديث": order.updated_at,
     }));
-
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Orders");
@@ -372,67 +435,37 @@ export default function AdminPage() {
   };
 
   const exportCustomersToExcel = () => {
-    if (filteredCustomers.length === 0) {
-      toast.error("لا توجد بيانات عملاء للتصدير");
-      return;
-    }
-
+    if (filteredCustomers.length === 0) { toast.error("لا توجد بيانات عملاء للتصدير"); return; }
     const rows: Record<string, string | number>[] = [];
-
     for (const customer of filteredCustomers) {
       if (!customer.subscriptions.length) {
-        rows.push({
-          "اسم العميل": customer.name || "بدون اسم",
-          "رقم الجوال": customer.phone,
-          "نوع الجهاز": customer.device_type || "",
-          "نظام التشغيل": customer.device_os || "",
-          "الدولة": customer.country || "",
-          "المدينة": customer.city || "",
-          "عنوان IP": customer.ip_address || "",
-          "الحالة": "بدون اشتراك",
-          "اسم المستخدم": "",
-          "كلمة المرور": "",
-          "Host": "",
-          "M3U": "",
-          "اسم الباقة": "",
-          "مدة الاشتراك": "",
-          "تاريخ التفعيل": "",
-          "تاريخ الانتهاء": "",
-          "تاريخ التسجيل": customer.created_at || "",
-          "آخر نشاط": customer.updated_at || "",
-        });
+        rows.push({ "اسم العميل": customer.name || "بدون اسم", "رقم الجوال": customer.phone, "نوع الجهاز": customer.device_type || "", "نظام التشغيل": customer.device_os || "", "الدولة": customer.country || "", "المدينة": customer.city || "", "عنوان IP": customer.ip_address || "", "الحالة": "بدون اشتراك", "تاريخ التسجيل": customer.created_at || "", "آخر نشاط": customer.updated_at || "" });
         continue;
       }
-
       for (const sub of customer.subscriptions) {
-        rows.push({
-          "اسم العميل": customer.name || "بدون اسم",
-          "رقم الجوال": customer.phone,
-          "نوع الجهاز": customer.device_type || "",
-          "نظام التشغيل": customer.device_os || "",
-          "الدولة": customer.country || "",
-          "المدينة": customer.city || "",
-          "عنوان IP": customer.ip_address || "",
-          "الحالة": sub.status,
-          "اسم المستخدم": sub.username || "",
-          "كلمة المرور": sub.password || "",
-          "Host": sub.host || "",
-          "M3U": sub.m3u_link || "",
-          "اسم الباقة": sub.package_name || "",
-          "مدة الاشتراك": sub.duration_months,
-          "تاريخ التفعيل": sub.activated_at || "",
-          "تاريخ الانتهاء": sub.expires_at || "",
-          "تاريخ التسجيل": customer.created_at || "",
-          "آخر نشاط": customer.updated_at || "",
-        });
+        rows.push({ "اسم العميل": customer.name || "بدون اسم", "رقم الجوال": customer.phone, "نوع الجهاز": customer.device_type || "", "نظام التشغيل": customer.device_os || "", "الدولة": customer.country || "", "المدينة": customer.city || "", "عنوان IP": customer.ip_address || "", "الحالة": sub.status, "اسم المستخدم": sub.username || "", "كلمة المرور": sub.password || "", "Host": sub.host || "", "M3U": sub.m3u_link || "", "اسم الباقة": sub.package_name || "", "مدة الاشتراك": sub.duration_months, "تاريخ التفعيل": sub.activated_at || "", "تاريخ الانتهاء": sub.expires_at || "", "تاريخ التسجيل": customer.created_at || "", "آخر نشاط": customer.updated_at || "" });
       }
     }
-
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Customers");
     XLSX.writeFile(wb, `customers-${new Date().toISOString().slice(0, 10)}.xlsx`);
     toast.success("تم تصدير العملاء بنجاح ✅");
+  };
+
+  // Alert type labels for display
+  const alertTypeLabel = (type: string) => {
+    const map: Record<string, { label: string; color: string }> = {
+      frontend_error: { label: "خطأ واجهة", color: "bg-red-600" },
+      unhandled_rejection: { label: "خطأ غير معالج", color: "bg-red-600" },
+      api_error: { label: "خطأ API", color: "bg-orange-600" },
+      slow_api: { label: "تأخر API", color: "bg-yellow-600" },
+      network_error: { label: "خطأ شبكة", color: "bg-red-600" },
+      low_credit: { label: "رصيد منخفض", color: "bg-yellow-600" },
+      order_failed: { label: "فشل طلب", color: "bg-red-600" },
+    };
+    const m = map[type] || { label: type, color: "bg-muted" };
+    return <Badge className={m.color}>{m.label}</Badge>;
   };
 
   // ─── Loading State ───
@@ -466,57 +499,26 @@ export default function AdminPage() {
                 <label className="text-sm text-muted-foreground flex items-center gap-2">
                   <UserCircle className="h-4 w-4" /> الاسم الكامل
                 </label>
-                <Input
-                  type="text"
-                  placeholder="أدخل اسمك"
-                  value={fullName}
-                  onChange={e => setFullName(e.target.value)}
-                />
+                <Input type="text" placeholder="أدخل اسمك" value={fullName} onChange={e => setFullName(e.target.value)} />
               </div>
             )}
             <div className="space-y-2">
               <label className="text-sm text-muted-foreground flex items-center gap-2">
                 <Mail className="h-4 w-4" /> البريد الإلكتروني
               </label>
-              <Input
-                type="email"
-                placeholder="admin@example.com"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                dir="ltr"
-              />
+              <Input type="email" placeholder="admin@example.com" value={email} onChange={e => setEmail(e.target.value)} dir="ltr" />
             </div>
             <div className="space-y-2">
               <label className="text-sm text-muted-foreground flex items-center gap-2">
                 <Lock className="h-4 w-4" /> كلمة المرور
               </label>
-              <Input
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                dir="ltr"
-              />
+              <Input type="password" placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} dir="ltr" />
             </div>
-            <Button
-              className="w-full h-12 text-base font-semibold"
-              onClick={authState === "login" ? handleLogin : handleSignup}
-              disabled={authLoading}
-            >
-              {authLoading ? (
-                <Loader2 className="h-5 w-5 animate-spin" />
-              ) : authState === "login" ? (
-                "تسجيل الدخول"
-              ) : (
-                "إنشاء حساب"
-              )}
+            <Button className="w-full h-12 text-base font-semibold" onClick={authState === "login" ? handleLogin : handleSignup} disabled={authLoading}>
+              {authLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : authState === "login" ? "تسجيل الدخول" : "إنشاء حساب"}
             </Button>
             <div className="text-center">
-              <Button
-                variant="link"
-                className="text-sm text-muted-foreground"
-                onClick={() => setAuthState(authState === "login" ? "signup" : "login")}
-              >
+              <Button variant="link" className="text-sm text-muted-foreground" onClick={() => setAuthState(authState === "login" ? "signup" : "login")}>
                 {authState === "login" ? "ليس لديك حساب؟ أنشئ واحداً" : "لديك حساب؟ سجّل دخولك"}
               </Button>
             </div>
@@ -549,9 +551,12 @@ export default function AdminPage() {
     { id: "overview", label: "نظرة عامة", icon: BarChart3 },
     { id: "orders", label: "الطلبات", icon: ShoppingCart },
     { id: "customers", label: "العملاء", icon: Users },
+    { id: "reports", label: "التقارير", icon: PieChart },
     { id: "alerts", label: "التنبيهات", icon: Bell },
     { id: "logs", label: "السجلات", icon: FileText },
   ];
+
+  const unresolvedAlerts = alerts.filter(a => !a.resolved);
 
   return (
     <div className="min-h-screen bg-background text-foreground" dir="rtl">
@@ -563,6 +568,9 @@ export default function AdminPage() {
               <Shield className="h-5 w-5 text-primary" />
             </div>
             <h1 className="font-bold text-lg">لوحة التحكم</h1>
+            {unresolvedAlerts.length > 0 && (
+              <Badge className="bg-red-600 animate-pulse">{unresolvedAlerts.length} تنبيه</Badge>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm" onClick={loadData} disabled={loading}>
@@ -583,7 +591,7 @@ export default function AdminPage() {
               { icon: CreditCard, label: "رصيد الموزع", value: credit, color: "text-emerald-400", bg: "from-emerald-500/10 to-emerald-500/5" },
               { icon: ShoppingCart, label: "إجمالي الطلبات", value: stats.orders.total, color: "text-blue-400", bg: "from-blue-500/10 to-blue-500/5" },
               { icon: CheckCircle, label: "مكتملة", value: stats.orders.completed, color: "text-emerald-400", bg: "from-emerald-500/10 to-emerald-500/5" },
-              { icon: Users, label: "اشتراكات نشطة", value: stats.subscriptions.active, color: "text-primary", bg: "from-primary/10 to-primary/5" },
+              { icon: Users, label: "العملاء المسجلين", value: stats.customers_count || customers.length, color: "text-primary", bg: "from-primary/10 to-primary/5" },
               { icon: AlertTriangle, label: "تنبيهات", value: stats.unresolved_alerts, color: "text-yellow-400", bg: "from-yellow-500/10 to-yellow-500/5" },
             ].map(({ icon: Icon, label, value, color, bg }) => (
               <Card key={label} className="border-border/30 bg-gradient-to-br overflow-hidden relative">
@@ -620,6 +628,9 @@ export default function AdminPage() {
             >
               <t.icon className="h-4 w-4" />
               {t.label}
+              {t.id === "alerts" && unresolvedAlerts.length > 0 && (
+                <span className="w-5 h-5 rounded-full bg-red-600 text-[10px] flex items-center justify-center">{unresolvedAlerts.length}</span>
+              )}
             </Button>
           ))}
         </div>
@@ -681,8 +692,7 @@ export default function AdminPage() {
               </CardContent>
             </Card>
 
-            {/* Recent Alerts */}
-            {alerts.filter(a => !a.resolved).length > 0 && (
+            {unresolvedAlerts.length > 0 && (
               <Card className="border-yellow-600/20 bg-card/80">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-base flex items-center gap-2">
@@ -690,13 +700,17 @@ export default function AdminPage() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2">
-                  {alerts.filter(a => !a.resolved).slice(0, 3).map(alert => (
+                  {unresolvedAlerts.slice(0, 3).map(alert => (
                     <div key={alert.id} className="flex items-start gap-3 p-3 rounded-lg bg-yellow-500/5 border border-yellow-600/10">
                       <AlertTriangle className="h-4 w-4 text-yellow-400 mt-0.5 shrink-0" />
-                      <div>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">{alertTypeLabel(alert.type)}</div>
                         <p className="text-sm">{alert.message}</p>
                         <p className="text-xs text-muted-foreground mt-1">{formatDate(alert.created_at)}</p>
                       </div>
+                      <Button variant="ghost" size="sm" onClick={() => handleResolveAlert(alert.id)} className="text-xs shrink-0">
+                        <CheckCircle className="h-3 w-3 ml-1" /> حل
+                      </Button>
                     </div>
                   ))}
                 </CardContent>
@@ -708,7 +722,6 @@ export default function AdminPage() {
         {/* ═══ ORDERS ═══ */}
         {tab === "orders" && (
           <div className="space-y-4">
-            {/* Filter buttons */}
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex gap-2 flex-wrap">
                 {[
@@ -717,21 +730,19 @@ export default function AdminPage() {
                   { id: "pending", label: "معلق" },
                   { id: "failed", label: "فاشل" },
                 ].map(f => (
-                  <Button
-                    key={f.id}
-                    variant={orderFilter === f.id ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => setOrderFilter(f.id)}
-                  >
+                  <Button key={f.id} variant={orderFilter === f.id ? "default" : "outline"} size="sm" onClick={() => setOrderFilter(f.id)}>
                     {f.label}
                   </Button>
                 ))}
               </div>
-
-              <Button variant="outline" size="sm" className="gap-2" onClick={exportOrdersToExcel}>
-                <Download className="h-4 w-4" />
-                تصدير Excel
-              </Button>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" className="gap-2" onClick={() => setShowCreateOrder(true)}>
+                  <Plus className="h-4 w-4" /> إضافة طلب
+                </Button>
+                <Button variant="outline" size="sm" className="gap-2" onClick={exportOrdersToExcel}>
+                  <Download className="h-4 w-4" /> تصدير Excel
+                </Button>
+              </div>
             </div>
 
             <Card className="border-border/30 bg-card/80 overflow-hidden">
@@ -803,10 +814,14 @@ export default function AdminPage() {
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <p className="text-sm text-muted-foreground">{filteredCustomers.length} عميل</p>
-              <Button variant="outline" size="sm" className="gap-2" onClick={exportCustomersToExcel}>
-                <Download className="h-4 w-4" />
-                تصدير Excel
-              </Button>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" className="gap-2" onClick={() => setShowCreateCustomer(true)}>
+                  <Plus className="h-4 w-4" /> إضافة عميل
+                </Button>
+                <Button variant="outline" size="sm" className="gap-2" onClick={exportCustomersToExcel}>
+                  <Download className="h-4 w-4" /> تصدير Excel
+                </Button>
+              </div>
             </div>
 
             <div className="grid gap-3">
@@ -825,12 +840,9 @@ export default function AdminPage() {
                         <p className="text-sm font-semibold">{customer.name || 'بدون اسم'}</p>
                         <p className="font-mono text-xs text-muted-foreground" dir="ltr">{customer.phone}</p>
                         <div className="flex items-center gap-2 mt-0.5">
-                          {customer.device_os && (
-                            <span className="text-[10px] text-muted-foreground/70">{customer.device_os}</span>
-                          )}
-                          {customer.device_type && (
-                            <span className="text-[10px] text-muted-foreground/70">• {customer.device_type}</span>
-                          )}
+                          {customer.device_os && <span className="text-[10px] text-muted-foreground/70">{customer.device_os}</span>}
+                          {customer.device_type && <span className="text-[10px] text-muted-foreground/70">• {customer.device_type}</span>}
+                          {customer.country && <span className="text-[10px] text-muted-foreground/70">• {customer.country}</span>}
                         </div>
                       </div>
                     </div>
@@ -919,9 +931,7 @@ export default function AdminPage() {
 
             {selectedCustomer.subscriptions.length === 0 ? (
               <Card className="border-border/30 bg-card/80 text-center py-8">
-                <CardContent>
-                  <p className="text-muted-foreground">لا توجد اشتراكات لهذا العميل</p>
-                </CardContent>
+                <CardContent><p className="text-muted-foreground">لا توجد اشتراكات لهذا العميل</p></CardContent>
               </Card>
             ) : selectedCustomer.subscriptions.map(sub => (
               <Card key={sub.id} className="border-border/30 bg-card/80">
@@ -931,30 +941,19 @@ export default function AdminPage() {
                     {statusBadge(sub.status)}
                   </div>
                   <div className="grid grid-cols-2 gap-3 text-sm">
-                    <div className="p-2 rounded bg-muted/30">
-                      <span className="text-xs text-muted-foreground block">اسم المستخدم</span>
-                      <span className="font-mono" dir="ltr">{sub.username || "-"}</span>
-                    </div>
-                    <div className="p-2 rounded bg-muted/30">
-                      <span className="text-xs text-muted-foreground block">كلمة المرور</span>
-                      <span className="font-mono" dir="ltr">{sub.password || "-"}</span>
-                    </div>
-                    <div className="p-2 rounded bg-muted/30">
-                      <span className="text-xs text-muted-foreground block">السيرفر</span>
-                      <span className="font-mono text-xs" dir="ltr">{sub.host || "-"}</span>
-                    </div>
-                    <div className="p-2 rounded bg-muted/30">
-                      <span className="text-xs text-muted-foreground block">المدة</span>
-                      <span>{sub.duration_months} شهر</span>
-                    </div>
-                    <div className="p-2 rounded bg-muted/30">
-                      <span className="text-xs text-muted-foreground block">تاريخ التفعيل</span>
-                      <span className="text-xs">{sub.activated_at ? formatDate(sub.activated_at) : "-"}</span>
-                    </div>
-                    <div className="p-2 rounded bg-muted/30">
-                      <span className="text-xs text-muted-foreground block">تاريخ الانتهاء</span>
-                      <span className="text-xs">{sub.expires_at ? formatDate(sub.expires_at) : "-"}</span>
-                    </div>
+                    {[
+                      { label: "اسم المستخدم", value: sub.username },
+                      { label: "كلمة المرور", value: sub.password },
+                      { label: "السيرفر", value: sub.host },
+                      { label: "المدة", value: `${sub.duration_months} شهر` },
+                      { label: "تاريخ التفعيل", value: sub.activated_at ? formatDate(sub.activated_at) : "-" },
+                      { label: "تاريخ الانتهاء", value: sub.expires_at ? formatDate(sub.expires_at) : "-" },
+                    ].map(({ label, value }) => (
+                      <div key={label} className="p-2 rounded bg-muted/30">
+                        <span className="text-xs text-muted-foreground block">{label}</span>
+                        <span className="font-mono text-xs" dir="ltr">{value || "-"}</span>
+                      </div>
+                    ))}
                   </div>
                   {sub.m3u_link && (
                     <div className="p-2 rounded bg-muted/30">
@@ -971,6 +970,151 @@ export default function AdminPage() {
                 </CardContent>
               </Card>
             ))}
+          </div>
+        )}
+
+        {/* ═══ REPORTS ═══ */}
+        {tab === "reports" && (
+          <div className="space-y-6">
+            {/* Summary Cards */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <Card className="border-border/30 bg-gradient-to-br from-blue-500/10 to-blue-500/5">
+                <CardContent className="p-4 text-center">
+                  <Users className="h-5 w-5 mx-auto mb-2 text-blue-400" />
+                  <p className="text-2xl font-bold">{stats?.customers_count || customers.length}</p>
+                  <p className="text-xs text-muted-foreground mt-1">إجمالي العملاء المسجلين</p>
+                </CardContent>
+              </Card>
+              <Card className="border-border/30 bg-gradient-to-br from-emerald-500/10 to-emerald-500/5">
+                <CardContent className="p-4 text-center">
+                  <Activity className="h-5 w-5 mx-auto mb-2 text-emerald-400" />
+                  <p className="text-2xl font-bold">{stats?.subscriptions.active || 0}</p>
+                  <p className="text-xs text-muted-foreground mt-1">اشتراكات نشطة</p>
+                </CardContent>
+              </Card>
+              <Card className="border-border/30 bg-gradient-to-br from-primary/10 to-primary/5">
+                <CardContent className="p-4 text-center">
+                  <TrendingUp className="h-5 w-5 mx-auto mb-2 text-primary" />
+                  <p className="text-2xl font-bold">{stats?.orders.completed || 0}</p>
+                  <p className="text-xs text-muted-foreground mt-1">طلبات مكتملة</p>
+                </CardContent>
+              </Card>
+              <Card className="border-border/30 bg-gradient-to-br from-yellow-500/10 to-yellow-500/5">
+                <CardContent className="p-4 text-center">
+                  <AlertTriangle className="h-5 w-5 mx-auto mb-2 text-yellow-400" />
+                  <p className="text-2xl font-bold">{stats?.orders.failed || 0}</p>
+                  <p className="text-xs text-muted-foreground mt-1">طلبات فاشلة</p>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Orders Distribution */}
+            <Card className="border-border/30 bg-card/80">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <PieChart className="h-4 w-4 text-primary" /> توزيع حالات الطلبات
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center gap-6 flex-wrap">
+                  {stats && [
+                    { label: "مكتمل", value: stats.orders.completed, color: "bg-emerald-500", pct: stats.orders.total ? Math.round((stats.orders.completed / stats.orders.total) * 100) : 0 },
+                    { label: "معلق", value: stats.orders.pending, color: "bg-yellow-500", pct: stats.orders.total ? Math.round((stats.orders.pending / stats.orders.total) * 100) : 0 },
+                    { label: "فاشل", value: stats.orders.failed, color: "bg-red-500", pct: stats.orders.total ? Math.round((stats.orders.failed / stats.orders.total) * 100) : 0 },
+                  ].map(item => (
+                    <div key={item.label} className="flex items-center gap-3">
+                      <div className={`w-4 h-4 rounded ${item.color}`} />
+                      <div>
+                        <p className="text-sm font-bold">{item.value} <span className="text-xs font-normal text-muted-foreground">({item.pct}%)</span></p>
+                        <p className="text-xs text-muted-foreground">{item.label}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {/* Visual bar */}
+                {stats && stats.orders.total > 0 && (
+                  <div className="mt-4 h-4 rounded-full overflow-hidden flex bg-muted/30">
+                    <div className="bg-emerald-500 transition-all duration-700" style={{ width: `${(stats.orders.completed / stats.orders.total) * 100}%` }} />
+                    <div className="bg-yellow-500 transition-all duration-700" style={{ width: `${(stats.orders.pending / stats.orders.total) * 100}%` }} />
+                    <div className="bg-red-500 transition-all duration-700" style={{ width: `${(stats.orders.failed / stats.orders.total) * 100}%` }} />
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Device Distribution */}
+            {stats?.analytics?.devices && Object.keys(stats.analytics.devices).length > 0 && (
+              <Card className="border-border/30 bg-card/80">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Smartphone className="h-4 w-4 text-primary" /> توزيع الأجهزة
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <SimpleBarChart
+                    data={Object.entries(stats.analytics.devices).map(([label, value]) => ({ label, value }))}
+                    color="bg-primary"
+                  />
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Geographic Distribution */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {stats?.analytics?.countries && Object.keys(stats.analytics.countries).length > 0 && (
+                <Card className="border-border/30 bg-card/80">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <Globe className="h-4 w-4 text-primary" /> التوزيع حسب الدولة
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <SimpleBarChart
+                      data={Object.entries(stats.analytics.countries).map(([label, value]) => ({ label, value }))}
+                      color="bg-blue-500"
+                    />
+                  </CardContent>
+                </Card>
+              )}
+
+              {stats?.analytics?.cities && Object.keys(stats.analytics.cities).length > 0 && (
+                <Card className="border-border/30 bg-card/80">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <MapPin className="h-4 w-4 text-primary" /> التوزيع حسب المدينة
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <SimpleBarChart
+                      data={Object.entries(stats.analytics.cities).map(([label, value]) => ({ label, value }))}
+                      color="bg-emerald-500"
+                    />
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+
+            {/* Daily Registrations */}
+            {stats?.analytics?.daily_registrations && Object.keys(stats.analytics.daily_registrations).length > 0 && (
+              <Card className="border-border/30 bg-card/80">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <TrendingUp className="h-4 w-4 text-primary" /> التسجيلات اليومية (آخر 14 يوم)
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <SimpleBarChart
+                    data={Object.entries(stats.analytics.daily_registrations)
+                      .sort(([a], [b]) => b.localeCompare(a))
+                      .slice(0, 14)
+                      .reverse()
+                      .map(([label, value]) => ({ label: label.slice(5), value }))}
+                    color="bg-primary"
+                    maxBars={14}
+                  />
+                </CardContent>
+              </Card>
+            )}
           </div>
         )}
 
@@ -991,12 +1135,24 @@ export default function AdminPage() {
                     <AlertTriangle className={`h-4 w-4 mt-0.5 shrink-0 ${alert.resolved ? "text-muted-foreground" : "text-yellow-400"}`} />
                     <div className="flex-1 space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <Badge variant="outline" className="text-xs">{alert.type}</Badge>
+                        {alertTypeLabel(alert.type)}
                         {alert.resolved && <Badge variant="secondary" className="text-xs">تم الحل</Badge>}
                         <span className="text-xs text-muted-foreground">{formatDate(alert.created_at)}</span>
                       </div>
                       <p className="text-sm">{alert.message}</p>
+                      {alert.details && typeof alert.details === 'object' && (
+                        <div className="mt-2 p-2 rounded bg-muted/20 text-xs font-mono space-y-0.5">
+                          {Object.entries(alert.details).map(([k, v]) => (
+                            <div key={k}><span className="text-muted-foreground">{k}:</span> <span dir="ltr">{String(v).slice(0, 200)}</span></div>
+                          ))}
+                        </div>
+                      )}
                     </div>
+                    {!alert.resolved && (
+                      <Button variant="outline" size="sm" onClick={() => handleResolveAlert(alert.id)} className="shrink-0 gap-1">
+                        <CheckCircle className="h-3 w-3" /> حل
+                      </Button>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -1103,24 +1259,90 @@ export default function AdminPage() {
             <div className="space-y-3">
               <div className="space-y-1">
                 <label className="text-xs text-muted-foreground">الاسم</label>
-                <Input
-                  value={editCustomerForm.name}
-                  onChange={e => setEditCustomerForm(prev => ({ ...prev, name: e.target.value }))}
-                />
+                <Input value={editCustomerForm.name} onChange={e => setEditCustomerForm(prev => ({ ...prev, name: e.target.value }))} />
               </div>
               <div className="space-y-1">
                 <label className="text-xs text-muted-foreground">رقم الجوال</label>
-                <Input
-                  value={editCustomerForm.phone}
-                  onChange={e => setEditCustomerForm(prev => ({ ...prev, phone: e.target.value }))}
-                  dir="ltr"
-                />
+                <Input value={editCustomerForm.phone} onChange={e => setEditCustomerForm(prev => ({ ...prev, phone: e.target.value }))} dir="ltr" />
               </div>
             </div>
             <DialogFooter className="gap-2">
               <Button variant="outline" onClick={() => setEditingCustomer(null)}>إلغاء</Button>
               <Button onClick={handleSaveCustomer} disabled={saving}>
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'حفظ التغييرات'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* ═══ CREATE ORDER DIALOG ═══ */}
+        <Dialog open={showCreateOrder} onOpenChange={setShowCreateOrder}>
+          <DialogContent className="max-w-lg" dir="rtl">
+            <DialogHeader>
+              <DialogTitle>إنشاء طلب جديد</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3 max-h-[60vh] overflow-y-auto">
+              {[
+                { key: 'salla_order_id', label: 'رقم الطلب *', placeholder: 'MANUAL-001' },
+                { key: 'customer_name', label: 'اسم العميل', placeholder: 'اسم العميل' },
+                { key: 'customer_phone', label: 'رقم الجوال *', placeholder: '966XXXXXXXXX' },
+                { key: 'product_name', label: 'اسم المنتج', placeholder: 'الباقة الشاملة' },
+                { key: 'amount', label: 'المبلغ', type: 'number' },
+                { key: 'duration_months', label: 'المدة (أشهر)', type: 'number' },
+              ].map(({ key, label, type, placeholder }) => (
+                <div key={key} className="space-y-1">
+                  <label className="text-xs text-muted-foreground">{label}</label>
+                  <Input
+                    type={type || 'text'}
+                    placeholder={placeholder}
+                    value={createOrderForm[key] ?? ''}
+                    onChange={e => setCreateOrderForm(prev => ({ ...prev, [key]: type === 'number' ? Number(e.target.value) : e.target.value }))}
+                    dir={key.includes('phone') ? 'ltr' : 'auto'}
+                  />
+                </div>
+              ))}
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">الحالة</label>
+                <select
+                  value={createOrderForm.status || 'pending'}
+                  onChange={e => setCreateOrderForm(prev => ({ ...prev, status: e.target.value }))}
+                  className="w-full h-10 rounded-md border border-border bg-background px-3 text-sm"
+                >
+                  <option value="pending">معلق</option>
+                  <option value="completed">مكتمل</option>
+                  <option value="failed">فاشل</option>
+                </select>
+              </div>
+            </div>
+            <DialogFooter className="gap-2">
+              <Button variant="outline" onClick={() => setShowCreateOrder(false)}>إلغاء</Button>
+              <Button onClick={handleCreateOrder} disabled={saving}>
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'إنشاء الطلب'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* ═══ CREATE CUSTOMER DIALOG ═══ */}
+        <Dialog open={showCreateCustomer} onOpenChange={setShowCreateCustomer}>
+          <DialogContent className="max-w-sm" dir="rtl">
+            <DialogHeader>
+              <DialogTitle>إضافة عميل جديد</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">الاسم *</label>
+                <Input placeholder="اسم العميل" value={createCustomerForm.name} onChange={e => setCreateCustomerForm(prev => ({ ...prev, name: e.target.value }))} />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">رقم الجوال *</label>
+                <Input placeholder="966XXXXXXXXX" value={createCustomerForm.phone} onChange={e => setCreateCustomerForm(prev => ({ ...prev, phone: e.target.value }))} dir="ltr" />
+              </div>
+            </div>
+            <DialogFooter className="gap-2">
+              <Button variant="outline" onClick={() => setShowCreateCustomer(false)}>إلغاء</Button>
+              <Button onClick={handleCreateCustomer} disabled={saving}>
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'إضافة العميل'}
               </Button>
             </DialogFooter>
           </DialogContent>
