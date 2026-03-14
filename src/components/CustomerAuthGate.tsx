@@ -343,7 +343,7 @@ const CustomerAuthGate: React.FC<Props> = ({
                     <label className="text-sm font-medium text-foreground">الاسم الكامل</label>
                     <Input
                       type="text"
-                      placeholder="مثال: محمد أحمد"
+                      placeholder="صالح"
                       value={name}
                       onChange={(e) => {
                         setName(e.target.value);
@@ -359,7 +359,7 @@ const CustomerAuthGate: React.FC<Props> = ({
                   <label className="text-sm font-medium text-foreground">رقم الجوال</label>
                   <Input
                     type="tel"
-                    placeholder="05XXXXXXXX أو 966XXXXXXXXX"
+                    placeholder="966"
                     value={phone}
                     onChange={(e) => {
                       const nextValue = e.target.value;
@@ -377,21 +377,6 @@ const CustomerAuthGate: React.FC<Props> = ({
                     ملاحظة: يجب أن يكون رقم الجوال مطابقًا لرقمك المستخدم في سلة حتى يتم جلب بيانات اشتراكك.
                   </p>
 
-                  {mode === 'login' && (
-                    <div className="pt-1 text-center">
-                      <button
-                        onClick={() => {
-                          setMode('register');
-                          setStep('info');
-                          setOtp('');
-                          setAuthError('');
-                        }}
-                        className="text-xs text-primary hover:text-primary/80 underline underline-offset-4 transition-colors"
-                      >
-                        إنشاء حساب جديد
-                      </button>
-                    </div>
-                  )}
                 </div>
 
                 <Button className="w-full h-12 text-base font-bold" onClick={handleSendOtp} disabled={loading}>
