@@ -71,18 +71,17 @@ Deno.serve(async (req) => {
 
     const message = `🔐 رمز التحقق الخاص بك: ${code}\n\nصالح لمدة 5 دقائق.\nلا تشاركه مع أحد.`;
 
-    const karzounBody = {
-      appkey: KARZOUN_APP_KEY,
-      authkey: KARZOUN_AUTH_KEY,
-      to: normalizedPhone,
-      message,
-    };
-    console.log("[send-otp] Karzoun request body:", JSON.stringify({ ...karzounBody, appkey: "***", authkey: "***" }));
+    const formData = new FormData();
+    formData.append("appkey", KARZOUN_APP_KEY || "");
+    formData.append("authkey", KARZOUN_AUTH_KEY || "");
+    formData.append("to", normalizedPhone);
+    formData.append("message", message);
 
-    const karzounRes = await fetch("https://karzoun.app/api/create-message", {
+    console.log("[send-otp] Sending to Karzoun, phone:", normalizedPhone);
+
+    const karzounRes = await fetch("https://karzoun.app/api/send", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(karzounBody),
+      body: formData,
     });
 
     const karzounData = await karzounRes.text();
