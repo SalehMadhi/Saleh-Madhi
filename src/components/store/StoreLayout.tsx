@@ -110,14 +110,33 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
               </div>
             </div>
 
-            {/* Speed test button (like Netflix login) */}
+            {/* Circular action icons */}
             {activeSection === 'store' && (
-              <button
-                onClick={() => navigate('/speed')}
-                className="px-3 py-1.5 rounded-md bg-primary text-primary-foreground font-display text-[11px] font-bold hover:bg-primary/90 transition-colors"
-              >
-                اختبار السرعة
-              </button>
+              <div className="flex items-center gap-2">
+                {/* Speed test icon */}
+                <button
+                  onClick={() => navigate('/speed')}
+                  className="w-9 h-9 rounded-full bg-muted/60 backdrop-blur-sm border border-border/30 flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 hover:border-primary/30 transition-all"
+                  title="اختبار السرعة"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 2a10 10 0 1 0 10 10" />
+                    <path d="M12 12l6-6" />
+                    <circle cx="12" cy="12" r="2" />
+                  </svg>
+                </button>
+                {/* Account icon */}
+                <button
+                  onClick={() => navigate('/my-account')}
+                  className="w-9 h-9 rounded-full bg-muted/60 backdrop-blur-sm border border-border/30 flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 hover:border-primary/30 transition-all"
+                  title="حسابي"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M20 21a8 8 0 1 0-16 0" />
+                  </svg>
+                </button>
+              </div>
             )}
 
             {/* Back to store button (non-store, non-content sections) */}

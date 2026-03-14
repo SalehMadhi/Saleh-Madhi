@@ -94,7 +94,7 @@ const CustomerAuthGate: React.FC<Props> = ({
         name: name.trim(),
         phone: data.phone || normalizePhone(phone),
       };
-      login(customer);
+      login(customer, data.subscriptions || []);
       toast.success('تم تسجيل الدخول بنجاح ✅');
     } catch (e: any) {
       toast.error(e.message || 'رمز التحقق غير صحيح');
