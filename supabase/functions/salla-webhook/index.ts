@@ -139,15 +139,26 @@ Deno.serve(async (req) => {
     const orderStatus = (orderData.status?.slug || orderData.status?.name || (typeof orderData.status === "string" ? orderData.status : "")).toLowerCase();
     console.log(`[Webhook] Event: ${event}, Status: ${orderStatus}`);
 
-    // Only process status updates where status is "completed" or "delivered"
+    // Accept subscription.created (Salla's order creation event) + legacy events
+    const acceptedEvents = [
+      "subscription.created",       // حدث إنشاء الاشتراك (الرئيسي)
+      "order.status.updated",       // تحديث حالة الطلب (احتياطي)
+      "order.completed",            // طلب مكتمل (احتياطي)
+      "order.payment.confirmed",    // تأكيد الدفع (احتياطي)
+    ];
+
+    if (!acceptedEvents.includes(event)) {
+      console.log(`[Webhook] Event "${event}" ignored — not in accepted list`);
+      return new Response(JSON.stringify({ message: "Event ignored" }), { status: 200, headers: corsHeaders });
+    }
+
+    // For order.status.updated, only process completed/delivered statuses
     if (event === "order.status.updated") {
       const validStatuses = ["completed", "delivered", "تم التسليم", "مكتمل"];
       if (!validStatuses.includes(orderStatus)) {
         console.log(`[Webhook] Status "${orderStatus}" ignored — waiting for completed/delivered`);
         return new Response(JSON.stringify({ message: `Status "${orderStatus}" ignored` }), { status: 200, headers: corsHeaders });
       }
-    } else if (event !== "order.completed" && event !== "order.payment.confirmed") {
-      return new Response(JSON.stringify({ message: "Event ignored" }), { status: 200, headers: corsHeaders });
     }
     const sallaOrderId = orderData.id?.toString() || orderData.order_id?.toString();
     const customer = orderData.customer || {};
