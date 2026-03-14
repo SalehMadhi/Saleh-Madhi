@@ -47,7 +47,17 @@ interface Subscription {
 }
 
 interface Customer {
+  id: string | null;
+  name: string | null;
   phone: string;
+  device_type: string | null;
+  device_os: string | null;
+  city: string | null;
+  country: string | null;
+  ip_address: string | null;
+  user_agent: string | null;
+  created_at: string | null;
+  updated_at: string | null;
   subscriptions: Subscription[];
   total_subs: number;
   active_subs: number;
@@ -252,6 +262,7 @@ export default function AdminPage() {
   const filteredCustomers = customers.filter(c => {
     if (!searchQuery) return true;
     return c.phone.includes(searchQuery) ||
+      c.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       c.subscriptions.some(s => s.username?.includes(searchQuery));
   });
 
@@ -617,18 +628,28 @@ export default function AdminPage() {
                   <CardContent className="p-4 flex items-center justify-between">
                     <div className="flex items-center gap-4">
                       <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                        <Phone className="h-5 w-5 text-primary" />
+                        <UserCircle className="h-5 w-5 text-primary" />
                       </div>
                       <div>
-                        <p className="font-mono text-sm" dir="ltr">{customer.phone}</p>
-                        <p className="text-xs text-muted-foreground">{customer.total_subs} اشتراك • {customer.active_subs} نشط</p>
+                        <p className="text-sm font-semibold">{customer.name || 'بدون اسم'}</p>
+                        <p className="font-mono text-xs text-muted-foreground" dir="ltr">{customer.phone}</p>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          {customer.device_os && (
+                            <span className="text-[10px] text-muted-foreground/70">{customer.device_os}</span>
+                          )}
+                          {customer.device_type && (
+                            <span className="text-[10px] text-muted-foreground/70">• {customer.device_type}</span>
+                          )}
+                        </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-col items-end gap-1">
                       {customer.active_subs > 0 ? (
-                        <Badge className="bg-emerald-600">نشط</Badge>
-                      ) : (
+                        <Badge className="bg-emerald-600">نشط ({customer.active_subs})</Badge>
+                      ) : customer.total_subs > 0 ? (
                         <Badge variant="secondary">غير نشط</Badge>
+                      ) : (
+                        <Badge variant="outline" className="text-muted-foreground">جديد</Badge>
                       )}
                       <Eye className="h-4 w-4 text-muted-foreground" />
                     </div>
@@ -657,19 +678,49 @@ export default function AdminPage() {
               <CardHeader>
                 <div className="flex items-center gap-4">
                   <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
-                    <Phone className="h-7 w-7 text-primary" />
+                    <UserCircle className="h-7 w-7 text-primary" />
                   </div>
                   <div>
-                    <CardTitle className="font-mono" dir="ltr">{selectedCustomer.phone}</CardTitle>
-                    <p className="text-sm text-muted-foreground mt-1">
+                    <CardTitle>{selectedCustomer.name || 'بدون اسم'}</CardTitle>
+                    <p className="font-mono text-sm text-muted-foreground mt-1" dir="ltr">{selectedCustomer.phone}</p>
+                    <p className="text-xs text-muted-foreground">
                       {selectedCustomer.total_subs} اشتراك • {selectedCustomer.active_subs} نشط
                     </p>
                   </div>
                 </div>
               </CardHeader>
+              <CardContent className="space-y-2">
+                <p className="text-xs font-semibold text-muted-foreground mb-2">معلومات الجهاز</p>
+                <div className="grid grid-cols-2 gap-2 text-sm">
+                  {[
+                    { label: "نوع الجهاز", value: selectedCustomer.device_type },
+                    { label: "نظام التشغيل", value: selectedCustomer.device_os },
+                    { label: "عنوان IP", value: selectedCustomer.ip_address },
+                    { label: "تاريخ التسجيل", value: selectedCustomer.created_at ? formatDate(selectedCustomer.created_at) : null },
+                    { label: "آخر نشاط", value: selectedCustomer.updated_at ? formatDate(selectedCustomer.updated_at) : null },
+                  ].filter(i => i.value).map(({ label, value }) => (
+                    <div key={label} className="p-2 rounded bg-muted/30">
+                      <span className="text-xs text-muted-foreground block">{label}</span>
+                      <span className="text-xs font-mono" dir="ltr">{value}</span>
+                    </div>
+                  ))}
+                </div>
+                {selectedCustomer.user_agent && (
+                  <div className="p-2 rounded bg-muted/30 mt-2">
+                    <span className="text-xs text-muted-foreground block">User Agent</span>
+                    <span className="text-[10px] font-mono break-all text-muted-foreground/80" dir="ltr">{selectedCustomer.user_agent}</span>
+                  </div>
+                )}
+              </CardContent>
             </Card>
 
-            {selectedCustomer.subscriptions.map(sub => (
+            {selectedCustomer.subscriptions.length === 0 ? (
+              <Card className="border-border/30 bg-card/80 text-center py-8">
+                <CardContent>
+                  <p className="text-muted-foreground">لا توجد اشتراكات لهذا العميل</p>
+                </CardContent>
+              </Card>
+            ) : selectedCustomer.subscriptions.map(sub => (
               <Card key={sub.id} className="border-border/30 bg-card/80">
                 <CardContent className="p-4 space-y-3">
                   <div className="flex items-center justify-between">

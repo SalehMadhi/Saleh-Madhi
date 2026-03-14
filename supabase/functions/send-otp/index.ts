@@ -6,9 +6,14 @@ const corsHeaders = {
 };
 
 function normalizePhone(phone: string): string {
-  let p = phone.replace(/\s+/g, "").replace(/[^\d]/g, "");
-  if (p.startsWith("05")) p = "966" + p.slice(1);
-  if (!p.startsWith("966")) p = "966" + p;
+  let p = phone.replace(/[\s\-\(\)\.]/g, "").replace(/[^\d+]/g, "");
+  if (p.startsWith("+")) p = p.slice(1);
+  if (p.startsWith("00")) p = p.slice(2);
+  p = p.replace(/[^\d]/g, "");
+  if (p.startsWith("05") && p.length === 10) return "966" + p.slice(1);
+  if (p.startsWith("5") && p.length === 9) return "966" + p;
+  if (p.startsWith("01") && p.length === 11) return "20" + p.slice(1);
+  if (p.startsWith("0")) return "966" + p.slice(1);
   return p;
 }
 
@@ -22,13 +27,17 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { phone, name } = await req.json();
-    if (!phone || phone.length < 9) {
+    const { phone, name, device_info } = await req.json();
+    if (!phone || phone.length < 7) {
       return new Response(JSON.stringify({ error: "رقم الجوال غير صحيح" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     const normalizedPhone = normalizePhone(phone);
     console.log("[send-otp] Normalized phone:", normalizedPhone);
+
+    if (normalizedPhone.length < 10 || normalizedPhone.length > 15) {
+      return new Response(JSON.stringify({ error: "رقم الجوال غير صالح" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
@@ -54,7 +63,7 @@ Deno.serve(async (req) => {
 
     // Generate and store OTP
     const code = generateOTP();
-    const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
 
     await supabase.from("otp_codes").insert({
       phone: normalizedPhone,
@@ -65,9 +74,6 @@ Deno.serve(async (req) => {
     // Send via WhatsApp
     const KARZOUN_APP_KEY = Deno.env.get("KARZOUN_APP_KEY");
     const KARZOUN_AUTH_KEY = Deno.env.get("KARZOUN_AUTH_KEY");
-
-    console.log("[send-otp] KARZOUN_APP_KEY first 8 chars:", KARZOUN_APP_KEY?.slice(0, 8));
-    console.log("[send-otp] KARZOUN_AUTH_KEY first 8 chars:", KARZOUN_AUTH_KEY?.slice(0, 8));
 
     const message = `🔐 رمز التحقق الخاص بك: ${code}\n\nصالح لمدة 5 دقائق.\nلا تشاركه مع أحد.`;
 
@@ -89,7 +95,7 @@ Deno.serve(async (req) => {
     console.log("[send-otp] Karzoun response status:", karzounRes.status);
     console.log("[send-otp] Karzoun response body:", karzounData);
 
-    return new Response(JSON.stringify({ success: true, message: "تم إرسال رمز التحقق عبر واتساب", karzoun_status: karzounRes.status }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ success: true, message: "تم إرسال رمز التحقق عبر واتساب" }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
   } catch (e: any) {
     console.error("[send-otp] Error:", e);
