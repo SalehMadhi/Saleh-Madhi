@@ -19,7 +19,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { phone, code } = await req.json();
+    const { phone, code, name } = await req.json();
     if (!phone || !code) {
       return new Response(JSON.stringify({ error: "البيانات مطلوبة" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -50,6 +50,21 @@ Deno.serve(async (req) => {
     // Mark OTP as verified
     await supabase.from("otp_codes").update({ verified: true }).eq("id", otp.id);
 
+    // Upsert customer record
+    if (name) {
+      await supabase.from("customers").upsert(
+        { phone: normalizedPhone, name, updated_at: new Date().toISOString() },
+        { onConflict: "phone" }
+      );
+    }
+
+    // Check if customer exists
+    const { data: customer } = await supabase
+      .from("customers")
+      .select("*")
+      .eq("phone", normalizedPhone)
+      .maybeSingle();
+
     // Fetch subscriptions
     const { data: subscriptions } = await supabase
       .from("subscriptions")
@@ -60,6 +75,7 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({
       success: true,
       phone: normalizedPhone,
+      customer: customer ? { id: customer.id, name: customer.name, phone: customer.phone } : null,
       subscriptions: subscriptions?.map(s => ({
         id: s.id,
         username: s.username,
