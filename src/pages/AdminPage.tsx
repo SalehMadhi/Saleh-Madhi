@@ -628,18 +628,28 @@ export default function AdminPage() {
                   <CardContent className="p-4 flex items-center justify-between">
                     <div className="flex items-center gap-4">
                       <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                        <Phone className="h-5 w-5 text-primary" />
+                        <UserCircle className="h-5 w-5 text-primary" />
                       </div>
                       <div>
-                        <p className="font-mono text-sm" dir="ltr">{customer.phone}</p>
-                        <p className="text-xs text-muted-foreground">{customer.total_subs} اشتراك • {customer.active_subs} نشط</p>
+                        <p className="text-sm font-semibold">{customer.name || 'بدون اسم'}</p>
+                        <p className="font-mono text-xs text-muted-foreground" dir="ltr">{customer.phone}</p>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          {customer.device_os && (
+                            <span className="text-[10px] text-muted-foreground/70">{customer.device_os}</span>
+                          )}
+                          {customer.device_type && (
+                            <span className="text-[10px] text-muted-foreground/70">• {customer.device_type}</span>
+                          )}
+                        </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-col items-end gap-1">
                       {customer.active_subs > 0 ? (
-                        <Badge className="bg-emerald-600">نشط</Badge>
-                      ) : (
+                        <Badge className="bg-emerald-600">نشط ({customer.active_subs})</Badge>
+                      ) : customer.total_subs > 0 ? (
                         <Badge variant="secondary">غير نشط</Badge>
+                      ) : (
+                        <Badge variant="outline" className="text-muted-foreground">جديد</Badge>
                       )}
                       <Eye className="h-4 w-4 text-muted-foreground" />
                     </div>
