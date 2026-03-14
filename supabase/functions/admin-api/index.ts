@@ -237,6 +237,24 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
+      case "delete_order": {
+        const body = await req.json();
+        const { order_id } = body;
+        if (!order_id) throw new Error("order_id required");
+        const { error } = await supabase.from("orders").delete().eq("id", order_id);
+        if (error) throw error;
+        return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      case "delete_customer": {
+        const body = await req.json();
+        const { customer_id } = body;
+        if (!customer_id) throw new Error("customer_id required");
+        const { error } = await supabase.from("customers").delete().eq("id", customer_id);
+        if (error) throw error;
+        return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
       default:
         return new Response(JSON.stringify({ error: "Invalid action" }), { status: 400, headers: corsHeaders });
     }

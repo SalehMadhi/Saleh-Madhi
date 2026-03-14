@@ -148,16 +148,32 @@ Deno.serve(async (req) => {
       req.headers.get("x-real-ip") ||
       null;
 
-    const detectedCountry = req.headers.get("cf-ipcountry") ||
+    let detectedCountry = req.headers.get("cf-ipcountry") ||
       req.headers.get("x-vercel-ip-country") ||
       req.headers.get("x-country") ||
       (typeof deviceInfo.country === "string" ? deviceInfo.country : null) ||
       null;
 
-    const detectedCity = req.headers.get("x-vercel-ip-city") ||
+    let detectedCity = req.headers.get("x-vercel-ip-city") ||
       req.headers.get("x-city") ||
       (typeof deviceInfo.city === "string" ? deviceInfo.city : null) ||
       null;
+
+    // Try IP geolocation if city/country not available from headers
+    if (clientIp && (!detectedCity || !detectedCountry)) {
+      try {
+        const geoRes = await fetch(`http://ip-api.com/json/${clientIp}?fields=status,country,city&lang=ar`);
+        if (geoRes.ok) {
+          const geo = await geoRes.json();
+          if (geo.status === "success") {
+            if (!detectedCountry && geo.country) detectedCountry = geo.country;
+            if (!detectedCity && geo.city) detectedCity = geo.city;
+          }
+        }
+      } catch {
+        // Ignore geolocation errors
+      }
+    }
 
     const updateData: Record<string, unknown> = {
       updated_at: new Date().toISOString(),

@@ -10,9 +10,10 @@ import { toast } from "sonner";
 import {
   RefreshCw, AlertTriangle, CheckCircle, XCircle, Clock,
   CreditCard, Users, ShoppingCart, Loader2, Shield, LogOut,
-  Phone, Eye, Search, FileText, Bell, BarChart3, UserCircle, Mail, Lock, Download, Pencil
+  Phone, Eye, Search, FileText, Bell, BarChart3, UserCircle, Mail, Lock, Download, Pencil, Trash2
 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
@@ -107,6 +108,8 @@ export default function AdminPage() {
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [editCustomerForm, setEditCustomerForm] = useState<{ name: string; phone: string }>({ name: '', phone: '' });
   const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{ type: 'order' | 'customer'; id: string; label: string } | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Auth check
   useEffect(() => {
@@ -290,6 +293,24 @@ export default function AdminPage() {
       toast.error("فشل التحديث: " + e.message);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const action = deleteTarget.type === 'order' ? 'delete_order' : 'delete_customer';
+      const idKey = deleteTarget.type === 'order' ? 'order_id' : 'customer_id';
+      await apiFetch(action, "POST", { [idKey]: deleteTarget.id });
+      toast.success("تم الحذف بنجاح ✅");
+      setDeleteTarget(null);
+      if (deleteTarget.type === 'customer') setSelectedCustomer(null);
+      await loadData();
+    } catch (e: any) {
+      toast.error("فشل الحذف: " + e.message);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -750,8 +771,11 @@ export default function AdminPage() {
                           <TableCell className="text-xs whitespace-nowrap">{formatDate(order.created_at)}</TableCell>
                           <TableCell>
                             <div className="flex items-center gap-1">
-                              <Button size="sm" variant="ghost" onClick={() => openEditOrder(order)} className="gap-1 h-7 w-7 p-0">
+                              <Button size="sm" variant="ghost" onClick={() => openEditOrder(order)} className="h-7 w-7 p-0">
                                 <Pencil className="h-3 w-3" />
+                              </Button>
+                              <Button size="sm" variant="ghost" onClick={() => setDeleteTarget({ type: 'order', id: order.id, label: order.salla_order_id })} className="h-7 w-7 p-0 text-destructive hover:text-destructive">
+                                <Trash2 className="h-3 w-3" />
                               </Button>
                               {(order.status === "failed" || order.status === "pending") && (
                                 <Button size="sm" variant="outline" disabled={retrying === order.id} onClick={() => handleRetry(order.id)} className="gap-1">
@@ -855,9 +879,14 @@ export default function AdminPage() {
                     </p>
                   </div>
                   {selectedCustomer.id && (
-                    <Button variant="outline" size="sm" className="gap-1 mr-auto" onClick={() => openEditCustomer(selectedCustomer)}>
-                      <Pencil className="h-3 w-3" /> تعديل
-                    </Button>
+                    <div className="flex gap-1 mr-auto">
+                      <Button variant="outline" size="sm" className="gap-1" onClick={() => openEditCustomer(selectedCustomer)}>
+                        <Pencil className="h-3 w-3" /> تعديل
+                      </Button>
+                      <Button variant="outline" size="sm" className="gap-1 text-destructive hover:text-destructive" onClick={() => setDeleteTarget({ type: 'customer', id: selectedCustomer.id!, label: selectedCustomer.name || selectedCustomer.phone })}>
+                        <Trash2 className="h-3 w-3" /> حذف
+                      </Button>
+                    </div>
                   )}
                 </div>
               </CardHeader>
@@ -867,6 +896,8 @@ export default function AdminPage() {
                   {[
                     { label: "نوع الجهاز", value: selectedCustomer.device_type },
                     { label: "نظام التشغيل", value: selectedCustomer.device_os },
+                    { label: "الدولة", value: selectedCustomer.country },
+                    { label: "المدينة", value: selectedCustomer.city },
                     { label: "عنوان IP", value: selectedCustomer.ip_address },
                     { label: "تاريخ التسجيل", value: selectedCustomer.created_at ? formatDate(selectedCustomer.created_at) : null },
                     { label: "آخر نشاط", value: selectedCustomer.updated_at ? formatDate(selectedCustomer.updated_at) : null },
@@ -1094,6 +1125,24 @@ export default function AdminPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        {/* ═══ DELETE CONFIRMATION ═══ */}
+        <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+          <AlertDialogContent dir="rtl">
+            <AlertDialogHeader>
+              <AlertDialogTitle>تأكيد الحذف</AlertDialogTitle>
+              <AlertDialogDescription>
+                هل أنت متأكد من حذف {deleteTarget?.type === 'order' ? `الطلب #${deleteTarget?.label}` : `العميل "${deleteTarget?.label}"`}؟ لا يمكن التراجع عن هذا الإجراء.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter className="gap-2">
+              <AlertDialogCancel>إلغاء</AlertDialogCancel>
+              <AlertDialogAction onClick={handleDelete} disabled={deleting} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'حذف'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </div>
   );
