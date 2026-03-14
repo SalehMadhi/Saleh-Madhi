@@ -15,7 +15,29 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
   );
 
-  // Validate JWT and admin role
+  const url = new URL(req.url);
+  const action = url.searchParams.get("action");
+
+  // report_error is a public endpoint (no auth needed) for frontend error monitoring
+  if (action === "report_error") {
+    try {
+      const body = await req.json();
+      const { type, message, details } = body;
+      if (!type || !message) {
+        return new Response(JSON.stringify({ error: "type and message required" }), { status: 400, headers: corsHeaders });
+      }
+      await supabase.from("admin_alerts").insert({
+        type: String(type).slice(0, 50),
+        message: String(message).slice(0, 500),
+        details: details || null,
+      });
+      return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    } catch (e: any) {
+      return new Response(JSON.stringify({ error: e.message }), { status: 500, headers: corsHeaders });
+    }
+  }
+
+  // All other actions require admin auth
   const authHeader = req.headers.get("authorization");
   if (!authHeader) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
@@ -27,7 +49,6 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
   }
 
-  // Check admin role
   const { data: roleData } = await supabase
     .from("user_roles")
     .select("role")
@@ -38,9 +59,6 @@ Deno.serve(async (req) => {
   if (!roleData) {
     return new Response(JSON.stringify({ error: "Forbidden: admin role required" }), { status: 403, headers: corsHeaders });
   }
-
-  const url = new URL(req.url);
-  const action = url.searchParams.get("action");
 
   try {
     switch (action) {
@@ -60,7 +78,6 @@ Deno.serve(async (req) => {
       }
 
       case "customers": {
-        // Get all customers from customers table
         const { data: customersList, error: custError } = await supabase
           .from("customers")
           .select("*")
@@ -68,21 +85,18 @@ Deno.serve(async (req) => {
           .limit(500);
         if (custError) throw custError;
 
-        // Get all subscriptions
         const { data: subs, error: subsError } = await supabase
           .from("subscriptions")
           .select("*")
           .order("created_at", { ascending: false });
         if (subsError) throw subsError;
 
-        // Build subscription map by phone
         const subsByPhone: Record<string, any[]> = {};
         for (const sub of subs || []) {
           if (!subsByPhone[sub.phone]) subsByPhone[sub.phone] = [];
           subsByPhone[sub.phone].push(sub);
         }
 
-        // Build customer list with subscription info and device data
         const customers = (customersList || []).map(c => ({
           id: c.id,
           name: c.name,
@@ -100,7 +114,6 @@ Deno.serve(async (req) => {
           active_subs: (subsByPhone[c.phone] || []).filter((s: any) => s.status === "active").length,
         }));
 
-        // Also include customers from subscriptions that don't have a customers record
         const existingPhones = new Set((customersList || []).map(c => c.phone));
         for (const phone of Object.keys(subsByPhone)) {
           if (!existingPhones.has(phone)) {
@@ -127,9 +140,18 @@ Deno.serve(async (req) => {
       }
 
       case "alerts": {
-        const { data, error } = await supabase.from("admin_alerts").select("*").order("created_at", { ascending: false }).limit(50);
+        const { data, error } = await supabase.from("admin_alerts").select("*").order("created_at", { ascending: false }).limit(100);
         if (error) throw error;
         return new Response(JSON.stringify({ alerts: data }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      case "resolve_alert": {
+        const body = await req.json();
+        const { alert_id } = body;
+        if (!alert_id) throw new Error("alert_id required");
+        const { error } = await supabase.from("admin_alerts").update({ resolved: true }).eq("id", alert_id);
+        if (error) throw error;
+        return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
       case "credit": {
@@ -191,8 +213,25 @@ Deno.serve(async (req) => {
           supabase.from("orders").select("status"),
           supabase.from("subscriptions").select("status"),
           supabase.from("admin_alerts").select("resolved").eq("resolved", false),
-          supabase.from("customers").select("id"),
+          supabase.from("customers").select("id, country, city, created_at, device_type"),
         ]);
+        
+        const customerData = customersRes.data || [];
+        const countryMap: Record<string, number> = {};
+        const cityMap: Record<string, number> = {};
+        const deviceMap: Record<string, number> = {};
+        const dailyRegistrations: Record<string, number> = {};
+        
+        for (const c of customerData) {
+          if (c.country) countryMap[c.country] = (countryMap[c.country] || 0) + 1;
+          if (c.city) cityMap[c.city] = (cityMap[c.city] || 0) + 1;
+          if (c.device_type) deviceMap[c.device_type] = (deviceMap[c.device_type] || 0) + 1;
+          if (c.created_at) {
+            const day = c.created_at.slice(0, 10);
+            dailyRegistrations[day] = (dailyRegistrations[day] || 0) + 1;
+          }
+        }
+
         return new Response(JSON.stringify({
           orders: {
             total: ordersRes.data?.length || 0,
@@ -204,8 +243,14 @@ Deno.serve(async (req) => {
             total: subsRes.data?.length || 0,
             active: subsRes.data?.filter(s => s.status === "active").length || 0,
           },
-          customers_count: customersRes.data?.length || 0,
+          customers_count: customerData.length,
           unresolved_alerts: alertsRes.data?.length || 0,
+          analytics: {
+            countries: countryMap,
+            cities: cityMap,
+            devices: deviceMap,
+            daily_registrations: dailyRegistrations,
+          },
         }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
