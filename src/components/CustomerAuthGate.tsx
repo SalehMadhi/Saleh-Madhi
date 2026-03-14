@@ -58,7 +58,7 @@ const CustomerAuthGate: React.FC<Props> = ({
   const validatePhone = () => {
     const result = normalizePhone(phone);
     if (!result.isValid) {
-      setPhoneError(result.error || 'رقم الجوال غير صحيح');
+      setPhoneError(result.error || GENERIC_PHONE_ERROR);
       return null;
     }
     setPhoneError('');
@@ -72,15 +72,20 @@ const CustomerAuthGate: React.FC<Props> = ({
   });
 
   const callAuthFunction = async (path: 'send-otp' | 'verify-otp', payload: Record<string, unknown>) => {
+    if (!SUPABASE_URL) {
+      throw new Error('تعذر الاتصال بالخدمة، حاول مرة أخرى لاحقاً');
+    }
+
     const res = await fetch(`${SUPABASE_URL}/functions/v1/${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
 
+    const raw = await res.text();
     let data: any = {};
     try {
-      data = await res.json();
+      data = raw ? JSON.parse(raw) : {};
     } catch {
       data = {};
     }
@@ -88,15 +93,38 @@ const CustomerAuthGate: React.FC<Props> = ({
     return { res, data };
   };
 
+  const mapApiError = (status: number, data: any, fallback: string) => {
+    if (typeof data?.error === 'string' && data.error.trim()) return data.error;
+    if (status === 404) return 'أنت لست مسجلاً';
+    if (status === 429 && typeof data?.wait === 'number') return `يرجى الانتظار ${data.wait} ثانية`;
+    return fallback;
+  };
+
+  const mapClientError = (error: unknown, fallback: string) => {
+    const message = error instanceof Error ? error.message : '';
+    if (/failed to fetch|network|load failed/i.test(message)) {
+      return 'تعذر الاتصال بالخادم، حاول مرة أخرى';
+    }
+    return message || fallback;
+  };
+
   const handleSendOtp = async () => {
+    if (loading) return;
+
     if (mode === 'register' && (!name.trim() || name.trim().length < 2)) {
       toast.error('يرجى إدخال الاسم');
       return;
     }
 
+    if (hasInvalidPhoneInput(phone)) {
+      setPhoneError(GENERIC_PHONE_ERROR);
+      toast.error(GENERIC_PHONE_ERROR);
+      return;
+    }
+
     const phoneResult = validatePhone();
     if (!phoneResult) {
-      toast.error('يرجى إدخال رقم جوال صحيح');
+      toast.error(GENERIC_PHONE_ERROR);
       return;
     }
 
@@ -111,28 +139,38 @@ const CustomerAuthGate: React.FC<Props> = ({
 
       if (!res.ok) {
         if (typeof data.wait === 'number') setCooldown(data.wait);
-        throw new Error(data.error || 'تعذر إرسال رمز التحقق');
+        toast.error(mapApiError(res.status, data, 'تعذر إرسال رمز التحقق'));
+        return;
       }
 
       toast.success('تم إرسال رمز التحقق عبر واتساب ✅');
       setStep('otp');
       setCooldown(60);
-    } catch (e: any) {
-      toast.error(e.message || 'حدث خطأ');
+    } catch (error) {
+      toast.error(mapClientError(error, 'حدث خطأ'));
     } finally {
       setLoading(false);
     }
   };
 
   const handleVerifyOtp = async () => {
+    if (loading) return;
+
     if (!otp || otp.length !== 6) {
       toast.error('يرجى إدخال رمز التحقق المكون من 6 أرقام');
       return;
     }
 
+    if (hasInvalidPhoneInput(phone)) {
+      setPhoneError(GENERIC_PHONE_ERROR);
+      toast.error(GENERIC_PHONE_ERROR);
+      return;
+    }
+
     const phoneResult = normalizePhone(phone);
     if (!phoneResult.isValid) {
-      toast.error(phoneResult.error || 'رقم الجوال غير صحيح');
+      setPhoneError(phoneResult.error || GENERIC_PHONE_ERROR);
+      toast.error(phoneResult.error || GENERIC_PHONE_ERROR);
       return;
     }
 
@@ -147,17 +185,19 @@ const CustomerAuthGate: React.FC<Props> = ({
       });
 
       if (!res.ok) {
-        throw new Error(data.error || 'رمز التحقق غير صحيح');
+        toast.error(mapApiError(res.status, data, 'رمز التحقق غير صحيح'));
+        return;
       }
 
       if (!data.customer) {
-        throw new Error('تعذر تحميل بيانات الحساب، حاول مرة أخرى');
+        toast.error('تعذر تحميل بيانات الحساب، حاول مرة أخرى');
+        return;
       }
 
       login(data.customer, data.subscriptions || []);
       toast.success('تم تسجيل الدخول بنجاح ✅');
-    } catch (e: any) {
-      toast.error(e.message || 'حدث خطأ أثناء التحقق');
+    } catch (error) {
+      toast.error(mapClientError(error, 'حدث خطأ أثناء التحقق'));
     } finally {
       setLoading(false);
     }
