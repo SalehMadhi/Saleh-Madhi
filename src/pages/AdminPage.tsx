@@ -1,11 +1,16 @@
 import { useState, useEffect, useCallback } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "sonner";
-import { RefreshCw, AlertTriangle, CheckCircle, XCircle, Clock, CreditCard, Users, ShoppingCart, Loader2, Shield } from "lucide-react";
+import {
+  RefreshCw, AlertTriangle, CheckCircle, XCircle, Clock,
+  CreditCard, Users, ShoppingCart, Loader2, Shield, LogOut,
+  Phone, Eye, Search, FileText, Bell, BarChart3, UserCircle, Mail, Lock
+} from "lucide-react";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
@@ -21,6 +26,31 @@ interface Order {
   error_message: string | null;
   retry_count: number;
   created_at: string;
+  updated_at: string;
+}
+
+interface Subscription {
+  id: string;
+  phone: string;
+  username: string;
+  password: string;
+  host: string;
+  m3u_link: string;
+  package_name: string;
+  duration_months: number;
+  status: string;
+  activated_at: string;
+  expires_at: string;
+  salla_order_id: string;
+  iptv_sub_id: string;
+  created_at: string;
+}
+
+interface Customer {
+  phone: string;
+  subscriptions: Subscription[];
+  total_subs: number;
+  active_subs: number;
 }
 
 interface Stats {
@@ -35,65 +65,153 @@ interface Alert {
   message: string;
   resolved: boolean;
   created_at: string;
+  details: any;
 }
 
+type Tab = "overview" | "orders" | "customers" | "alerts" | "logs";
+
 export default function AdminPage() {
-  const [authenticated, setAuthenticated] = useState(false);
-  const [secret, setSecret] = useState("");
-  const [tab, setTab] = useState<"overview" | "orders" | "alerts">("overview");
+  const [authState, setAuthState] = useState<"loading" | "login" | "signup" | "authenticated">("loading");
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [authLoading, setAuthLoading] = useState(false);
+
+  const [tab, setTab] = useState<Tab>("overview");
   const [stats, setStats] = useState<Stats | null>(null);
   const [credit, setCredit] = useState<string>("...");
   const [orders, setOrders] = useState<Order[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
   const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [webhookLogs, setWebhookLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [retrying, setRetrying] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const [orderFilter, setOrderFilter] = useState<string>("all");
 
-  // Get admin secret from URL hash
+  // Auth check
   useEffect(() => {
-    const hash = window.location.hash.slice(1);
-    if (hash) {
-      setSecret(hash);
-      setAuthenticated(true);
-    }
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (session?.user) {
+        // Check admin role
+        const { data } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", session.user.id)
+          .eq("role", "admin");
+        
+        if (data && data.length > 0) {
+          setIsAdmin(true);
+          setAuthState("authenticated");
+        } else {
+          setIsAdmin(false);
+          setAuthState("authenticated");
+        }
+      } else {
+        setAuthState("login");
+        setIsAdmin(false);
+      }
+    });
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!session) setAuthState("login");
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
+  const getToken = async () => {
+    const { data } = await supabase.auth.getSession();
+    return data.session?.access_token || "";
+  };
+
   const apiFetch = useCallback(async (action: string, method = "GET", body?: any) => {
+    const token = await getToken();
     const url = `${SUPABASE_URL}/functions/v1/admin-api?action=${action}`;
     const res = await fetch(url, {
       method,
       headers: {
         "Content-Type": "application/json",
-        "x-admin-secret": secret,
+        "Authorization": `Bearer ${token}`,
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
-    if (!res.ok) throw new Error("Unauthorized");
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: "Request failed" }));
+      throw new Error(err.error || "Request failed");
+    }
     return res.json();
-  }, [secret]);
+  }, []);
 
   const loadData = useCallback(async () => {
-    if (!authenticated) return;
+    if (!isAdmin) return;
     setLoading(true);
     try {
-      const [statsData, creditData, ordersData, alertsData] = await Promise.all([
+      const [statsData, creditData, ordersData, customersData, alertsData, logsData] = await Promise.all([
         apiFetch("stats"),
         apiFetch("credit"),
         apiFetch("orders"),
+        apiFetch("customers"),
         apiFetch("alerts"),
+        apiFetch("webhook_logs"),
       ]);
       setStats(statsData);
       setCredit(creditData.credit);
       setOrders(ordersData.orders || []);
+      setCustomers(customersData.customers || []);
       setAlerts(alertsData.alerts || []);
+      setWebhookLogs(logsData.logs || []);
     } catch (e: any) {
-      toast.error("فشل تحميل البيانات");
-      setAuthenticated(false);
+      toast.error("فشل تحميل البيانات: " + e.message);
     } finally {
       setLoading(false);
     }
-  }, [authenticated, apiFetch]);
+  }, [isAdmin, apiFetch]);
 
-  useEffect(() => { loadData(); }, [loadData]);
+  useEffect(() => {
+    if (isAdmin) loadData();
+  }, [isAdmin, loadData]);
+
+  const handleLogin = async () => {
+    setAuthLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+    } catch (e: any) {
+      toast.error(e.message || "فشل تسجيل الدخول");
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleSignup = async () => {
+    setAuthLoading(true);
+    try {
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { full_name: fullName },
+          emailRedirectTo: window.location.origin + "/admin",
+        },
+      });
+      if (error) throw error;
+      toast.success("تم إنشاء الحساب! تحقق من بريدك الإلكتروني لتأكيد الحساب ✅");
+      setAuthState("login");
+    } catch (e: any) {
+      toast.error(e.message || "فشل إنشاء الحساب");
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    setAuthState("login");
+    setIsAdmin(false);
+  };
 
   const handleRetry = async (orderId: string) => {
     setRetrying(orderId);
@@ -108,155 +226,519 @@ export default function AdminPage() {
     }
   };
 
-  const handleLogin = () => {
-    if (!secret) { toast.error("أدخل المفتاح السري"); return; }
-    setAuthenticated(true);
-  };
-
   const formatDate = (d: string) => new Date(d).toLocaleDateString("ar-SA", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
   const statusBadge = (status: string) => {
-    const map: Record<string, { class: string; label: string }> = {
-      completed: { class: "bg-emerald-600", label: "مكتمل" },
-      pending: { class: "bg-yellow-600", label: "معلق" },
-      failed: { class: "bg-red-600", label: "فشل" },
-      retrying: { class: "bg-blue-600", label: "إعادة محاولة" },
+    const map: Record<string, { cls: string; label: string }> = {
+      completed: { cls: "bg-emerald-600 hover:bg-emerald-700", label: "مكتمل" },
+      active: { cls: "bg-emerald-600 hover:bg-emerald-700", label: "نشط" },
+      pending: { cls: "bg-yellow-600 hover:bg-yellow-700", label: "معلق" },
+      failed: { cls: "bg-red-600 hover:bg-red-700", label: "فشل" },
+      expired: { cls: "bg-muted text-muted-foreground", label: "منتهي" },
     };
-    const s = map[status] || { class: "bg-muted", label: status };
-    return <Badge className={s.class}>{s.label}</Badge>;
+    const s = map[status] || { cls: "bg-muted", label: status };
+    return <Badge className={s.cls}>{s.label}</Badge>;
   };
 
-  if (!authenticated) {
+  const filteredOrders = orders.filter(o => {
+    const matchesFilter = orderFilter === "all" || o.status === orderFilter;
+    const matchesSearch = !searchQuery || 
+      o.customer_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      o.customer_phone?.includes(searchQuery) ||
+      o.salla_order_id?.includes(searchQuery);
+    return matchesFilter && matchesSearch;
+  });
+
+  const filteredCustomers = customers.filter(c => {
+    if (!searchQuery) return true;
+    return c.phone.includes(searchQuery) ||
+      c.subscriptions.some(s => s.username?.includes(searchQuery));
+  });
+
+  // ─── Loading State ───
+  if (authState === "loading") {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  // ─── Login / Signup Form ───
+  if (authState === "login" || authState === "signup") {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4" dir="rtl">
-        <Card className="w-full max-w-sm border-border/50 bg-card/80">
-          <CardHeader className="text-center">
-            <Shield className="h-12 w-12 mx-auto text-primary mb-2" />
-            <CardTitle>لوحة التحكم</CardTitle>
+        <Card className="w-full max-w-md border-border/50 bg-card/90 backdrop-blur-sm shadow-2xl">
+          <CardHeader className="text-center space-y-4">
+            <div className="mx-auto w-20 h-20 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center border border-primary/20">
+              <Shield className="h-10 w-10 text-primary" />
+            </div>
+            <div>
+              <CardTitle className="text-2xl font-bold">لوحة التحكم</CardTitle>
+              <p className="text-muted-foreground text-sm mt-1">
+                {authState === "login" ? "سجّل دخولك للوصول للوحة التحكم" : "أنشئ حساب جديد"}
+              </p>
+            </div>
           </CardHeader>
           <CardContent className="space-y-4">
-            <Input type="password" placeholder="المفتاح السري" value={secret} onChange={e => setSecret(e.target.value)} dir="ltr" />
-            <Button className="w-full" onClick={handleLogin}>دخول</Button>
+            {authState === "signup" && (
+              <div className="space-y-2">
+                <label className="text-sm text-muted-foreground flex items-center gap-2">
+                  <UserCircle className="h-4 w-4" /> الاسم الكامل
+                </label>
+                <Input
+                  type="text"
+                  placeholder="أدخل اسمك"
+                  value={fullName}
+                  onChange={e => setFullName(e.target.value)}
+                />
+              </div>
+            )}
+            <div className="space-y-2">
+              <label className="text-sm text-muted-foreground flex items-center gap-2">
+                <Mail className="h-4 w-4" /> البريد الإلكتروني
+              </label>
+              <Input
+                type="email"
+                placeholder="admin@example.com"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                dir="ltr"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm text-muted-foreground flex items-center gap-2">
+                <Lock className="h-4 w-4" /> كلمة المرور
+              </label>
+              <Input
+                type="password"
+                placeholder="••••••••"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                dir="ltr"
+              />
+            </div>
+            <Button
+              className="w-full h-12 text-base font-semibold"
+              onClick={authState === "login" ? handleLogin : handleSignup}
+              disabled={authLoading}
+            >
+              {authLoading ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+              ) : authState === "login" ? (
+                "تسجيل الدخول"
+              ) : (
+                "إنشاء حساب"
+              )}
+            </Button>
+            <div className="text-center">
+              <Button
+                variant="link"
+                className="text-sm text-muted-foreground"
+                onClick={() => setAuthState(authState === "login" ? "signup" : "login")}
+              >
+                {authState === "login" ? "ليس لديك حساب؟ أنشئ واحداً" : "لديك حساب؟ سجّل دخولك"}
+              </Button>
+            </div>
           </CardContent>
         </Card>
       </div>
     );
   }
 
+  // ─── Not Admin ───
+  if (!isAdmin) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4" dir="rtl">
+        <Card className="w-full max-w-sm border-border/50 bg-card/80 text-center">
+          <CardContent className="py-12 space-y-4">
+            <XCircle className="h-16 w-16 mx-auto text-destructive" />
+            <h2 className="text-xl font-bold">غير مصرح</h2>
+            <p className="text-muted-foreground text-sm">هذا الحساب ليس لديه صلاحيات المدير</p>
+            <Button variant="outline" onClick={handleLogout}>
+              <LogOut className="h-4 w-4 ml-2" /> تسجيل الخروج
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // ─── Admin Dashboard ───
+  const tabs: { id: Tab; label: string; icon: any }[] = [
+    { id: "overview", label: "نظرة عامة", icon: BarChart3 },
+    { id: "orders", label: "الطلبات", icon: ShoppingCart },
+    { id: "customers", label: "العملاء", icon: Users },
+    { id: "alerts", label: "التنبيهات", icon: Bell },
+    { id: "logs", label: "السجلات", icon: FileText },
+  ];
+
   return (
     <div className="min-h-screen bg-background text-foreground" dir="rtl">
-      <div className="border-b border-border/50 bg-card/50">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <h1 className="font-bold text-lg">🛡️ لوحة التحكم</h1>
-          <Button variant="ghost" size="sm" onClick={loadData} disabled={loading}>
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          </Button>
+      {/* Header */}
+      <div className="border-b border-border/50 bg-card/80 backdrop-blur-sm sticky top-0 z-50">
+        <div className="container mx-auto px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center">
+              <Shield className="h-5 w-5 text-primary" />
+            </div>
+            <h1 className="font-bold text-lg">لوحة التحكم</h1>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={loadData} disabled={loading}>
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            </Button>
+            <Button variant="ghost" size="sm" onClick={handleLogout}>
+              <LogOut className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
       </div>
 
       <div className="container mx-auto px-4 py-6 space-y-6">
         {/* Stats Cards */}
         {stats && (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
             {[
-              { icon: CreditCard, label: "الرصيد", value: credit, color: "text-emerald-400" },
-              { icon: ShoppingCart, label: "الطلبات", value: stats.orders.total, color: "text-blue-400" },
-              { icon: Users, label: "اشتراكات نشطة", value: stats.subscriptions.active, color: "text-primary" },
-              { icon: AlertTriangle, label: "تنبيهات", value: stats.unresolved_alerts, color: "text-yellow-400" },
-            ].map(({ icon: Icon, label, value, color }) => (
-              <Card key={label} className="border-border/50 bg-card/80">
-                <CardContent className="p-4 text-center">
-                  <Icon className={`h-6 w-6 mx-auto mb-2 ${color}`} />
+              { icon: CreditCard, label: "رصيد الموزع", value: credit, color: "text-emerald-400", bg: "from-emerald-500/10 to-emerald-500/5" },
+              { icon: ShoppingCart, label: "إجمالي الطلبات", value: stats.orders.total, color: "text-blue-400", bg: "from-blue-500/10 to-blue-500/5" },
+              { icon: CheckCircle, label: "مكتملة", value: stats.orders.completed, color: "text-emerald-400", bg: "from-emerald-500/10 to-emerald-500/5" },
+              { icon: Users, label: "اشتراكات نشطة", value: stats.subscriptions.active, color: "text-primary", bg: "from-primary/10 to-primary/5" },
+              { icon: AlertTriangle, label: "تنبيهات", value: stats.unresolved_alerts, color: "text-yellow-400", bg: "from-yellow-500/10 to-yellow-500/5" },
+            ].map(({ icon: Icon, label, value, color, bg }) => (
+              <Card key={label} className="border-border/30 bg-gradient-to-br overflow-hidden relative">
+                <div className={`absolute inset-0 bg-gradient-to-br ${bg}`} />
+                <CardContent className="p-4 text-center relative">
+                  <Icon className={`h-5 w-5 mx-auto mb-2 ${color}`} />
                   <p className="text-2xl font-bold">{value}</p>
-                  <p className="text-xs text-muted-foreground">{label}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{label}</p>
                 </CardContent>
               </Card>
             ))}
           </div>
         )}
 
-        {/* Mini status row */}
+        {/* Quick Status */}
         {stats && (
-          <div className="flex gap-3 text-sm">
-            <span className="flex items-center gap-1"><CheckCircle className="h-4 w-4 text-emerald-400" /> {stats.orders.completed} مكتمل</span>
-            <span className="flex items-center gap-1"><Clock className="h-4 w-4 text-yellow-400" /> {stats.orders.pending} معلق</span>
-            <span className="flex items-center gap-1"><XCircle className="h-4 w-4 text-red-400" /> {stats.orders.failed} فاشل</span>
+          <div className="flex flex-wrap gap-4 text-sm px-1">
+            <span className="flex items-center gap-1.5"><CheckCircle className="h-4 w-4 text-emerald-400" /> {stats.orders.completed} مكتمل</span>
+            <span className="flex items-center gap-1.5"><Clock className="h-4 w-4 text-yellow-400" /> {stats.orders.pending} معلق</span>
+            <span className="flex items-center gap-1.5"><XCircle className="h-4 w-4 text-red-400" /> {stats.orders.failed} فاشل</span>
+            <span className="flex items-center gap-1.5"><Users className="h-4 w-4 text-primary" /> {customers.length} عميل</span>
           </div>
         )}
 
         {/* Tabs */}
-        <div className="flex gap-2">
-          {(["overview", "orders", "alerts"] as const).map(t => (
-            <Button key={t} variant={tab === t ? "default" : "outline"} size="sm" onClick={() => setTab(t)}>
-              {t === "overview" ? "نظرة عامة" : t === "orders" ? "الطلبات" : "التنبيهات"}
+        <div className="flex gap-1 overflow-x-auto pb-1">
+          {tabs.map(t => (
+            <Button
+              key={t.id}
+              variant={tab === t.id ? "default" : "ghost"}
+              size="sm"
+              onClick={() => { setTab(t.id); setSelectedCustomer(null); }}
+              className="gap-2 shrink-0"
+            >
+              <t.icon className="h-4 w-4" />
+              {t.label}
             </Button>
           ))}
         </div>
 
-        {/* Orders Table */}
-        {(tab === "overview" || tab === "orders") && (
-          <Card className="border-border/50 bg-card/80 overflow-hidden">
-            <CardHeader><CardTitle className="text-base">الطلبات الأخيرة</CardTitle></CardHeader>
-            <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="text-right">الطلب</TableHead>
-                      <TableHead className="text-right">العميل</TableHead>
-                      <TableHead className="text-right">المبلغ</TableHead>
-                      <TableHead className="text-right">المدة</TableHead>
-                      <TableHead className="text-right">الحالة</TableHead>
-                      <TableHead className="text-right">التاريخ</TableHead>
-                      <TableHead></TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {orders.slice(0, tab === "orders" ? 100 : 10).map(order => (
-                      <TableRow key={order.id}>
-                        <TableCell className="font-mono text-xs">{order.salla_order_id}</TableCell>
-                        <TableCell>
-                          <div className="text-sm">{order.customer_name || "-"}</div>
-                          <div className="text-xs text-muted-foreground" dir="ltr">{order.customer_phone}</div>
-                        </TableCell>
-                        <TableCell>{order.amount} ر.س</TableCell>
-                        <TableCell>{order.duration_months} شهر</TableCell>
-                        <TableCell>{statusBadge(order.status)}</TableCell>
-                        <TableCell className="text-xs">{formatDate(order.created_at)}</TableCell>
-                        <TableCell>
-                          {(order.status === "failed" || order.status === "pending") && (
-                            <Button size="sm" variant="outline" disabled={retrying === order.id} onClick={() => handleRetry(order.id)}>
-                              {retrying === order.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
-                            </Button>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                    {orders.length === 0 && (
-                      <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">لا توجد طلبات</TableCell></TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-            </CardContent>
-          </Card>
+        {/* Search */}
+        {(tab === "orders" || tab === "customers") && (
+          <div className="relative">
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder={tab === "orders" ? "ابحث بالاسم أو الرقم أو رقم الطلب..." : "ابحث برقم الجوال أو اسم المستخدم..."}
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              className="pr-10"
+              dir="auto"
+            />
+          </div>
         )}
 
-        {/* Alerts */}
+        {/* ═══ OVERVIEW ═══ */}
+        {tab === "overview" && (
+          <div className="space-y-6">
+            <Card className="border-border/30 bg-card/80 overflow-hidden">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <ShoppingCart className="h-4 w-4 text-primary" /> آخر الطلبات
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="text-right">الطلب</TableHead>
+                        <TableHead className="text-right">العميل</TableHead>
+                        <TableHead className="text-right">المبلغ</TableHead>
+                        <TableHead className="text-right">الحالة</TableHead>
+                        <TableHead className="text-right">التاريخ</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {orders.slice(0, 5).map(order => (
+                        <TableRow key={order.id}>
+                          <TableCell className="font-mono text-xs">{order.salla_order_id}</TableCell>
+                          <TableCell>
+                            <div className="text-sm">{order.customer_name || "-"}</div>
+                            <div className="text-xs text-muted-foreground" dir="ltr">{order.customer_phone}</div>
+                          </TableCell>
+                          <TableCell>{order.amount} ر.س</TableCell>
+                          <TableCell>{statusBadge(order.status)}</TableCell>
+                          <TableCell className="text-xs">{formatDate(order.created_at)}</TableCell>
+                        </TableRow>
+                      ))}
+                      {orders.length === 0 && (
+                        <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">لا توجد طلبات</TableCell></TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Recent Alerts */}
+            {alerts.filter(a => !a.resolved).length > 0 && (
+              <Card className="border-yellow-600/20 bg-card/80">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <AlertTriangle className="h-4 w-4 text-yellow-400" /> تنبيهات غير محلولة
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  {alerts.filter(a => !a.resolved).slice(0, 3).map(alert => (
+                    <div key={alert.id} className="flex items-start gap-3 p-3 rounded-lg bg-yellow-500/5 border border-yellow-600/10">
+                      <AlertTriangle className="h-4 w-4 text-yellow-400 mt-0.5 shrink-0" />
+                      <div>
+                        <p className="text-sm">{alert.message}</p>
+                        <p className="text-xs text-muted-foreground mt-1">{formatDate(alert.created_at)}</p>
+                      </div>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        )}
+
+        {/* ═══ ORDERS ═══ */}
+        {tab === "orders" && (
+          <div className="space-y-4">
+            {/* Filter buttons */}
+            <div className="flex gap-2 flex-wrap">
+              {[
+                { id: "all", label: "الكل" },
+                { id: "completed", label: "مكتمل" },
+                { id: "pending", label: "معلق" },
+                { id: "failed", label: "فاشل" },
+              ].map(f => (
+                <Button
+                  key={f.id}
+                  variant={orderFilter === f.id ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setOrderFilter(f.id)}
+                >
+                  {f.label}
+                </Button>
+              ))}
+            </div>
+
+            <Card className="border-border/30 bg-card/80 overflow-hidden">
+              <CardContent className="p-0">
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="text-right">رقم الطلب</TableHead>
+                        <TableHead className="text-right">العميل</TableHead>
+                        <TableHead className="text-right">المنتج</TableHead>
+                        <TableHead className="text-right">المبلغ</TableHead>
+                        <TableHead className="text-right">المدة</TableHead>
+                        <TableHead className="text-right">الحالة</TableHead>
+                        <TableHead className="text-right">الخطأ</TableHead>
+                        <TableHead className="text-right">التاريخ</TableHead>
+                        <TableHead></TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredOrders.map(order => (
+                        <TableRow key={order.id} className={order.status === "failed" ? "bg-red-500/5" : ""}>
+                          <TableCell className="font-mono text-xs">{order.salla_order_id}</TableCell>
+                          <TableCell>
+                            <div className="text-sm font-medium">{order.customer_name || "-"}</div>
+                            <div className="text-xs text-muted-foreground" dir="ltr">{order.customer_phone}</div>
+                          </TableCell>
+                          <TableCell className="text-sm">{order.product_name || "-"}</TableCell>
+                          <TableCell>{order.amount} ر.س</TableCell>
+                          <TableCell>{order.duration_months} شهر</TableCell>
+                          <TableCell>{statusBadge(order.status)}</TableCell>
+                          <TableCell className="max-w-[200px]">
+                            {order.error_message && (
+                              <span className="text-xs text-red-400 line-clamp-2">{order.error_message}</span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-xs whitespace-nowrap">{formatDate(order.created_at)}</TableCell>
+                          <TableCell>
+                            {(order.status === "failed" || order.status === "pending") && (
+                              <Button size="sm" variant="outline" disabled={retrying === order.id} onClick={() => handleRetry(order.id)} className="gap-1">
+                                {retrying === order.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
+                                إعادة
+                              </Button>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      {filteredOrders.length === 0 && (
+                        <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground py-8">لا توجد طلبات</TableCell></TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* ═══ CUSTOMERS ═══ */}
+        {tab === "customers" && !selectedCustomer && (
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">{filteredCustomers.length} عميل</p>
+            <div className="grid gap-3">
+              {filteredCustomers.map(customer => (
+                <Card
+                  key={customer.phone}
+                  className="border-border/30 bg-card/80 hover:bg-card/90 cursor-pointer transition-colors"
+                  onClick={() => setSelectedCustomer(customer)}
+                >
+                  <CardContent className="p-4 flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                        <Phone className="h-5 w-5 text-primary" />
+                      </div>
+                      <div>
+                        <p className="font-mono text-sm" dir="ltr">{customer.phone}</p>
+                        <p className="text-xs text-muted-foreground">{customer.total_subs} اشتراك • {customer.active_subs} نشط</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {customer.active_subs > 0 ? (
+                        <Badge className="bg-emerald-600">نشط</Badge>
+                      ) : (
+                        <Badge variant="secondary">غير نشط</Badge>
+                      )}
+                      <Eye className="h-4 w-4 text-muted-foreground" />
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+              {filteredCustomers.length === 0 && (
+                <Card className="border-border/30 bg-card/80 text-center py-12">
+                  <CardContent>
+                    <Users className="h-12 w-12 mx-auto text-muted-foreground/30 mb-3" />
+                    <p className="text-muted-foreground">لا يوجد عملاء</p>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ═══ CUSTOMER DETAIL ═══ */}
+        {tab === "customers" && selectedCustomer && (
+          <div className="space-y-4">
+            <Button variant="ghost" size="sm" onClick={() => setSelectedCustomer(null)} className="gap-2">
+              ← رجوع
+            </Button>
+            <Card className="border-border/30 bg-card/80">
+              <CardHeader>
+                <div className="flex items-center gap-4">
+                  <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
+                    <Phone className="h-7 w-7 text-primary" />
+                  </div>
+                  <div>
+                    <CardTitle className="font-mono" dir="ltr">{selectedCustomer.phone}</CardTitle>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      {selectedCustomer.total_subs} اشتراك • {selectedCustomer.active_subs} نشط
+                    </p>
+                  </div>
+                </div>
+              </CardHeader>
+            </Card>
+
+            {selectedCustomer.subscriptions.map(sub => (
+              <Card key={sub.id} className="border-border/30 bg-card/80">
+                <CardContent className="p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-semibold">{sub.package_name}</h3>
+                    {statusBadge(sub.status)}
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 text-sm">
+                    <div className="p-2 rounded bg-muted/30">
+                      <span className="text-xs text-muted-foreground block">اسم المستخدم</span>
+                      <span className="font-mono" dir="ltr">{sub.username || "-"}</span>
+                    </div>
+                    <div className="p-2 rounded bg-muted/30">
+                      <span className="text-xs text-muted-foreground block">كلمة المرور</span>
+                      <span className="font-mono" dir="ltr">{sub.password || "-"}</span>
+                    </div>
+                    <div className="p-2 rounded bg-muted/30">
+                      <span className="text-xs text-muted-foreground block">السيرفر</span>
+                      <span className="font-mono text-xs" dir="ltr">{sub.host || "-"}</span>
+                    </div>
+                    <div className="p-2 rounded bg-muted/30">
+                      <span className="text-xs text-muted-foreground block">المدة</span>
+                      <span>{sub.duration_months} شهر</span>
+                    </div>
+                    <div className="p-2 rounded bg-muted/30">
+                      <span className="text-xs text-muted-foreground block">تاريخ التفعيل</span>
+                      <span className="text-xs">{sub.activated_at ? formatDate(sub.activated_at) : "-"}</span>
+                    </div>
+                    <div className="p-2 rounded bg-muted/30">
+                      <span className="text-xs text-muted-foreground block">تاريخ الانتهاء</span>
+                      <span className="text-xs">{sub.expires_at ? formatDate(sub.expires_at) : "-"}</span>
+                    </div>
+                  </div>
+                  {sub.m3u_link && (
+                    <div className="p-2 rounded bg-muted/30">
+                      <span className="text-xs text-muted-foreground block mb-1">رابط M3U</span>
+                      <span className="font-mono text-xs break-all" dir="ltr">{sub.m3u_link}</span>
+                    </div>
+                  )}
+                  {sub.iptv_sub_id && (
+                    <div className="p-2 rounded bg-muted/30">
+                      <span className="text-xs text-muted-foreground block">IPTV ID</span>
+                      <span className="font-mono text-xs" dir="ltr">{sub.iptv_sub_id}</span>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+
+        {/* ═══ ALERTS ═══ */}
         {tab === "alerts" && (
           <div className="space-y-3">
             {alerts.length === 0 ? (
-              <Card className="border-border/50 bg-card/80 text-center py-8">
-                <CardContent><p className="text-muted-foreground">لا توجد تنبيهات 🎉</p></CardContent>
+              <Card className="border-border/30 bg-card/80 text-center py-12">
+                <CardContent>
+                  <Bell className="h-12 w-12 mx-auto text-muted-foreground/30 mb-3" />
+                  <p className="text-muted-foreground">لا توجد تنبيهات 🎉</p>
+                </CardContent>
               </Card>
             ) : alerts.map(alert => (
-              <Card key={alert.id} className={`border-border/50 ${alert.resolved ? "bg-card/50 opacity-60" : "bg-card/80 border-yellow-600/30"}`}>
+              <Card key={alert.id} className={`border-border/30 ${alert.resolved ? "bg-card/50 opacity-60" : "bg-card/80 border-yellow-600/20"}`}>
                 <CardContent className="p-4">
-                  <div className="flex items-start justify-between">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <AlertTriangle className="h-4 w-4 text-yellow-400" />
+                  <div className="flex items-start gap-3">
+                    <AlertTriangle className={`h-4 w-4 mt-0.5 shrink-0 ${alert.resolved ? "text-muted-foreground" : "text-yellow-400"}`} />
+                    <div className="flex-1 space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <Badge variant="outline" className="text-xs">{alert.type}</Badge>
+                        {alert.resolved && <Badge variant="secondary" className="text-xs">تم الحل</Badge>}
                         <span className="text-xs text-muted-foreground">{formatDate(alert.created_at)}</span>
                       </div>
                       <p className="text-sm">{alert.message}</p>
@@ -266,6 +748,48 @@ export default function AdminPage() {
               </Card>
             ))}
           </div>
+        )}
+
+        {/* ═══ WEBHOOK LOGS ═══ */}
+        {tab === "logs" && (
+          <Card className="border-border/30 bg-card/80 overflow-hidden">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base flex items-center gap-2">
+                <FileText className="h-4 w-4 text-primary" /> سجل الويب هوك
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="text-right">النوع</TableHead>
+                      <TableHead className="text-right">المصدر</TableHead>
+                      <TableHead className="text-right">التاريخ</TableHead>
+                      <TableHead className="text-right">التفاصيل</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {webhookLogs.map((log: any) => (
+                      <TableRow key={log.id}>
+                        <TableCell className="text-sm">{log.event_type || "-"}</TableCell>
+                        <TableCell><Badge variant="outline" className="text-xs">{log.source || "-"}</Badge></TableCell>
+                        <TableCell className="text-xs whitespace-nowrap">{formatDate(log.created_at)}</TableCell>
+                        <TableCell className="max-w-[300px]">
+                          <pre className="text-xs text-muted-foreground overflow-hidden text-ellipsis whitespace-nowrap">
+                            {JSON.stringify(log.payload)?.slice(0, 100)}...
+                          </pre>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {webhookLogs.length === 0 && (
+                      <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground py-8">لا توجد سجلات</TableCell></TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
         )}
       </div>
     </div>
