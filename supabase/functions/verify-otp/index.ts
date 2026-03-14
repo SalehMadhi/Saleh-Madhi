@@ -5,16 +5,79 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-function normalizePhone(phone: string): string {
-  let p = phone.replace(/[\s\-\(\)\.]/g, "").replace(/[^\d+]/g, "");
-  if (p.startsWith("+")) p = p.slice(1);
-  if (p.startsWith("00")) p = p.slice(2);
-  p = p.replace(/[^\d]/g, "");
-  if (p.startsWith("05") && p.length === 10) return "966" + p.slice(1);
-  if (p.startsWith("5") && p.length === 9) return "966" + p;
-  if (p.startsWith("01") && p.length === 11) return "20" + p.slice(1);
-  if (p.startsWith("0")) return "966" + p.slice(1);
-  return p;
+const INVALID_PHONE_ERROR = "الرقم غير صحيح";
+
+const COUNTRY_CODES = [
+  "966", "971", "965", "973", "974", "968", "20", "962", "961", "964",
+  "967", "963", "249", "218", "216", "213", "212", "970", "90", "1",
+  "44", "49", "33", "91", "92",
+].sort((a, b) => b.length - a.length);
+
+const ARABIC_TO_LATIN_DIGITS: Record<string, string> = {
+  "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4",
+  "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9",
+  "۰": "0", "۱": "1", "۲": "2", "۳": "3", "۴": "4",
+  "۵": "5", "۶": "6", "۷": "7", "۸": "8", "۹": "9",
+};
+
+function toLatinDigits(value: string): string {
+  return value.replace(/[٠-٩۰-۹]/g, (digit) => ARABIC_TO_LATIN_DIGITS[digit] ?? digit);
+}
+
+function hasInvalidPhoneInput(value: string): boolean {
+  if (!value) return true;
+  if (/[\p{L}]/u.test(value)) return true;
+  return /[^0-9+\s().-]/.test(value);
+}
+
+function normalizePhoneWithValidation(phone: string, defaultCountryCode = "966"): { normalized?: string; error?: string } {
+  if (!phone || typeof phone !== "string") {
+    return { error: "رقم الجوال مطلوب" };
+  }
+
+  const raw = toLatinDigits(phone.trim());
+  if (!raw || hasInvalidPhoneInput(raw)) {
+    return { error: INVALID_PHONE_ERROR };
+  }
+
+  const plusCount = raw.match(/\+/g)?.length ?? 0;
+  if (plusCount > 1 || (raw.includes("+") && !raw.startsWith("+"))) {
+    return { error: INVALID_PHONE_ERROR };
+  }
+
+  let cleaned = raw.replace(/[\s\-\(\)\.]/g, "");
+  if (cleaned.startsWith("+")) cleaned = cleaned.slice(1);
+  if (cleaned.startsWith("00")) cleaned = cleaned.slice(2);
+  cleaned = cleaned.replace(/[^\d]/g, "");
+
+  if (cleaned.length < 7 || cleaned.length > 15) {
+    return { error: INVALID_PHONE_ERROR };
+  }
+
+  if (cleaned.startsWith("05") && cleaned.length === 10) {
+    return { normalized: "966" + cleaned.slice(1) };
+  }
+
+  if (cleaned.startsWith("5") && cleaned.length === 9) {
+    return { normalized: "966" + cleaned };
+  }
+
+  for (const code of COUNTRY_CODES) {
+    if (!cleaned.startsWith(code)) continue;
+    const local = cleaned.slice(code.length);
+    if (local.length < 7 || local.length > 12) return { error: INVALID_PHONE_ERROR };
+    return { normalized: cleaned };
+  }
+
+  if (cleaned.startsWith("01") && cleaned.length === 11) {
+    return { normalized: "20" + cleaned.slice(1) };
+  }
+
+  if (cleaned.startsWith("0") && cleaned.length > 1) {
+    return { normalized: defaultCountryCode + cleaned.slice(1) };
+  }
+
+  return { normalized: defaultCountryCode + cleaned };
 }
 
 Deno.serve(async (req) => {
@@ -25,26 +88,34 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json().catch(() => ({}));
     const phone = typeof body.phone === "string" ? body.phone : "";
-    const code = typeof body.code === "string" ? body.code : "";
+    const code = typeof body.code === "string" ? body.code.trim() : "";
     const name = typeof body.name === "string" ? body.name.trim() : "";
     const mode = body.mode === "register" ? "register" : "login";
     const deviceInfo = typeof body.device_info === "object" && body.device_info ? body.device_info : {};
 
-    if (!phone || !code) {
-      return new Response(JSON.stringify({ error: "البيانات مطلوبة" }), {
+    const phoneResult = normalizePhoneWithValidation(phone);
+    if (!phoneResult.normalized) {
+      return new Response(JSON.stringify({ error: phoneResult.error ?? INVALID_PHONE_ERROR }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    if (mode === "register" && name.length < 2) {
+    if (!/^\d{6}$/.test(code)) {
+      return new Response(JSON.stringify({ error: "رمز التحقق غير صحيح" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (mode === "register" && (name.length < 2 || name.length > 100)) {
       return new Response(JSON.stringify({ error: "يرجى إدخال الاسم بشكل صحيح" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const normalizedPhone = normalizePhone(phone);
+    const normalizedPhone = phoneResult.normalized;
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
