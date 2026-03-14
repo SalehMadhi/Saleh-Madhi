@@ -300,9 +300,11 @@ export default function AdminPage() {
       return;
     }
 
-    const rows = filteredCustomers.flatMap((customer) => {
+    const rows: Record<string, string | number>[] = [];
+
+    for (const customer of filteredCustomers) {
       if (!customer.subscriptions.length) {
-        return [{
+        rows.push({
           "اسم العميل": customer.name || "بدون اسم",
           "رقم الجوال": customer.phone,
           "نوع الجهاز": customer.device_type || "",
@@ -315,30 +317,39 @@ export default function AdminPage() {
           "كلمة المرور": "",
           "Host": "",
           "M3U": "",
+          "اسم الباقة": "",
+          "مدة الاشتراك": "",
+          "تاريخ التفعيل": "",
+          "تاريخ الانتهاء": "",
           "تاريخ التسجيل": customer.created_at || "",
           "آخر نشاط": customer.updated_at || "",
-        }];
+        });
+        continue;
       }
 
-      return customer.subscriptions.map((sub) => ({
-        "اسم العميل": customer.name || "بدون اسم",
-        "رقم الجوال": customer.phone,
-        "نوع الجهاز": customer.device_type || "",
-        "نظام التشغيل": customer.device_os || "",
-        "الدولة": customer.country || "",
-        "المدينة": customer.city || "",
-        "عنوان IP": customer.ip_address || "",
-        "الحالة": sub.status,
-        "اسم المستخدم": sub.username || "",
-        "كلمة المرور": sub.password || "",
-        "Host": sub.host || "",
-        "M3U": sub.m3u_link || "",
-        "اسم الباقة": sub.package_name || "",
-        "مدة الاشتراك": sub.duration_months,
-        "تاريخ التفعيل": sub.activated_at || "",
-        "تاريخ الانتهاء": sub.expires_at || "",
-      }));
-    });
+      for (const sub of customer.subscriptions) {
+        rows.push({
+          "اسم العميل": customer.name || "بدون اسم",
+          "رقم الجوال": customer.phone,
+          "نوع الجهاز": customer.device_type || "",
+          "نظام التشغيل": customer.device_os || "",
+          "الدولة": customer.country || "",
+          "المدينة": customer.city || "",
+          "عنوان IP": customer.ip_address || "",
+          "الحالة": sub.status,
+          "اسم المستخدم": sub.username || "",
+          "كلمة المرور": sub.password || "",
+          "Host": sub.host || "",
+          "M3U": sub.m3u_link || "",
+          "اسم الباقة": sub.package_name || "",
+          "مدة الاشتراك": sub.duration_months,
+          "تاريخ التفعيل": sub.activated_at || "",
+          "تاريخ الانتهاء": sub.expires_at || "",
+          "تاريخ التسجيل": customer.created_at || "",
+          "آخر نشاط": customer.updated_at || "",
+        });
+      }
+    }
 
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
