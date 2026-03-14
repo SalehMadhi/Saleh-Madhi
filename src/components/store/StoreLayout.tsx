@@ -218,6 +218,12 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
             active={location.pathname === '/privacy'}
             onClick={() => { navigate('/privacy'); setSidebarOpen(false); }}
           />
+          <MenuItem
+            icon="👤"
+            label="حسابي"
+            active={location.pathname === '/my-account'}
+            onClick={() => { navigate('/my-account'); setSidebarOpen(false); }}
+          />
 
           {/* Divider */}
           <div className="mx-5 my-2 h-px bg-border/30" />
