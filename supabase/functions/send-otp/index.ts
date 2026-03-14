@@ -28,6 +28,7 @@ Deno.serve(async (req) => {
     }
 
     const normalizedPhone = normalizePhone(phone);
+    console.log("[send-otp] Normalized phone:", normalizedPhone);
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
@@ -62,18 +63,33 @@ Deno.serve(async (req) => {
     });
 
     // Send via WhatsApp
-    const KARZOUN_APP_KEY = Deno.env.get("KARZOUN_APP_KEY")!;
-    const KARZOUN_AUTH_KEY = Deno.env.get("KARZOUN_AUTH_KEY")!;
+    const KARZOUN_APP_KEY = Deno.env.get("KARZOUN_APP_KEY");
+    const KARZOUN_AUTH_KEY = Deno.env.get("KARZOUN_AUTH_KEY");
+
+    console.log("[send-otp] KARZOUN_APP_KEY exists:", !!KARZOUN_APP_KEY);
+    console.log("[send-otp] KARZOUN_AUTH_KEY exists:", !!KARZOUN_AUTH_KEY);
 
     const message = `🔐 رمز التحقق الخاص بك: ${code}\n\nصالح لمدة 5 دقائق.\nلا تشاركه مع أحد.`;
 
-    await fetch("https://karzoun.app/api/create-message", {
+    const karzounBody = {
+      appkey: KARZOUN_APP_KEY,
+      authkey: KARZOUN_AUTH_KEY,
+      to: normalizedPhone,
+      message,
+    };
+    console.log("[send-otp] Karzoun request body:", JSON.stringify({ ...karzounBody, appkey: "***", authkey: "***" }));
+
+    const karzounRes = await fetch("https://karzoun.app/api/create-message", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ appkey: KARZOUN_APP_KEY, authkey: KARZOUN_AUTH_KEY, to: normalizedPhone, message }),
+      body: JSON.stringify(karzounBody),
     });
 
-    return new Response(JSON.stringify({ success: true, message: "تم إرسال رمز التحقق عبر واتساب" }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const karzounData = await karzounRes.text();
+    console.log("[send-otp] Karzoun response status:", karzounRes.status);
+    console.log("[send-otp] Karzoun response body:", karzounData);
+
+    return new Response(JSON.stringify({ success: true, message: "تم إرسال رمز التحقق عبر واتساب", karzoun_status: karzounRes.status }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
   } catch (e: any) {
     console.error("[send-otp] Error:", e);
