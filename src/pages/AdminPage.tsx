@@ -144,9 +144,11 @@ export default function AdminPage() {
 
   // Create dialogs
   const [showCreateOrder, setShowCreateOrder] = useState(false);
-  const [createOrderForm, setCreateOrderForm] = useState<Record<string, any>>({ salla_order_id: '', customer_name: '', customer_phone: '', product_name: '', amount: 0, duration_months: 1, status: 'pending' });
+  const [createOrderForm, setCreateOrderForm] = useState<Record<string, any>>({ salla_order_id: '', customer_name: '', customer_phone: '', product_name: '', amount: '', duration_months: 1, status: 'pending' });
   const [showCreateCustomer, setShowCreateCustomer] = useState(false);
   const [createCustomerForm, setCreateCustomerForm] = useState<{ name: string; phone: string }>({ name: '', phone: '' });
+  const [customerSearchLoading, setCustomerSearchLoading] = useState(false);
+  const [customerFound, setCustomerFound] = useState<boolean | null>(null);
 
   // Auth check
   useEffect(() => {
