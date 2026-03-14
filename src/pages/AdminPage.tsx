@@ -1014,6 +1014,86 @@ export default function AdminPage() {
             </CardContent>
           </Card>
         )}
+
+        {/* ═══ EDIT ORDER DIALOG ═══ */}
+        <Dialog open={!!editingOrder} onOpenChange={(open) => !open && setEditingOrder(null)}>
+          <DialogContent className="max-w-lg" dir="rtl">
+            <DialogHeader>
+              <DialogTitle>تعديل الطلب #{editingOrder?.salla_order_id}</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3 max-h-[60vh] overflow-y-auto">
+              {[
+                { key: 'salla_order_id', label: 'رقم الطلب' },
+                { key: 'customer_name', label: 'اسم العميل' },
+                { key: 'customer_phone', label: 'رقم الجوال' },
+                { key: 'product_name', label: 'اسم المنتج' },
+                { key: 'amount', label: 'المبلغ', type: 'number' },
+                { key: 'duration_months', label: 'المدة (أشهر)', type: 'number' },
+                { key: 'error_message', label: 'رسالة الخطأ' },
+              ].map(({ key, label, type }) => (
+                <div key={key} className="space-y-1">
+                  <label className="text-xs text-muted-foreground">{label}</label>
+                  <Input
+                    type={type || 'text'}
+                    value={editOrderForm[key] ?? ''}
+                    onChange={e => setEditOrderForm(prev => ({ ...prev, [key]: type === 'number' ? Number(e.target.value) : e.target.value }))}
+                    dir={key.includes('phone') ? 'ltr' : 'auto'}
+                  />
+                </div>
+              ))}
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">الحالة</label>
+                <select
+                  value={editOrderForm.status || 'pending'}
+                  onChange={e => setEditOrderForm(prev => ({ ...prev, status: e.target.value }))}
+                  className="w-full h-10 rounded-md border border-border bg-background px-3 text-sm"
+                >
+                  <option value="pending">معلق</option>
+                  <option value="completed">مكتمل</option>
+                  <option value="failed">فاشل</option>
+                </select>
+              </div>
+            </div>
+            <DialogFooter className="gap-2">
+              <Button variant="outline" onClick={() => setEditingOrder(null)}>إلغاء</Button>
+              <Button onClick={handleSaveOrder} disabled={saving}>
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'حفظ التغييرات'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* ═══ EDIT CUSTOMER DIALOG ═══ */}
+        <Dialog open={!!editingCustomer} onOpenChange={(open) => !open && setEditingCustomer(null)}>
+          <DialogContent className="max-w-sm" dir="rtl">
+            <DialogHeader>
+              <DialogTitle>تعديل بيانات العميل</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">الاسم</label>
+                <Input
+                  value={editCustomerForm.name}
+                  onChange={e => setEditCustomerForm(prev => ({ ...prev, name: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">رقم الجوال</label>
+                <Input
+                  value={editCustomerForm.phone}
+                  onChange={e => setEditCustomerForm(prev => ({ ...prev, phone: e.target.value }))}
+                  dir="ltr"
+                />
+              </div>
+            </div>
+            <DialogFooter className="gap-2">
+              <Button variant="outline" onClick={() => setEditingCustomer(null)}>إلغاء</Button>
+              <Button onClick={handleSaveCustomer} disabled={saving}>
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'حفظ التغييرات'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
