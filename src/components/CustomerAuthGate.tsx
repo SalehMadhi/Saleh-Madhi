@@ -429,15 +429,15 @@ const CustomerAuthGate: React.FC<Props> = ({
                 <Input
                   type="text"
                   inputMode="numeric"
-                  placeholder="000000"
+                  placeholder="0000"
                   value={otp}
                   onChange={(e) => {
-                    setOtp(e.target.value.replace(/\D/g, '').slice(0, 6));
+                    setOtp(e.target.value.replace(/\D/g, '').slice(0, 4));
                     if (authError) setAuthError('');
                   }}
                   className="text-center text-3xl tracking-[0.6em] font-mono h-14"
                   dir="ltr"
-                  maxLength={6}
+                  maxLength={4}
                   autoFocus
                 />
 
