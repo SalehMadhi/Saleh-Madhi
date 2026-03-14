@@ -364,6 +364,7 @@ const CustomerAuthGate: React.FC<Props> = ({
                       const nextValue = e.target.value;
                       setPhone(nextValue);
                       setPhoneError(hasInvalidPhoneInput(nextValue) ? GENERIC_PHONE_ERROR : '');
+                      if (authError) setAuthError('');
                     }}
                     className="text-center text-lg tracking-wider font-mono"
                     dir="ltr"
