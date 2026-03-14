@@ -46,6 +46,7 @@ const CustomerAuthGate: React.FC<Props> = ({
   const [loading, setLoading] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [phoneError, setPhoneError] = useState('');
+  const [authError, setAuthError] = useState('');
 
   useEffect(() => {
     if (cooldown <= 0) return;
