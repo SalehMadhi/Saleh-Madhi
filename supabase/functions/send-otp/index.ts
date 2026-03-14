@@ -66,22 +66,23 @@ Deno.serve(async (req) => {
     const KARZOUN_APP_KEY = Deno.env.get("KARZOUN_APP_KEY");
     const KARZOUN_AUTH_KEY = Deno.env.get("KARZOUN_AUTH_KEY");
 
-    console.log("[send-otp] KARZOUN_APP_KEY exists:", !!KARZOUN_APP_KEY);
-    console.log("[send-otp] KARZOUN_AUTH_KEY exists:", !!KARZOUN_AUTH_KEY);
+    console.log("[send-otp] KARZOUN_APP_KEY first 8 chars:", KARZOUN_APP_KEY?.slice(0, 8));
+    console.log("[send-otp] KARZOUN_AUTH_KEY first 8 chars:", KARZOUN_AUTH_KEY?.slice(0, 8));
 
     const message = `🔐 رمز التحقق الخاص بك: ${code}\n\nصالح لمدة 5 دقائق.\nلا تشاركه مع أحد.`;
 
-    const formData = new FormData();
-    formData.append("appkey", KARZOUN_APP_KEY || "");
-    formData.append("authkey", KARZOUN_AUTH_KEY || "");
-    formData.append("to", normalizedPhone);
-    formData.append("message", message);
+    const params = new URLSearchParams();
+    params.append("appkey", KARZOUN_APP_KEY || "");
+    params.append("authkey", KARZOUN_AUTH_KEY || "");
+    params.append("to", normalizedPhone);
+    params.append("message", message);
 
     console.log("[send-otp] Sending to Karzoun, phone:", normalizedPhone);
 
     const karzounRes = await fetch("https://karzoun.app/api/send", {
       method: "POST",
-      body: formData,
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: params.toString(),
     });
 
     const karzounData = await karzounRes.text();
