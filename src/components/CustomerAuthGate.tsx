@@ -112,19 +112,25 @@ const CustomerAuthGate: React.FC<Props> = ({
   const handleSendOtp = async () => {
     if (loading) return;
 
+    setAuthError('');
+
     if (mode === 'register' && (!name.trim() || name.trim().length < 2)) {
-      toast.error('يرجى إدخال الاسم');
+      const message = 'يرجى إدخال الاسم';
+      setAuthError(message);
+      toast.error(message);
       return;
     }
 
     if (hasInvalidPhoneInput(phone)) {
       setPhoneError(GENERIC_PHONE_ERROR);
+      setAuthError(GENERIC_PHONE_ERROR);
       toast.error(GENERIC_PHONE_ERROR);
       return;
     }
 
     const phoneResult = validatePhone();
     if (!phoneResult) {
+      setAuthError(GENERIC_PHONE_ERROR);
       toast.error(GENERIC_PHONE_ERROR);
       return;
     }
@@ -140,15 +146,20 @@ const CustomerAuthGate: React.FC<Props> = ({
 
       if (!res.ok) {
         if (typeof data.wait === 'number') setCooldown(data.wait);
-        toast.error(mapApiError(res.status, data, 'تعذر إرسال رمز التحقق'));
+        const message = mapApiError(res.status, data, 'تعذر إرسال رمز التحقق');
+        setAuthError(message);
+        toast.error(message);
         return;
       }
 
+      setAuthError('');
       toast.success('تم إرسال رمز التحقق عبر واتساب ✅');
       setStep('otp');
       setCooldown(60);
     } catch (error) {
-      toast.error(mapClientError(error, 'حدث خطأ'));
+      const message = mapClientError(error, 'حدث خطأ');
+      setAuthError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
