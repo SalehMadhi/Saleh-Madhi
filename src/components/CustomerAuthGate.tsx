@@ -371,6 +371,7 @@ const CustomerAuthGate: React.FC<Props> = ({
                     maxLength={18}
                   />
                   {phoneError && <p className="text-xs text-destructive">{phoneError}</p>}
+                  {authError && <p className="text-xs text-destructive text-center">{authError}</p>}
                   <p className="text-[11px] text-muted-foreground">
                     ملاحظة: يجب أن يكون رقم الجوال مطابقًا لرقمك المستخدم في سلة حتى يتم جلب بيانات اشتراكك.
                   </p>
