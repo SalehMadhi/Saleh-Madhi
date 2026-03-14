@@ -243,6 +243,56 @@ export default function AdminPage() {
     }
   };
 
+  const openEditOrder = (order: Order) => {
+    setEditOrderForm({
+      salla_order_id: order.salla_order_id,
+      customer_name: order.customer_name || '',
+      customer_phone: order.customer_phone,
+      product_name: order.product_name || '',
+      amount: order.amount,
+      duration_months: order.duration_months,
+      status: order.status,
+      error_message: order.error_message || '',
+    });
+    setEditingOrder(order);
+  };
+
+  const handleSaveOrder = async () => {
+    if (!editingOrder) return;
+    setSaving(true);
+    try {
+      await apiFetch("update_order", "POST", { order_id: editingOrder.id, ...editOrderForm });
+      toast.success("تم تحديث الطلب ✅");
+      setEditingOrder(null);
+      await loadData();
+    } catch (e: any) {
+      toast.error("فشل التحديث: " + e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const openEditCustomer = (customer: Customer) => {
+    setEditCustomerForm({ name: customer.name || '', phone: customer.phone });
+    setEditingCustomer(customer);
+  };
+
+  const handleSaveCustomer = async () => {
+    if (!editingCustomer?.id) return;
+    setSaving(true);
+    try {
+      await apiFetch("update_customer", "POST", { customer_id: editingCustomer.id, ...editCustomerForm });
+      toast.success("تم تحديث بيانات العميل ✅");
+      setEditingCustomer(null);
+      setSelectedCustomer(null);
+      await loadData();
+    } catch (e: any) {
+      toast.error("فشل التحديث: " + e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const formatDate = (d: string) => new Date(d).toLocaleDateString("ar-SA", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
   const statusBadge = (status: string) => {
