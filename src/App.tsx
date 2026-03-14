@@ -15,6 +15,8 @@ const SpeedPage = lazy(() => import("./pages/SpeedPage"));
 const FreeTrialPage = lazy(() => import("./pages/FreeTrialPage"));
 const FaqPage = lazy(() => import("./pages/FaqPage"));
 const PrivacyPage = lazy(() => import("./pages/PrivacyPage"));
+const MyAccountPage = lazy(() => import("./pages/MyAccountPage"));
+const AdminPage = lazy(() => import("./pages/AdminPage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
@@ -34,6 +36,8 @@ const AnimatedRoutes = () => {
           <Route path="/free-trial" element={<FreeTrialPage />} />
           <Route path="/faq" element={<FaqPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/my-account" element={<MyAccountPage />} />
+          <Route path="/admin" element={<AdminPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>

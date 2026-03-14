@@ -14,7 +14,179 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      admin_alerts: {
+        Row: {
+          created_at: string
+          details: Json | null
+          id: string
+          message: string
+          resolved: boolean | null
+          type: string
+        }
+        Insert: {
+          created_at?: string
+          details?: Json | null
+          id?: string
+          message: string
+          resolved?: boolean | null
+          type: string
+        }
+        Update: {
+          created_at?: string
+          details?: Json | null
+          id?: string
+          message?: string
+          resolved?: boolean | null
+          type?: string
+        }
+        Relationships: []
+      }
+      orders: {
+        Row: {
+          amount: number | null
+          created_at: string
+          currency: string | null
+          customer_name: string | null
+          customer_phone: string
+          duration_months: number
+          error_message: string | null
+          id: string
+          product_name: string | null
+          retry_count: number | null
+          salla_order_id: string
+          salla_product_id: string | null
+          status: string
+          subscription_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          amount?: number | null
+          created_at?: string
+          currency?: string | null
+          customer_name?: string | null
+          customer_phone: string
+          duration_months?: number
+          error_message?: string | null
+          id?: string
+          product_name?: string | null
+          retry_count?: number | null
+          salla_order_id: string
+          salla_product_id?: string | null
+          status?: string
+          subscription_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount?: number | null
+          created_at?: string
+          currency?: string | null
+          customer_name?: string | null
+          customer_phone?: string
+          duration_months?: number
+          error_message?: string | null
+          id?: string
+          product_name?: string | null
+          retry_count?: number | null
+          salla_order_id?: string
+          salla_product_id?: string | null
+          status?: string
+          subscription_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      otp_codes: {
+        Row: {
+          code: string
+          created_at: string
+          expires_at: string
+          id: string
+          phone: string
+          verified: boolean | null
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          phone: string
+          verified?: boolean | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          phone?: string
+          verified?: boolean | null
+        }
+        Relationships: []
+      }
+      subscriptions: {
+        Row: {
+          activated_at: string | null
+          created_at: string
+          duration_months: number
+          expires_at: string | null
+          host: string | null
+          id: string
+          iptv_sub_id: string | null
+          m3u_link: string | null
+          package_name: string | null
+          password: string | null
+          phone: string
+          salla_order_id: string | null
+          salla_product_id: string | null
+          status: string
+          updated_at: string
+          username: string | null
+        }
+        Insert: {
+          activated_at?: string | null
+          created_at?: string
+          duration_months?: number
+          expires_at?: string | null
+          host?: string | null
+          id?: string
+          iptv_sub_id?: string | null
+          m3u_link?: string | null
+          package_name?: string | null
+          password?: string | null
+          phone: string
+          salla_order_id?: string | null
+          salla_product_id?: string | null
+          status?: string
+          updated_at?: string
+          username?: string | null
+        }
+        Update: {
+          activated_at?: string | null
+          created_at?: string
+          duration_months?: number
+          expires_at?: string | null
+          host?: string | null
+          id?: string
+          iptv_sub_id?: string | null
+          m3u_link?: string | null
+          package_name?: string | null
+          password?: string | null
+          phone?: string
+          salla_order_id?: string | null
+          salla_product_id?: string | null
+          status?: string
+          updated_at?: string
+          username?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
