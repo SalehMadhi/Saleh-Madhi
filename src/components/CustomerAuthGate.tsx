@@ -6,10 +6,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
 import { Loader2, Phone, Shield, ArrowRight, MessageCircle, UserPlus } from 'lucide-react';
 import { useCustomer } from '@/contexts/CustomerContext';
-import { normalizePhone } from '@/lib/phoneUtils';
+import { hasInvalidPhoneInput, normalizePhone } from '@/lib/phoneUtils';
 import logoIcon from '@/assets/logo-icon-transparent.png';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+const GENERIC_PHONE_ERROR = 'الرقم غير صحيح';
 
 interface Props {
   children: React.ReactNode;
