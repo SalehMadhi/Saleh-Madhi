@@ -716,7 +716,14 @@ export default function AdminPage() {
         {/* ═══ CUSTOMERS ═══ */}
         {tab === "customers" && !selectedCustomer && (
           <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">{filteredCustomers.length} عميل</p>
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <p className="text-sm text-muted-foreground">{filteredCustomers.length} عميل</p>
+              <Button variant="outline" size="sm" className="gap-2" onClick={exportCustomersToExcel}>
+                <Download className="h-4 w-4" />
+                تصدير Excel
+              </Button>
+            </div>
+
             <div className="grid gap-3">
               {filteredCustomers.map(customer => (
                 <Card
