@@ -261,6 +261,7 @@ const CustomerAuthGate: React.FC<Props> = ({
               onClick={() => {
                 setStep('info');
                 setOtp('');
+                setAuthError('');
               }}
             >
               رجوع
