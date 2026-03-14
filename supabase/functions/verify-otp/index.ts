@@ -23,20 +23,36 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { phone, code, name, device_info } = await req.json();
+    const body = await req.json().catch(() => ({}));
+    const phone = typeof body.phone === "string" ? body.phone : "";
+    const code = typeof body.code === "string" ? body.code : "";
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    const mode = body.mode === "register" ? "register" : "login";
+    const deviceInfo = typeof body.device_info === "object" && body.device_info ? body.device_info : {};
+
     if (!phone || !code) {
-      return new Response(JSON.stringify({ error: "البيانات مطلوبة" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ error: "البيانات مطلوبة" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (mode === "register" && name.length < 2) {
+      return new Response(JSON.stringify({ error: "يرجى إدخال الاسم بشكل صحيح" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     const normalizedPhone = normalizePhone(phone);
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
     // Find valid OTP
-    const { data: otp } = await supabase
+    const { data: otp, error: otpError } = await supabase
       .from("otp_codes")
       .select("*")
       .eq("phone", normalizedPhone)
@@ -47,72 +63,111 @@ Deno.serve(async (req) => {
       .limit(1)
       .maybeSingle();
 
+    if (otpError) throw otpError;
+
     if (!otp) {
-      return new Response(JSON.stringify({ error: "رمز التحقق غير صحيح أو منتهي الصلاحية" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ error: "رمز التحقق غير صحيح أو منتهي الصلاحية" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
-    // Mark OTP as verified
-    await supabase.from("otp_codes").update({ verified: true }).eq("id", otp.id);
+    const clientIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      req.headers.get("cf-connecting-ip") ||
+      req.headers.get("x-real-ip") ||
+      null;
 
-    // Get client IP from headers
-    const clientIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || 
-                     req.headers.get("cf-connecting-ip") || 
-                     req.headers.get("x-real-ip") || null;
+    const detectedCountry = req.headers.get("cf-ipcountry") ||
+      req.headers.get("x-vercel-ip-country") ||
+      req.headers.get("x-country") ||
+      (typeof deviceInfo.country === "string" ? deviceInfo.country : null) ||
+      null;
 
-    // Build customer upsert data
-    const customerData: Record<string, any> = {
-      phone: normalizedPhone,
+    const detectedCity = req.headers.get("x-vercel-ip-city") ||
+      req.headers.get("x-city") ||
+      (typeof deviceInfo.city === "string" ? deviceInfo.city : null) ||
+      null;
+
+    const updateData: Record<string, unknown> = {
       updated_at: new Date().toISOString(),
+      device_type: typeof deviceInfo.device_type === "string" ? deviceInfo.device_type : null,
+      device_os: typeof deviceInfo.device_os === "string" ? deviceInfo.device_os : null,
+      user_agent: typeof deviceInfo.user_agent === "string" ? deviceInfo.user_agent.slice(0, 500) : null,
+      ip_address: clientIp,
+      city: detectedCity,
+      country: detectedCountry,
     };
 
-    if (name) customerData.name = name;
-    if (device_info?.device_type) customerData.device_type = device_info.device_type;
-    if (device_info?.device_os) customerData.device_os = device_info.device_os;
-    if (device_info?.user_agent) customerData.user_agent = device_info.user_agent?.slice(0, 500);
-    if (clientIp) customerData.ip_address = clientIp;
+    let customer: any = null;
 
-    // Upsert customer - only update name if provided (new registration)
-    if (name) {
-      await supabase.from("customers").upsert(customerData, { onConflict: "phone" });
+    if (mode === "register") {
+      const customerData = {
+        ...updateData,
+        phone: normalizedPhone,
+        name,
+      };
+
+      const { error: upsertError } = await supabase
+        .from("customers")
+        .upsert(customerData, { onConflict: "phone" });
+
+      if (upsertError) throw upsertError;
     } else {
-      // Login only - update device info but not name
-      const { data: existing } = await supabase
+      const { data: existingCustomer, error: existingError } = await supabase
         .from("customers")
         .select("id")
         .eq("phone", normalizedPhone)
         .maybeSingle();
-      
-      if (existing) {
-        // Update device info on login
-        const updateData: Record<string, any> = { updated_at: new Date().toISOString() };
-        if (device_info?.device_type) updateData.device_type = device_info.device_type;
-        if (device_info?.device_os) updateData.device_os = device_info.device_os;
-        if (device_info?.user_agent) updateData.user_agent = device_info.user_agent?.slice(0, 500);
-        if (clientIp) updateData.ip_address = clientIp;
-        
-        await supabase.from("customers").update(updateData).eq("phone", normalizedPhone);
+
+      if (existingError) throw existingError;
+
+      if (!existingCustomer) {
+        return new Response(JSON.stringify({ error: "أنت لست مسجلاً" }), {
+          status: 404,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
       }
+
+      const { error: updateError } = await supabase
+        .from("customers")
+        .update(updateData)
+        .eq("phone", normalizedPhone);
+
+      if (updateError) throw updateError;
     }
 
-    // Check if customer exists
-    const { data: customer } = await supabase
+    // Mark OTP as verified only after successful account handling
+    const { error: otpUpdateError } = await supabase
+      .from("otp_codes")
+      .update({ verified: true })
+      .eq("id", otp.id);
+
+    if (otpUpdateError) throw otpUpdateError;
+
+    const { data: customerData, error: customerError } = await supabase
       .from("customers")
       .select("*")
       .eq("phone", normalizedPhone)
       .maybeSingle();
 
-    // Fetch subscriptions
-    const { data: subscriptions } = await supabase
+    if (customerError) throw customerError;
+    customer = customerData;
+
+    const { data: subscriptions, error: subscriptionsError } = await supabase
       .from("subscriptions")
       .select("*")
       .eq("phone", normalizedPhone)
       .order("created_at", { ascending: false });
 
+    if (subscriptionsError) throw subscriptionsError;
+
     return new Response(JSON.stringify({
       success: true,
       phone: normalizedPhone,
-      customer: customer ? { id: customer.id, name: customer.name, phone: customer.phone } : null,
-      subscriptions: subscriptions?.map(s => ({
+      customer: customer
+        ? { id: customer.id, name: customer.name, phone: customer.phone }
+        : null,
+      subscriptions: subscriptions?.map((s) => ({
         id: s.id,
         username: s.username,
         password: s.password,
@@ -124,10 +179,15 @@ Deno.serve(async (req) => {
         activated_at: s.activated_at,
         expires_at: s.expires_at,
       })) || [],
-    }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-
+    }), {
+      status: 200,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   } catch (e: any) {
     console.error("[verify-otp] Error:", e);
-    return new Response(JSON.stringify({ error: "حدث خطأ، يرجى المحاولة لاحقاً" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ error: "حدث خطأ، يرجى المحاولة لاحقاً" }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
 });

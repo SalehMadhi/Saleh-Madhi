@@ -5,7 +5,7 @@ import CustomerAuthGate from '@/components/CustomerAuthGate';
 const FreeTrialPage = () => (
   <CustomerAuthGate
     title="سجّل دخولك أولاً"
-    description="يرجى تسجيل الدخول بالاسم ورقم الجوال للحصول على التجربة المجانية"
+    description="يرجى إدخال رقم الجوال أولاً للمتابعة"
   >
     <FreeTrialContent />
   </CustomerAuthGate>

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +10,7 @@ import { toast } from "sonner";
 import {
   RefreshCw, AlertTriangle, CheckCircle, XCircle, Clock,
   CreditCard, Users, ShoppingCart, Loader2, Shield, LogOut,
-  Phone, Eye, Search, FileText, Bell, BarChart3, UserCircle, Mail, Lock
+  Phone, Eye, Search, FileText, Bell, BarChart3, UserCircle, Mail, Lock, Download
 } from "lucide-react";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -265,6 +266,97 @@ export default function AdminPage() {
       c.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       c.subscriptions.some(s => s.username?.includes(searchQuery));
   });
+
+  const exportOrdersToExcel = () => {
+    if (filteredOrders.length === 0) {
+      toast.error("لا توجد طلبات للتصدير");
+      return;
+    }
+
+    const rows = filteredOrders.map((order) => ({
+      "رقم الطلب": order.salla_order_id,
+      "اسم العميل": order.customer_name || "-",
+      "رقم الجوال": order.customer_phone,
+      "اسم المنتج": order.product_name || "-",
+      "المبلغ": order.amount,
+      "العملة": "SAR",
+      "المدة بالأشهر": order.duration_months,
+      "الحالة": order.status,
+      "رسالة الخطأ": order.error_message || "",
+      "تاريخ الإنشاء": order.created_at,
+      "آخر تحديث": order.updated_at,
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Orders");
+    XLSX.writeFile(wb, `orders-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    toast.success("تم تصدير الطلبات بنجاح ✅");
+  };
+
+  const exportCustomersToExcel = () => {
+    if (filteredCustomers.length === 0) {
+      toast.error("لا توجد بيانات عملاء للتصدير");
+      return;
+    }
+
+    const rows: Record<string, string | number>[] = [];
+
+    for (const customer of filteredCustomers) {
+      if (!customer.subscriptions.length) {
+        rows.push({
+          "اسم العميل": customer.name || "بدون اسم",
+          "رقم الجوال": customer.phone,
+          "نوع الجهاز": customer.device_type || "",
+          "نظام التشغيل": customer.device_os || "",
+          "الدولة": customer.country || "",
+          "المدينة": customer.city || "",
+          "عنوان IP": customer.ip_address || "",
+          "الحالة": "بدون اشتراك",
+          "اسم المستخدم": "",
+          "كلمة المرور": "",
+          "Host": "",
+          "M3U": "",
+          "اسم الباقة": "",
+          "مدة الاشتراك": "",
+          "تاريخ التفعيل": "",
+          "تاريخ الانتهاء": "",
+          "تاريخ التسجيل": customer.created_at || "",
+          "آخر نشاط": customer.updated_at || "",
+        });
+        continue;
+      }
+
+      for (const sub of customer.subscriptions) {
+        rows.push({
+          "اسم العميل": customer.name || "بدون اسم",
+          "رقم الجوال": customer.phone,
+          "نوع الجهاز": customer.device_type || "",
+          "نظام التشغيل": customer.device_os || "",
+          "الدولة": customer.country || "",
+          "المدينة": customer.city || "",
+          "عنوان IP": customer.ip_address || "",
+          "الحالة": sub.status,
+          "اسم المستخدم": sub.username || "",
+          "كلمة المرور": sub.password || "",
+          "Host": sub.host || "",
+          "M3U": sub.m3u_link || "",
+          "اسم الباقة": sub.package_name || "",
+          "مدة الاشتراك": sub.duration_months,
+          "تاريخ التفعيل": sub.activated_at || "",
+          "تاريخ الانتهاء": sub.expires_at || "",
+          "تاريخ التسجيل": customer.created_at || "",
+          "آخر نشاط": customer.updated_at || "",
+        });
+      }
+    }
+
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Customers");
+    XLSX.writeFile(wb, `customers-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    toast.success("تم تصدير العملاء بنجاح ✅");
+  };
 
   // ─── Loading State ───
   if (authState === "loading") {
@@ -540,22 +632,29 @@ export default function AdminPage() {
         {tab === "orders" && (
           <div className="space-y-4">
             {/* Filter buttons */}
-            <div className="flex gap-2 flex-wrap">
-              {[
-                { id: "all", label: "الكل" },
-                { id: "completed", label: "مكتمل" },
-                { id: "pending", label: "معلق" },
-                { id: "failed", label: "فاشل" },
-              ].map(f => (
-                <Button
-                  key={f.id}
-                  variant={orderFilter === f.id ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setOrderFilter(f.id)}
-                >
-                  {f.label}
-                </Button>
-              ))}
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex gap-2 flex-wrap">
+                {[
+                  { id: "all", label: "الكل" },
+                  { id: "completed", label: "مكتمل" },
+                  { id: "pending", label: "معلق" },
+                  { id: "failed", label: "فاشل" },
+                ].map(f => (
+                  <Button
+                    key={f.id}
+                    variant={orderFilter === f.id ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setOrderFilter(f.id)}
+                  >
+                    {f.label}
+                  </Button>
+                ))}
+              </div>
+
+              <Button variant="outline" size="sm" className="gap-2" onClick={exportOrdersToExcel}>
+                <Download className="h-4 w-4" />
+                تصدير Excel
+              </Button>
             </div>
 
             <Card className="border-border/30 bg-card/80 overflow-hidden">
@@ -617,7 +716,14 @@ export default function AdminPage() {
         {/* ═══ CUSTOMERS ═══ */}
         {tab === "customers" && !selectedCustomer && (
           <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">{filteredCustomers.length} عميل</p>
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <p className="text-sm text-muted-foreground">{filteredCustomers.length} عميل</p>
+              <Button variant="outline" size="sm" className="gap-2" onClick={exportCustomersToExcel}>
+                <Download className="h-4 w-4" />
+                تصدير Excel
+              </Button>
+            </div>
+
             <div className="grid gap-3">
               {filteredCustomers.map(customer => (
                 <Card
