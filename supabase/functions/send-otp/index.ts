@@ -23,7 +23,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { phone } = await req.json();
+    const { phone, name } = await req.json();
     if (!phone || phone.length < 9) {
       return new Response(JSON.stringify({ error: "رقم الجوال غير صحيح" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -34,18 +34,6 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
-
-    // Check if phone has any subscription
-    const { data: sub } = await supabase
-      .from("subscriptions")
-      .select("id")
-      .eq("phone", normalizedPhone)
-      .limit(1)
-      .maybeSingle();
-
-    if (!sub) {
-      return new Response(JSON.stringify({ error: "لا يوجد اشتراك مرتبط بهذا الرقم" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-    }
 
     // Rate limit: max 1 OTP per 60 seconds
     const { data: recentOtp } = await supabase
