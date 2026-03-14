@@ -896,6 +896,8 @@ export default function AdminPage() {
                   {[
                     { label: "نوع الجهاز", value: selectedCustomer.device_type },
                     { label: "نظام التشغيل", value: selectedCustomer.device_os },
+                    { label: "الدولة", value: selectedCustomer.country },
+                    { label: "المدينة", value: selectedCustomer.city },
                     { label: "عنوان IP", value: selectedCustomer.ip_address },
                     { label: "تاريخ التسجيل", value: selectedCustomer.created_at ? formatDate(selectedCustomer.created_at) : null },
                     { label: "آخر نشاط", value: selectedCustomer.updated_at ? formatDate(selectedCustomer.updated_at) : null },
