@@ -456,6 +456,8 @@ const CustomerAuthGate: React.FC<Props> = ({
                   autoFocus
                 />
 
+                {authError && <p className="text-xs text-destructive text-center">{authError}</p>}
+
                 <Button className="w-full h-12 text-base font-bold" onClick={handleVerifyOtp} disabled={loading}>
                   {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : 'تحقق'}
                 </Button>
@@ -467,6 +469,7 @@ const CustomerAuthGate: React.FC<Props> = ({
                     onClick={() => {
                       setStep('info');
                       setOtp('');
+                      setAuthError('');
                     }}
                   >
                     تغيير الرقم
