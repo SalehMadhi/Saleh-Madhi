@@ -52,9 +52,11 @@ const App = () => (
       <Toaster />
       <Sonner />
       <AuthProvider>
-        <BrowserRouter>
-          <AnimatedRoutes />
-        </BrowserRouter>
+        <CustomerProvider>
+          <BrowserRouter>
+            <AnimatedRoutes />
+          </BrowserRouter>
+        </CustomerProvider>
       </AuthProvider>
     </TooltipProvider>
   </QueryClientProvider>
