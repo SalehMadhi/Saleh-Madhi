@@ -879,9 +879,14 @@ export default function AdminPage() {
                     </p>
                   </div>
                   {selectedCustomer.id && (
-                    <Button variant="outline" size="sm" className="gap-1 mr-auto" onClick={() => openEditCustomer(selectedCustomer)}>
-                      <Pencil className="h-3 w-3" /> تعديل
-                    </Button>
+                    <div className="flex gap-1 mr-auto">
+                      <Button variant="outline" size="sm" className="gap-1" onClick={() => openEditCustomer(selectedCustomer)}>
+                        <Pencil className="h-3 w-3" /> تعديل
+                      </Button>
+                      <Button variant="outline" size="sm" className="gap-1 text-destructive hover:text-destructive" onClick={() => setDeleteTarget({ type: 'customer', id: selectedCustomer.id!, label: selectedCustomer.name || selectedCustomer.phone })}>
+                        <Trash2 className="h-3 w-3" /> حذف
+                      </Button>
+                    </div>
                   )}
                 </div>
               </CardHeader>
