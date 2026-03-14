@@ -1367,42 +1367,84 @@ export default function AdminPage() {
         </Dialog>
 
         {/* ═══ CREATE ORDER DIALOG ═══ */}
-        <Dialog open={showCreateOrder} onOpenChange={setShowCreateOrder}>
+        <Dialog open={showCreateOrder} onOpenChange={(open) => { setShowCreateOrder(open); if (!open) { setCustomerFound(null); } }}>
           <DialogContent className="max-w-lg" dir="rtl">
             <DialogHeader>
               <DialogTitle>إنشاء طلب جديد</DialogTitle>
             </DialogHeader>
             <div className="space-y-3 max-h-[60vh] overflow-y-auto">
-              {[
-                { key: 'salla_order_id', label: 'رقم الطلب *', placeholder: 'MANUAL-001' },
-                { key: 'customer_name', label: 'اسم العميل', placeholder: 'اسم العميل' },
-                { key: 'customer_phone', label: 'رقم الجوال *', placeholder: '966XXXXXXXXX' },
-                { key: 'product_name', label: 'اسم المنتج', placeholder: 'الباقة الشاملة' },
-                { key: 'amount', label: 'المبلغ', type: 'number' },
-                { key: 'duration_months', label: 'المدة (أشهر)', type: 'number' },
-              ].map(({ key, label, type, placeholder }) => (
-                <div key={key} className="space-y-1">
-                  <label className="text-xs text-muted-foreground">{label}</label>
-                  <Input
-                    type={type || 'text'}
-                    placeholder={placeholder}
-                    value={createOrderForm[key] ?? ''}
-                    onChange={e => setCreateOrderForm(prev => ({ ...prev, [key]: type === 'number' ? Number(e.target.value) : e.target.value }))}
-                    dir={key.includes('phone') ? 'ltr' : 'auto'}
-                  />
-                </div>
-              ))}
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">رقم الطلب *</label>
+                <Input
+                  placeholder="MANUAL-001"
+                  value={createOrderForm.salla_order_id ?? ''}
+                  onChange={e => setCreateOrderForm(prev => ({ ...prev, salla_order_id: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">رقم الجوال *</label>
+                <Input
+                  placeholder="966XXXXXXXXX"
+                  value={createOrderForm.customer_phone ?? ''}
+                  onChange={e => handleOrderPhoneChange(e.target.value)}
+                  dir="ltr"
+                />
+                {customerSearchLoading && <p className="text-xs text-muted-foreground flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> جاري البحث...</p>}
+                {customerFound === true && <p className="text-xs text-emerald-500 flex items-center gap-1"><CheckCircle className="h-3 w-3" /> تم العثور على العميل وربطه تلقائياً</p>}
+                {customerFound === false && <p className="text-xs text-yellow-500">عميل جديد — أدخل الاسم أدناه</p>}
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">اسم العميل {customerFound === false ? '*' : ''}</label>
+                <Input
+                  placeholder="اسم العميل"
+                  value={createOrderForm.customer_name ?? ''}
+                  onChange={e => setCreateOrderForm(prev => ({ ...prev, customer_name: e.target.value }))}
+                  disabled={customerFound === true}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">اسم المنتج (اختياري)</label>
+                <Input
+                  placeholder="الباقة الشاملة"
+                  value={createOrderForm.product_name ?? ''}
+                  onChange={e => setCreateOrderForm(prev => ({ ...prev, product_name: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">المبلغ (اختياري)</label>
+                <Input
+                  type="number"
+                  placeholder="0"
+                  value={createOrderForm.amount ?? ''}
+                  onChange={e => setCreateOrderForm(prev => ({ ...prev, amount: e.target.value === '' ? '' : Number(e.target.value) }))}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">المدة</label>
+                <Select value={String(createOrderForm.duration_months)} onValueChange={val => setCreateOrderForm(prev => ({ ...prev, duration_months: Number(val) }))}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">شهر واحد</SelectItem>
+                    <SelectItem value="3">ثلاثة أشهر</SelectItem>
+                    <SelectItem value="6">ستة أشهر</SelectItem>
+                    <SelectItem value="12">سنة واحدة</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
               <div className="space-y-1">
                 <label className="text-xs text-muted-foreground">الحالة</label>
-                <select
-                  value={createOrderForm.status || 'pending'}
-                  onChange={e => setCreateOrderForm(prev => ({ ...prev, status: e.target.value }))}
-                  className="w-full h-10 rounded-md border border-border bg-background px-3 text-sm"
-                >
-                  <option value="pending">معلق</option>
-                  <option value="completed">مكتمل</option>
-                  <option value="failed">فاشل</option>
-                </select>
+                <Select value={createOrderForm.status || 'pending'} onValueChange={val => setCreateOrderForm(prev => ({ ...prev, status: val }))}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {statusOptions.map(s => (
+                      <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
             <DialogFooter className="gap-2">
