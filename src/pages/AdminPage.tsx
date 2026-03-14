@@ -10,10 +10,12 @@ import { toast } from "sonner";
 import {
   RefreshCw, AlertTriangle, CheckCircle, XCircle, Clock,
   CreditCard, Users, ShoppingCart, Loader2, Shield, LogOut,
-  Phone, Eye, Search, FileText, Bell, BarChart3, UserCircle, Mail, Lock, Download, Pencil, Trash2, Plus, PieChart, MapPin, Monitor, Smartphone, Globe, TrendingUp, Activity
+  Phone, Eye, Search, FileText, Bell, BarChart3, UserCircle, Mail, Lock, Download, Pencil, Trash2, Plus, PieChart, MapPin, Monitor, Smartphone, Globe, TrendingUp, Activity, ChevronDown, ChevronUp
 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
