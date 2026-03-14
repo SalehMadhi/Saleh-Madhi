@@ -133,9 +133,19 @@ Deno.serve(async (req) => {
       }
 
       case "credit": {
-        const IPTV_API_KEY = Deno.env.get("IPTV_API_KEY")!;
+        const IPTV_API_KEY = Deno.env.get("IPTV_API_KEY");
+        if (!IPTV_API_KEY) {
+          return new Response(JSON.stringify({ credit: "0", error: "IPTV_API_KEY not configured" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        }
         const res = await fetch(`https://neo4kpro.me/api/reseller?api_key=${IPTV_API_KEY}&action=reseller`);
-        const data = await res.json();
+        const text = await res.text();
+        let data: any = null;
+        try {
+          data = JSON.parse(text);
+        } catch {
+          console.error("[admin-api] credit: non-JSON response:", text.substring(0, 200));
+          return new Response(JSON.stringify({ credit: "0", error: "Invalid response from IPTV provider" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        }
         return new Response(JSON.stringify({ credit: data?.user_info?.credit || "0", reseller_info: data?.user_info }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
