@@ -47,7 +47,17 @@ interface Subscription {
 }
 
 interface Customer {
+  id: string | null;
+  name: string | null;
   phone: string;
+  device_type: string | null;
+  device_os: string | null;
+  city: string | null;
+  country: string | null;
+  ip_address: string | null;
+  user_agent: string | null;
+  created_at: string | null;
+  updated_at: string | null;
   subscriptions: Subscription[];
   total_subs: number;
   active_subs: number;
