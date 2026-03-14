@@ -10,10 +10,12 @@ import { toast } from "sonner";
 import {
   RefreshCw, AlertTriangle, CheckCircle, XCircle, Clock,
   CreditCard, Users, ShoppingCart, Loader2, Shield, LogOut,
-  Phone, Eye, Search, FileText, Bell, BarChart3, UserCircle, Mail, Lock, Download, Pencil, Trash2, Plus, PieChart, MapPin, Monitor, Smartphone, Globe, TrendingUp, Activity
+  Phone, Eye, Search, FileText, Bell, BarChart3, UserCircle, Mail, Lock, Download, Pencil, Trash2, Plus, PieChart, MapPin, Monitor, Smartphone, Globe, TrendingUp, Activity, ChevronDown, ChevronUp
 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
@@ -142,9 +144,11 @@ export default function AdminPage() {
 
   // Create dialogs
   const [showCreateOrder, setShowCreateOrder] = useState(false);
-  const [createOrderForm, setCreateOrderForm] = useState<Record<string, any>>({ salla_order_id: '', customer_name: '', customer_phone: '', product_name: '', amount: 0, duration_months: 1, status: 'pending' });
+  const [createOrderForm, setCreateOrderForm] = useState<Record<string, any>>({ salla_order_id: '', customer_name: '', customer_phone: '', product_name: '', amount: '', duration_months: 1, status: 'pending' });
   const [showCreateCustomer, setShowCreateCustomer] = useState(false);
   const [createCustomerForm, setCreateCustomerForm] = useState<{ name: string; phone: string }>({ name: '', phone: '' });
+  const [customerSearchLoading, setCustomerSearchLoading] = useState(false);
+  const [customerFound, setCustomerFound] = useState<boolean | null>(null);
 
   // Auth check
   useEffect(() => {
@@ -351,15 +355,57 @@ export default function AdminPage() {
   const handleCreateOrder = async () => {
     setSaving(true);
     try {
-      await apiFetch("create_order", "POST", createOrderForm);
+      const formData = { ...createOrderForm };
+      if (formData.amount === '' || formData.amount === undefined) formData.amount = null;
+      await apiFetch("create_order", "POST", formData);
       toast.success("تم إنشاء الطلب بنجاح ✅");
       setShowCreateOrder(false);
-      setCreateOrderForm({ salla_order_id: '', customer_name: '', customer_phone: '', product_name: '', amount: 0, duration_months: 1, status: 'pending' });
+      setCreateOrderForm({ salla_order_id: '', customer_name: '', customer_phone: '', product_name: '', amount: '', duration_months: 1, status: 'pending' });
+      setCustomerFound(null);
       await loadData();
     } catch (e: any) {
       toast.error("فشل الإنشاء: " + e.message);
     } finally {
       setSaving(false);
+    }
+  };
+
+  // Search customer by phone when creating an order
+  const searchCustomerByPhone = useCallback(async (phone: string) => {
+    if (!phone || phone.length < 9) {
+      setCustomerFound(null);
+      return;
+    }
+    setCustomerSearchLoading(true);
+    try {
+      const found = customers.find(c => c.phone.includes(phone) || phone.includes(c.phone));
+      if (found) {
+        setCreateOrderForm(prev => ({ ...prev, customer_name: found.name || '' }));
+        setCustomerFound(true);
+      } else {
+        setCustomerFound(false);
+      }
+    } finally {
+      setCustomerSearchLoading(false);
+    }
+  }, [customers]);
+
+  const handleOrderPhoneChange = (phone: string) => {
+    setCreateOrderForm(prev => ({ ...prev, customer_phone: phone }));
+    setCustomerFound(null);
+    // Debounce search
+    const timer = setTimeout(() => searchCustomerByPhone(phone), 500);
+    return () => clearTimeout(timer);
+  };
+
+  // Inline status change for orders
+  const handleQuickStatusChange = async (orderId: string, newStatus: string) => {
+    try {
+      await apiFetch("update_order", "POST", { order_id: orderId, status: newStatus });
+      toast.success("تم تحديث الحالة ✅");
+      await loadData();
+    } catch (e: any) {
+      toast.error("فشل التحديث: " + e.message);
     }
   };
 
@@ -396,10 +442,42 @@ export default function AdminPage() {
       active: { cls: "bg-emerald-600 hover:bg-emerald-700", label: "نشط" },
       pending: { cls: "bg-yellow-600 hover:bg-yellow-700", label: "معلق" },
       failed: { cls: "bg-red-600 hover:bg-red-700", label: "فشل" },
+      cancelled: { cls: "bg-muted text-muted-foreground", label: "ملغي" },
       expired: { cls: "bg-muted text-muted-foreground", label: "منتهي" },
     };
     const s = map[status] || { cls: "bg-muted", label: status };
     return <Badge className={s.cls}>{s.label}</Badge>;
+  };
+
+  const statusOptions = [
+    { value: "pending", label: "معلق" },
+    { value: "completed", label: "مكتمل" },
+    { value: "failed", label: "فشل" },
+    { value: "cancelled", label: "ملغي" },
+  ];
+
+  // Webhook log description in Arabic
+  const getWebhookDescription = (log: any) => {
+    const eventType = log.event_type || '';
+    const payload = log.payload || {};
+    const orderId = payload?.data?.id || payload?.order_id || '';
+    const orderRef = payload?.data?.reference_id || payload?.data?.reference || '';
+
+    const eventDescriptions: Record<string, string> = {
+      'order.created': `تم استلام طلب جديد${orderRef ? ` رقم ${orderRef}` : ''}${orderId ? ` (ID: ${orderId})` : ''}`,
+      'order.updated': `تم تحديث حالة الطلب${orderRef ? ` رقم ${orderRef}` : ''}`,
+      'order.completed': `تم إكمال الطلب${orderRef ? ` رقم ${orderRef}` : ''} بنجاح`,
+      'order.cancelled': `تم إلغاء الطلب${orderRef ? ` رقم ${orderRef}` : ''}`,
+      'order.refunded': `تم استرجاع مبلغ الطلب${orderRef ? ` رقم ${orderRef}` : ''}`,
+      'order.payment.updated': `تم تحديث حالة الدفع للطلب${orderRef ? ` رقم ${orderRef}` : ''}`,
+      'customer.created': `تم تسجيل عميل جديد`,
+      'customer.updated': `تم تحديث بيانات عميل`,
+    };
+
+    if (eventDescriptions[eventType]) return eventDescriptions[eventType];
+    if (eventType.startsWith('order.')) return `حدث متعلق بالطلبات: ${eventType}`;
+    if (eventType.startsWith('customer.')) return `حدث متعلق بالعملاء: ${eventType}`;
+    return `حدث: ${eventType || 'غير معروف'}`;
   };
 
   const filteredOrders = orders.filter(o => {
@@ -773,7 +851,18 @@ export default function AdminPage() {
                           <TableCell className="text-sm">{order.product_name || "-"}</TableCell>
                           <TableCell>{order.amount} ر.س</TableCell>
                           <TableCell>{order.duration_months} شهر</TableCell>
-                          <TableCell>{statusBadge(order.status)}</TableCell>
+                          <TableCell>
+                            <Select value={order.status} onValueChange={(val) => handleQuickStatusChange(order.id, val)}>
+                              <SelectTrigger className="h-7 w-24 text-xs border-none bg-transparent p-0 focus:ring-0">
+                                <SelectValue>{statusBadge(order.status)}</SelectValue>
+                              </SelectTrigger>
+                              <SelectContent>
+                                {statusOptions.map(s => (
+                                  <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </TableCell>
                           <TableCell className="max-w-[200px]">
                             {order.error_message && (
                               <span className="text-xs text-red-400 line-clamp-2">{order.error_message}</span>
@@ -1162,44 +1251,46 @@ export default function AdminPage() {
 
         {/* ═══ WEBHOOK LOGS ═══ */}
         {tab === "logs" && (
-          <Card className="border-border/30 bg-card/80 overflow-hidden">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base flex items-center gap-2">
-                <FileText className="h-4 w-4 text-primary" /> سجل الويب هوك
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="text-right">النوع</TableHead>
-                      <TableHead className="text-right">المصدر</TableHead>
-                      <TableHead className="text-right">التاريخ</TableHead>
-                      <TableHead className="text-right">التفاصيل</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {webhookLogs.map((log: any) => (
-                      <TableRow key={log.id}>
-                        <TableCell className="text-sm">{log.event_type || "-"}</TableCell>
-                        <TableCell><Badge variant="outline" className="text-xs">{log.source || "-"}</Badge></TableCell>
-                        <TableCell className="text-xs whitespace-nowrap">{formatDate(log.created_at)}</TableCell>
-                        <TableCell className="max-w-[300px]">
-                          <pre className="text-xs text-muted-foreground overflow-hidden text-ellipsis whitespace-nowrap">
-                            {JSON.stringify(log.payload)?.slice(0, 100)}...
-                          </pre>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                    {webhookLogs.length === 0 && (
-                      <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground py-8">لا توجد سجلات</TableCell></TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-            </CardContent>
-          </Card>
+          <div className="space-y-3">
+            <Card className="border-border/30 bg-card/80 overflow-hidden">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-primary" /> سجل الويب هوك
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {webhookLogs.length === 0 ? (
+                  <div className="text-center py-8">
+                    <FileText className="h-12 w-12 mx-auto text-muted-foreground/30 mb-3" />
+                    <p className="text-muted-foreground">لا توجد سجلات</p>
+                  </div>
+                ) : webhookLogs.map((log: any) => (
+                  <div key={log.id} className="p-3 rounded-lg border border-border/20 bg-muted/10 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex-1">
+                        <p className="text-sm font-medium">{getWebhookDescription(log)}</p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <Badge variant="outline" className="text-xs">{log.source || "سلة"}</Badge>
+                          <span className="text-xs text-muted-foreground">{log.event_type || "-"}</span>
+                          <span className="text-xs text-muted-foreground">{formatDate(log.created_at)}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <Collapsible>
+                      <CollapsibleTrigger className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
+                        <ChevronDown className="h-3 w-3" /> عرض البيانات الخام
+                      </CollapsibleTrigger>
+                      <CollapsibleContent>
+                        <pre className="mt-2 p-2 rounded bg-muted/20 text-xs font-mono overflow-x-auto max-h-40 text-muted-foreground" dir="ltr">
+                          {JSON.stringify(log.payload, null, 2)}
+                        </pre>
+                      </CollapsibleContent>
+                    </Collapsible>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          </div>
         )}
 
         {/* ═══ EDIT ORDER DIALOG ═══ */}
@@ -1215,7 +1306,6 @@ export default function AdminPage() {
                 { key: 'customer_phone', label: 'رقم الجوال' },
                 { key: 'product_name', label: 'اسم المنتج' },
                 { key: 'amount', label: 'المبلغ', type: 'number' },
-                { key: 'duration_months', label: 'المدة (أشهر)', type: 'number' },
                 { key: 'error_message', label: 'رسالة الخطأ' },
               ].map(({ key, label, type }) => (
                 <div key={key} className="space-y-1">
@@ -1229,16 +1319,27 @@ export default function AdminPage() {
                 </div>
               ))}
               <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">المدة</label>
+                <Select value={String(editOrderForm.duration_months || 1)} onValueChange={val => setEditOrderForm(prev => ({ ...prev, duration_months: Number(val) }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">شهر واحد</SelectItem>
+                    <SelectItem value="3">ثلاثة أشهر</SelectItem>
+                    <SelectItem value="6">ستة أشهر</SelectItem>
+                    <SelectItem value="12">سنة واحدة</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
                 <label className="text-xs text-muted-foreground">الحالة</label>
-                <select
-                  value={editOrderForm.status || 'pending'}
-                  onChange={e => setEditOrderForm(prev => ({ ...prev, status: e.target.value }))}
-                  className="w-full h-10 rounded-md border border-border bg-background px-3 text-sm"
-                >
-                  <option value="pending">معلق</option>
-                  <option value="completed">مكتمل</option>
-                  <option value="failed">فاشل</option>
-                </select>
+                <Select value={editOrderForm.status || 'pending'} onValueChange={val => setEditOrderForm(prev => ({ ...prev, status: val }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {statusOptions.map(s => (
+                      <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
             <DialogFooter className="gap-2">
@@ -1276,42 +1377,84 @@ export default function AdminPage() {
         </Dialog>
 
         {/* ═══ CREATE ORDER DIALOG ═══ */}
-        <Dialog open={showCreateOrder} onOpenChange={setShowCreateOrder}>
+        <Dialog open={showCreateOrder} onOpenChange={(open) => { setShowCreateOrder(open); if (!open) { setCustomerFound(null); } }}>
           <DialogContent className="max-w-lg" dir="rtl">
             <DialogHeader>
               <DialogTitle>إنشاء طلب جديد</DialogTitle>
             </DialogHeader>
             <div className="space-y-3 max-h-[60vh] overflow-y-auto">
-              {[
-                { key: 'salla_order_id', label: 'رقم الطلب *', placeholder: 'MANUAL-001' },
-                { key: 'customer_name', label: 'اسم العميل', placeholder: 'اسم العميل' },
-                { key: 'customer_phone', label: 'رقم الجوال *', placeholder: '966XXXXXXXXX' },
-                { key: 'product_name', label: 'اسم المنتج', placeholder: 'الباقة الشاملة' },
-                { key: 'amount', label: 'المبلغ', type: 'number' },
-                { key: 'duration_months', label: 'المدة (أشهر)', type: 'number' },
-              ].map(({ key, label, type, placeholder }) => (
-                <div key={key} className="space-y-1">
-                  <label className="text-xs text-muted-foreground">{label}</label>
-                  <Input
-                    type={type || 'text'}
-                    placeholder={placeholder}
-                    value={createOrderForm[key] ?? ''}
-                    onChange={e => setCreateOrderForm(prev => ({ ...prev, [key]: type === 'number' ? Number(e.target.value) : e.target.value }))}
-                    dir={key.includes('phone') ? 'ltr' : 'auto'}
-                  />
-                </div>
-              ))}
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">رقم الطلب *</label>
+                <Input
+                  placeholder="MANUAL-001"
+                  value={createOrderForm.salla_order_id ?? ''}
+                  onChange={e => setCreateOrderForm(prev => ({ ...prev, salla_order_id: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">رقم الجوال *</label>
+                <Input
+                  placeholder="966XXXXXXXXX"
+                  value={createOrderForm.customer_phone ?? ''}
+                  onChange={e => handleOrderPhoneChange(e.target.value)}
+                  dir="ltr"
+                />
+                {customerSearchLoading && <p className="text-xs text-muted-foreground flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> جاري البحث...</p>}
+                {customerFound === true && <p className="text-xs text-emerald-500 flex items-center gap-1"><CheckCircle className="h-3 w-3" /> تم العثور على العميل وربطه تلقائياً</p>}
+                {customerFound === false && <p className="text-xs text-yellow-500">عميل جديد — أدخل الاسم أدناه</p>}
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">اسم العميل {customerFound === false ? '*' : ''}</label>
+                <Input
+                  placeholder="اسم العميل"
+                  value={createOrderForm.customer_name ?? ''}
+                  onChange={e => setCreateOrderForm(prev => ({ ...prev, customer_name: e.target.value }))}
+                  disabled={customerFound === true}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">اسم المنتج (اختياري)</label>
+                <Input
+                  placeholder="الباقة الشاملة"
+                  value={createOrderForm.product_name ?? ''}
+                  onChange={e => setCreateOrderForm(prev => ({ ...prev, product_name: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">المبلغ (اختياري)</label>
+                <Input
+                  type="number"
+                  placeholder="0"
+                  value={createOrderForm.amount ?? ''}
+                  onChange={e => setCreateOrderForm(prev => ({ ...prev, amount: e.target.value === '' ? '' : Number(e.target.value) }))}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">المدة</label>
+                <Select value={String(createOrderForm.duration_months)} onValueChange={val => setCreateOrderForm(prev => ({ ...prev, duration_months: Number(val) }))}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">شهر واحد</SelectItem>
+                    <SelectItem value="3">ثلاثة أشهر</SelectItem>
+                    <SelectItem value="6">ستة أشهر</SelectItem>
+                    <SelectItem value="12">سنة واحدة</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
               <div className="space-y-1">
                 <label className="text-xs text-muted-foreground">الحالة</label>
-                <select
-                  value={createOrderForm.status || 'pending'}
-                  onChange={e => setCreateOrderForm(prev => ({ ...prev, status: e.target.value }))}
-                  className="w-full h-10 rounded-md border border-border bg-background px-3 text-sm"
-                >
-                  <option value="pending">معلق</option>
-                  <option value="completed">مكتمل</option>
-                  <option value="failed">فاشل</option>
-                </select>
+                <Select value={createOrderForm.status || 'pending'} onValueChange={val => setCreateOrderForm(prev => ({ ...prev, status: val }))}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {statusOptions.map(s => (
+                      <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
             <DialogFooter className="gap-2">
