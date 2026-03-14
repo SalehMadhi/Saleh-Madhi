@@ -1251,44 +1251,46 @@ export default function AdminPage() {
 
         {/* ═══ WEBHOOK LOGS ═══ */}
         {tab === "logs" && (
-          <Card className="border-border/30 bg-card/80 overflow-hidden">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base flex items-center gap-2">
-                <FileText className="h-4 w-4 text-primary" /> سجل الويب هوك
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="text-right">النوع</TableHead>
-                      <TableHead className="text-right">المصدر</TableHead>
-                      <TableHead className="text-right">التاريخ</TableHead>
-                      <TableHead className="text-right">التفاصيل</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {webhookLogs.map((log: any) => (
-                      <TableRow key={log.id}>
-                        <TableCell className="text-sm">{log.event_type || "-"}</TableCell>
-                        <TableCell><Badge variant="outline" className="text-xs">{log.source || "-"}</Badge></TableCell>
-                        <TableCell className="text-xs whitespace-nowrap">{formatDate(log.created_at)}</TableCell>
-                        <TableCell className="max-w-[300px]">
-                          <pre className="text-xs text-muted-foreground overflow-hidden text-ellipsis whitespace-nowrap">
-                            {JSON.stringify(log.payload)?.slice(0, 100)}...
-                          </pre>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                    {webhookLogs.length === 0 && (
-                      <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground py-8">لا توجد سجلات</TableCell></TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-            </CardContent>
-          </Card>
+          <div className="space-y-3">
+            <Card className="border-border/30 bg-card/80 overflow-hidden">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-primary" /> سجل الويب هوك
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {webhookLogs.length === 0 ? (
+                  <div className="text-center py-8">
+                    <FileText className="h-12 w-12 mx-auto text-muted-foreground/30 mb-3" />
+                    <p className="text-muted-foreground">لا توجد سجلات</p>
+                  </div>
+                ) : webhookLogs.map((log: any) => (
+                  <div key={log.id} className="p-3 rounded-lg border border-border/20 bg-muted/10 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex-1">
+                        <p className="text-sm font-medium">{getWebhookDescription(log)}</p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <Badge variant="outline" className="text-xs">{log.source || "سلة"}</Badge>
+                          <span className="text-xs text-muted-foreground">{log.event_type || "-"}</span>
+                          <span className="text-xs text-muted-foreground">{formatDate(log.created_at)}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <Collapsible>
+                      <CollapsibleTrigger className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
+                        <ChevronDown className="h-3 w-3" /> عرض البيانات الخام
+                      </CollapsibleTrigger>
+                      <CollapsibleContent>
+                        <pre className="mt-2 p-2 rounded bg-muted/20 text-xs font-mono overflow-x-auto max-h-40 text-muted-foreground" dir="ltr">
+                          {JSON.stringify(log.payload, null, 2)}
+                        </pre>
+                      </CollapsibleContent>
+                    </Collapsible>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          </div>
         )}
 
         {/* ═══ EDIT ORDER DIALOG ═══ */}
