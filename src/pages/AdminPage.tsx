@@ -108,6 +108,8 @@ export default function AdminPage() {
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [editCustomerForm, setEditCustomerForm] = useState<{ name: string; phone: string }>({ name: '', phone: '' });
   const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{ type: 'order' | 'customer'; id: string; label: string } | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Auth check
   useEffect(() => {
