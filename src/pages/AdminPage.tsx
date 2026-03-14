@@ -262,6 +262,7 @@ export default function AdminPage() {
   const filteredCustomers = customers.filter(c => {
     if (!searchQuery) return true;
     return c.phone.includes(searchQuery) ||
+      c.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       c.subscriptions.some(s => s.username?.includes(searchQuery));
   });
 
