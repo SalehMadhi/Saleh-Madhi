@@ -6,10 +6,9 @@ const corsHeaders = {
 };
 
 function normalizePhone(phone: string): string {
-  let p = phone.replace(/\s+/g, "").replace(/[^\d+]/g, "");
-  if (p.startsWith("05")) p = "+966" + p.slice(1);
-  if (p.startsWith("966")) p = "+" + p;
-  if (!p.startsWith("+")) p = "+966" + p;
+  let p = phone.replace(/\s+/g, "").replace(/[^\d]/g, "");
+  if (p.startsWith("05")) p = "966" + p.slice(1);
+  if (!p.startsWith("966")) p = "966" + p;
   return p;
 }
 
