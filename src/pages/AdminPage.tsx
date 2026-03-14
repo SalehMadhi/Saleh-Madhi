@@ -355,15 +355,57 @@ export default function AdminPage() {
   const handleCreateOrder = async () => {
     setSaving(true);
     try {
-      await apiFetch("create_order", "POST", createOrderForm);
+      const formData = { ...createOrderForm };
+      if (formData.amount === '' || formData.amount === undefined) formData.amount = null;
+      await apiFetch("create_order", "POST", formData);
       toast.success("تم إنشاء الطلب بنجاح ✅");
       setShowCreateOrder(false);
-      setCreateOrderForm({ salla_order_id: '', customer_name: '', customer_phone: '', product_name: '', amount: 0, duration_months: 1, status: 'pending' });
+      setCreateOrderForm({ salla_order_id: '', customer_name: '', customer_phone: '', product_name: '', amount: '', duration_months: 1, status: 'pending' });
+      setCustomerFound(null);
       await loadData();
     } catch (e: any) {
       toast.error("فشل الإنشاء: " + e.message);
     } finally {
       setSaving(false);
+    }
+  };
+
+  // Search customer by phone when creating an order
+  const searchCustomerByPhone = useCallback(async (phone: string) => {
+    if (!phone || phone.length < 9) {
+      setCustomerFound(null);
+      return;
+    }
+    setCustomerSearchLoading(true);
+    try {
+      const found = customers.find(c => c.phone.includes(phone) || phone.includes(c.phone));
+      if (found) {
+        setCreateOrderForm(prev => ({ ...prev, customer_name: found.name || '' }));
+        setCustomerFound(true);
+      } else {
+        setCustomerFound(false);
+      }
+    } finally {
+      setCustomerSearchLoading(false);
+    }
+  }, [customers]);
+
+  const handleOrderPhoneChange = (phone: string) => {
+    setCreateOrderForm(prev => ({ ...prev, customer_phone: phone }));
+    setCustomerFound(null);
+    // Debounce search
+    const timer = setTimeout(() => searchCustomerByPhone(phone), 500);
+    return () => clearTimeout(timer);
+  };
+
+  // Inline status change for orders
+  const handleQuickStatusChange = async (orderId: string, newStatus: string) => {
+    try {
+      await apiFetch("update_order", "POST", { order_id: orderId, status: newStatus });
+      toast.success("تم تحديث الحالة ✅");
+      await loadData();
+    } catch (e: any) {
+      toast.error("فشل التحديث: " + e.message);
     }
   };
 
