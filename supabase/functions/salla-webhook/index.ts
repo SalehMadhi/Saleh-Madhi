@@ -111,14 +111,13 @@ Deno.serve(async (req) => {
 
   try {
     // Validate Salla webhook
-    const sallaSignature = req.headers.get("x-salla-signature") || req.headers.get("authorization");
+    const sallaSecret = req.headers.get("x-salla-secret");
     const body = await req.json();
 
     // Validate webhook secret
-    if (SALLA_WEBHOOK_SECRET && sallaSignature) {
-      // Salla sends the secret in the authorization header or x-salla-signature
-      if (!sallaSignature.includes(SALLA_WEBHOOK_SECRET)) {
-        console.warn("[Webhook] Invalid signature");
+    if (SALLA_WEBHOOK_SECRET) {
+      if (sallaSecret !== SALLA_WEBHOOK_SECRET) {
+        console.warn("[Webhook] Invalid secret header:", sallaSecret);
         return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
       }
     }
