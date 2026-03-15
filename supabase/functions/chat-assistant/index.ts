@@ -134,18 +134,25 @@ async function healthCheck(): Promise<{ ok: boolean; responseTime: number }> {
   }
 }
 
-async function logChat(sessionId: string, userId: string | null, question: string, answer: string, responseTimeMs: number) {
+async function logChat(sessionId: string, userId: string | null, question: string, answer: string, responseTimeMs: number): Promise<number | null> {
   try {
     const sb = getSupabaseAdmin();
-    await sb.from('chat_logs').insert({
+    const { data, error } = await sb.from('chat_logs').insert({
       session_id: sessionId,
       user_id: userId,
       question,
       answer,
       response_time_ms: responseTimeMs,
-    });
+    }).select('id').single();
+    if (error) {
+      console.error('chat_logs insert error:', JSON.stringify(error));
+      return null;
+    }
+    console.log('chat_logs inserted id:', data?.id);
+    return data?.id || null;
   } catch (e) {
     console.error('Failed to log chat:', e);
+    return null;
   }
 }
 
