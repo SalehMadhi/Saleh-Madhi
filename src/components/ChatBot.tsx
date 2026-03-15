@@ -1,11 +1,17 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { X, Send, Sparkles, User, Loader2 } from 'lucide-react';
+import { X, Send, Sparkles, User, Loader2, ThumbsUp, ThumbsDown } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { v4 as uuidv4 } from 'uuid';
 
-type Msg = { role: 'user' | 'assistant'; content: string };
+type Msg = {
+  role: 'user' | 'assistant';
+  content: string;
+  logId?: number | null;
+  rating?: 0 | 1 | null;
+};
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat-assistant`;
 const WA_LINK = 'https://wa.me/966506936877';
@@ -41,13 +47,14 @@ function getStatusConfig(status: ServerStatus) {
 export default function ChatBot() {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([
-    { role: 'assistant', content: 'أهلاً بك في سوبريم! 👋\nكيف أقدر أساعدك اليوم؟' },
+    { role: 'assistant', content: 'أهلاً بك في سوبريم! 👋\nكيف أقدر أساعدك اليوم?' },
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const isMobile = useIsMobile();
+  const sessionIdRef = useRef<string>(uuidv4());
 
   // Animation states
   const [animState, setAnimState] = useState<'closed' | 'opening' | 'open' | 'closing'>('closed');
@@ -117,7 +124,6 @@ export default function ChatBot() {
   // --- Open / Close logic ---
   const handleOpen = useCallback(() => {
     setAnimState('opening');
-    // After animation completes
     setTimeout(() => setAnimState('open'), 350);
   }, []);
 
@@ -147,8 +153,6 @@ export default function ChatBot() {
     if (!vv) return;
 
     const update = () => {
-      // Set container height to exactly the visual viewport height
-      // This automatically pushes the input bar above the keyboard
       setContainerHeight(`${vv.height}px`);
     };
 
@@ -194,6 +198,48 @@ export default function ChatBot() {
     if (animState === 'open') setTimeout(() => inputRef.current?.focus(), 100);
   }, [animState]);
 
+  // --- Rating logic ---
+  const handleRate = useCallback(async (msgIndex: number, rating: 0 | 1) => {
+    const msg = messages[msgIndex];
+    if (!msg?.logId || msg.rating !== undefined && msg.rating !== null) return;
+
+    // Optimistic update
+    setMessages(prev => prev.map((m, i) => i === msgIndex ? { ...m, rating } : m));
+
+    try {
+      await fetch(CHAT_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+        },
+        body: JSON.stringify({ action: 'rate', logId: msg.logId, rating }),
+      });
+    } catch {
+      // Revert on error
+      setMessages(prev => prev.map((m, i) => i === msgIndex ? { ...m, rating: null } : m));
+    }
+  }, [messages]);
+
+  // --- Fetch logId for streamed responses ---
+  const fetchLatestLogId = useCallback(async (): Promise<number | null> => {
+    try {
+      // Small delay to let the server finish logging
+      await new Promise(r => setTimeout(r, 500));
+      const { supabase } = await import('@/integrations/supabase/client');
+      const { data } = await (supabase as any)
+        .from('chat_logs')
+        .select('id')
+        .eq('session_id', sessionIdRef.current)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .single();
+      return data?.id || null;
+    } catch {
+      return null;
+    }
+  }, []);
+
   // --- Send message logic ---
   const sendMessage = useCallback(async (text: string) => {
     if (!text.trim() || loading) return;
@@ -212,7 +258,11 @@ export default function ChatBot() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
         },
-        body: JSON.stringify({ messages: history.map(m => ({ role: m.role, content: m.content })) }),
+        body: JSON.stringify({
+          messages: history.map(m => ({ role: m.role, content: m.content })),
+          sessionId: sessionIdRef.current,
+          userId: null,
+        }),
       });
 
       if (!resp.ok) {
@@ -227,7 +277,12 @@ export default function ChatBot() {
 
       if (contentType.includes('application/json')) {
         const data = await resp.json();
-        setMessages(prev => [...prev, { role: 'assistant', content: data.reply || 'عذراً، لم أتمكن من الرد.' }]);
+        setMessages(prev => [...prev, {
+          role: 'assistant',
+          content: data.reply || 'عذراً، لم أتمكن من الرد.',
+          logId: data.logId || null,
+          rating: null,
+        }]);
         setLoading(false);
         return;
       }
@@ -246,7 +301,7 @@ export default function ChatBot() {
           if (last?.role === 'assistant' && prev.length > history.length) {
             return prev.map((m, i) => i === prev.length - 1 ? { ...m, content: current } : m);
           }
-          return [...prev, { role: 'assistant', content: current }];
+          return [...prev, { role: 'assistant', content: current, logId: null, rating: null }];
         });
       };
 
@@ -272,7 +327,15 @@ export default function ChatBot() {
       }
 
       if (!assistantSoFar) {
-        setMessages(prev => [...prev, { role: 'assistant', content: 'عذراً، لم أتمكن من الرد.' }]);
+        setMessages(prev => [...prev, { role: 'assistant', content: 'عذراً، لم أتمكن من الرد.', logId: null, rating: null }]);
+      }
+
+      // Fetch logId for streamed response
+      const logId = await fetchLatestLogId();
+      if (logId) {
+        setMessages(prev => prev.map((m, i) =>
+          i === prev.length - 1 && m.role === 'assistant' ? { ...m, logId } : m
+        ));
       }
     } catch (e: any) {
       successHistory.current.push(false);
@@ -281,7 +344,7 @@ export default function ChatBot() {
     } finally {
       setLoading(false);
     }
-  }, [messages, loading]);
+  }, [messages, loading, fetchLatestLogId]);
 
   const statusConfig = getStatusConfig(serverStatus);
 
@@ -422,6 +485,8 @@ export default function ChatBot() {
                     ) : m.content}
                   </div>
                 </div>
+
+                {/* WhatsApp button */}
                 {m.role === 'assistant' && containsWhatsAppRef(m.content) && (
                   <div className="mt-2 mr-10">
                     <a
@@ -435,6 +500,37 @@ export default function ChatBot() {
                       </svg>
                       انتقل إلى الواتساب
                     </a>
+                  </div>
+                )}
+
+                {/* ═══ RATING BUTTONS ═══ */}
+                {m.role === 'assistant' && i > 0 && !loading && m.logId && (
+                  <div className="mt-1.5 mr-10 flex items-center gap-1">
+                    {m.rating === null || m.rating === undefined ? (
+                      <>
+                        <button
+                          onClick={() => handleRate(i, 1)}
+                          className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-success/20 hover:text-success"
+                          title="مفيد"
+                        >
+                          <ThumbsUp className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          onClick={() => handleRate(i, 0)}
+                          className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/20 hover:text-destructive"
+                          title="غير مفيد"
+                        >
+                          <ThumbsDown className="h-3.5 w-3.5" />
+                        </button>
+                      </>
+                    ) : (
+                      <span className={`flex items-center gap-1 text-xs px-2 py-0.5 rounded-full ${
+                        m.rating === 1 ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive'
+                      }`}>
+                        {m.rating === 1 ? <ThumbsUp className="h-3 w-3" /> : <ThumbsDown className="h-3 w-3" />}
+                        {m.rating === 1 ? 'شكراً!' : 'نأسف لذلك'}
+                      </span>
+                    )}
                   </div>
                 )}
               </div>
