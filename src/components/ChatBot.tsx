@@ -115,26 +115,27 @@ export default function ChatBot() {
   }, [open, checkServerHealth]);
 
   // --- Keyboard / visualViewport handling for mobile ---
-  const [keyboardOffset, setKeyboardOffset] = useState(0);
+  const [vpHeight, setVpHeight] = useState(0);
+  const [vpOffsetTop, setVpOffsetTop] = useState(0);
 
   useEffect(() => {
     if (!isMobile || !open) return;
     const vv = window.visualViewport;
     if (!vv) return;
 
-    const onResize = () => {
-      const fullH = window.innerHeight;
-      const visibleH = vv.height;
-      const offset = fullH - visibleH;
-      setKeyboardOffset(offset > 50 ? offset : 0);
+    const update = () => {
+      setVpHeight(vv.height);
+      setVpOffsetTop(vv.offsetTop);
     };
 
-    vv.addEventListener('resize', onResize);
-    vv.addEventListener('scroll', onResize);
+    update();
+    vv.addEventListener('resize', update);
+    vv.addEventListener('scroll', update);
     return () => {
-      vv.removeEventListener('resize', onResize);
-      vv.removeEventListener('scroll', onResize);
-      setKeyboardOffset(0);
+      vv.removeEventListener('resize', update);
+      vv.removeEventListener('scroll', update);
+      setVpHeight(0);
+      setVpOffsetTop(0);
     };
   }, [isMobile, open]);
 
@@ -144,7 +145,7 @@ export default function ChatBot() {
     if (el) {
       requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; });
     }
-  }, [messages, keyboardOffset]);
+  }, [messages, vpHeight]);
 
   // Focus input on open
   useEffect(() => {
@@ -313,15 +314,17 @@ export default function ChatBot() {
           ref={panelRef}
           className={`fixed z-[60] flex flex-col overflow-hidden bg-card shadow-2xl ${
             isMobile
-              ? 'inset-x-0 bottom-0 rounded-t-2xl border-t border-border'
+              ? 'inset-x-0 rounded-t-2xl border-t border-border'
               : 'bottom-24 left-5 w-[370px] max-w-[calc(100vw-2.5rem)] rounded-2xl border border-border'
           }`}
           style={
             isMobile
               ? {
-                  height: keyboardOffset > 0 ? `calc(85dvh - ${keyboardOffset}px)` : '82dvh',
+                  // Position at the bottom of the visual viewport
+                  bottom: 0,
+                  top: vpHeight > 0 ? `${vpOffsetTop + vpHeight * 0.15}px` : '18dvh',
                   transform: closing ? 'translateY(100%)' : `translateY(${dragY}px)`,
-                  transition: dragY > 0 ? 'none' : 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), height 0.2s ease',
+                  transition: dragY > 0 ? 'none' : 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), top 0.15s ease',
                   paddingBottom: 'env(safe-area-inset-bottom, 0px)',
                   animation: !closing && dragY === 0 ? 'chatSlideUp 0.35s cubic-bezier(0.32, 0.72, 0, 1)' : undefined,
                 }
@@ -341,15 +344,15 @@ export default function ChatBot() {
               </div>
             )}
             <div
-              className="flex items-center gap-3 px-4 py-3"
+              className="flex items-center gap-2 px-3 py-2"
               style={{ background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary) / 0.8))' }}
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-foreground/20 backdrop-blur-sm">
-                <Sparkles className="h-5 w-5 text-primary-foreground" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-foreground/20 backdrop-blur-sm">
+                <Sparkles className="h-4 w-4 text-primary-foreground" />
               </div>
               <div className="flex-1 text-right">
-                <p className="text-sm font-bold text-primary-foreground">مساعد سوبريم الذكي</p>
-                <p className="text-xs text-primary-foreground/70">مدعوم بالذكاء الاصطناعي ✨</p>
+                <p className="text-xs font-bold text-primary-foreground leading-tight">مساعد سوبريم</p>
+                <p className="text-[10px] text-primary-foreground/70">ذكاء اصطناعي ✨</p>
               </div>
 
               {/* Server status indicator */}
@@ -466,14 +469,14 @@ export default function ChatBot() {
           {/* ═══ INPUT BAR ═══ */}
           <form
             onSubmit={e => { e.preventDefault(); sendMessage(input); }}
-            className="flex-shrink-0 flex items-center gap-2 border-t border-border bg-card px-4 py-3"
+            className="flex-shrink-0 flex items-center gap-2 border-t border-border bg-card px-3 py-2"
             dir="rtl"
           >
             <input
               ref={inputRef}
               value={input}
               onChange={e => setInput(e.target.value)}
-              placeholder="اسألني عن أي فيلم أو قناة..."
+              placeholder="اسألني عن فيلم أو قناة..."
               disabled={loading}
               className="flex-1 bg-muted/50 rounded-xl text-foreground outline-none placeholder:text-muted-foreground px-4 py-2.5 border border-border focus:border-primary transition-colors"
               style={{ fontSize: isMobile ? '16px' : '14px' }}
