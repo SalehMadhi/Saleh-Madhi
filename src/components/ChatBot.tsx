@@ -116,7 +116,6 @@ export default function ChatBot() {
 
   // --- Keyboard / visualViewport handling for mobile ---
   const [vpHeight, setVpHeight] = useState(0);
-  const [vpOffsetTop, setVpOffsetTop] = useState(0);
 
   useEffect(() => {
     if (!isMobile || !open) return;
@@ -125,7 +124,6 @@ export default function ChatBot() {
 
     const update = () => {
       setVpHeight(vv.height);
-      setVpOffsetTop(vv.offsetTop);
     };
 
     update();
@@ -135,7 +133,6 @@ export default function ChatBot() {
       vv.removeEventListener('resize', update);
       vv.removeEventListener('scroll', update);
       setVpHeight(0);
-      setVpOffsetTop(0);
     };
   }, [isMobile, open]);
 
