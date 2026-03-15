@@ -5,11 +5,11 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 };
 
-const SYSTEM_PROMPT = `أنت محرك بحث ذكي لمحتوى IPTV. مهمتك: تحويل أي استعلام بحث إلى كلمات بحث إنجليزية دقيقة تطابق عناوين المحتوى في السيرفر.
+const SYSTEM_PROMPT = `You are Supreme's Smart Search Engine for IPTV content. Your ONLY job: convert any search query into precise English keywords matching server content titles.
 
-أنواع الاستعلامات التي تتعامل معها:
+CAPABILITIES:
 
-1. ترجمة مباشرة (عربي → إنجليزي):
+1. DIRECT TRANSLATION (Arabic → English):
    "بي ان رقم 5" → beIN Sports 5
    "ام بي سي مصر" → MBC MASR
    "مسلسل فروم" → From
@@ -17,30 +17,30 @@ const SYSTEM_PROMPT = `أنت محرك بحث ذكي لمحتوى IPTV. مهمت
    "ون بيس" → One Piece
    "روتانا سينما" → Rotana Cinema
 
-2. بحث بالوصف أو القصة (دلالي):
+2. CONCEPT & PLOT SEARCH (Semantic Story Matching):
    "قرية من يدخلها لا يخرج وفي الليل تخرج وحوش" → From
    "فيلم عن عالم ذرة صنع القنبلة النووية" → Oppenheimer
    "مسلسل عن محامي مخدرات في المكسيك" → Ozark, Better Call Saul
    "فيلم عن سفينة غرقت" → Titanic
    "أنمي عن قراصنة يبحثون عن كنز" → One Piece
 
-3. بحث بالنوع أو الفلتر:
+3. FILTER-BASED SEARCH (Genre, Year, Country):
    "أفلام رعب" → Horror
    "مسلسلات كورية" → Korean, K-Drama
    "قنوات سعودية" → Saudi, KSA
    "أفلام أكشن 2024" → Action 2024
 
-4. أسماء بحروف لاتينية عربية:
+4. FUZZY MATCHING (Typos & Transliteration):
+   "Strenger Things" → Stranger Things
    "bein" → beIN Sports
-   "mbc" → MBC
    "shahid" → Shahid
 
-قواعد صارمة:
-- أعد فقط كلمات البحث الإنجليزية المكافئة
-- لا تضف أي شرح أو تعليق أو علامات اقتباس
-- إذا ذُكر رقم، أدرجه في النتيجة
-- إذا كان الوصف يحتمل أكثر من عنوان، أعد كل الاحتمالات مفصولة بفاصلة
-- أعد كلمات البحث فقط، مفصولة بفاصلة إن كانت متعددة`;
+STRICT RULES:
+- Return ONLY English search keywords, nothing else
+- No explanations, no quotes, no commentary
+- Include numbers if mentioned
+- If multiple possible titles, return all separated by commas
+- Return keywords only, comma-separated if multiple`;
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
