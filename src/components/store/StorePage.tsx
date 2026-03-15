@@ -156,11 +156,7 @@ const StorePage: React.FC = () => {
   // WhatsApp floating button removed — AI chatbot replaces it
   const heroRef = useRef<HTMLElement>(null);
 
-  /* ── Delay WhatsApp button by 30 seconds ── */
-  useEffect(() => {
-    const timer = setTimeout(() => setShowWhatsApp(true), 30000);
-    return () => clearTimeout(timer);
-  }, []);
+  // WhatsApp delay removed
 
   // Ordered for 2x2 grid: yearly, semi, quarterly, monthly
   const gridVariants = ['yearly', 'semi', 'quarterly', 'monthly']
