@@ -317,7 +317,7 @@ export default function ChatBot() {
           style={
             isMobile
               ? {
-                  top: vpHeight > 0 ? `${vpOffsetTop}px` : '0px',
+                  top: '0px',
                   left: 0,
                   right: 0,
                   bottom: 'auto',
