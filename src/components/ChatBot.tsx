@@ -321,16 +321,9 @@ export default function ChatBot() {
           style={
             isMobile
               ? {
-                  top: '0px',
-                  left: 0,
-                  right: 0,
-                  bottom: 'auto',
-                  height: vpHeight > 0 ? `${vpHeight}px` : '100dvh',
+                  height: '100dvh',
                   transform: closing ? 'translateY(100%)' : `translateY(${dragY}px)`,
-                  transition:
-                    dragY > 0
-                      ? 'none'
-                      : 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), height 0.15s ease, top 0.15s ease',
+                  transition: dragY > 0 ? 'none' : 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1)',
                   animation: !closing && dragY === 0 ? 'chatSlideUp 0.35s cubic-bezier(0.32, 0.72, 0, 1)' : undefined,
                 }
               : { height: '520px', animation: 'chatSlideUp 0.3s ease-out' }
