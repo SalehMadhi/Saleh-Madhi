@@ -473,7 +473,7 @@ export default function ChatBot() {
             onSubmit={e => { e.preventDefault(); sendMessage(input); }}
             className="flex-shrink-0 flex items-center gap-2 border-t border-border bg-card px-2.5 py-1.5"
             dir="rtl"
-            style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 6px)' }}
+            style={{ paddingBottom: `calc(env(safe-area-inset-bottom, 0px) + 6px + ${keyboardInset}px)` }}
           >
             <input
               ref={inputRef}
