@@ -115,7 +115,7 @@ export default function ChatBot() {
   }, [open, checkServerHealth]);
 
   // --- Keyboard / visualViewport handling for mobile ---
-  const [vpHeight, setVpHeight] = useState(0);
+  const [keyboardInset, setKeyboardInset] = useState(0);
 
   useEffect(() => {
     if (!isMobile || !open) return;
@@ -123,16 +123,20 @@ export default function ChatBot() {
     if (!vv) return;
 
     const update = () => {
-      setVpHeight(vv.height);
+      // Only apply inset when keyboard actually overlays the layout viewport.
+      const rawInset = window.innerHeight - (vv.height + vv.offsetTop);
+      const nextInset = rawInset > 80 ? Math.round(rawInset) : 0;
+      setKeyboardInset(nextInset);
     };
 
     update();
     vv.addEventListener('resize', update);
     vv.addEventListener('scroll', update);
+
     return () => {
       vv.removeEventListener('resize', update);
       vv.removeEventListener('scroll', update);
-      setVpHeight(0);
+      setKeyboardInset(0);
     };
   }, [isMobile, open]);
 
