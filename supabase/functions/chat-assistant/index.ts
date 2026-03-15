@@ -339,19 +339,7 @@ serve(async (req) => {
           controller.close();
           // Log after stream ends
           if (sessionId && userQuestion && fullAnswer) {
-            try {
-              const sb = getSupabaseAdmin();
-              const { data } = await sb.from('chat_logs').insert({
-                session_id: sessionId,
-                user_id: userId || null,
-                question: userQuestion,
-                answer: fullAnswer,
-                response_time_ms: Date.now() - startTime,
-              }).select('id').single();
-              // We can't send logId back in stream, client will fetch it
-            } catch (e) {
-              console.error('Stream log error:', e);
-            }
+            await logChat(sessionId, userId || null, userQuestion, fullAnswer, Date.now() - startTime);
           }
           return;
         }
