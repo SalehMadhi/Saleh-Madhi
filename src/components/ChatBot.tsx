@@ -314,18 +314,22 @@ export default function ChatBot() {
           ref={panelRef}
           className={`fixed z-[60] flex flex-col overflow-hidden bg-card shadow-2xl ${
             isMobile
-              ? 'inset-x-0 rounded-t-2xl border-t border-border'
+              ? 'inset-0 rounded-none border-0'
               : 'bottom-24 left-5 w-[370px] max-w-[calc(100vw-2.5rem)] rounded-2xl border border-border'
           }`}
           style={
             isMobile
               ? {
-                  // Position at the bottom of the visual viewport
-                  bottom: 0,
-                  top: vpHeight > 0 ? `${vpOffsetTop + vpHeight * 0.15}px` : '18dvh',
+                  top: vpHeight > 0 ? `${vpOffsetTop}px` : '0px',
+                  left: 0,
+                  right: 0,
+                  bottom: 'auto',
+                  height: vpHeight > 0 ? `${vpHeight}px` : '100dvh',
                   transform: closing ? 'translateY(100%)' : `translateY(${dragY}px)`,
-                  transition: dragY > 0 ? 'none' : 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), top 0.15s ease',
-                  paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+                  transition:
+                    dragY > 0
+                      ? 'none'
+                      : 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), height 0.15s ease, top 0.15s ease',
                   animation: !closing && dragY === 0 ? 'chatSlideUp 0.35s cubic-bezier(0.32, 0.72, 0, 1)' : undefined,
                 }
               : { height: '520px', animation: 'chatSlideUp 0.3s ease-out' }
