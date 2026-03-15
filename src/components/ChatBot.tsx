@@ -153,7 +153,11 @@ export default function ChatBot() {
     if (!vv) return;
 
     const update = () => {
-      setContainerHeight(`${vv.height}px`);
+      // Use visualViewport height to resize container precisely above keyboard
+      const h = vv.height;
+      setContainerHeight(`${h}px`);
+      // Also scroll the viewport back to top to prevent input floating away
+      window.scrollTo(0, 0);
     };
 
     update();
