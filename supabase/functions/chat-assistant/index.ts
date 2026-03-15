@@ -274,19 +274,7 @@ serve(async (req) => {
       // Log to database
       let logId: number | null = null;
       if (sessionId && userQuestion) {
-        try {
-          const sb = getSupabaseAdmin();
-          const { data } = await sb.from('chat_logs').insert({
-            session_id: sessionId,
-            user_id: userId || null,
-            question: userQuestion,
-            answer: reply,
-            response_time_ms: responseTimeMs,
-          }).select('id').single();
-          logId = data?.id || null;
-        } catch (e) {
-          console.error('Log error:', e);
-        }
+        logId = await logChat(sessionId, userId || null, userQuestion, reply, responseTimeMs);
       }
 
       return new Response(JSON.stringify({ reply, logId }), {
