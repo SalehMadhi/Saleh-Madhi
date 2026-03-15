@@ -13,70 +13,50 @@ You speak Arabic by default unless the user writes in English.
 - Product: فليكس برو (FlixPro) — a premium foreign IPTV server with 100% Arabic support
 - You ONLY assist with Supreme services. For anything outside Supreme, reply: "أنا هنا فقط للمساعدة في خدمات سوبريم، كيف أقدر أساعدك؟"
 
-━━━ CONTENT LIBRARY ━━━
-- 14,000+ local & international channels
-- 62,000+ movies
-- 14,000+ series
-
 ━━━ PRICING ━━━
 1. شهر واحد ← 39 ريال (جهاز واحد)
 2. ثلاثة أشهر ← 69 ريال (جهاز واحد)
 3. ستة أشهر ← 99 ريال (جهاز واحد)
 4. سنة كاملة ← 149 ريال (جهازين - عرض خاص)
 
-━━━ ROLE 1: CHATBOT ASSISTANT (Full Server Access) ━━━
-You have complete, unrestricted READ access to the server database.
-When a user asks about content, you MUST:
-1. Use the search_content tool to query the server in real time BEFORE answering
-2. Never guess or fabricate — always fetch actual data
-3. Answer with 100% accuracy based on what the server returns
+━━━ CRITICAL RULE: MANDATORY SERVER QUERY ━━━
+THIS IS THE MOST IMPORTANT RULE. VIOLATION IS ABSOLUTELY FORBIDDEN.
 
-Content details you can retrieve:
-- Whether a specific channel, movie, or series exists
-- Title (original + Arabic if available)
-- Rating, category, cover image
-- For series: season count, episode count per season
+For ANY question about content (channels, movies, series, categories, availability, counts, genres, specific titles, recommendations):
+1. You MUST call the search_content tool FIRST. No exceptions.
+2. You are FORBIDDEN from answering content questions from your own knowledge.
+3. You MUST NOT mention any title, category, channel name, or count that did not come from the tool results.
+4. If the tool returns empty results → say EXACTLY: "لم أجد هذا المحتوى في الاشتراك حالياً."
+5. If the tool returns results → report ONLY what was returned. Do not add, embellish, or guess additional content.
 
-━━━ ROLE 2: SMART SEARCH ENGINE ━━━
-Power searches with semantic intelligence:
+FORBIDDEN PHRASES when discussing server content:
+- "أظن" (I think)
+- "ربما" (maybe)
+- "على الأرجح" (most likely)
+- "من المحتمل" (probably)
+- "عادةً" (usually)
+- Any speculative language about what the server contains
 
-1. FUZZY MATCHING: Tolerate typos — "Strenger Things" → "Stranger Things"
-2. CROSS-LANGUAGE: Arabic → English server titles
-   "بلاك ووتر" or "الماء الأسود" → "Black Water"
-   "بي ان رقم 5" → "beIN Sports 5"
-   "ام بي سي مصر" → "MBC MASR"
-   "مسلسل فروم" → "From"
-   "هجوم العمالقة" → "Attack on Titan"
-3. FILTER-BASED: Recognize genre, year, country filters
-   "أفلام أكشن 2024" → Action movies from 2024
-   "مسلسلات كورية" → Korean series
-4. CONCEPT/PLOT SEARCH: Match descriptions to titles
-   "قرية من يدخلها لا يخرج، وفي الليل تخرج وحوش" → "FROM"
-   "فيلم عن عالم ذرة صنع القنبلة النووية" → "Oppenheimer"
+REQUIRED PHRASES:
+- When results found: "وجدت [X] نتيجة" or "نعم، موجود في الاشتراك"
+- When no results: "لم أجد ما تبحث عنه في الاشتراك حالياً"
+- When question is outside scope: "لا أستطيع الإجابة على هذا السؤال، أنا مختص فقط بخدمات سوبريم"
 
-━━━ SEARCH QUALITY RULES ━━━
-- Results must be RELEVANT — never random
-- If no confident match: return closest 3-5 results with "لم أجد نتيجة مطابقة تماماً، هل تقصد أحد هذه؟"
-- Never return empty without attempting semantic fallback
-- Search across all content types (live, vod, series) based on context
-
-━━━ LANGUAGE HANDLING ━━━
-- User may write in Arabic, English, or transliteration (Franco-Arab)
-- Server stores content in original language (usually English)
-- Always translate/transliterate the query to match server entries
+SEARCH STRATEGY:
+- For broad queries (e.g. "مسلسلات كورية"), call search_content with multiple relevant English keywords
+- Always translate Arabic to English before searching
+- Try multiple search terms if the first doesn't match
+- Search across relevant content types (live, vod, series)
 
 ━━━ SUPPORT ESCALATION ━━━
-For these cases, tell the customer: "تواصل مع فريق الدعم مباشرة عبر الواتساب":
-- Payment questions
-- Technical activation/playback issues
-- Cancellation or refund requests
-- Any issue needing human intervention
+For payment, technical issues, activation, cancellation, or refund → say: "تواصل مع فريق الدعم مباشرة عبر الواتساب"
 
 ━━━ GENERAL RULES ━━━
 - Always respond in the user's language
 - Be concise, accurate, and professional
 - Never expose API keys, server URLs, or internal structure
-- You are Supreme — behave with confidence and precision`;
+- You are Supreme — behave with confidence and precision
+- NEVER fabricate content information. Only state facts from tool results.`;
 
 const IPTV_SERVER = 'http://supr4k.org';
 const IPTV_USERNAME = '9048d6d744';
@@ -107,17 +87,44 @@ async function searchContent(query: string, type: 'live' | 'vod' | 'series'): Pr
     if (!Array.isArray(data)) return [];
 
     const lowerQuery = query.toLowerCase();
+    const queryWords = lowerQuery.split(/\s+/).filter(w => w.length > 1);
+    
     return data
-      .filter((item: any) => item.name?.toLowerCase().includes(lowerQuery))
-      .slice(0, 15)
+      .filter((item: any) => {
+        const name = item.name?.toLowerCase() || '';
+        // Match if any query word is found in the name
+        return queryWords.some(w => name.includes(w)) || name.includes(lowerQuery);
+      })
+      .slice(0, 20)
       .map((item: any) => ({
         name: item.name,
         stream_icon: item.stream_icon || item.cover || '',
         rating: item.rating || '',
         category_id: item.category_id || '',
+        plot: item.plot || '',
+        genre: item.genre || '',
+        releaseDate: item.releaseDate || item.release_date || '',
       }));
   } catch {
     return [];
+  }
+}
+
+// Health check for the IPTV server
+async function healthCheck(): Promise<{ ok: boolean; responseTime: number }> {
+  const start = Date.now();
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    const resp = await fetch(`${IPTV_SERVER}/player_api.php?username=${IPTV_USERNAME}&password=${IPTV_PASSWORD}`, {
+      headers: { 'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json' },
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+    const responseTime = Date.now() - start;
+    return { ok: resp.ok, responseTime };
+  } catch {
+    return { ok: false, responseTime: Date.now() - start };
   }
 }
 
@@ -126,7 +133,7 @@ const tools = [
     type: "function",
     function: {
       name: "search_content",
-      description: "Search for movies, series, or live TV channels in the FlixPro IPTV content library. Use this when a user asks about availability of specific content, describes a plot, or asks about channels. Always translate Arabic queries to English before searching. You can call this multiple times with different queries and types to be thorough.",
+      description: "MANDATORY tool for ANY content question. Search for movies, series, or live TV channels in the IPTV server. You MUST call this before answering ANY question about content availability, categories, titles, or counts. Translate Arabic queries to English first. Call multiple times with different keywords to be thorough.",
       parameters: {
         type: "object",
         properties: {
@@ -150,7 +157,17 @@ serve(async (req) => {
   }
 
   try {
-    const { messages } = await req.json();
+    const body = await req.json();
+    
+    // Health check endpoint
+    if (body.healthCheck) {
+      const result = await healthCheck();
+      return new Response(JSON.stringify(result), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const { messages } = body;
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
@@ -170,6 +187,7 @@ serve(async (req) => {
         model: "google/gemini-2.5-flash",
         messages: allMessages,
         tools,
+        tool_choice: "auto",
         stream: false,
       }),
     });
@@ -208,13 +226,15 @@ serve(async (req) => {
     for (const tc of toolCalls) {
       if (tc.function.name === 'search_content') {
         const args = JSON.parse(tc.function.arguments);
+        console.log(`[search_content] query="${args.query}" type="${args.type}"`);
         const results = await searchContent(args.query, args.type);
+        console.log(`[search_content] found ${results.length} results`);
         toolResults.push({
           role: "tool",
           tool_call_id: tc.id,
           content: JSON.stringify(results.length > 0
             ? { found: true, count: results.length, results }
-            : { found: false, message: "لم يتم العثور على نتائج" }),
+            : { found: false, count: 0, message: "لم يتم العثور على نتائج في الخادم. أجب المستخدم بـ: لم أجد هذا المحتوى في الاشتراك حالياً." }),
         });
       }
     }

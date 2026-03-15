@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { X, Send, Sparkles, User, Loader2, GripHorizontal } from 'lucide-react';
+import { X, Send, Sparkles, User, Loader2 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useIsMobile } from '@/hooks/use-mobile';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
@@ -22,6 +23,21 @@ function containsWhatsAppRef(text: string): boolean {
   return triggers.some(t => lower.includes(t));
 }
 
+type ServerStatus = {
+  level: 'excellent' | 'good' | 'weak' | 'offline';
+  percent: number;
+  responseTime: number;
+  lastCheck: Date;
+  successCount: number;
+};
+
+function getStatusConfig(status: ServerStatus) {
+  if (status.level === 'excellent') return { color: '#22c55e', label: `متصل بالخادم ${status.percent}%`, pulse: true };
+  if (status.level === 'good') return { color: '#f97316', label: `متصل بالخادم ${status.percent}%`, pulse: true };
+  if (status.level === 'weak') return { color: '#eab308', label: `اتصال ضعيف ${status.percent}%`, pulse: false };
+  return { color: '#ef4444', label: 'لم يتصل بالخادم', pulse: false };
+}
+
 export default function ChatBot() {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([
@@ -33,6 +49,70 @@ export default function ChatBot() {
   const inputRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
+
+  // --- Server status ---
+  const [serverStatus, setServerStatus] = useState<ServerStatus>({
+    level: 'excellent', percent: 100, responseTime: 0, lastCheck: new Date(), successCount: 0,
+  });
+  const successHistory = useRef<boolean[]>([]);
+
+  const checkServerHealth = useCallback(async () => {
+    try {
+      const start = Date.now();
+      const resp = await fetch(CHAT_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+        },
+        body: JSON.stringify({ healthCheck: true }),
+      });
+      const elapsed = Date.now() - start;
+
+      if (resp.ok) {
+        const data = await resp.json();
+        const serverOk = data.ok;
+        const serverTime = data.responseTime || elapsed;
+
+        successHistory.current.push(serverOk);
+        if (successHistory.current.length > 10) successHistory.current.shift();
+
+        const successes = successHistory.current.filter(Boolean).length;
+        const total = successHistory.current.length;
+        const successRate = total > 0 ? successes / total : (serverOk ? 1 : 0);
+
+        // Calculate percent based on server ok, response time, success rate
+        let percent = 0;
+        if (serverOk) percent += 40;
+        if (serverTime < 2000) percent += 30;
+        else if (serverTime < 5000) percent += 15;
+        percent += Math.round(successRate * 30);
+
+        let level: ServerStatus['level'] = 'offline';
+        if (percent >= 90) level = 'excellent';
+        else if (percent >= 60) level = 'good';
+        else if (percent >= 20) level = 'weak';
+
+        setServerStatus({ level, percent, responseTime: serverTime, lastCheck: new Date(), successCount: successes });
+      } else {
+        successHistory.current.push(false);
+        if (successHistory.current.length > 10) successHistory.current.shift();
+        setServerStatus(prev => ({ ...prev, level: 'offline', percent: 0, lastCheck: new Date() }));
+      }
+    } catch {
+      successHistory.current.push(false);
+      if (successHistory.current.length > 10) successHistory.current.shift();
+      setServerStatus(prev => ({ ...prev, level: 'offline', percent: 0, lastCheck: new Date() }));
+    }
+  }, []);
+
+  // Check health on open and every 30s
+  useEffect(() => {
+    if (!open) return;
+    checkServerHealth();
+    const interval = setInterval(checkServerHealth, 30000);
+    return () => clearInterval(interval);
+  }, [open, checkServerHealth]);
 
   // --- Keyboard / visualViewport handling for mobile ---
   const [keyboardOffset, setKeyboardOffset] = useState(0);
@@ -62,17 +142,13 @@ export default function ChatBot() {
   useEffect(() => {
     const el = scrollRef.current;
     if (el) {
-      requestAnimationFrame(() => {
-        el.scrollTop = el.scrollHeight;
-      });
+      requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; });
     }
   }, [messages, keyboardOffset]);
 
   // Focus input on open
   useEffect(() => {
-    if (open) {
-      setTimeout(() => inputRef.current?.focus(), 350);
-    }
+    if (open) setTimeout(() => inputRef.current?.focus(), 350);
   }, [open]);
 
   // --- Swipe-to-close gesture ---
@@ -82,42 +158,26 @@ export default function ChatBot() {
   const [closing, setClosing] = useState(false);
 
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    // Only allow swipe from the header grip area
     touchStartY.current = e.touches[0].clientY;
     touchDeltaY.current = 0;
   }, []);
 
   const handleTouchMove = useCallback((e: React.TouchEvent) => {
     const delta = e.touches[0].clientY - touchStartY.current;
-    if (delta > 0) {
-      touchDeltaY.current = delta;
-      setDragY(delta);
-    }
+    if (delta > 0) { touchDeltaY.current = delta; setDragY(delta); }
   }, []);
 
   const handleTouchEnd = useCallback(() => {
     if (touchDeltaY.current > 100) {
-      // Close with animation
       setClosing(true);
-      setTimeout(() => {
-        setOpen(false);
-        setClosing(false);
-        setDragY(0);
-      }, 300);
-    } else {
-      setDragY(0);
-    }
+      setTimeout(() => { setOpen(false); setClosing(false); setDragY(0); }, 300);
+    } else { setDragY(0); }
     touchDeltaY.current = 0;
   }, []);
 
-  // Close handler with animation
   const handleClose = useCallback(() => {
     setClosing(true);
-    setTimeout(() => {
-      setOpen(false);
-      setClosing(false);
-      setDragY(0);
-    }, 300);
+    setTimeout(() => { setOpen(false); setClosing(false); setDragY(0); }, 300);
   }, []);
 
   // --- Send message logic ---
@@ -145,6 +205,10 @@ export default function ChatBot() {
         const err = await resp.json().catch(() => ({}));
         throw new Error(err.error || `خطأ ${resp.status}`);
       }
+
+      // Track successful API call
+      successHistory.current.push(true);
+      if (successHistory.current.length > 10) successHistory.current.shift();
 
       const contentType = resp.headers.get('content-type') || '';
 
@@ -198,6 +262,8 @@ export default function ChatBot() {
         setMessages(prev => [...prev, { role: 'assistant', content: 'عذراً، لم أتمكن من الرد.' }]);
       }
     } catch (e: any) {
+      successHistory.current.push(false);
+      if (successHistory.current.length > 10) successHistory.current.shift();
       setMessages(prev => [...prev, { role: 'assistant', content: `⚠️ ${e.message || 'حدث خطأ'}` }]);
     } finally {
       setLoading(false);
@@ -211,6 +277,8 @@ export default function ChatBot() {
       return () => { document.body.style.overflow = ''; };
     }
   }, [isMobile, open]);
+
+  const statusConfig = getStatusConfig(serverStatus);
 
   return (
     <>
@@ -251,20 +319,13 @@ export default function ChatBot() {
           style={
             isMobile
               ? {
-                  height: keyboardOffset > 0
-                    ? `calc(85dvh - ${keyboardOffset}px)`
-                    : '82dvh',
-                  transform: closing
-                    ? 'translateY(100%)'
-                    : `translateY(${dragY}px)`,
+                  height: keyboardOffset > 0 ? `calc(85dvh - ${keyboardOffset}px)` : '82dvh',
+                  transform: closing ? 'translateY(100%)' : `translateY(${dragY}px)`,
                   transition: dragY > 0 ? 'none' : 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), height 0.2s ease',
                   paddingBottom: 'env(safe-area-inset-bottom, 0px)',
                   animation: !closing && dragY === 0 ? 'chatSlideUp 0.35s cubic-bezier(0.32, 0.72, 0, 1)' : undefined,
                 }
-              : {
-                  height: '520px',
-                  animation: 'chatSlideUp 0.3s ease-out',
-                }
+              : { height: '520px', animation: 'chatSlideUp 0.3s ease-out' }
           }
         >
           {/* ═══ HEADER ═══ */}
@@ -274,7 +335,6 @@ export default function ChatBot() {
             onTouchMove={isMobile ? handleTouchMove : undefined}
             onTouchEnd={isMobile ? handleTouchEnd : undefined}
           >
-            {/* Swipe grip indicator (mobile only) */}
             {isMobile && (
               <div className="flex justify-center pt-2 pb-0">
                 <div className="h-1 w-10 rounded-full bg-muted-foreground/30" />
@@ -291,6 +351,30 @@ export default function ChatBot() {
                 <p className="text-sm font-bold text-primary-foreground">مساعد سوبريم الذكي</p>
                 <p className="text-xs text-primary-foreground/70">مدعوم بالذكاء الاصطناعي ✨</p>
               </div>
+
+              {/* Server status indicator */}
+              <TooltipProvider delayDuration={200}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button className="flex items-center gap-1.5 rounded-full bg-primary-foreground/10 px-2 py-1 text-[10px] text-primary-foreground/90 transition-colors hover:bg-primary-foreground/20">
+                      <span
+                        className={`inline-block h-2 w-2 rounded-full ${statusConfig.pulse ? 'animate-pulse' : ''}`}
+                        style={{ backgroundColor: statusConfig.color }}
+                      />
+                      <span className="whitespace-nowrap">{statusConfig.label}</span>
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="text-xs max-w-[200px]" dir="rtl">
+                    <div className="space-y-1">
+                      <p>حالة الخادم: <strong>{statusConfig.label}</strong></p>
+                      <p>زمن الاستجابة: <strong>{serverStatus.responseTime}ms</strong></p>
+                      <p>آخر فحص: <strong>{serverStatus.lastCheck.toLocaleTimeString('ar-SA')}</strong></p>
+                      <p>الطلبات الناجحة: <strong>{serverStatus.successCount}/{successHistory.current.length}</strong></p>
+                    </div>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+
               <button
                 onClick={handleClose}
                 className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-foreground/20 text-primary-foreground transition-colors hover:bg-primary-foreground/30"
@@ -310,7 +394,6 @@ export default function ChatBot() {
             {messages.map((m, i) => (
               <div key={i}>
                 <div className={`flex gap-2.5 ${m.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
-                  {/* Avatar */}
                   <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
                     m.role === 'user' ? 'bg-primary/20' : 'bg-muted'
                   }`}>
@@ -319,8 +402,6 @@ export default function ChatBot() {
                       : <Sparkles className="h-4 w-4 text-primary" />
                     }
                   </div>
-
-                  {/* Bubble */}
                   <div
                     className={`max-w-[78%] rounded-2xl px-4 py-2.5 ${
                       m.role === 'user'
@@ -336,8 +417,6 @@ export default function ChatBot() {
                     ) : m.content}
                   </div>
                 </div>
-
-                {/* WhatsApp button */}
                 {m.role === 'assistant' && containsWhatsAppRef(m.content) && (
                   <div className="mt-2 mr-10">
                     <a
@@ -356,7 +435,6 @@ export default function ChatBot() {
               </div>
             ))}
 
-            {/* Loading indicator */}
             {loading && (
               <div className="flex gap-2.5">
                 <div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted">
@@ -364,7 +442,7 @@ export default function ChatBot() {
                 </div>
                 <div className="rounded-2xl rounded-tl-sm bg-muted px-4 py-2.5 flex items-center gap-2">
                   <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                  <span className="text-sm text-muted-foreground">جاري الكتابة...</span>
+                  <span className="text-sm text-muted-foreground">جاري البحث في الخادم...</span>
                 </div>
               </div>
             )}
@@ -412,7 +490,6 @@ export default function ChatBot() {
         </div>
       )}
 
-      {/* Slide-up animation keyframes */}
       <style>{`
         @keyframes chatSlideUp {
           from { transform: translateY(100%); opacity: 0.5; }
