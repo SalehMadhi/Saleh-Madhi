@@ -8,6 +8,7 @@ import { Loader2, Phone, Shield, ArrowRight, MessageCircle, UserPlus } from 'luc
 import { useCustomer } from '@/contexts/CustomerContext';
 import { hasInvalidPhoneInput, normalizePhone } from '@/lib/phoneUtils';
 import logoIcon from '@/assets/logo-icon-transparent.png';
+import CountryPhoneInput from '@/components/CountryPhoneInput';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const GENERIC_PHONE_ERROR = 'الرقم غير صحيح';
