@@ -437,7 +437,7 @@ export default function AdminPage() {
   const handleCreateCustomer = async () => {
     setSaving(true);
     try {
-      const fullPhone = createCustomerForm.country_code + createCustomerForm.phone.replace(/^0+/, '');
+      const fullPhone = createCustomerForm.country_code.replace(/^\+/, '') + createCustomerForm.phone.replace(/^0+/, '');
       await apiFetch("create_customer", "POST", { name: createCustomerForm.name, phone: fullPhone });
       toast.success("تم إضافة العميل بنجاح ✅");
       setShowCreateCustomer(false);
