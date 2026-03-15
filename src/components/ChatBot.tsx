@@ -115,7 +115,7 @@ export default function ChatBot() {
   }, [open, checkServerHealth]);
 
   // --- Keyboard / visualViewport handling for mobile ---
-  const [vpHeight, setVpHeight] = useState(0);
+  const [keyboardInset, setKeyboardInset] = useState(0);
 
   useEffect(() => {
     if (!isMobile || !open) return;
@@ -123,16 +123,20 @@ export default function ChatBot() {
     if (!vv) return;
 
     const update = () => {
-      setVpHeight(vv.height);
+      // Only apply inset when keyboard actually overlays the layout viewport.
+      const rawInset = window.innerHeight - (vv.height + vv.offsetTop);
+      const nextInset = rawInset > 80 ? Math.round(rawInset) : 0;
+      setKeyboardInset(nextInset);
     };
 
     update();
     vv.addEventListener('resize', update);
     vv.addEventListener('scroll', update);
+
     return () => {
       vv.removeEventListener('resize', update);
       vv.removeEventListener('scroll', update);
-      setVpHeight(0);
+      setKeyboardInset(0);
     };
   }, [isMobile, open]);
 
@@ -142,7 +146,7 @@ export default function ChatBot() {
     if (el) {
       requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; });
     }
-  }, [messages, vpHeight]);
+  }, [messages, keyboardInset]);
 
   // Focus input on open
   useEffect(() => {
@@ -317,16 +321,9 @@ export default function ChatBot() {
           style={
             isMobile
               ? {
-                  top: '0px',
-                  left: 0,
-                  right: 0,
-                  bottom: 'auto',
-                  height: vpHeight > 0 ? `${vpHeight}px` : '100dvh',
+                  height: '100dvh',
                   transform: closing ? 'translateY(100%)' : `translateY(${dragY}px)`,
-                  transition:
-                    dragY > 0
-                      ? 'none'
-                      : 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), height 0.15s ease, top 0.15s ease',
+                  transition: dragY > 0 ? 'none' : 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1)',
                   animation: !closing && dragY === 0 ? 'chatSlideUp 0.35s cubic-bezier(0.32, 0.72, 0, 1)' : undefined,
                 }
               : { height: '520px', animation: 'chatSlideUp 0.3s ease-out' }
@@ -476,7 +473,7 @@ export default function ChatBot() {
             onSubmit={e => { e.preventDefault(); sendMessage(input); }}
             className="flex-shrink-0 flex items-center gap-2 border-t border-border bg-card px-2.5 py-1.5"
             dir="rtl"
-            style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 6px)' }}
+            style={{ paddingBottom: `calc(env(safe-area-inset-bottom, 0px) + 6px + ${keyboardInset}px)` }}
           >
             <input
               ref={inputRef}
