@@ -476,7 +476,7 @@ export default function ChatBot() {
               ref={inputRef}
               value={input}
               onChange={e => setInput(e.target.value)}
-              placeholder="اسألني عن أي فيلم أو قناة..."
+              placeholder="اسألني عن فيلم أو قناة..."
               disabled={loading}
               className="flex-1 bg-muted/50 rounded-xl text-foreground outline-none placeholder:text-muted-foreground px-4 py-2.5 border border-border focus:border-primary transition-colors"
               style={{ fontSize: isMobile ? '16px' : '14px' }}
