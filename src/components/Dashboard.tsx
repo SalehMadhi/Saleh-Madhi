@@ -440,7 +440,7 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
   /* ── FIX 3: Generation counter to cancel stale search results ── */
   const searchGenRef = useRef(0);
 
-  /* ── SERVER-SIDE SEARCH: fetch all items from server, cache, then filter locally ── */
+  /* ── AI-ENHANCED SEARCH: translate Arabic queries via AI, then smart-search locally ── */
   useEffect(() => {
     const q = debouncedInCategorySearch.trim();
     if (!q) {
@@ -473,12 +473,41 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
         /* Only apply if this is still the latest search generation */
         if (currentGen !== searchGenRef.current) return;
 
-        /* ── SMART SEARCH: fuzzy + normalized matching ── */
+        /* ── AI TRANSLATION: get English equivalents for Arabic queries ── */
+        let searchTerms = [q];
+        try {
+          const aiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-search`;
+          const aiResp = await fetch(aiUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+            },
+            body: JSON.stringify({ query: q }),
+          });
+          if (aiResp.ok) {
+            const aiData = await aiResp.json();
+            if (aiData.translations?.length) {
+              searchTerms = [...new Set([q, ...aiData.translations])];
+            }
+          }
+        } catch {
+          /* AI unavailable — fallback to original query only */
+        }
+
+        if (currentGen !== searchGenRef.current) return;
+
+        /* ── SMART SEARCH: fuzzy + normalized matching with AI-expanded terms ── */
         const index = buildSmartIndex(allItems);
-        const matches = smartSearch(q, index);
-        const matchingIds = new Set(matches.map(m => m.id));
+        const allMatchIds = new Set<number>();
+
+        for (const term of searchTerms) {
+          const matches = smartSearch(term, index);
+          for (const m of matches) allMatchIds.add(m.id);
+        }
+
         const results = allItems.filter((item: StreamItem) =>
-          matchingIds.has((item.stream_id || item.series_id)!)
+          allMatchIds.has((item.stream_id || item.series_id)!)
         );
 
         setServerSearchResults(results);
