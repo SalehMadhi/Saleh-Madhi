@@ -153,7 +153,7 @@ const StorePage: React.FC = () => {
   const [showSummary, setShowSummary] = useState(false);
   const [showMoreDetails, setShowMoreDetails] = useState(false);
   const [faqOpen, setFaqOpen] = useState(false);
-  const [showWhatsApp, setShowWhatsApp] = useState(false);
+  // WhatsApp floating button removed — AI chatbot replaces it
   const heroRef = useRef<HTMLElement>(null);
 
   /* ── Delay WhatsApp button by 30 seconds ── */
