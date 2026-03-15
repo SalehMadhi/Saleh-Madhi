@@ -115,26 +115,27 @@ export default function ChatBot() {
   }, [open, checkServerHealth]);
 
   // --- Keyboard / visualViewport handling for mobile ---
-  const [keyboardOffset, setKeyboardOffset] = useState(0);
+  const [vpHeight, setVpHeight] = useState(0);
+  const [vpOffsetTop, setVpOffsetTop] = useState(0);
 
   useEffect(() => {
     if (!isMobile || !open) return;
     const vv = window.visualViewport;
     if (!vv) return;
 
-    const onResize = () => {
-      const fullH = window.innerHeight;
-      const visibleH = vv.height;
-      const offset = fullH - visibleH;
-      setKeyboardOffset(offset > 50 ? offset : 0);
+    const update = () => {
+      setVpHeight(vv.height);
+      setVpOffsetTop(vv.offsetTop);
     };
 
-    vv.addEventListener('resize', onResize);
-    vv.addEventListener('scroll', onResize);
+    update();
+    vv.addEventListener('resize', update);
+    vv.addEventListener('scroll', update);
     return () => {
-      vv.removeEventListener('resize', onResize);
-      vv.removeEventListener('scroll', onResize);
-      setKeyboardOffset(0);
+      vv.removeEventListener('resize', update);
+      vv.removeEventListener('scroll', update);
+      setVpHeight(0);
+      setVpOffsetTop(0);
     };
   }, [isMobile, open]);
 
