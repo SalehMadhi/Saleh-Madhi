@@ -93,7 +93,7 @@ interface Alert {
   details: any;
 }
 
-type Tab = "overview" | "orders" | "customers" | "reports" | "alerts" | "logs";
+type Tab = "overview" | "orders" | "customers" | "reports" | "alerts" | "logs" | "chatbot";
 
 /* ── Simple bar chart component ── */
 const SimpleBarChart: React.FC<{ data: { label: string; value: number }[]; color?: string; maxBars?: number }> = ({ data, color = "bg-primary", maxBars = 10 }) => {
