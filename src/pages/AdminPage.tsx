@@ -19,31 +19,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
-// Country codes for phone selector
-const COUNTRY_CODES = [
-  { code: "+966", flag: "🇸🇦", name: "السعودية" },
-  { code: "+971", flag: "🇦🇪", name: "الإمارات" },
-  { code: "+965", flag: "🇰🇼", name: "الكويت" },
-  { code: "+973", flag: "🇧🇭", name: "البحرين" },
-  { code: "+968", flag: "🇴🇲", name: "عمان" },
-  { code: "+974", flag: "🇶🇦", name: "قطر" },
-  { code: "+962", flag: "🇯🇴", name: "الأردن" },
-  { code: "+964", flag: "🇮🇶", name: "العراق" },
-  { code: "+20", flag: "🇪🇬", name: "مصر" },
-  { code: "+212", flag: "🇲🇦", name: "المغرب" },
-  { code: "+216", flag: "🇹🇳", name: "تونس" },
-  { code: "+213", flag: "🇩🇿", name: "الجزائر" },
-  { code: "+218", flag: "🇱🇾", name: "ليبيا" },
-  { code: "+249", flag: "🇸🇩", name: "السودان" },
-  { code: "+967", flag: "🇾🇪", name: "اليمن" },
-  { code: "+961", flag: "🇱🇧", name: "لبنان" },
-  { code: "+963", flag: "🇸🇾", name: "سوريا" },
-  { code: "+90", flag: "🇹🇷", name: "تركيا" },
-  { code: "+44", flag: "🇬🇧", name: "بريطانيا" },
-  { code: "+1", flag: "🇺🇸", name: "أمريكا" },
-  { code: "+33", flag: "🇫🇷", name: "فرنسا" },
-  { code: "+49", flag: "🇩🇪", name: "ألمانيا" },
-];
+import CountryPhoneInput, { ALL_COUNTRY_CODES } from '@/components/CountryPhoneInput';
 
 interface Order {
   id: string;
@@ -1443,29 +1419,17 @@ export default function AdminPage() {
               </div>
               <div className="space-y-1">
                 <label className="text-xs text-muted-foreground">رقم الواتساب *</label>
-                <div className="flex gap-2" dir="ltr">
-                  <Select value={createOrderForm.country_code || '+966'} onValueChange={val => setCreateOrderForm(prev => ({ ...prev, country_code: val }))}>
-                    <SelectTrigger className="w-32 shrink-0">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {COUNTRY_CODES.map(cc => (
-                        <SelectItem key={cc.code} value={cc.code}>
-                          {cc.flag} {cc.code}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Input
-                    placeholder="رقم الواتس"
-                    value={createOrderForm.customer_phone ?? ''}
-                    onChange={e => handleOrderPhoneChange(e.target.value)}
-                    className="flex-1"
-                  />
-                </div>
-                {customerSearchLoading && <p className="text-xs text-muted-foreground flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> جاري البحث...</p>}
-                {customerFound === true && <p className="text-xs text-emerald-500 flex items-center gap-1"><CheckCircle className="h-3 w-3" /> تم العثور على العميل وربطه تلقائياً</p>}
-                {customerFound === false && <p className="text-xs text-yellow-500">عميل جديد — أدخل الاسم أدناه</p>}
+                <CountryPhoneInput
+                  phone={createOrderForm.customer_phone ?? ''}
+                  onPhoneChange={val => handleOrderPhoneChange(val)}
+                  countryCode={createOrderForm.country_code || '+966'}
+                  onCountryCodeChange={val => setCreateOrderForm(prev => ({ ...prev, country_code: val }))}
+                  placeholder="رقم الواتس"
+                >
+                  {customerSearchLoading && <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1"><Loader2 className="h-3 w-3 animate-spin" /> جاري البحث...</p>}
+                  {customerFound === true && <p className="text-xs text-emerald-500 flex items-center gap-1 mt-1"><CheckCircle className="h-3 w-3" /> تم العثور على العميل وربطه تلقائياً</p>}
+                  {customerFound === false && <p className="text-xs text-yellow-500 mt-1">عميل جديد — أدخل الاسم أدناه</p>}
+                </CountryPhoneInput>
               </div>
               <div className="space-y-1">
                 <label className="text-xs text-muted-foreground">اسم العميل {customerFound === false ? '*' : ''}</label>
@@ -1561,21 +1525,13 @@ export default function AdminPage() {
               </div>
               <div className="space-y-1">
                 <label className="text-xs text-muted-foreground">رقم الواتساب *</label>
-                <div className="flex gap-2" dir="ltr">
-                  <Select value={createCustomerForm.country_code || '+966'} onValueChange={val => setCreateCustomerForm(prev => ({ ...prev, country_code: val }))}>
-                    <SelectTrigger className="w-32 shrink-0">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {COUNTRY_CODES.map(cc => (
-                        <SelectItem key={cc.code} value={cc.code}>
-                          {cc.flag} {cc.code}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Input placeholder="رقم الواتس" value={createCustomerForm.phone} onChange={e => setCreateCustomerForm(prev => ({ ...prev, phone: e.target.value }))} className="flex-1" />
-                </div>
+                <CountryPhoneInput
+                  phone={createCustomerForm.phone}
+                  onPhoneChange={val => setCreateCustomerForm(prev => ({ ...prev, phone: val }))}
+                  countryCode={createCustomerForm.country_code || '+966'}
+                  onCountryCodeChange={val => setCreateCustomerForm(prev => ({ ...prev, country_code: val }))}
+                  placeholder="رقم الواتس"
+                />
               </div>
             </div>
             <DialogFooter className="gap-2">

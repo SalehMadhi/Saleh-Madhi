@@ -8,6 +8,7 @@ import { Loader2, Phone, Shield, ArrowRight, MessageCircle, UserPlus } from 'luc
 import { useCustomer } from '@/contexts/CustomerContext';
 import { hasInvalidPhoneInput, normalizePhone } from '@/lib/phoneUtils';
 import logoIcon from '@/assets/logo-icon-transparent.png';
+import CountryPhoneInput from '@/components/CountryPhoneInput';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const GENERIC_PHONE_ERROR = 'الرقم غير صحيح';
@@ -42,6 +43,7 @@ const CustomerAuthGate: React.FC<Props> = ({
   const [step, setStep] = useState<'info' | 'otp'>('info');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [countryCode, setCountryCode] = useState('+966');
   const [otp, setOtp] = useState('');
   const [loading, setLoading] = useState(false);
   const [cooldown, setCooldown] = useState(0);
@@ -56,8 +58,19 @@ const CustomerAuthGate: React.FC<Props> = ({
 
   if (isLoggedIn) return <>{children}</>;
 
+  const getFullPhone = () => {
+    const stripped = phone.replace(/[^0-9]/g, '');
+    const codeDigits = countryCode.replace('+', '');
+    // If user already typed with country code, don't double it
+    if (stripped.startsWith(codeDigits)) return stripped;
+    // If starts with 0 (local), remove leading 0
+    if (stripped.startsWith('0')) return codeDigits + stripped.slice(1);
+    return codeDigits + stripped;
+  };
+
   const validatePhone = () => {
-    const result = normalizePhone(phone);
+    const fullPhone = getFullPhone();
+    const result = normalizePhone(fullPhone);
     if (!result.isValid) {
       setPhoneError(result.error || GENERIC_PHONE_ERROR);
       return null;
@@ -357,26 +370,23 @@ const CustomerAuthGate: React.FC<Props> = ({
 
                 <div className="space-y-1.5">
                   <label className="text-sm font-medium text-foreground">رقم الجوال</label>
-                  <Input
-                    type="tel"
-                    placeholder="966"
-                    value={phone}
-                    onChange={(e) => {
-                      const nextValue = e.target.value;
-                      setPhone(nextValue);
-                      setPhoneError(hasInvalidPhoneInput(nextValue) ? GENERIC_PHONE_ERROR : '');
+                  <CountryPhoneInput
+                    phone={phone}
+                    onPhoneChange={(val) => {
+                      setPhone(val);
+                      setPhoneError(hasInvalidPhoneInput(val) ? GENERIC_PHONE_ERROR : '');
                       if (authError) setAuthError('');
                     }}
-                    className="text-center text-lg tracking-wider font-mono"
-                    dir="ltr"
-                    maxLength={18}
-                  />
-                  {phoneError && <p className="text-xs text-destructive">{phoneError}</p>}
-                  {authError && <p className="text-xs text-destructive text-center">{authError}</p>}
-                  <p className="text-[11px] text-muted-foreground">
-                    ملاحظة: يجب أن يكون رقم الجوال مطابقًا لرقمك المستخدم في سلة حتى يتم جلب بيانات اشتراكك.
-                  </p>
-
+                    countryCode={countryCode}
+                    onCountryCodeChange={setCountryCode}
+                    placeholder="رقم الواتس"
+                    error={phoneError}
+                  >
+                    {authError && <p className="text-xs text-destructive text-center">{authError}</p>}
+                    <p className="text-[11px] text-muted-foreground">
+                      ملاحظة: يجب أن يكون رقم الجوال مطابقًا لرقمك المستخدم في سلة حتى يتم جلب بيانات اشتراكك.
+                    </p>
+                  </CountryPhoneInput>
                 </div>
 
                 <Button className="w-full h-12 text-base font-bold" onClick={handleSendOtp} disabled={loading}>
