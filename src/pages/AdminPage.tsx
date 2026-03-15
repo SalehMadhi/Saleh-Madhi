@@ -403,7 +403,7 @@ export default function AdminPage() {
     }
     setCustomerSearchLoading(true);
     try {
-      const fullPhone = countryCode + phone.replace(/^0+/, '');
+      const fullPhone = countryCode.replace(/^\+/, '') + phone.replace(/^0+/, '');
       const found = customers.find(c => c.phone === fullPhone || c.phone.includes(phone) || phone.includes(c.phone));
       if (found) {
         setCreateOrderForm(prev => ({ ...prev, customer_name: found.name || '' }));
