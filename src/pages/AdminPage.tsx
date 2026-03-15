@@ -376,7 +376,7 @@ export default function AdminPage() {
     }
     setSaving(true);
     try {
-      const fullPhone = createOrderForm.country_code + createOrderForm.customer_phone.replace(/^0+/, '');
+      const fullPhone = createOrderForm.country_code.replace(/^\+/, '') + createOrderForm.customer_phone.replace(/^0+/, '');
       const formData: Record<string, any> = {
         ...createOrderForm,
         customer_phone: fullPhone,
@@ -403,7 +403,7 @@ export default function AdminPage() {
     }
     setCustomerSearchLoading(true);
     try {
-      const fullPhone = countryCode + phone.replace(/^0+/, '');
+      const fullPhone = countryCode.replace(/^\+/, '') + phone.replace(/^0+/, '');
       const found = customers.find(c => c.phone === fullPhone || c.phone.includes(phone) || phone.includes(c.phone));
       if (found) {
         setCreateOrderForm(prev => ({ ...prev, customer_name: found.name || '' }));
@@ -437,7 +437,7 @@ export default function AdminPage() {
   const handleCreateCustomer = async () => {
     setSaving(true);
     try {
-      const fullPhone = createCustomerForm.country_code + createCustomerForm.phone.replace(/^0+/, '');
+      const fullPhone = createCustomerForm.country_code.replace(/^\+/, '') + createCustomerForm.phone.replace(/^0+/, '');
       await apiFetch("create_customer", "POST", { name: createCustomerForm.name, phone: fullPhone });
       toast.success("تم إضافة العميل بنجاح ✅");
       setShowCreateCustomer(false);
