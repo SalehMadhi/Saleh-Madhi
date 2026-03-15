@@ -344,15 +344,15 @@ export default function ChatBot() {
               </div>
             )}
             <div
-              className="flex items-center gap-3 px-4 py-3"
+              className="flex items-center gap-2 px-3 py-2"
               style={{ background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary) / 0.8))' }}
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-foreground/20 backdrop-blur-sm">
-                <Sparkles className="h-5 w-5 text-primary-foreground" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-foreground/20 backdrop-blur-sm">
+                <Sparkles className="h-4 w-4 text-primary-foreground" />
               </div>
               <div className="flex-1 text-right">
-                <p className="text-sm font-bold text-primary-foreground">مساعد سوبريم الذكي</p>
-                <p className="text-xs text-primary-foreground/70">مدعوم بالذكاء الاصطناعي ✨</p>
+                <p className="text-xs font-bold text-primary-foreground leading-tight">مساعد سوبريم</p>
+                <p className="text-[10px] text-primary-foreground/70">ذكاء اصطناعي ✨</p>
               </div>
 
               {/* Server status indicator */}
