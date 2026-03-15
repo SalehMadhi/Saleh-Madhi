@@ -1276,6 +1276,9 @@ export default function AdminPage() {
           </div>
         )}
 
+        {/* ═══ CHATBOT ANALYTICS ═══ */}
+        {tab === "chatbot" && <ChatAnalytics />}
+
         {/* ═══ WEBHOOK LOGS ═══ */}
         {tab === "logs" && (
           <div className="space-y-3">
