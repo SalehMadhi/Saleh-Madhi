@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { X, Send, Bot, User, Loader2, Sparkles } from 'lucide-react';
+import { X, Send, Sparkles, User, Loader2, GripHorizontal } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { Button } from '@/components/ui/button';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
 
@@ -15,7 +16,6 @@ const QUICK_QUESTIONS = [
   'كيف أشترك؟',
 ];
 
-/** Detect WhatsApp-related phrases in assistant messages */
 function containsWhatsAppRef(text: string): boolean {
   const triggers = ['واتساب', 'واتس', 'whatsapp', 'الدعم', 'فريق الدعم', 'تواصل مع'];
   const lower = text.toLowerCase();
@@ -31,15 +31,96 @@ export default function ChatBot() {
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const isMobile = useIsMobile();
+
+  // --- Keyboard / visualViewport handling for mobile ---
+  const [keyboardOffset, setKeyboardOffset] = useState(0);
 
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
-  }, [messages]);
+    if (!isMobile || !open) return;
+    const vv = window.visualViewport;
+    if (!vv) return;
 
+    const onResize = () => {
+      const fullH = window.innerHeight;
+      const visibleH = vv.height;
+      const offset = fullH - visibleH;
+      setKeyboardOffset(offset > 50 ? offset : 0);
+    };
+
+    vv.addEventListener('resize', onResize);
+    vv.addEventListener('scroll', onResize);
+    return () => {
+      vv.removeEventListener('resize', onResize);
+      vv.removeEventListener('scroll', onResize);
+      setKeyboardOffset(0);
+    };
+  }, [isMobile, open]);
+
+  // Auto-scroll to bottom
   useEffect(() => {
-    if (open) inputRef.current?.focus();
+    const el = scrollRef.current;
+    if (el) {
+      requestAnimationFrame(() => {
+        el.scrollTop = el.scrollHeight;
+      });
+    }
+  }, [messages, keyboardOffset]);
+
+  // Focus input on open
+  useEffect(() => {
+    if (open) {
+      setTimeout(() => inputRef.current?.focus(), 350);
+    }
   }, [open]);
 
+  // --- Swipe-to-close gesture ---
+  const touchStartY = useRef(0);
+  const touchDeltaY = useRef(0);
+  const [dragY, setDragY] = useState(0);
+  const [closing, setClosing] = useState(false);
+
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    // Only allow swipe from the header grip area
+    touchStartY.current = e.touches[0].clientY;
+    touchDeltaY.current = 0;
+  }, []);
+
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    const delta = e.touches[0].clientY - touchStartY.current;
+    if (delta > 0) {
+      touchDeltaY.current = delta;
+      setDragY(delta);
+    }
+  }, []);
+
+  const handleTouchEnd = useCallback(() => {
+    if (touchDeltaY.current > 100) {
+      // Close with animation
+      setClosing(true);
+      setTimeout(() => {
+        setOpen(false);
+        setClosing(false);
+        setDragY(0);
+      }, 300);
+    } else {
+      setDragY(0);
+    }
+    touchDeltaY.current = 0;
+  }, []);
+
+  // Close handler with animation
+  const handleClose = useCallback(() => {
+    setClosing(true);
+    setTimeout(() => {
+      setOpen(false);
+      setClosing(false);
+      setDragY(0);
+    }, 300);
+  }, []);
+
+  // --- Send message logic ---
   const sendMessage = useCallback(async (text: string) => {
     if (!text.trim() || loading) return;
     const userMsg: Msg = { role: 'user', content: text.trim() };
@@ -123,12 +204,21 @@ export default function ChatBot() {
     }
   }, [messages, loading]);
 
+  // Prevent body scroll when open on mobile
+  useEffect(() => {
+    if (isMobile && open) {
+      document.body.style.overflow = 'hidden';
+      return () => { document.body.style.overflow = ''; };
+    }
+  }, [isMobile, open]);
+
   return (
     <>
       {/* Floating AI button */}
       <button
-        onClick={() => setOpen(o => !o)}
+        onClick={() => { if (!open) setOpen(true); else handleClose(); }}
         className="fixed bottom-5 left-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-all hover:scale-110 hover:shadow-xl hover:shadow-primary/40 active:scale-95"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         aria-label="فتح المحادثة"
       >
         {open ? (
@@ -141,29 +231,104 @@ export default function ChatBot() {
         )}
       </button>
 
+      {/* Backdrop for mobile */}
+      {open && isMobile && (
+        <div
+          className={`fixed inset-0 z-[59] bg-black/50 transition-opacity duration-300 ${closing ? 'opacity-0' : 'opacity-100'}`}
+          onClick={handleClose}
+        />
+      )}
+
       {/* Chat panel */}
       {open && (
-        <div className="fixed bottom-24 left-5 z-50 flex h-[520px] w-[370px] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl animate-in slide-in-from-bottom-4 duration-300">
-          {/* Header */}
-          <div className="flex items-center gap-3 px-4 py-3" style={{ background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary) / 0.8))' }}>
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-foreground/20 backdrop-blur-sm">
-              <Sparkles className="h-5 w-5 text-primary-foreground" />
-            </div>
-            <div className="flex-1 text-right">
-              <p className="text-sm font-bold text-primary-foreground">مساعد سوبريم الذكي</p>
-              <p className="text-xs text-primary-foreground/70">مدعوم بالذكاء الاصطناعي ✨</p>
+        <div
+          ref={panelRef}
+          className={`fixed z-[60] flex flex-col overflow-hidden bg-card shadow-2xl ${
+            isMobile
+              ? 'inset-x-0 bottom-0 rounded-t-2xl border-t border-border'
+              : 'bottom-24 left-5 w-[370px] max-w-[calc(100vw-2.5rem)] rounded-2xl border border-border'
+          }`}
+          style={
+            isMobile
+              ? {
+                  height: keyboardOffset > 0
+                    ? `calc(85dvh - ${keyboardOffset}px)`
+                    : '82dvh',
+                  transform: closing
+                    ? 'translateY(100%)'
+                    : `translateY(${dragY}px)`,
+                  transition: dragY > 0 ? 'none' : 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), height 0.2s ease',
+                  paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+                  animation: !closing && dragY === 0 ? 'chatSlideUp 0.35s cubic-bezier(0.32, 0.72, 0, 1)' : undefined,
+                }
+              : {
+                  height: '520px',
+                  animation: 'chatSlideUp 0.3s ease-out',
+                }
+          }
+        >
+          {/* ═══ HEADER ═══ */}
+          <div
+            className="flex-shrink-0 touch-none select-none"
+            onTouchStart={isMobile ? handleTouchStart : undefined}
+            onTouchMove={isMobile ? handleTouchMove : undefined}
+            onTouchEnd={isMobile ? handleTouchEnd : undefined}
+          >
+            {/* Swipe grip indicator (mobile only) */}
+            {isMobile && (
+              <div className="flex justify-center pt-2 pb-0">
+                <div className="h-1 w-10 rounded-full bg-muted-foreground/30" />
+              </div>
+            )}
+            <div
+              className="flex items-center gap-3 px-4 py-3"
+              style={{ background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary) / 0.8))' }}
+            >
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-foreground/20 backdrop-blur-sm">
+                <Sparkles className="h-5 w-5 text-primary-foreground" />
+              </div>
+              <div className="flex-1 text-right">
+                <p className="text-sm font-bold text-primary-foreground">مساعد سوبريم الذكي</p>
+                <p className="text-xs text-primary-foreground/70">مدعوم بالذكاء الاصطناعي ✨</p>
+              </div>
+              <button
+                onClick={handleClose}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-foreground/20 text-primary-foreground transition-colors hover:bg-primary-foreground/30"
+                aria-label="إغلاق"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
           </div>
 
-          {/* Messages */}
-          <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-3" dir="rtl">
+          {/* ═══ MESSAGES AREA ═══ */}
+          <div
+            ref={scrollRef}
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-4"
+            dir="rtl"
+          >
             {messages.map((m, i) => (
               <div key={i}>
-                <div className={`flex gap-2 ${m.role === 'user' ? 'flex-row-reverse' : ''}`}>
-                  <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${m.role === 'user' ? 'bg-primary/20' : 'bg-muted'}`}>
-                    {m.role === 'user' ? <User className="h-3.5 w-3.5 text-primary" /> : <Sparkles className="h-3.5 w-3.5 text-primary" />}
+                <div className={`flex gap-2.5 ${m.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
+                  {/* Avatar */}
+                  <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                    m.role === 'user' ? 'bg-primary/20' : 'bg-muted'
+                  }`}>
+                    {m.role === 'user'
+                      ? <User className="h-4 w-4 text-primary" />
+                      : <Sparkles className="h-4 w-4 text-primary" />
+                    }
                   </div>
-                  <div className={`max-w-[80%] rounded-xl px-3 py-2 text-sm leading-relaxed ${m.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'}`}>
+
+                  {/* Bubble */}
+                  <div
+                    className={`max-w-[78%] rounded-2xl px-4 py-2.5 ${
+                      m.role === 'user'
+                        ? 'bg-primary text-primary-foreground rounded-tr-sm'
+                        : 'bg-muted text-foreground rounded-tl-sm'
+                    }`}
+                    style={{ fontSize: isMobile ? '15px' : '14px', lineHeight: '1.6' }}
+                  >
                     {m.role === 'assistant' ? (
                       <div className="prose prose-sm max-w-none [&>p]:m-0 [&>ul]:my-1 [&>ol]:my-1 text-foreground">
                         <ReactMarkdown>{m.content}</ReactMarkdown>
@@ -171,9 +336,10 @@ export default function ChatBot() {
                     ) : m.content}
                   </div>
                 </div>
-                {/* WhatsApp button when assistant mentions support */}
+
+                {/* WhatsApp button */}
                 {m.role === 'assistant' && containsWhatsAppRef(m.content) && (
-                  <div className="mt-2 mr-9">
+                  <div className="mt-2 mr-10">
                     <a
                       href={WA_LINK}
                       target="_blank"
@@ -189,14 +355,16 @@ export default function ChatBot() {
                 )}
               </div>
             ))}
+
+            {/* Loading indicator */}
             {loading && (
-              <div className="flex gap-2">
-                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-muted">
-                  <Sparkles className="h-3.5 w-3.5 text-primary animate-pulse" />
+              <div className="flex gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted">
+                  <Sparkles className="h-4 w-4 text-primary animate-pulse" />
                 </div>
-                <div className="rounded-xl bg-muted px-4 py-2.5 flex items-center gap-2">
+                <div className="rounded-2xl rounded-tl-sm bg-muted px-4 py-2.5 flex items-center gap-2">
                   <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                  <span className="text-xs text-muted-foreground">جاري الكتابة...</span>
+                  <span className="text-sm text-muted-foreground">جاري الكتابة...</span>
                 </div>
               </div>
             )}
@@ -204,12 +372,12 @@ export default function ChatBot() {
 
           {/* Quick questions */}
           {messages.length <= 1 && (
-            <div className="flex flex-wrap gap-1.5 px-3 pb-2" dir="rtl">
+            <div className="flex-shrink-0 flex flex-wrap gap-1.5 px-4 pb-2" dir="rtl">
               {QUICK_QUESTIONS.map((q) => (
                 <button
                   key={q}
                   onClick={() => sendMessage(q)}
-                  className="rounded-full border border-border bg-secondary px-3 py-1 text-xs text-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+                  className="rounded-full border border-border bg-secondary px-3 py-1.5 text-xs text-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
                 >
                   {q}
                 </button>
@@ -217,10 +385,10 @@ export default function ChatBot() {
             </div>
           )}
 
-          {/* Input */}
+          {/* ═══ INPUT BAR ═══ */}
           <form
             onSubmit={e => { e.preventDefault(); sendMessage(input); }}
-            className="flex items-center gap-2 border-t border-border bg-card px-3 py-2.5"
+            className="flex-shrink-0 flex items-center gap-2 border-t border-border bg-card px-4 py-3"
             dir="rtl"
           >
             <input
@@ -229,20 +397,28 @@ export default function ChatBot() {
               onChange={e => setInput(e.target.value)}
               placeholder="اسألني عن أي فيلم أو قناة..."
               disabled={loading}
-              className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+              className="flex-1 bg-muted/50 rounded-xl text-foreground outline-none placeholder:text-muted-foreground px-4 py-2.5 border border-border focus:border-primary transition-colors"
+              style={{ fontSize: isMobile ? '16px' : '14px' }}
             />
             <Button
               type="submit"
               size="icon"
-              variant="ghost"
               disabled={!input.trim() || loading}
-              className="h-8 w-8 text-primary hover:text-primary hover:bg-primary/10"
+              className="h-10 w-10 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 shrink-0"
             >
               <Send className="h-4 w-4 rotate-180" />
             </Button>
           </form>
         </div>
       )}
+
+      {/* Slide-up animation keyframes */}
+      <style>{`
+        @keyframes chatSlideUp {
+          from { transform: translateY(100%); opacity: 0.5; }
+          to { transform: translateY(0); opacity: 1; }
+        }
+      `}</style>
     </>
   );
 }
