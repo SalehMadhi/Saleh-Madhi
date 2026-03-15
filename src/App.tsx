@@ -56,6 +56,7 @@ const App = () => (
         <CustomerProvider>
           <BrowserRouter>
             <AnimatedRoutes />
+            <ChatBot />
           </BrowserRouter>
         </CustomerProvider>
       </AuthProvider>
