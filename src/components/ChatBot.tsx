@@ -47,8 +47,10 @@ export default function ChatBot() {
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
+
+  // Animation states
+  const [animState, setAnimState] = useState<'closed' | 'opening' | 'open' | 'closing'>('closed');
 
   // --- Server status ---
   const [serverStatus, setServerStatus] = useState<ServerStatus>({
@@ -81,7 +83,6 @@ export default function ChatBot() {
         const total = successHistory.current.length;
         const successRate = total > 0 ? successes / total : (serverOk ? 1 : 0);
 
-        // Calculate percent based on server ok, response time, success rate
         let percent = 0;
         if (serverOk) percent += 40;
         if (serverTime < 2000) percent += 30;
@@ -106,16 +107,39 @@ export default function ChatBot() {
     }
   }, []);
 
-  // Check health on open and every 30s
   useEffect(() => {
-    if (!open) return;
+    if (animState !== 'open') return;
     checkServerHealth();
     const interval = setInterval(checkServerHealth, 30000);
     return () => clearInterval(interval);
-  }, [open, checkServerHealth]);
+  }, [animState, checkServerHealth]);
 
-  // --- Keyboard / visualViewport handling for mobile ---
-  const [keyboardInset, setKeyboardInset] = useState(0);
+  // --- Open / Close logic ---
+  const handleOpen = useCallback(() => {
+    setAnimState('opening');
+    // After animation completes
+    setTimeout(() => setAnimState('open'), 350);
+  }, []);
+
+  const handleClose = useCallback(() => {
+    setAnimState('closing');
+    setTimeout(() => {
+      setAnimState('closed');
+      setOpen(false);
+    }, 300);
+  }, []);
+
+  const handleFabClick = useCallback(() => {
+    if (!open) {
+      setOpen(true);
+      handleOpen();
+    } else {
+      handleClose();
+    }
+  }, [open, handleOpen, handleClose]);
+
+  // --- Mobile: track visualViewport height for keyboard ---
+  const [containerHeight, setContainerHeight] = useState<string>('100dvh');
 
   useEffect(() => {
     if (!isMobile || !open) return;
@@ -123,10 +147,9 @@ export default function ChatBot() {
     if (!vv) return;
 
     const update = () => {
-      // Only apply inset when keyboard actually overlays the layout viewport.
-      const rawInset = window.innerHeight - (vv.height + vv.offsetTop);
-      const nextInset = rawInset > 80 ? Math.round(rawInset) : 0;
-      setKeyboardInset(nextInset);
+      // Set container height to exactly the visual viewport height
+      // This automatically pushes the input bar above the keyboard
+      setContainerHeight(`${vv.height}px`);
     };
 
     update();
@@ -136,8 +159,26 @@ export default function ChatBot() {
     return () => {
       vv.removeEventListener('resize', update);
       vv.removeEventListener('scroll', update);
-      setKeyboardInset(0);
+      setContainerHeight('100dvh');
     };
+  }, [isMobile, open]);
+
+  // Lock body scroll when chatbot is open on mobile
+  useEffect(() => {
+    if (isMobile && open) {
+      const scrollY = window.scrollY;
+      document.body.style.overflow = 'hidden';
+      document.body.style.position = 'fixed';
+      document.body.style.top = `-${scrollY}px`;
+      document.body.style.width = '100%';
+      return () => {
+        document.body.style.overflow = '';
+        document.body.style.position = '';
+        document.body.style.top = '';
+        document.body.style.width = '';
+        window.scrollTo(0, scrollY);
+      };
+    }
   }, [isMobile, open]);
 
   // Auto-scroll to bottom
@@ -146,41 +187,12 @@ export default function ChatBot() {
     if (el) {
       requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; });
     }
-  }, [messages, keyboardInset]);
+  }, [messages, containerHeight]);
 
   // Focus input on open
   useEffect(() => {
-    if (open) setTimeout(() => inputRef.current?.focus(), 350);
-  }, [open]);
-
-  // --- Swipe-to-close gesture ---
-  const touchStartY = useRef(0);
-  const touchDeltaY = useRef(0);
-  const [dragY, setDragY] = useState(0);
-  const [closing, setClosing] = useState(false);
-
-  const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    touchStartY.current = e.touches[0].clientY;
-    touchDeltaY.current = 0;
-  }, []);
-
-  const handleTouchMove = useCallback((e: React.TouchEvent) => {
-    const delta = e.touches[0].clientY - touchStartY.current;
-    if (delta > 0) { touchDeltaY.current = delta; setDragY(delta); }
-  }, []);
-
-  const handleTouchEnd = useCallback(() => {
-    if (touchDeltaY.current > 100) {
-      setClosing(true);
-      setTimeout(() => { setOpen(false); setClosing(false); setDragY(0); }, 300);
-    } else { setDragY(0); }
-    touchDeltaY.current = 0;
-  }, []);
-
-  const handleClose = useCallback(() => {
-    setClosing(true);
-    setTimeout(() => { setOpen(false); setClosing(false); setDragY(0); }, 300);
-  }, []);
+    if (animState === 'open') setTimeout(() => inputRef.current?.focus(), 100);
+  }, [animState]);
 
   // --- Send message logic ---
   const sendMessage = useCallback(async (text: string) => {
@@ -208,7 +220,6 @@ export default function ChatBot() {
         throw new Error(err.error || `خطأ ${resp.status}`);
       }
 
-      // Track successful API call
       successHistory.current.push(true);
       if (successHistory.current.length > 10) successHistory.current.shift();
 
@@ -272,94 +283,82 @@ export default function ChatBot() {
     }
   }, [messages, loading]);
 
-  // Prevent body scroll when open on mobile
-  useEffect(() => {
-    if (isMobile && open) {
-      document.body.style.overflow = 'hidden';
-      return () => { document.body.style.overflow = ''; };
-    }
-  }, [isMobile, open]);
-
   const statusConfig = getStatusConfig(serverStatus);
+
+  // Determine if panel should render
+  const showPanel = open || animState === 'closing';
 
   return (
     <>
-      {/* Floating AI button */}
-      <button
-        onClick={() => { if (!open) setOpen(true); else handleClose(); }}
-        className="fixed bottom-5 left-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-all hover:scale-110 hover:shadow-xl hover:shadow-primary/40 active:scale-95"
-        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
-        aria-label="فتح المحادثة"
-      >
-        {open ? (
-          <X className="h-6 w-6" />
-        ) : (
+      {/* ══════ Floating AI button ══════ */}
+      {!open && (
+        <button
+          onClick={handleFabClick}
+          className="fixed bottom-5 left-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-all hover:scale-110 hover:shadow-xl hover:shadow-primary/40 active:scale-95"
+          aria-label="فتح المحادثة"
+        >
           <div className="relative">
             <Sparkles className="h-6 w-6" />
             <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-success animate-pulse" />
           </div>
-        )}
-      </button>
-
-      {/* Backdrop for mobile */}
-      {open && isMobile && (
-        <div
-          className={`fixed inset-0 z-[59] bg-black/50 transition-opacity duration-300 ${closing ? 'opacity-0' : 'opacity-100'}`}
-          onClick={handleClose}
-        />
+        </button>
       )}
 
-      {/* Chat panel */}
-      {open && (
+      {/* ══════ Chat Panel ══════ */}
+      {showPanel && (
         <div
-          ref={panelRef}
-          className={`fixed z-[60] flex flex-col overflow-hidden bg-card shadow-2xl ${
-            isMobile
-              ? 'inset-0 rounded-none border-0'
-              : 'bottom-24 left-5 w-[370px] max-w-[calc(100vw-2.5rem)] rounded-2xl border border-border'
-          }`}
+          className="fixed z-[9999] flex flex-col overflow-hidden bg-card"
           style={
             isMobile
               ? {
-                  height: '100dvh',
-                  transform: closing ? 'translateY(100%)' : `translateY(${dragY}px)`,
-                  transition: dragY > 0 ? 'none' : 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1)',
-                  animation: !closing && dragY === 0 ? 'chatSlideUp 0.35s cubic-bezier(0.32, 0.72, 0, 1)' : undefined,
+                  inset: 0,
+                  height: containerHeight,
+                  transform:
+                    animState === 'closing' ? 'translateY(100%)'
+                    : animState === 'opening' ? undefined
+                    : 'translateY(0)',
+                  transition: 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), height 0.15s ease',
+                  animation: animState === 'opening' ? 'chatSlideUp 0.35s cubic-bezier(0.32, 0.72, 0, 1) forwards' : undefined,
                 }
-              : { height: '520px', animation: 'chatSlideUp 0.3s ease-out' }
+              : {
+                  bottom: '5.5rem',
+                  left: '1.25rem',
+                  width: '370px',
+                  maxWidth: 'calc(100vw - 2.5rem)',
+                  height: '520px',
+                  borderRadius: '1rem',
+                  border: '1px solid hsl(var(--border))',
+                  boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)',
+                  animation: animState === 'opening' ? 'chatScaleIn 0.3s ease-out forwards' : undefined,
+                  transform: animState === 'closing' ? 'scale(0.95) translateY(10px)' : undefined,
+                  opacity: animState === 'closing' ? 0 : 1,
+                  transition: 'transform 0.25s ease, opacity 0.25s ease',
+                }
           }
         >
-          {/* ═══ HEADER ═══ */}
+          {/* ═══ HEADER — fixed at top ═══ */}
           <div
-            className="flex-shrink-0 touch-none select-none"
-            onTouchStart={isMobile ? handleTouchStart : undefined}
-            onTouchMove={isMobile ? handleTouchMove : undefined}
-            onTouchEnd={isMobile ? handleTouchEnd : undefined}
-            style={isMobile ? { paddingTop: 'calc(env(safe-area-inset-top, 0px) + 2px)' } : undefined}
+            className="flex-shrink-0"
+            style={{
+              paddingTop: isMobile ? 'env(safe-area-inset-top, 0px)' : undefined,
+              background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary) / 0.8))',
+            }}
           >
-            {isMobile && (
-              <div className="flex justify-center pt-1 pb-0">
-                <div className="h-1 w-10 rounded-full bg-muted-foreground/30" />
-              </div>
-            )}
-            <div
-              className="flex items-center gap-1.5 px-2.5 py-1.5"
-              style={{ background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary) / 0.8))' }}
-            >
-              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-foreground/20 backdrop-blur-sm">
-                <Sparkles className="h-3.5 w-3.5 text-primary-foreground" />
+            <div className="flex items-center gap-2 px-3 py-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-foreground/20 backdrop-blur-sm">
+                <Sparkles className="h-4 w-4 text-primary-foreground" />
               </div>
               <div className="flex-1 text-right">
-                <p className="text-[11px] font-bold text-primary-foreground leading-tight">مساعد سوبريم الذكي</p>
+                <p className="text-sm font-bold text-primary-foreground leading-tight">مساعد سوبريم</p>
               </div>
 
-              {/* Server status indicator */}
+              {/* Server status */}
               <TooltipProvider delayDuration={200}>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <button
                       type="button"
-                      className="flex items-center gap-1 rounded-full bg-primary-foreground/10 px-1.5 py-0.5 text-[9px] text-primary-foreground/90 transition-colors hover:bg-primary-foreground/20"
+                      className="flex items-center gap-1 rounded-full bg-primary-foreground/10 px-2 py-1 text-[10px] text-primary-foreground/90 transition-colors hover:bg-primary-foreground/20"
                     >
                       <span
                         className={`inline-block h-2 w-2 rounded-full ${statusConfig.pulse ? 'animate-pulse' : ''}`}
@@ -379,18 +378,19 @@ export default function ChatBot() {
                 </Tooltip>
               </TooltipProvider>
 
+              {/* Close button */}
               <button
                 type="button"
                 onClick={handleClose}
-                className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-foreground/20 text-primary-foreground transition-colors hover:bg-primary-foreground/30"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-foreground/20 text-primary-foreground transition-colors hover:bg-primary-foreground/30"
                 aria-label="إغلاق"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
           </div>
 
-          {/* ═══ MESSAGES AREA ═══ */}
+          {/* ═══ MESSAGES AREA — fills remaining space ═══ */}
           <div
             ref={scrollRef}
             className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-4"
@@ -468,12 +468,12 @@ export default function ChatBot() {
             </div>
           )}
 
-          {/* ═══ INPUT BAR ═══ */}
+          {/* ═══ INPUT BAR — pinned at bottom ═══ */}
           <form
             onSubmit={e => { e.preventDefault(); sendMessage(input); }}
-            className="flex-shrink-0 flex items-center gap-2 border-t border-border bg-card px-2.5 py-1.5"
+            className="flex-shrink-0 flex items-center gap-2 border-t border-border bg-card px-3 py-2"
             dir="rtl"
-            style={{ paddingBottom: `calc(env(safe-area-inset-bottom, 0px) + 6px + ${keyboardInset}px)` }}
+            style={{ paddingBottom: isMobile ? 'calc(env(safe-area-inset-bottom, 0px) + 8px)' : undefined }}
           >
             <input
               ref={inputRef}
@@ -488,7 +488,7 @@ export default function ChatBot() {
               placeholder="اسأل عن فيلم أو قناة"
               disabled={loading}
               className="flex-1 rounded-xl border border-border bg-muted/50 px-3 py-2 text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-primary"
-              style={{ fontSize: isMobile ? '15px' : '14px' }}
+              style={{ fontSize: isMobile ? '16px' : '14px' }}
             />
             <Button
               type="submit"
@@ -504,8 +504,12 @@ export default function ChatBot() {
 
       <style>{`
         @keyframes chatSlideUp {
-          from { transform: translateY(100%); opacity: 0.5; }
-          to { transform: translateY(0); opacity: 1; }
+          from { transform: translateY(100%); }
+          to { transform: translateY(0); }
+        }
+        @keyframes chatScaleIn {
+          from { transform: scale(0.9) translateY(20px); opacity: 0; }
+          to { transform: scale(1) translateY(0); opacity: 1; }
         }
       `}</style>
     </>
