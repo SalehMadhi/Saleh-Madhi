@@ -65,13 +65,12 @@ const CheckoutDialog: React.FC<CheckoutDialogProps> = ({ open, onOpenChange, var
           </div>
           <div>
             <label className="font-display text-sm text-foreground mb-1.5 block">رقم الواتساب / رقم العميل</label>
-            <Input
-              required
-              value={whatsapp}
-              onChange={(e) => setWhatsapp(e.target.value)}
-              placeholder="05XXXXXXXX"
-              className="text-right"
-              dir="ltr"
+            <CountryPhoneInput
+              phone={whatsapp}
+              onPhoneChange={setWhatsapp}
+              countryCode={countryCode}
+              onCountryCodeChange={setCountryCode}
+              placeholder="رقم الواتس"
             />
           </div>
 

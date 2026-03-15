@@ -1525,21 +1525,13 @@ export default function AdminPage() {
               </div>
               <div className="space-y-1">
                 <label className="text-xs text-muted-foreground">رقم الواتساب *</label>
-                <div className="flex gap-2" dir="ltr">
-                  <Select value={createCustomerForm.country_code || '+966'} onValueChange={val => setCreateCustomerForm(prev => ({ ...prev, country_code: val }))}>
-                    <SelectTrigger className="w-32 shrink-0">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {COUNTRY_CODES.map(cc => (
-                        <SelectItem key={cc.code} value={cc.code}>
-                          {cc.flag} {cc.code}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Input placeholder="رقم الواتس" value={createCustomerForm.phone} onChange={e => setCreateCustomerForm(prev => ({ ...prev, phone: e.target.value }))} className="flex-1" />
-                </div>
+                <CountryPhoneInput
+                  phone={createCustomerForm.phone}
+                  onPhoneChange={val => setCreateCustomerForm(prev => ({ ...prev, phone: val }))}
+                  countryCode={createCustomerForm.country_code || '+966'}
+                  onCountryCodeChange={val => setCreateCustomerForm(prev => ({ ...prev, country_code: val }))}
+                  placeholder="رقم الواتس"
+                />
               </div>
             </div>
             <DialogFooter className="gap-2">

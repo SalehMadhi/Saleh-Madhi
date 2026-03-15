@@ -370,26 +370,23 @@ const CustomerAuthGate: React.FC<Props> = ({
 
                 <div className="space-y-1.5">
                   <label className="text-sm font-medium text-foreground">رقم الجوال</label>
-                  <Input
-                    type="tel"
-                    placeholder="966"
-                    value={phone}
-                    onChange={(e) => {
-                      const nextValue = e.target.value;
-                      setPhone(nextValue);
-                      setPhoneError(hasInvalidPhoneInput(nextValue) ? GENERIC_PHONE_ERROR : '');
+                  <CountryPhoneInput
+                    phone={phone}
+                    onPhoneChange={(val) => {
+                      setPhone(val);
+                      setPhoneError(hasInvalidPhoneInput(val) ? GENERIC_PHONE_ERROR : '');
                       if (authError) setAuthError('');
                     }}
-                    className="text-center text-lg tracking-wider font-mono"
-                    dir="ltr"
-                    maxLength={18}
-                  />
-                  {phoneError && <p className="text-xs text-destructive">{phoneError}</p>}
-                  {authError && <p className="text-xs text-destructive text-center">{authError}</p>}
-                  <p className="text-[11px] text-muted-foreground">
-                    ملاحظة: يجب أن يكون رقم الجوال مطابقًا لرقمك المستخدم في سلة حتى يتم جلب بيانات اشتراكك.
-                  </p>
-
+                    countryCode={countryCode}
+                    onCountryCodeChange={setCountryCode}
+                    placeholder="رقم الواتس"
+                    error={phoneError}
+                  >
+                    {authError && <p className="text-xs text-destructive text-center">{authError}</p>}
+                    <p className="text-[11px] text-muted-foreground">
+                      ملاحظة: يجب أن يكون رقم الجوال مطابقًا لرقمك المستخدم في سلة حتى يتم جلب بيانات اشتراكك.
+                    </p>
+                  </CountryPhoneInput>
                 </div>
 
                 <Button className="w-full h-12 text-base font-bold" onClick={handleSendOtp} disabled={loading}>
