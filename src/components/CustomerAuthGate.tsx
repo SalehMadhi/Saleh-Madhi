@@ -430,7 +430,7 @@ const CustomerAuthGate: React.FC<Props> = ({
                 <p className="text-muted-foreground mt-2 text-sm">
                   أدخل الرمز المرسل عبر واتساب إلى{' '}
                   <span className="font-mono text-foreground" dir="ltr">
-                    {normalizePhone(phone).normalized}
+                    {countryCode} {phone}
                   </span>
                 </p>
               </CardHeader>
