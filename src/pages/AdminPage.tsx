@@ -1419,29 +1419,17 @@ export default function AdminPage() {
               </div>
               <div className="space-y-1">
                 <label className="text-xs text-muted-foreground">رقم الواتساب *</label>
-                <div className="flex gap-2" dir="ltr">
-                  <Select value={createOrderForm.country_code || '+966'} onValueChange={val => setCreateOrderForm(prev => ({ ...prev, country_code: val }))}>
-                    <SelectTrigger className="w-32 shrink-0">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {COUNTRY_CODES.map(cc => (
-                        <SelectItem key={cc.code} value={cc.code}>
-                          {cc.flag} {cc.code}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Input
-                    placeholder="رقم الواتس"
-                    value={createOrderForm.customer_phone ?? ''}
-                    onChange={e => handleOrderPhoneChange(e.target.value)}
-                    className="flex-1"
-                  />
-                </div>
-                {customerSearchLoading && <p className="text-xs text-muted-foreground flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> جاري البحث...</p>}
-                {customerFound === true && <p className="text-xs text-emerald-500 flex items-center gap-1"><CheckCircle className="h-3 w-3" /> تم العثور على العميل وربطه تلقائياً</p>}
-                {customerFound === false && <p className="text-xs text-yellow-500">عميل جديد — أدخل الاسم أدناه</p>}
+                <CountryPhoneInput
+                  phone={createOrderForm.customer_phone ?? ''}
+                  onPhoneChange={val => handleOrderPhoneChange(val)}
+                  countryCode={createOrderForm.country_code || '+966'}
+                  onCountryCodeChange={val => setCreateOrderForm(prev => ({ ...prev, country_code: val }))}
+                  placeholder="رقم الواتس"
+                >
+                  {customerSearchLoading && <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1"><Loader2 className="h-3 w-3 animate-spin" /> جاري البحث...</p>}
+                  {customerFound === true && <p className="text-xs text-emerald-500 flex items-center gap-1 mt-1"><CheckCircle className="h-3 w-3" /> تم العثور على العميل وربطه تلقائياً</p>}
+                  {customerFound === false && <p className="text-xs text-yellow-500 mt-1">عميل جديد — أدخل الاسم أدناه</p>}
+                </CountryPhoneInput>
               </div>
               <div className="space-y-1">
                 <label className="text-xs text-muted-foreground">اسم العميل {customerFound === false ? '*' : ''}</label>
