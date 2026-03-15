@@ -477,23 +477,30 @@ export default function ChatBot() {
           {/* ═══ INPUT BAR ═══ */}
           <form
             onSubmit={e => { e.preventDefault(); sendMessage(input); }}
-            className="flex-shrink-0 flex items-center gap-2 border-t border-border bg-card px-3 py-2"
+            className="flex-shrink-0 flex items-center gap-2 border-t border-border bg-card px-2.5 py-1.5"
             dir="rtl"
+            style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 6px)' }}
           >
             <input
               ref={inputRef}
               value={input}
               onChange={e => setInput(e.target.value)}
-              placeholder="اسألني عن فيلم أو قناة..."
+              onFocus={() => {
+                requestAnimationFrame(() => {
+                  const el = scrollRef.current;
+                  if (el) el.scrollTop = el.scrollHeight;
+                });
+              }}
+              placeholder="اسأل عن فيلم أو قناة"
               disabled={loading}
-              className="flex-1 bg-muted/50 rounded-xl text-foreground outline-none placeholder:text-muted-foreground px-4 py-2.5 border border-border focus:border-primary transition-colors"
-              style={{ fontSize: isMobile ? '16px' : '14px' }}
+              className="flex-1 rounded-xl border border-border bg-muted/50 px-3 py-2 text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-primary"
+              style={{ fontSize: isMobile ? '15px' : '14px' }}
             />
             <Button
               type="submit"
               size="icon"
               disabled={!input.trim() || loading}
-              className="h-10 w-10 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 shrink-0"
+              className="h-9 w-9 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 shrink-0"
             >
               <Send className="h-4 w-4 rotate-180" />
             </Button>
