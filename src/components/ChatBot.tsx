@@ -341,29 +341,32 @@ export default function ChatBot() {
             onTouchStart={isMobile ? handleTouchStart : undefined}
             onTouchMove={isMobile ? handleTouchMove : undefined}
             onTouchEnd={isMobile ? handleTouchEnd : undefined}
+            style={isMobile ? { paddingTop: 'calc(env(safe-area-inset-top, 0px) + 2px)' } : undefined}
           >
             {isMobile && (
-              <div className="flex justify-center pt-2 pb-0">
+              <div className="flex justify-center pt-1 pb-0">
                 <div className="h-1 w-10 rounded-full bg-muted-foreground/30" />
               </div>
             )}
             <div
-              className="flex items-center gap-2 px-3 py-2"
+              className="flex items-center gap-1.5 px-2.5 py-1.5"
               style={{ background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary) / 0.8))' }}
             >
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-foreground/20 backdrop-blur-sm">
-                <Sparkles className="h-4 w-4 text-primary-foreground" />
+              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-foreground/20 backdrop-blur-sm">
+                <Sparkles className="h-3.5 w-3.5 text-primary-foreground" />
               </div>
               <div className="flex-1 text-right">
-                <p className="text-xs font-bold text-primary-foreground leading-tight">مساعد سوبريم</p>
-                <p className="text-[10px] text-primary-foreground/70">ذكاء اصطناعي ✨</p>
+                <p className="text-[11px] font-bold text-primary-foreground leading-tight">مساعد سوبريم الذكي</p>
               </div>
 
               {/* Server status indicator */}
               <TooltipProvider delayDuration={200}>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <button className="flex items-center gap-1.5 rounded-full bg-primary-foreground/10 px-2 py-1 text-[10px] text-primary-foreground/90 transition-colors hover:bg-primary-foreground/20">
+                    <button
+                      type="button"
+                      className="flex items-center gap-1 rounded-full bg-primary-foreground/10 px-1.5 py-0.5 text-[9px] text-primary-foreground/90 transition-colors hover:bg-primary-foreground/20"
+                    >
                       <span
                         className={`inline-block h-2 w-2 rounded-full ${statusConfig.pulse ? 'animate-pulse' : ''}`}
                         style={{ backgroundColor: statusConfig.color }}
@@ -383,11 +386,12 @@ export default function ChatBot() {
               </TooltipProvider>
 
               <button
+                type="button"
                 onClick={handleClose}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-foreground/20 text-primary-foreground transition-colors hover:bg-primary-foreground/30"
+                className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-foreground/20 text-primary-foreground transition-colors hover:bg-primary-foreground/30"
                 aria-label="إغلاق"
               >
-                <X className="h-4 w-4" />
+                <X className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
