@@ -46,6 +46,7 @@ export type Database = {
           city: string | null
           country: string | null
           created_at: string
+          customer_id: string
           device_os: string | null
           device_type: string | null
           id: string
@@ -59,6 +60,7 @@ export type Database = {
           city?: string | null
           country?: string | null
           created_at?: string
+          customer_id: string
           device_os?: string | null
           device_type?: string | null
           id?: string
@@ -72,6 +74,7 @@ export type Database = {
           city?: string | null
           country?: string | null
           created_at?: string
+          customer_id?: string
           device_os?: string | null
           device_type?: string | null
           id?: string
