@@ -145,7 +145,7 @@ export default function ChatBot() {
     if (el) {
       requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; });
     }
-  }, [messages, keyboardOffset]);
+  }, [messages, vpHeight]);
 
   // Focus input on open
   useEffect(() => {
