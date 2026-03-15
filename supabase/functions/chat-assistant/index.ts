@@ -134,18 +134,25 @@ async function healthCheck(): Promise<{ ok: boolean; responseTime: number }> {
   }
 }
 
-async function logChat(sessionId: string, userId: string | null, question: string, answer: string, responseTimeMs: number) {
+async function logChat(sessionId: string, userId: string | null, question: string, answer: string, responseTimeMs: number): Promise<number | null> {
   try {
     const sb = getSupabaseAdmin();
-    await sb.from('chat_logs').insert({
+    const { data, error } = await sb.from('chat_logs').insert({
       session_id: sessionId,
       user_id: userId,
       question,
       answer,
       response_time_ms: responseTimeMs,
-    });
+    }).select('id').single();
+    if (error) {
+      console.error('chat_logs insert error:', JSON.stringify(error));
+      return null;
+    }
+    console.log('chat_logs inserted id:', data?.id);
+    return data?.id || null;
   } catch (e) {
     console.error('Failed to log chat:', e);
+    return null;
   }
 }
 
@@ -267,19 +274,7 @@ serve(async (req) => {
       // Log to database
       let logId: number | null = null;
       if (sessionId && userQuestion) {
-        try {
-          const sb = getSupabaseAdmin();
-          const { data } = await sb.from('chat_logs').insert({
-            session_id: sessionId,
-            user_id: userId || null,
-            question: userQuestion,
-            answer: reply,
-            response_time_ms: responseTimeMs,
-          }).select('id').single();
-          logId = data?.id || null;
-        } catch (e) {
-          console.error('Log error:', e);
-        }
+        logId = await logChat(sessionId, userId || null, userQuestion, reply, responseTimeMs);
       }
 
       return new Response(JSON.stringify({ reply, logId }), {
@@ -344,19 +339,7 @@ serve(async (req) => {
           controller.close();
           // Log after stream ends
           if (sessionId && userQuestion && fullAnswer) {
-            try {
-              const sb = getSupabaseAdmin();
-              const { data } = await sb.from('chat_logs').insert({
-                session_id: sessionId,
-                user_id: userId || null,
-                question: userQuestion,
-                answer: fullAnswer,
-                response_time_ms: Date.now() - startTime,
-              }).select('id').single();
-              // We can't send logId back in stream, client will fetch it
-            } catch (e) {
-              console.error('Stream log error:', e);
-            }
+            await logChat(sessionId, userId || null, userQuestion, fullAnswer, Date.now() - startTime);
           }
           return;
         }
