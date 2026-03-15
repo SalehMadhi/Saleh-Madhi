@@ -19,31 +19,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
-// Country codes for phone selector
-const COUNTRY_CODES = [
-  { code: "+966", flag: "🇸🇦", name: "السعودية" },
-  { code: "+971", flag: "🇦🇪", name: "الإمارات" },
-  { code: "+965", flag: "🇰🇼", name: "الكويت" },
-  { code: "+973", flag: "🇧🇭", name: "البحرين" },
-  { code: "+968", flag: "🇴🇲", name: "عمان" },
-  { code: "+974", flag: "🇶🇦", name: "قطر" },
-  { code: "+962", flag: "🇯🇴", name: "الأردن" },
-  { code: "+964", flag: "🇮🇶", name: "العراق" },
-  { code: "+20", flag: "🇪🇬", name: "مصر" },
-  { code: "+212", flag: "🇲🇦", name: "المغرب" },
-  { code: "+216", flag: "🇹🇳", name: "تونس" },
-  { code: "+213", flag: "🇩🇿", name: "الجزائر" },
-  { code: "+218", flag: "🇱🇾", name: "ليبيا" },
-  { code: "+249", flag: "🇸🇩", name: "السودان" },
-  { code: "+967", flag: "🇾🇪", name: "اليمن" },
-  { code: "+961", flag: "🇱🇧", name: "لبنان" },
-  { code: "+963", flag: "🇸🇾", name: "سوريا" },
-  { code: "+90", flag: "🇹🇷", name: "تركيا" },
-  { code: "+44", flag: "🇬🇧", name: "بريطانيا" },
-  { code: "+1", flag: "🇺🇸", name: "أمريكا" },
-  { code: "+33", flag: "🇫🇷", name: "فرنسا" },
-  { code: "+49", flag: "🇩🇪", name: "ألمانيا" },
-];
+import CountryPhoneInput, { ALL_COUNTRY_CODES } from '@/components/CountryPhoneInput';
 
 interface Order {
   id: string;
