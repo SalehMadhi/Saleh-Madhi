@@ -116,7 +116,6 @@ export default function ChatBot() {
 
   // --- Keyboard / visualViewport handling for mobile ---
   const [vpHeight, setVpHeight] = useState(0);
-  const [vpOffsetTop, setVpOffsetTop] = useState(0);
 
   useEffect(() => {
     if (!isMobile || !open) return;
@@ -125,7 +124,6 @@ export default function ChatBot() {
 
     const update = () => {
       setVpHeight(vv.height);
-      setVpOffsetTop(vv.offsetTop);
     };
 
     update();
@@ -135,7 +133,6 @@ export default function ChatBot() {
       vv.removeEventListener('resize', update);
       vv.removeEventListener('scroll', update);
       setVpHeight(0);
-      setVpOffsetTop(0);
     };
   }, [isMobile, open]);
 
@@ -314,18 +311,22 @@ export default function ChatBot() {
           ref={panelRef}
           className={`fixed z-[60] flex flex-col overflow-hidden bg-card shadow-2xl ${
             isMobile
-              ? 'inset-x-0 rounded-t-2xl border-t border-border'
+              ? 'inset-0 rounded-none border-0'
               : 'bottom-24 left-5 w-[370px] max-w-[calc(100vw-2.5rem)] rounded-2xl border border-border'
           }`}
           style={
             isMobile
               ? {
-                  // Position at the bottom of the visual viewport
-                  bottom: 0,
-                  top: vpHeight > 0 ? `${vpOffsetTop + vpHeight * 0.15}px` : '18dvh',
+                  top: '0px',
+                  left: 0,
+                  right: 0,
+                  bottom: 'auto',
+                  height: vpHeight > 0 ? `${vpHeight}px` : '100dvh',
                   transform: closing ? 'translateY(100%)' : `translateY(${dragY}px)`,
-                  transition: dragY > 0 ? 'none' : 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), top 0.15s ease',
-                  paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+                  transition:
+                    dragY > 0
+                      ? 'none'
+                      : 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), height 0.15s ease, top 0.15s ease',
                   animation: !closing && dragY === 0 ? 'chatSlideUp 0.35s cubic-bezier(0.32, 0.72, 0, 1)' : undefined,
                 }
               : { height: '520px', animation: 'chatSlideUp 0.3s ease-out' }
@@ -337,29 +338,32 @@ export default function ChatBot() {
             onTouchStart={isMobile ? handleTouchStart : undefined}
             onTouchMove={isMobile ? handleTouchMove : undefined}
             onTouchEnd={isMobile ? handleTouchEnd : undefined}
+            style={isMobile ? { paddingTop: 'calc(env(safe-area-inset-top, 0px) + 2px)' } : undefined}
           >
             {isMobile && (
-              <div className="flex justify-center pt-2 pb-0">
+              <div className="flex justify-center pt-1 pb-0">
                 <div className="h-1 w-10 rounded-full bg-muted-foreground/30" />
               </div>
             )}
             <div
-              className="flex items-center gap-2 px-3 py-2"
+              className="flex items-center gap-1.5 px-2.5 py-1.5"
               style={{ background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary) / 0.8))' }}
             >
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-foreground/20 backdrop-blur-sm">
-                <Sparkles className="h-4 w-4 text-primary-foreground" />
+              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-foreground/20 backdrop-blur-sm">
+                <Sparkles className="h-3.5 w-3.5 text-primary-foreground" />
               </div>
               <div className="flex-1 text-right">
-                <p className="text-xs font-bold text-primary-foreground leading-tight">مساعد سوبريم</p>
-                <p className="text-[10px] text-primary-foreground/70">ذكاء اصطناعي ✨</p>
+                <p className="text-[11px] font-bold text-primary-foreground leading-tight">مساعد سوبريم الذكي</p>
               </div>
 
               {/* Server status indicator */}
               <TooltipProvider delayDuration={200}>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <button className="flex items-center gap-1.5 rounded-full bg-primary-foreground/10 px-2 py-1 text-[10px] text-primary-foreground/90 transition-colors hover:bg-primary-foreground/20">
+                    <button
+                      type="button"
+                      className="flex items-center gap-1 rounded-full bg-primary-foreground/10 px-1.5 py-0.5 text-[9px] text-primary-foreground/90 transition-colors hover:bg-primary-foreground/20"
+                    >
                       <span
                         className={`inline-block h-2 w-2 rounded-full ${statusConfig.pulse ? 'animate-pulse' : ''}`}
                         style={{ backgroundColor: statusConfig.color }}
@@ -379,11 +383,12 @@ export default function ChatBot() {
               </TooltipProvider>
 
               <button
+                type="button"
                 onClick={handleClose}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-foreground/20 text-primary-foreground transition-colors hover:bg-primary-foreground/30"
+                className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-foreground/20 text-primary-foreground transition-colors hover:bg-primary-foreground/30"
                 aria-label="إغلاق"
               >
-                <X className="h-4 w-4" />
+                <X className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
@@ -469,23 +474,30 @@ export default function ChatBot() {
           {/* ═══ INPUT BAR ═══ */}
           <form
             onSubmit={e => { e.preventDefault(); sendMessage(input); }}
-            className="flex-shrink-0 flex items-center gap-2 border-t border-border bg-card px-3 py-2"
+            className="flex-shrink-0 flex items-center gap-2 border-t border-border bg-card px-2.5 py-1.5"
             dir="rtl"
+            style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 6px)' }}
           >
             <input
               ref={inputRef}
               value={input}
               onChange={e => setInput(e.target.value)}
-              placeholder="اسألني عن فيلم أو قناة..."
+              onFocus={() => {
+                requestAnimationFrame(() => {
+                  const el = scrollRef.current;
+                  if (el) el.scrollTop = el.scrollHeight;
+                });
+              }}
+              placeholder="اسأل عن فيلم أو قناة"
               disabled={loading}
-              className="flex-1 bg-muted/50 rounded-xl text-foreground outline-none placeholder:text-muted-foreground px-4 py-2.5 border border-border focus:border-primary transition-colors"
-              style={{ fontSize: isMobile ? '16px' : '14px' }}
+              className="flex-1 rounded-xl border border-border bg-muted/50 px-3 py-2 text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-primary"
+              style={{ fontSize: isMobile ? '15px' : '14px' }}
             />
             <Button
               type="submit"
               size="icon"
               disabled={!input.trim() || loading}
-              className="h-10 w-10 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 shrink-0"
+              className="h-9 w-9 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 shrink-0"
             >
               <Send className="h-4 w-4 rotate-180" />
             </Button>
