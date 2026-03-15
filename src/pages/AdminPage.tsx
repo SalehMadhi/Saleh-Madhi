@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import {
   RefreshCw, AlertTriangle, CheckCircle, XCircle, Clock,
   CreditCard, Users, ShoppingCart, Loader2, Shield, LogOut,
-  Phone, Eye, Search, FileText, Bell, BarChart3, UserCircle, Mail, Lock, Download, Pencil, Trash2, Plus, PieChart, MapPin, Monitor, Smartphone, Globe, TrendingUp, Activity, ChevronDown, ChevronUp
+  Phone, Eye, Search, FileText, Bell, BarChart3, UserCircle, Mail, Lock, Download, Pencil, Trash2, Plus, PieChart, MapPin, Monitor, Smartphone, Globe, TrendingUp, Activity, ChevronDown, ChevronUp, Copy, User, Key
 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -18,6 +18,32 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+
+// Country codes for phone selector
+const COUNTRY_CODES = [
+  { code: "+966", flag: "🇸🇦", name: "السعودية" },
+  { code: "+971", flag: "🇦🇪", name: "الإمارات" },
+  { code: "+965", flag: "🇰🇼", name: "الكويت" },
+  { code: "+973", flag: "🇧🇭", name: "البحرين" },
+  { code: "+968", flag: "🇴🇲", name: "عمان" },
+  { code: "+974", flag: "🇶🇦", name: "قطر" },
+  { code: "+962", flag: "🇯🇴", name: "الأردن" },
+  { code: "+964", flag: "🇮🇶", name: "العراق" },
+  { code: "+20", flag: "🇪🇬", name: "مصر" },
+  { code: "+212", flag: "🇲🇦", name: "المغرب" },
+  { code: "+216", flag: "🇹🇳", name: "تونس" },
+  { code: "+213", flag: "🇩🇿", name: "الجزائر" },
+  { code: "+218", flag: "🇱🇾", name: "ليبيا" },
+  { code: "+249", flag: "🇸🇩", name: "السودان" },
+  { code: "+967", flag: "🇾🇪", name: "اليمن" },
+  { code: "+961", flag: "🇱🇧", name: "لبنان" },
+  { code: "+963", flag: "🇸🇾", name: "سوريا" },
+  { code: "+90", flag: "🇹🇷", name: "تركيا" },
+  { code: "+44", flag: "🇬🇧", name: "بريطانيا" },
+  { code: "+1", flag: "🇺🇸", name: "أمريكا" },
+  { code: "+33", flag: "🇫🇷", name: "فرنسا" },
+  { code: "+49", flag: "🇩🇪", name: "ألمانيا" },
+];
 
 interface Order {
   id: string;
@@ -53,6 +79,7 @@ interface Subscription {
 
 interface Customer {
   id: string | null;
+  customer_id: string | null;
   name: string | null;
   phone: string;
   device_type: string | null;
@@ -114,6 +141,13 @@ const SimpleBarChart: React.FC<{ data: { label: string; value: number }[]; color
   );
 };
 
+/* ── Copy helper ── */
+const CopyButton: React.FC<{ text: string; label: string }> = ({ text, label }) => (
+  <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText(text); toast.success(`تم نسخ ${label}`); }}>
+    <Copy className="h-3 w-3" />
+  </Button>
+);
+
 export default function AdminPage() {
   const [authState, setAuthState] = useState<"loading" | "login" | "signup" | "authenticated">("loading");
   const [isAdmin, setIsAdmin] = useState(false);
@@ -144,9 +178,12 @@ export default function AdminPage() {
 
   // Create dialogs
   const [showCreateOrder, setShowCreateOrder] = useState(false);
-  const [createOrderForm, setCreateOrderForm] = useState<Record<string, any>>({ salla_order_id: '', customer_name: '', customer_phone: '', product_name: '', amount: '', duration_months: 1, status: 'pending' });
+  const [createOrderForm, setCreateOrderForm] = useState<Record<string, any>>({
+    salla_order_id: '', customer_name: '', customer_phone: '', product_name: '', amount: '',
+    duration_months: 1, status: 'pending', username: '', password: '', country_code: '+966'
+  });
   const [showCreateCustomer, setShowCreateCustomer] = useState(false);
-  const [createCustomerForm, setCreateCustomerForm] = useState<{ name: string; phone: string }>({ name: '', phone: '' });
+  const [createCustomerForm, setCreateCustomerForm] = useState<{ name: string; phone: string; country_code: string }>({ name: '', phone: '', country_code: '+966' });
   const [customerSearchLoading, setCustomerSearchLoading] = useState(false);
   const [customerFound, setCustomerFound] = useState<boolean | null>(null);
 
@@ -353,14 +390,26 @@ export default function AdminPage() {
   };
 
   const handleCreateOrder = async () => {
+    if (!createOrderForm.username || !createOrderForm.password) {
+      toast.error("اليوزر والباسوورد مطلوبان");
+      return;
+    }
+    if (!createOrderForm.customer_phone || !createOrderForm.salla_order_id) {
+      toast.error("رقم الطلب ورقم الجوال مطلوبان");
+      return;
+    }
     setSaving(true);
     try {
-      const formData = { ...createOrderForm };
+      const fullPhone = createOrderForm.country_code + createOrderForm.customer_phone.replace(/^0+/, '');
+      const formData: Record<string, any> = {
+        ...createOrderForm,
+        customer_phone: fullPhone,
+      };
       if (formData.amount === '' || formData.amount === undefined) formData.amount = null;
       await apiFetch("create_order", "POST", formData);
       toast.success("تم إنشاء الطلب بنجاح ✅");
       setShowCreateOrder(false);
-      setCreateOrderForm({ salla_order_id: '', customer_name: '', customer_phone: '', product_name: '', amount: '', duration_months: 1, status: 'pending' });
+      setCreateOrderForm({ salla_order_id: '', customer_name: '', customer_phone: '', product_name: '', amount: '', duration_months: 1, status: 'pending', username: '', password: '', country_code: '+966' });
       setCustomerFound(null);
       await loadData();
     } catch (e: any) {
@@ -371,14 +420,15 @@ export default function AdminPage() {
   };
 
   // Search customer by phone when creating an order
-  const searchCustomerByPhone = useCallback(async (phone: string) => {
-    if (!phone || phone.length < 9) {
+  const searchCustomerByPhone = useCallback(async (phone: string, countryCode: string) => {
+    if (!phone || phone.length < 5) {
       setCustomerFound(null);
       return;
     }
     setCustomerSearchLoading(true);
     try {
-      const found = customers.find(c => c.phone.includes(phone) || phone.includes(c.phone));
+      const fullPhone = countryCode + phone.replace(/^0+/, '');
+      const found = customers.find(c => c.phone === fullPhone || c.phone.includes(phone) || phone.includes(c.phone));
       if (found) {
         setCreateOrderForm(prev => ({ ...prev, customer_name: found.name || '' }));
         setCustomerFound(true);
@@ -393,8 +443,7 @@ export default function AdminPage() {
   const handleOrderPhoneChange = (phone: string) => {
     setCreateOrderForm(prev => ({ ...prev, customer_phone: phone }));
     setCustomerFound(null);
-    // Debounce search
-    const timer = setTimeout(() => searchCustomerByPhone(phone), 500);
+    const timer = setTimeout(() => searchCustomerByPhone(phone, createOrderForm.country_code), 500);
     return () => clearTimeout(timer);
   };
 
@@ -412,10 +461,11 @@ export default function AdminPage() {
   const handleCreateCustomer = async () => {
     setSaving(true);
     try {
-      await apiFetch("create_customer", "POST", createCustomerForm);
+      const fullPhone = createCustomerForm.country_code + createCustomerForm.phone.replace(/^0+/, '');
+      await apiFetch("create_customer", "POST", { name: createCustomerForm.name, phone: fullPhone });
       toast.success("تم إضافة العميل بنجاح ✅");
       setShowCreateCustomer(false);
-      setCreateCustomerForm({ name: '', phone: '' });
+      setCreateCustomerForm({ name: '', phone: '', country_code: '+966' });
       await loadData();
     } catch (e: any) {
       toast.error("فشل الإضافة: " + e.message);
@@ -440,7 +490,7 @@ export default function AdminPage() {
     const map: Record<string, { cls: string; label: string }> = {
       completed: { cls: "bg-emerald-600 hover:bg-emerald-700", label: "مكتمل" },
       active: { cls: "bg-emerald-600 hover:bg-emerald-700", label: "نشط" },
-      pending: { cls: "bg-yellow-600 hover:bg-yellow-700", label: "معلق" },
+      pending: { cls: "bg-yellow-600 hover:bg-yellow-700", label: "بإنتظار المراجعة" },
       failed: { cls: "bg-red-600 hover:bg-red-700", label: "فشل" },
       cancelled: { cls: "bg-muted text-muted-foreground", label: "ملغي" },
       expired: { cls: "bg-muted text-muted-foreground", label: "منتهي" },
@@ -450,9 +500,8 @@ export default function AdminPage() {
   };
 
   const statusOptions = [
-    { value: "pending", label: "معلق" },
+    { value: "pending", label: "بإنتظار المراجعة" },
     { value: "completed", label: "مكتمل" },
-    { value: "failed", label: "فشل" },
     { value: "cancelled", label: "ملغي" },
   ];
 
@@ -493,6 +542,7 @@ export default function AdminPage() {
     if (!searchQuery) return true;
     return c.phone.includes(searchQuery) ||
       c.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      c.customer_id?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       c.subscriptions.some(s => s.username?.includes(searchQuery));
   });
 
@@ -517,11 +567,11 @@ export default function AdminPage() {
     const rows: Record<string, string | number>[] = [];
     for (const customer of filteredCustomers) {
       if (!customer.subscriptions.length) {
-        rows.push({ "اسم العميل": customer.name || "بدون اسم", "رقم الجوال": customer.phone, "نوع الجهاز": customer.device_type || "", "نظام التشغيل": customer.device_os || "", "الدولة": customer.country || "", "المدينة": customer.city || "", "عنوان IP": customer.ip_address || "", "الحالة": "بدون اشتراك", "تاريخ التسجيل": customer.created_at || "", "آخر نشاط": customer.updated_at || "" });
+        rows.push({ "معرّف العميل": customer.customer_id || "", "اسم العميل": customer.name || "بدون اسم", "رقم الجوال": customer.phone, "نوع الجهاز": customer.device_type || "", "نظام التشغيل": customer.device_os || "", "الدولة": customer.country || "", "المدينة": customer.city || "", "عنوان IP": customer.ip_address || "", "الحالة": "بدون اشتراك", "تاريخ التسجيل": customer.created_at || "", "آخر نشاط": customer.updated_at || "" });
         continue;
       }
       for (const sub of customer.subscriptions) {
-        rows.push({ "اسم العميل": customer.name || "بدون اسم", "رقم الجوال": customer.phone, "نوع الجهاز": customer.device_type || "", "نظام التشغيل": customer.device_os || "", "الدولة": customer.country || "", "المدينة": customer.city || "", "عنوان IP": customer.ip_address || "", "الحالة": sub.status, "اسم المستخدم": sub.username || "", "كلمة المرور": sub.password || "", "Host": sub.host || "", "M3U": sub.m3u_link || "", "اسم الباقة": sub.package_name || "", "مدة الاشتراك": sub.duration_months, "تاريخ التفعيل": sub.activated_at || "", "تاريخ الانتهاء": sub.expires_at || "", "تاريخ التسجيل": customer.created_at || "", "آخر نشاط": customer.updated_at || "" });
+        rows.push({ "معرّف العميل": customer.customer_id || "", "اسم العميل": customer.name || "بدون اسم", "رقم الجوال": customer.phone, "نوع الجهاز": customer.device_type || "", "نظام التشغيل": customer.device_os || "", "الدولة": customer.country || "", "المدينة": customer.city || "", "عنوان IP": customer.ip_address || "", "الحالة": sub.status, "اسم المستخدم": sub.username || "", "كلمة المرور": sub.password || "", "Host": sub.host || "", "M3U": sub.m3u_link || "", "اسم الباقة": sub.package_name || "", "مدة الاشتراك": sub.duration_months, "تاريخ التفعيل": sub.activated_at || "", "تاريخ الانتهاء": sub.expires_at || "", "تاريخ التسجيل": customer.created_at || "", "آخر نشاط": customer.updated_at || "" });
       }
     }
     const ws = XLSX.utils.json_to_sheet(rows);
@@ -688,7 +738,7 @@ export default function AdminPage() {
         {stats && (
           <div className="flex flex-wrap gap-4 text-sm px-1">
             <span className="flex items-center gap-1.5"><CheckCircle className="h-4 w-4 text-emerald-400" /> {stats.orders.completed} مكتمل</span>
-            <span className="flex items-center gap-1.5"><Clock className="h-4 w-4 text-yellow-400" /> {stats.orders.pending} معلق</span>
+            <span className="flex items-center gap-1.5"><Clock className="h-4 w-4 text-yellow-400" /> {stats.orders.pending} بإنتظار المراجعة</span>
             <span className="flex items-center gap-1.5"><XCircle className="h-4 w-4 text-red-400" /> {stats.orders.failed} فاشل</span>
             <span className="flex items-center gap-1.5"><Users className="h-4 w-4 text-primary" /> {customers.length} عميل</span>
           </div>
@@ -718,7 +768,7 @@ export default function AdminPage() {
           <div className="relative">
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder={tab === "orders" ? "ابحث بالاسم أو الرقم أو رقم الطلب..." : "ابحث برقم الجوال أو اسم المستخدم..."}
+              placeholder={tab === "orders" ? "ابحث بالاسم أو الرقم أو رقم الطلب..." : "ابحث بالمعرّف أو رقم الجوال أو اسم المستخدم..."}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               className="pr-10"
@@ -805,8 +855,8 @@ export default function AdminPage() {
                 {[
                   { id: "all", label: "الكل" },
                   { id: "completed", label: "مكتمل" },
-                  { id: "pending", label: "معلق" },
-                  { id: "failed", label: "فاشل" },
+                  { id: "pending", label: "بإنتظار المراجعة" },
+                  { id: "cancelled", label: "ملغي" },
                 ].map(f => (
                   <Button key={f.id} variant={orderFilter === f.id ? "default" : "outline"} size="sm" onClick={() => setOrderFilter(f.id)}>
                     {f.label}
@@ -849,11 +899,11 @@ export default function AdminPage() {
                             <div className="text-xs text-muted-foreground" dir="ltr">{order.customer_phone}</div>
                           </TableCell>
                           <TableCell className="text-sm">{order.product_name || "-"}</TableCell>
-                          <TableCell>{order.amount} ر.س</TableCell>
+                          <TableCell>{order.amount != null ? `${order.amount} ر.س` : '-'}</TableCell>
                           <TableCell>{order.duration_months} شهر</TableCell>
                           <TableCell>
                             <Select value={order.status} onValueChange={(val) => handleQuickStatusChange(order.id, val)}>
-                              <SelectTrigger className="h-7 w-24 text-xs border-none bg-transparent p-0 focus:ring-0">
+                              <SelectTrigger className="h-7 w-32 text-xs border-none bg-transparent p-0 focus:ring-0">
                                 <SelectValue>{statusBadge(order.status)}</SelectValue>
                               </SelectTrigger>
                               <SelectContent>
@@ -926,7 +976,12 @@ export default function AdminPage() {
                         <UserCircle className="h-5 w-5 text-primary" />
                       </div>
                       <div>
-                        <p className="text-sm font-semibold">{customer.name || 'بدون اسم'}</p>
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-semibold">{customer.name || 'بدون اسم'}</p>
+                          {customer.customer_id && (
+                            <span className="font-mono text-[10px] text-primary bg-primary/10 px-1.5 py-0.5 rounded">{customer.customer_id}</span>
+                          )}
+                        </div>
                         <p className="font-mono text-xs text-muted-foreground" dir="ltr">{customer.phone}</p>
                         <div className="flex items-center gap-2 mt-0.5">
                           {customer.device_os && <span className="text-[10px] text-muted-foreground/70">{customer.device_os}</span>}
@@ -972,15 +1027,21 @@ export default function AdminPage() {
                   <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
                     <UserCircle className="h-7 w-7 text-primary" />
                   </div>
-                  <div>
+                  <div className="flex-1">
                     <CardTitle>{selectedCustomer.name || 'بدون اسم'}</CardTitle>
+                    {selectedCustomer.customer_id && (
+                      <div className="flex items-center gap-1 mt-1">
+                        <span className="font-mono text-xs text-primary bg-primary/10 px-2 py-0.5 rounded">{selectedCustomer.customer_id}</span>
+                        <CopyButton text={selectedCustomer.customer_id} label="معرّف العميل" />
+                      </div>
+                    )}
                     <p className="font-mono text-sm text-muted-foreground mt-1" dir="ltr">{selectedCustomer.phone}</p>
                     <p className="text-xs text-muted-foreground">
                       {selectedCustomer.total_subs} اشتراك • {selectedCustomer.active_subs} نشط
                     </p>
                   </div>
                   {selectedCustomer.id && (
-                    <div className="flex gap-1 mr-auto">
+                    <div className="flex gap-1">
                       <Button variant="outline" size="sm" className="gap-1" onClick={() => openEditCustomer(selectedCustomer)}>
                         <Pencil className="h-3 w-3" /> تعديل
                       </Button>
@@ -1031,23 +1092,29 @@ export default function AdminPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-3 text-sm">
                     {[
-                      { label: "اسم المستخدم", value: sub.username },
-                      { label: "كلمة المرور", value: sub.password },
-                      { label: "السيرفر", value: sub.host },
-                      { label: "المدة", value: `${sub.duration_months} شهر` },
-                      { label: "تاريخ التفعيل", value: sub.activated_at ? formatDate(sub.activated_at) : "-" },
-                      { label: "تاريخ الانتهاء", value: sub.expires_at ? formatDate(sub.expires_at) : "-" },
-                    ].map(({ label, value }) => (
-                      <div key={label} className="p-2 rounded bg-muted/30">
-                        <span className="text-xs text-muted-foreground block">{label}</span>
-                        <span className="font-mono text-xs" dir="ltr">{value || "-"}</span>
+                      { label: "اسم المستخدم", value: sub.username, copyable: true },
+                      { label: "كلمة المرور", value: sub.password, copyable: true },
+                      { label: "السيرفر", value: sub.host, copyable: false },
+                      { label: "المدة", value: `${sub.duration_months} شهر`, copyable: false },
+                      { label: "تاريخ التفعيل", value: sub.activated_at ? formatDate(sub.activated_at) : "-", copyable: false },
+                      { label: "تاريخ الانتهاء", value: sub.expires_at ? formatDate(sub.expires_at) : "-", copyable: false },
+                    ].map(({ label, value, copyable }) => (
+                      <div key={label} className="p-2 rounded bg-muted/30 flex items-center justify-between">
+                        <div>
+                          <span className="text-xs text-muted-foreground block">{label}</span>
+                          <span className="font-mono text-xs" dir="ltr">{value || "-"}</span>
+                        </div>
+                        {copyable && value && value !== "-" && <CopyButton text={value} label={label} />}
                       </div>
                     ))}
                   </div>
                   {sub.m3u_link && (
-                    <div className="p-2 rounded bg-muted/30">
-                      <span className="text-xs text-muted-foreground block mb-1">رابط M3U</span>
-                      <span className="font-mono text-xs break-all" dir="ltr">{sub.m3u_link}</span>
+                    <div className="p-2 rounded bg-muted/30 flex items-center justify-between">
+                      <div className="min-w-0 flex-1">
+                        <span className="text-xs text-muted-foreground block mb-1">رابط M3U</span>
+                        <span className="font-mono text-xs break-all" dir="ltr">{sub.m3u_link}</span>
+                      </div>
+                      <CopyButton text={sub.m3u_link} label="رابط M3U" />
                     </div>
                   )}
                   {sub.iptv_sub_id && (
@@ -1105,98 +1172,81 @@ export default function AdminPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="flex items-center gap-6 flex-wrap">
-                  {stats && [
-                    { label: "مكتمل", value: stats.orders.completed, color: "bg-emerald-500", pct: stats.orders.total ? Math.round((stats.orders.completed / stats.orders.total) * 100) : 0 },
-                    { label: "معلق", value: stats.orders.pending, color: "bg-yellow-500", pct: stats.orders.total ? Math.round((stats.orders.pending / stats.orders.total) * 100) : 0 },
-                    { label: "فاشل", value: stats.orders.failed, color: "bg-red-500", pct: stats.orders.total ? Math.round((stats.orders.failed / stats.orders.total) * 100) : 0 },
-                  ].map(item => (
-                    <div key={item.label} className="flex items-center gap-3">
-                      <div className={`w-4 h-4 rounded ${item.color}`} />
-                      <div>
-                        <p className="text-sm font-bold">{item.value} <span className="text-xs font-normal text-muted-foreground">({item.pct}%)</span></p>
-                        <p className="text-xs text-muted-foreground">{item.label}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                {/* Visual bar */}
-                {stats && stats.orders.total > 0 && (
-                  <div className="mt-4 h-4 rounded-full overflow-hidden flex bg-muted/30">
-                    <div className="bg-emerald-500 transition-all duration-700" style={{ width: `${(stats.orders.completed / stats.orders.total) * 100}%` }} />
-                    <div className="bg-yellow-500 transition-all duration-700" style={{ width: `${(stats.orders.pending / stats.orders.total) * 100}%` }} />
-                    <div className="bg-red-500 transition-all duration-700" style={{ width: `${(stats.orders.failed / stats.orders.total) * 100}%` }} />
-                  </div>
-                )}
+                <SimpleBarChart
+                  data={[
+                    { label: "مكتمل", value: stats?.orders.completed || 0 },
+                    { label: "بإنتظار المراجعة", value: stats?.orders.pending || 0 },
+                    { label: "فاشل", value: stats?.orders.failed || 0 },
+                  ]}
+                  color="bg-primary"
+                />
               </CardContent>
             </Card>
 
-            {/* Device Distribution */}
+            {/* Device Types */}
             {stats?.analytics?.devices && Object.keys(stats.analytics.devices).length > 0 && (
               <Card className="border-border/30 bg-card/80">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-base flex items-center gap-2">
-                    <Smartphone className="h-4 w-4 text-primary" /> توزيع الأجهزة
+                    <Monitor className="h-4 w-4 text-primary" /> أنواع الأجهزة
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <SimpleBarChart
                     data={Object.entries(stats.analytics.devices).map(([label, value]) => ({ label, value }))}
-                    color="bg-primary"
+                    color="bg-blue-500"
                   />
                 </CardContent>
               </Card>
             )}
 
-            {/* Geographic Distribution */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {stats?.analytics?.countries && Object.keys(stats.analytics.countries).length > 0 && (
-                <Card className="border-border/30 bg-card/80">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <Globe className="h-4 w-4 text-primary" /> التوزيع حسب الدولة
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <SimpleBarChart
-                      data={Object.entries(stats.analytics.countries).map(([label, value]) => ({ label, value }))}
-                      color="bg-blue-500"
-                    />
-                  </CardContent>
-                </Card>
-              )}
+            {/* Countries */}
+            {stats?.analytics?.countries && Object.keys(stats.analytics.countries).length > 0 && (
+              <Card className="border-border/30 bg-card/80">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Globe className="h-4 w-4 text-primary" /> التوزيع الجغرافي (الدول)
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <SimpleBarChart
+                    data={Object.entries(stats.analytics.countries).map(([label, value]) => ({ label, value }))}
+                    color="bg-emerald-500"
+                  />
+                </CardContent>
+              </Card>
+            )}
 
-              {stats?.analytics?.cities && Object.keys(stats.analytics.cities).length > 0 && (
-                <Card className="border-border/30 bg-card/80">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <MapPin className="h-4 w-4 text-primary" /> التوزيع حسب المدينة
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <SimpleBarChart
-                      data={Object.entries(stats.analytics.cities).map(([label, value]) => ({ label, value }))}
-                      color="bg-emerald-500"
-                    />
-                  </CardContent>
-                </Card>
-              )}
-            </div>
+            {/* Cities */}
+            {stats?.analytics?.cities && Object.keys(stats.analytics.cities).length > 0 && (
+              <Card className="border-border/30 bg-card/80">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <MapPin className="h-4 w-4 text-primary" /> التوزيع الجغرافي (المدن)
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <SimpleBarChart
+                    data={Object.entries(stats.analytics.cities).map(([label, value]) => ({ label, value }))}
+                    color="bg-yellow-500"
+                  />
+                </CardContent>
+              </Card>
+            )}
 
             {/* Daily Registrations */}
             {stats?.analytics?.daily_registrations && Object.keys(stats.analytics.daily_registrations).length > 0 && (
               <Card className="border-border/30 bg-card/80">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-base flex items-center gap-2">
-                    <TrendingUp className="h-4 w-4 text-primary" /> التسجيلات اليومية (آخر 14 يوم)
+                    <TrendingUp className="h-4 w-4 text-primary" /> التسجيلات اليومية
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <SimpleBarChart
                     data={Object.entries(stats.analytics.daily_registrations)
-                      .sort(([a], [b]) => b.localeCompare(a))
-                      .slice(0, 14)
-                      .reverse()
+                      .sort((a, b) => a[0].localeCompare(b[0]))
+                      .slice(-14)
                       .map(([label, value]) => ({ label: label.slice(5), value }))}
                     color="bg-primary"
                     maxBars={14}
@@ -1392,13 +1442,27 @@ export default function AdminPage() {
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs text-muted-foreground">رقم الجوال *</label>
-                <Input
-                  placeholder="966XXXXXXXXX"
-                  value={createOrderForm.customer_phone ?? ''}
-                  onChange={e => handleOrderPhoneChange(e.target.value)}
-                  dir="ltr"
-                />
+                <label className="text-xs text-muted-foreground">رقم الواتساب *</label>
+                <div className="flex gap-2" dir="ltr">
+                  <Select value={createOrderForm.country_code || '+966'} onValueChange={val => setCreateOrderForm(prev => ({ ...prev, country_code: val }))}>
+                    <SelectTrigger className="w-32 shrink-0">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {COUNTRY_CODES.map(cc => (
+                        <SelectItem key={cc.code} value={cc.code}>
+                          {cc.flag} {cc.code}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Input
+                    placeholder="رقم الواتس"
+                    value={createOrderForm.customer_phone ?? ''}
+                    onChange={e => handleOrderPhoneChange(e.target.value)}
+                    className="flex-1"
+                  />
+                </div>
                 {customerSearchLoading && <p className="text-xs text-muted-foreground flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> جاري البحث...</p>}
                 {customerFound === true && <p className="text-xs text-emerald-500 flex items-center gap-1"><CheckCircle className="h-3 w-3" /> تم العثور على العميل وربطه تلقائياً</p>}
                 {customerFound === false && <p className="text-xs text-yellow-500">عميل جديد — أدخل الاسم أدناه</p>}
@@ -1410,6 +1474,24 @@ export default function AdminPage() {
                   value={createOrderForm.customer_name ?? ''}
                   onChange={e => setCreateOrderForm(prev => ({ ...prev, customer_name: e.target.value }))}
                   disabled={customerFound === true}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">اليوزر (Username) *</label>
+                <Input
+                  placeholder="اسم المستخدم"
+                  value={createOrderForm.username ?? ''}
+                  onChange={e => setCreateOrderForm(prev => ({ ...prev, username: e.target.value }))}
+                  dir="ltr"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">الباسوورد (Password) *</label>
+                <Input
+                  placeholder="كلمة المرور"
+                  value={createOrderForm.password ?? ''}
+                  onChange={e => setCreateOrderForm(prev => ({ ...prev, password: e.target.value }))}
+                  dir="ltr"
                 />
               </div>
               <div className="space-y-1">
@@ -1478,8 +1560,22 @@ export default function AdminPage() {
                 <Input placeholder="اسم العميل" value={createCustomerForm.name} onChange={e => setCreateCustomerForm(prev => ({ ...prev, name: e.target.value }))} />
               </div>
               <div className="space-y-1">
-                <label className="text-xs text-muted-foreground">رقم الجوال *</label>
-                <Input placeholder="966XXXXXXXXX" value={createCustomerForm.phone} onChange={e => setCreateCustomerForm(prev => ({ ...prev, phone: e.target.value }))} dir="ltr" />
+                <label className="text-xs text-muted-foreground">رقم الواتساب *</label>
+                <div className="flex gap-2" dir="ltr">
+                  <Select value={createCustomerForm.country_code || '+966'} onValueChange={val => setCreateCustomerForm(prev => ({ ...prev, country_code: val }))}>
+                    <SelectTrigger className="w-32 shrink-0">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {COUNTRY_CODES.map(cc => (
+                        <SelectItem key={cc.code} value={cc.code}>
+                          {cc.flag} {cc.code}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Input placeholder="رقم الواتس" value={createCustomerForm.phone} onChange={e => setCreateCustomerForm(prev => ({ ...prev, phone: e.target.value }))} className="flex-1" />
+                </div>
               </div>
             </div>
             <DialogFooter className="gap-2">

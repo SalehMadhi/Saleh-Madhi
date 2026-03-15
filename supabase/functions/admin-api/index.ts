@@ -99,6 +99,7 @@ Deno.serve(async (req) => {
 
         const customers = (customersList || []).map(c => ({
           id: c.id,
+          customer_id: c.customer_id || null,
           name: c.name,
           phone: c.phone,
           device_type: c.device_type || null,
@@ -119,6 +120,7 @@ Deno.serve(async (req) => {
           if (!existingPhones.has(phone)) {
             customers.push({
               id: null,
+              customer_id: null,
               name: null,
               phone,
               device_type: null,
@@ -302,9 +304,12 @@ Deno.serve(async (req) => {
 
       case "create_order": {
         const body = await req.json();
-        const { salla_order_id, customer_name, customer_phone, product_name, amount, currency, duration_months, status: orderStatus } = body;
+        const { salla_order_id, customer_name, customer_phone, product_name, amount, currency, duration_months, status: orderStatus, username, password: orderPassword } = body;
         if (!customer_phone || !salla_order_id) throw new Error("customer_phone and salla_order_id required");
-        const { error } = await supabase.from("orders").insert({
+        if (!username || !orderPassword) throw new Error("username and password required");
+
+        // Create the order
+        const { error: orderError } = await supabase.from("orders").insert({
           salla_order_id,
           customer_name: customer_name || null,
           customer_phone,
@@ -314,7 +319,37 @@ Deno.serve(async (req) => {
           duration_months: duration_months || 1,
           status: orderStatus || "pending",
         });
-        if (error) throw error;
+        if (orderError) throw orderError;
+
+        // Also create a subscription with the username/password
+        const { error: subError } = await supabase.from("subscriptions").insert({
+          phone: customer_phone,
+          username,
+          password: orderPassword,
+          duration_months: duration_months || 1,
+          status: orderStatus === "completed" ? "active" : "pending",
+          salla_order_id,
+          package_name: product_name || "الباقة الشاملة",
+        });
+        if (subError) {
+          console.error("[admin-api] create subscription error:", subError);
+          // Don't fail the whole request if subscription creation fails
+        }
+
+        // If the customer doesn't exist, create them
+        const { data: existingCustomer } = await supabase
+          .from("customers")
+          .select("id")
+          .eq("phone", customer_phone)
+          .maybeSingle();
+
+        if (!existingCustomer && customer_name) {
+          await supabase.from("customers").insert({
+            name: customer_name,
+            phone: customer_phone,
+          });
+        }
+
         return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
