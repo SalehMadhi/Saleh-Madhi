@@ -43,6 +43,7 @@ const CustomerAuthGate: React.FC<Props> = ({
   const [step, setStep] = useState<'info' | 'otp'>('info');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [countryCode, setCountryCode] = useState('+966');
   const [otp, setOtp] = useState('');
   const [loading, setLoading] = useState(false);
   const [cooldown, setCooldown] = useState(0);
