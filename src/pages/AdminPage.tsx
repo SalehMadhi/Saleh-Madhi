@@ -401,7 +401,7 @@ export default function AdminPage() {
     setSaving(true);
     try {
       const fullPhone = createOrderForm.country_code + createOrderForm.customer_phone.replace(/^0+/, '');
-      const formData = {
+      const formData: Record<string, any> = {
         ...createOrderForm,
         customer_phone: fullPhone,
       };
