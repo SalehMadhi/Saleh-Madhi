@@ -656,6 +656,7 @@ export default function AdminPage() {
     { id: "orders", label: "الطلبات", icon: ShoppingCart },
     { id: "customers", label: "العملاء", icon: Users },
     { id: "reports", label: "التقارير", icon: PieChart },
+    { id: "chatbot", label: "الشاتبوت", icon: MessageSquare },
     { id: "alerts", label: "التنبيهات", icon: Bell },
     { id: "logs", label: "السجلات", icon: FileText },
   ];
