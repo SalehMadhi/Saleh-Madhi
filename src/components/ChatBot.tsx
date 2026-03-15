@@ -378,13 +378,16 @@ export default function ChatBot() {
           style={
             isMobile
               ? {
-                  inset: 0,
+                  top: 0,
+                  left: 0,
+                  right: 0,
                   height: containerHeight,
+                  maxHeight: containerHeight,
                   transform:
                     animState === 'closing' ? 'translateY(100%)'
                     : animState === 'opening' ? undefined
                     : 'translateY(0)',
-                  transition: 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), height 0.15s ease',
+                  transition: 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), height 0.1s linear',
                   animation: animState === 'opening' ? 'chatSlideUp 0.35s cubic-bezier(0.32, 0.72, 0, 1) forwards' : undefined,
                 }
               : {
