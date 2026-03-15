@@ -41,6 +41,39 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_logs: {
+        Row: {
+          answer: string
+          created_at: string
+          id: number
+          question: string
+          rating: number | null
+          response_time_ms: number | null
+          session_id: string
+          user_id: string | null
+        }
+        Insert: {
+          answer: string
+          created_at?: string
+          id?: never
+          question: string
+          rating?: number | null
+          response_time_ms?: number | null
+          session_id: string
+          user_id?: string | null
+        }
+        Update: {
+          answer?: string
+          created_at?: string
+          id?: never
+          question?: string
+          rating?: number | null
+          response_time_ms?: number | null
+          session_id?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       customers: {
         Row: {
           city: string | null

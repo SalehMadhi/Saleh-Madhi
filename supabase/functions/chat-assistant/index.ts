@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -62,6 +63,13 @@ const IPTV_SERVER = 'http://supr4k.org';
 const IPTV_USERNAME = '9048d6d744';
 const IPTV_PASSWORD = '1b9138e391';
 
+function getSupabaseAdmin() {
+  return createClient(
+    Deno.env.get('SUPABASE_URL')!,
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+  );
+}
+
 async function searchContent(query: string, type: 'live' | 'vod' | 'series'): Promise<any[]> {
   const actionMap = { live: 'get_live_streams', vod: 'get_vod_streams', series: 'get_series' };
   const params = new URLSearchParams({
@@ -92,7 +100,6 @@ async function searchContent(query: string, type: 'live' | 'vod' | 'series'): Pr
     return data
       .filter((item: any) => {
         const name = item.name?.toLowerCase() || '';
-        // Match if any query word is found in the name
         return queryWords.some(w => name.includes(w)) || name.includes(lowerQuery);
       })
       .slice(0, 20)
@@ -110,7 +117,6 @@ async function searchContent(query: string, type: 'live' | 'vod' | 'series'): Pr
   }
 }
 
-// Health check for the IPTV server
 async function healthCheck(): Promise<{ ok: boolean; responseTime: number }> {
   const start = Date.now();
   try {
@@ -126,6 +132,30 @@ async function healthCheck(): Promise<{ ok: boolean; responseTime: number }> {
   } catch {
     return { ok: false, responseTime: Date.now() - start };
   }
+}
+
+async function logChat(sessionId: string, userId: string | null, question: string, answer: string, responseTimeMs: number) {
+  try {
+    const sb = getSupabaseAdmin();
+    await sb.from('chat_logs').insert({
+      session_id: sessionId,
+      user_id: userId,
+      question,
+      answer,
+      response_time_ms: responseTimeMs,
+    });
+  } catch (e) {
+    console.error('Failed to log chat:', e);
+  }
+}
+
+async function updateRating(logId: number, rating: number) {
+  const sb = getSupabaseAdmin();
+  const { error } = await sb
+    .from('chat_logs')
+    .update({ rating })
+    .eq('id', logId);
+  if (error) throw error;
 }
 
 const tools = [
@@ -167,9 +197,26 @@ serve(async (req) => {
       });
     }
 
-    const { messages } = body;
+    // Rating endpoint
+    if (body.action === 'rate') {
+      const { logId, rating } = body;
+      if (typeof logId !== 'number' || (rating !== 0 && rating !== 1)) {
+        return new Response(JSON.stringify({ error: 'Invalid rating params' }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      await updateRating(logId, rating);
+      return new Response(JSON.stringify({ success: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const { messages, sessionId, userId } = body;
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
+
+    const userQuestion = messages?.filter((m: any) => m.role === 'user').pop()?.content || '';
+    const startTime = Date.now();
 
     const allMessages = [
       { role: "system", content: SYSTEM_PROMPT },
@@ -212,14 +259,35 @@ serve(async (req) => {
     const firstData = await firstResponse.json();
     const choice = firstData.choices?.[0];
 
-    // If no tool call, return the response directly
+    // If no tool call, return the response directly and log it
     if (choice?.finish_reason !== 'tool_calls' && !choice?.message?.tool_calls?.length) {
-      return new Response(JSON.stringify({ reply: choice?.message?.content || '' }), {
+      const reply = choice?.message?.content || '';
+      const responseTimeMs = Date.now() - startTime;
+
+      // Log to database
+      let logId: number | null = null;
+      if (sessionId && userQuestion) {
+        try {
+          const sb = getSupabaseAdmin();
+          const { data } = await sb.from('chat_logs').insert({
+            session_id: sessionId,
+            user_id: userId || null,
+            question: userQuestion,
+            answer: reply,
+            response_time_ms: responseTimeMs,
+          }).select('id').single();
+          logId = data?.id || null;
+        } catch (e) {
+          console.error('Log error:', e);
+        }
+      }
+
+      return new Response(JSON.stringify({ reply, logId }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    // Handle tool calls (may be multiple)
+    // Handle tool calls
     const toolCalls = choice.message.tool_calls || [];
     const toolResults: any[] = [];
 
@@ -239,7 +307,7 @@ serve(async (req) => {
       }
     }
 
-    // Second call with tool results — stream the response
+    // Second call with tool results — collect full response for logging
     const secondResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -263,7 +331,52 @@ serve(async (req) => {
       throw new Error("AI second call error");
     }
 
-    return new Response(secondResponse.body, {
+    // We need to intercept the stream to capture the full answer for logging
+    const responseTimeMs = Date.now() - startTime;
+    const originalBody = secondResponse.body!;
+    const reader = originalBody.getReader();
+    let fullAnswer = '';
+
+    const stream = new ReadableStream({
+      async pull(controller) {
+        const { done, value } = await reader.read();
+        if (done) {
+          controller.close();
+          // Log after stream ends
+          if (sessionId && userQuestion && fullAnswer) {
+            try {
+              const sb = getSupabaseAdmin();
+              const { data } = await sb.from('chat_logs').insert({
+                session_id: sessionId,
+                user_id: userId || null,
+                question: userQuestion,
+                answer: fullAnswer,
+                response_time_ms: Date.now() - startTime,
+              }).select('id').single();
+              // We can't send logId back in stream, client will fetch it
+            } catch (e) {
+              console.error('Stream log error:', e);
+            }
+          }
+          return;
+        }
+        // Parse SSE to capture answer text
+        const text = new TextDecoder().decode(value);
+        for (const line of text.split('\n')) {
+          if (!line.startsWith('data: ')) continue;
+          const json = line.slice(6).trim();
+          if (json === '[DONE]') continue;
+          try {
+            const parsed = JSON.parse(json);
+            const content = parsed.choices?.[0]?.delta?.content;
+            if (content) fullAnswer += content;
+          } catch {}
+        }
+        controller.enqueue(value);
+      },
+    });
+
+    return new Response(stream, {
       headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
     });
   } catch (e) {

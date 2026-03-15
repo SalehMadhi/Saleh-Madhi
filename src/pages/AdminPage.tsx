@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import {
   RefreshCw, AlertTriangle, CheckCircle, XCircle, Clock,
   CreditCard, Users, ShoppingCart, Loader2, Shield, LogOut,
-  Phone, Eye, Search, FileText, Bell, BarChart3, UserCircle, Mail, Lock, Download, Pencil, Trash2, Plus, PieChart, MapPin, Monitor, Smartphone, Globe, TrendingUp, Activity, ChevronDown, ChevronUp, Copy, User, Key
+  Phone, Eye, Search, FileText, Bell, BarChart3, UserCircle, Mail, Lock, Download, Pencil, Trash2, Plus, PieChart, MapPin, Monitor, Smartphone, Globe, TrendingUp, Activity, ChevronDown, ChevronUp, Copy, User, Key, MessageSquare
 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -20,6 +20,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
 import CountryPhoneInput, { ALL_COUNTRY_CODES } from '@/components/CountryPhoneInput';
+import ChatAnalytics from '@/components/ChatAnalytics';
 
 interface Order {
   id: string;
@@ -93,7 +94,7 @@ interface Alert {
   details: any;
 }
 
-type Tab = "overview" | "orders" | "customers" | "reports" | "alerts" | "logs";
+type Tab = "overview" | "orders" | "customers" | "reports" | "alerts" | "logs" | "chatbot";
 
 /* ── Simple bar chart component ── */
 const SimpleBarChart: React.FC<{ data: { label: string; value: number }[]; color?: string; maxBars?: number }> = ({ data, color = "bg-primary", maxBars = 10 }) => {
@@ -656,6 +657,7 @@ export default function AdminPage() {
     { id: "orders", label: "الطلبات", icon: ShoppingCart },
     { id: "customers", label: "العملاء", icon: Users },
     { id: "reports", label: "التقارير", icon: PieChart },
+    { id: "chatbot", label: "الشاتبوت", icon: MessageSquare },
     { id: "alerts", label: "التنبيهات", icon: Bell },
     { id: "logs", label: "السجلات", icon: FileText },
   ];
@@ -1274,6 +1276,9 @@ export default function AdminPage() {
             ))}
           </div>
         )}
+
+        {/* ═══ CHATBOT ANALYTICS ═══ */}
+        {tab === "chatbot" && <ChatAnalytics />}
 
         {/* ═══ WEBHOOK LOGS ═══ */}
         {tab === "logs" && (
