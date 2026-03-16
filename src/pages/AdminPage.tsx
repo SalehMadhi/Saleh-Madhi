@@ -170,6 +170,7 @@ export default function AdminPage() {
   const [rejectDialogOrder, setRejectDialogOrder] = useState<Order | null>(null);
   const [rejectReason, setRejectReason] = useState('');
   const [receiptViewUrl, setReceiptViewUrl] = useState<string | null>(null);
+  const [selectedOrderDetail, setSelectedOrderDetail] = useState<Order | null>(null);
 
   // Create dialogs
   const [showCreateOrder, setShowCreateOrder] = useState(false);
