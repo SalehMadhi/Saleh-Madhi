@@ -556,10 +556,12 @@ export default function AdminPage() {
 
   const filteredOrders = orders.filter(o => {
     const matchesFilter = orderFilter === "all" || o.status === orderFilter;
+    const q = searchQuery.toLowerCase();
     const matchesSearch = !searchQuery || 
-      o.customer_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      o.customer_name?.toLowerCase().includes(q) ||
       o.customer_phone?.includes(searchQuery) ||
-      o.salla_order_id?.includes(searchQuery);
+      o.salla_order_id?.includes(searchQuery) ||
+      o.order_number?.toLowerCase().includes(q);
     return matchesFilter && matchesSearch;
   });
 
