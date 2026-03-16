@@ -156,17 +156,34 @@ const StorePage: React.FC = () => {
   const [showSummary, setShowSummary] = useState(false);
   const [showMoreDetails, setShowMoreDetails] = useState(false);
   const [faqOpen, setFaqOpen] = useState(false);
-  // WhatsApp floating button removed — AI chatbot replaces it
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [plans, setPlans] = useState<any[]>([]);
   const heroRef = useRef<HTMLElement>(null);
 
-  // WhatsApp delay removed
+  const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+
+  // Fetch plans from DB
+  useEffect(() => {
+    const fetchPlans = async () => {
+      try {
+        const res = await fetch(`${SUPABASE_URL}/functions/v1/orders-api?action=plans`, {
+          headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+        });
+        const data = await res.json();
+        if (data.plans) setPlans(data.plans);
+      } catch {
+        // Fallback to empty
+      }
+    };
+    fetchPlans();
+  }, []);
 
   // Ordered for 2x2 grid: yearly, semi, quarterly, monthly
   const gridVariants = ['yearly', 'semi', 'quarterly', 'monthly']
-    .map(id => variants.find(v => v.id === id)!)
+    .map(slug => plans.find(p => p.slug === slug))
     .filter(Boolean);
 
-  const selectedV = variants.find(v => v.id === selectedVariant) || null;
+  const selectedPlan = plans.find(p => p.id === selectedVariant) || null;
 
   /* ── IntersectionObserver for sticky CTA ── */
   useEffect(() => {
