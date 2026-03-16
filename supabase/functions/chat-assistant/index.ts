@@ -252,14 +252,22 @@ serve(async (req) => {
     }
 
     // Second AI call with tool results — stream response
+    const secondAiParams: Record<string, unknown> = {
+      model: modelName,
+      messages: [...allMessages, choice.message, ...toolResults],
+      stream: true,
+    };
+    if (settings) {
+      if (settings.temperature !== undefined) secondAiParams.temperature = Number(settings.temperature);
+      if (settings.max_tokens !== undefined) secondAiParams.max_tokens = Number(settings.max_tokens);
+      if (settings.top_p !== undefined) secondAiParams.top_p = Number(settings.top_p);
+      if (settings.frequency_penalty !== undefined) secondAiParams.frequency_penalty = Number(settings.frequency_penalty);
+      if (settings.presence_penalty !== undefined) secondAiParams.presence_penalty = Number(settings.presence_penalty);
+    }
     const secondResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: modelName,
-        messages: [...allMessages, choice.message, ...toolResults],
-        stream: true,
-      }),
+      body: JSON.stringify(secondAiParams),
     });
 
     if (!secondResponse.ok) {
