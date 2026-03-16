@@ -228,10 +228,10 @@ const StorePage: React.FC = () => {
 
   /* ── Show summary bar when package selected ── */
   useEffect(() => {
-    if (selectedV) {
+    if (selectedPlan) {
       setShowSummary(true);
     }
-  }, [selectedV]);
+  }, [selectedPlan]);
 
   const closeSummary = () => {
     setShowSummary(false);
