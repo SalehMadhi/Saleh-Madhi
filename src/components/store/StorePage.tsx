@@ -685,11 +685,11 @@ const StorePage: React.FC = () => {
 };
 
 const PricingCard: React.FC<{
-  variant: Variant;
+  variant: any;
   isSelected: boolean;
   onSelect: () => void;
 }> = ({ variant, isSelected, onSelect }) => {
-  const isYearly = variant.id === 'yearly';
+  const isYearly = variant.slug === 'yearly';
 
   return (
     <button
@@ -707,13 +707,13 @@ const PricingCard: React.FC<{
           {variant.badge}
         </span>
       )}
-      <h3 className="font-display text-sm font-bold text-foreground mb-4 mt-1">{variant.label}</h3>
+      <h3 className="font-display text-sm font-bold text-foreground mb-4 mt-1">{variant.name}</h3>
       <div className="mb-4">
         <span className="font-display text-3xl font-bold text-foreground">{variant.price}</span>
         <span className="font-body text-sm text-muted-foreground mr-1">ر.س</span>
       </div>
       <div className="space-y-2 text-xs font-body text-muted-foreground">
-        <p>المدة: {variant.duration}</p>
+        <p>المدة: {variant.duration_months} {variant.duration_months === 1 ? 'شهر' : variant.duration_months < 11 ? 'أشهر' : 'شهر'}</p>
         <p className={isYearly ? 'text-gold font-bold' : ''}>الأجهزة: {variant.devices}</p>
       </div>
       {isSelected && (
