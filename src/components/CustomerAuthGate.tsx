@@ -231,7 +231,10 @@ const CustomerAuthGate: React.FC<Props> = ({
       }
 
       setAuthError('');
-      login(data.customer, data.subscriptions || []);
+      const tokens = data.access_token && data.refresh_token
+        ? { access_token: data.access_token, refresh_token: data.refresh_token }
+        : undefined;
+      login(data.customer, data.subscriptions || [], tokens);
       toast.success('تم تسجيل الدخول بنجاح ✅');
     } catch (error) {
       const message = mapClientError(error, 'حدث خطأ أثناء التحقق');
