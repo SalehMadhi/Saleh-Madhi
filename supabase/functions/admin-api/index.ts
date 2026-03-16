@@ -5,6 +5,77 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+/* ═══ Neo4K Pro IPTV Helpers ═══ */
+const IPTV_BASE = "https://neo4kpro.me/api/api.php";
+const PACK_ID = "42931";
+
+function daysToSub(d: number): string {
+  if (d <= 31) return "1";
+  if (d <= 92) return "3";
+  if (d <= 183) return "6";
+  return "12";
+}
+
+function monthsToSub(m: number): string {
+  return daysToSub(m * 30);
+}
+
+function parseM3uUrl(raw: string): { username: string | null; password: string | null } {
+  if (!raw) return { username: null, password: null };
+  try {
+    const u = new URL(raw.startsWith("http") ? raw : `http:${raw}`);
+    return { username: u.searchParams.get("username"), password: u.searchParams.get("password") };
+  } catch {
+    const um = raw.match(/[?&]username=([^&]+)/);
+    const pm = raw.match(/[?&]password=([^&]+)/);
+    return { username: um ? decodeURIComponent(um[1]) : null, password: pm ? decodeURIComponent(pm[1]) : null };
+  }
+}
+
+async function iptvCall(apiKey: string, params: Record<string, string>): Promise<any> {
+  const url = new URL(IPTV_BASE);
+  url.searchParams.set("api_key", apiKey);
+  Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, String(v)));
+  console.log("[IPTV→]", url.toString().replace(apiKey, "***"));
+  const res = await fetch(url.toString(), { signal: AbortSignal.timeout(20000) });
+  const text = await res.text();
+  console.log("[IPTV←]", text.slice(0, 400));
+  let data: any;
+  try { data = JSON.parse(text); } catch { throw new Error(`IPTV bad JSON: ${text.slice(0, 100)}`); }
+  const r = Array.isArray(data) ? data[0] : data;
+  if (!r) throw new Error("IPTV empty response");
+  if (r.status === "false" || r.status === false) throw new Error(`IPTV: ${r.message || r.error}`);
+  return r;
+}
+
+async function createIptvUser(apiKey: string, opts: { duration_months: number; notes?: string }) {
+  const sub = monthsToSub(opts.duration_months);
+  console.log(`[IPTV] Create: ${opts.duration_months}m → sub=${sub} pack=${PACK_ID}`);
+  const result = await iptvCall(apiKey, { action: "new", type: "m3u", sub, pack: PACK_ID, notes: String(opts.notes || "") });
+  const m3uUrl = result.url || "";
+  const { username, password } = parseM3uUrl(m3uUrl);
+  if (!username) throw new Error(`Activation failed: no username. Response: ${JSON.stringify(result).slice(0, 200)}`);
+  const end = new Date();
+  end.setMonth(end.getMonth() + parseInt(sub));
+  console.log(`[IPTV] ${username} expires ${end.toISOString().split("T")[0]}`);
+  return { user_id: result.user_id || null, username, password, m3u_url: m3uUrl, start_date: new Date(), end_date: end };
+}
+
+async function renewIptvUser(apiKey: string, username: string, password: string, duration_months: number) {
+  const sub = monthsToSub(duration_months);
+  await iptvCall(apiKey, { action: "renew", type: "m3u", username, password, sub });
+  return await getIptvUserInfo(apiKey, username, password);
+}
+
+async function getIptvUserInfo(apiKey: string, username: string, password: string) {
+  const r = await iptvCall(apiKey, { action: "info", username, password });
+  const exp = r.expire ? new Date(r.expire) : (r.exp_date ? new Date(Number(r.exp_date) * 1000) : new Date());
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const days = Math.max(0, Math.ceil((exp.getTime() - today.getTime()) / 86400000));
+  const m3u = `http://neo4kpro.me:80/get.php?username=${username}&password=${r.password || password}&type=m3u_plus`;
+  return { username, password: r.password || password, m3u_url: m3u, expiry_date: r.expire || exp.toISOString(), remaining_days: days };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
