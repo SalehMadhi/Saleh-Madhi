@@ -1699,7 +1699,107 @@ export default function AdminPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        {/* ═══ ORDER DETAIL MODAL ═══ */}
+        <Dialog open={!!selectedOrderDetail} onOpenChange={(open) => !open && setSelectedOrderDetail(null)}>
+          <DialogContent className="max-w-lg" dir="rtl">
+            <DialogHeader>
+              <div className="flex items-center justify-between">
+                <DialogTitle className="flex items-center gap-2">
+                  طلب #{selectedOrderDetail?.order_number}
+                  {selectedOrderDetail?.subscription_id && (
+                    <Badge variant="secondary" className="text-[10px]">تجديد</Badge>
+                  )}
+                </DialogTitle>
+              </div>
+            </DialogHeader>
+            {selectedOrderDetail && (
+              <div className="space-y-4 max-h-[65vh] overflow-y-auto">
+                {/* Basic details */}
+                <div className="space-y-2">
+                  {[
+                    { l: "العميل", v: selectedOrderDetail.customer_name },
+                    { l: "الجوال", v: selectedOrderDetail.customer_phone },
+                    { l: "الباقة", v: selectedOrderDetail.product_name },
+                    { l: "المبلغ", v: selectedOrderDetail.amount != null ? `${selectedOrderDetail.amount} ﷼` : "—" },
+                  ].map(({ l, v }) => (
+                    <div key={l} className="flex items-center justify-between text-sm">
+                      <span className="text-muted-foreground text-xs">{l}</span>
+                      <span className="font-medium text-xs">{v || "—"}</span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* IPTV Credentials */}
+                {selectedOrderDetail.status === "completed" && selectedOrderDetail.iptv_username && (
+                  <div className="rounded-lg bg-emerald-500/5 border border-emerald-500/20 p-4 space-y-3">
+                    <p className="text-xs font-semibold text-emerald-500 mb-2">بيانات الاشتراك</p>
+                    {[
+                      { label: "Username", value: selectedOrderDetail.iptv_username },
+                      { label: "Password", value: selectedOrderDetail.iptv_password || "" },
+                      { label: "M3U URL", value: selectedOrderDetail.m3u_url || "" },
+                    ].filter(i => i.value).map(({ label, value }) => (
+                      <div key={label} className="space-y-1">
+                        <div className="text-[10px] text-muted-foreground">{label}</div>
+                        <div className="flex items-center gap-2">
+                          <code className="flex-1 text-xs font-mono bg-muted/30 rounded px-2 py-1 break-all" dir="ltr">{value}</code>
+                          <CopyButton text={value} label={label} />
+                        </div>
+                      </div>
+                    ))}
+                    {selectedOrderDetail.subscription_start && (
+                      <div className="grid grid-cols-2 gap-2 pt-2">
+                        <div>
+                          <div className="text-[10px] text-muted-foreground">تاريخ البدء</div>
+                          <div className="text-xs font-medium">{new Date(selectedOrderDetail.subscription_start).toLocaleDateString("en-GB")}</div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] text-muted-foreground">تاريخ الانتهاء</div>
+                          <div className="text-xs font-medium">{selectedOrderDetail.subscription_end ? new Date(selectedOrderDetail.subscription_end).toLocaleDateString("en-GB") : "—"}</div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Receipt */}
+                {selectedOrderDetail.receipt_url && (
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold text-muted-foreground">إيصال التحويل</p>
+                    {selectedOrderDetail.receipt_url.endsWith('.pdf') ? (
+                      <a href={selectedOrderDetail.receipt_url} target="_blank" rel="noopener noreferrer" className="text-primary text-xs hover:underline">📄 Download PDF</a>
+                    ) : (
+                      <img src={selectedOrderDetail.receipt_url} alt="إيصال" className="w-full max-h-[200px] object-contain rounded-lg border border-border" />
+                    )}
+                  </div>
+                )}
+
+                {/* Actions for pending orders */}
+                {selectedOrderDetail.status === "pending" && (
+                  <div className="space-y-3 pt-2">
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button
+                        onClick={() => { handleApproveOrder(selectedOrderDetail.id); setSelectedOrderDetail(null); }}
+                        disabled={approving === selectedOrderDetail.id}
+                        className="bg-emerald-600 hover:bg-emerald-700"
+                      >
+                        {approving === selectedOrderDetail.id ? <Loader2 className="h-4 w-4 animate-spin" /> : "✅ تفعيل"}
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        onClick={() => { setRejectDialogOrder(selectedOrderDetail); setSelectedOrderDetail(null); }}
+                      >
+                        إلغاء
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
 }
+
