@@ -36,7 +36,7 @@ const CustomerAuthGate: React.FC<Props> = ({
   description = 'أدخل رقم جوالك للمتابعة',
 }) => {
   const navigate = useNavigate();
-  const { isLoggedIn, login } = useCustomer();
+  const { isLoggedIn, isRestoring, login } = useCustomer();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mode, setMode] = useState<'login' | 'register'>('login');
