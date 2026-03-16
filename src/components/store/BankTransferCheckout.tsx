@@ -75,6 +75,45 @@ const BankTransferCheckout: React.FC<BankTransferCheckoutProps> = ({ open, onOpe
     onOpenChange(open);
   };
 
+  // Auto-submit for logged-in customers
+  const autoSubmitted = useRef(false);
+  useEffect(() => {
+    if (open && isLoggedIn && customer && step === 'info' && !orderId && !autoSubmitted.current) {
+      autoSubmitted.current = true;
+      submitOrder(customer.name, customer.phone, '+966');
+    }
+  }, [open, isLoggedIn, customer, step, orderId]);
+
+  // Reset autoSubmitted on close
+  useEffect(() => {
+    if (!open) autoSubmitted.current = false;
+  }, [open]);
+
+  const submitOrder = async (orderName: string, orderPhone: string, orderCountryCode: string) => {
+    setLoading(true);
+    try {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/orders-api?action=create_order`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+        body: JSON.stringify({
+          plan_id: plan!.id,
+          customer_name: orderName.trim(),
+          customer_phone: orderPhone.trim(),
+          country_code: orderCountryCode,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'فشل إنشاء الطلب');
+      setOrderId(data.order_id);
+      setOrderNumber(data.order_number);
+      setStep('bank');
+    } catch (err: any) {
+      toast.error(err.message || 'حدث خطأ');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // Step 1: Submit customer info → create order
   const handleSubmitInfo = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,6 +121,8 @@ const BankTransferCheckout: React.FC<BankTransferCheckoutProps> = ({ open, onOpe
       toast.error('يرجى تعبئة جميع الحقول');
       return;
     }
+    await submitOrder(name.trim(), phone.trim(), countryCode);
+  };
     setLoading(true);
     try {
       const res = await fetch(`${SUPABASE_URL}/functions/v1/orders-api?action=create_order`, {
