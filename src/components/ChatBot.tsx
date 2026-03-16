@@ -611,16 +611,52 @@ export default function ChatBot() {
           <div ref={messagesEndRef} />
         </div>
 
+        {/* ─── SUGGESTIONS (above input, hidden when typing) ─── */}
+        {!input.trim() && !loading && messages.length < 4 && (
+          <div
+            style={{
+              flexShrink: 0,
+              padding: '6px 12px',
+              display: 'flex',
+              gap: '6px',
+              overflowX: 'auto',
+              background: '#141414',
+              scrollbarWidth: 'none',
+            }}
+          >
+            {suggestions.map((s) => (
+              <button
+                key={s}
+                onClick={() => handleSend(s)}
+                style={{
+                  whiteSpace: 'nowrap',
+                  padding: '5px 12px',
+                  borderRadius: '16px',
+                  border: '1px solid rgba(233,30,140,0.5)',
+                  background: 'rgba(233,30,140,0.06)',
+                  color: '#e91e8c',
+                  fontSize: '11px',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                  transition: 'background 0.15s',
+                }}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* ─── INPUT BAR ─── */}
         <div
           style={{
             flexShrink: 0,
-            padding: '10px 16px',
-            paddingBottom: 'calc(10px + env(safe-area-inset-bottom))',
+            padding: '8px 12px',
+            paddingBottom: 'calc(8px + env(safe-area-inset-bottom))',
             background: '#181818',
             borderTop: '1px solid #2a2a2a',
             display: 'flex',
-            gap: '10px',
+            gap: '8px',
             alignItems: 'center',
           }}
         >
@@ -636,10 +672,10 @@ export default function ChatBot() {
               flex: 1,
               background: '#272727',
               border: '2px solid transparent',
-              borderRadius: '24px',
-              padding: '11px 18px',
+              borderRadius: '20px',
+              padding: '9px 16px',
               color: '#fff',
-              fontSize: '16px',
+              fontSize: '14px',
               outline: 'none',
               direction: 'rtl',
               transition: 'border-color 0.2s',
@@ -655,13 +691,13 @@ export default function ChatBot() {
             onClick={() => handleSend()}
             disabled={!input.trim() || loading}
             style={{
-              width: '46px',
-              height: '46px',
+              width: '40px',
+              height: '40px',
               borderRadius: '50%',
               background: input.trim() ? 'linear-gradient(135deg, #e91e8c, #c2185b)' : '#2a2a2a',
               border: 'none',
               color: input.trim() ? '#fff' : '#555',
-              fontSize: '18px',
+              fontSize: '16px',
               cursor: input.trim() ? 'pointer' : 'default',
               display: 'flex',
               alignItems: 'center',
