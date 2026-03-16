@@ -450,40 +450,7 @@ export default function ChatBot() {
           </button>
         </div>
 
-        {/* ─── SUGGESTIONS ─── */}
-        <div
-          style={{
-            flexShrink: 0,
-            padding: '10px 16px',
-            display: 'flex',
-            gap: '8px',
-            overflowX: 'auto',
-            background: '#181818',
-            borderBottom: '1px solid #2a2a2a',
-            scrollbarWidth: 'none',
-          }}
-        >
-          {SUGGESTIONS.map((s) => (
-            <button
-              key={s}
-              onClick={() => handleSend(s)}
-              disabled={loading}
-              style={{
-                whiteSpace: 'nowrap',
-                padding: '6px 14px',
-                borderRadius: '20px',
-                border: '1px solid rgba(233,30,140,0.6)',
-                background: 'rgba(233,30,140,0.08)',
-                color: '#e91e8c',
-                fontSize: '12px',
-                cursor: loading ? 'default' : 'pointer',
-                flexShrink: 0,
-              }}
-            >
-              {s}
-            </button>
-          ))}
-        </div>
+        {/* Suggestions moved to above input bar */}
 
         {/* ─── MESSAGES AREA ─── */}
         <div
