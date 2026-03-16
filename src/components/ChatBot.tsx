@@ -387,8 +387,8 @@ export default function ChatBot() {
         <div
           style={{
             flexShrink: 0,
-            padding: '14px 20px',
-            paddingTop: 'calc(14px + env(safe-area-inset-top))',
+            padding: '10px 16px',
+            paddingTop: 'calc(10px + env(safe-area-inset-top))',
             background: 'linear-gradient(135deg, #e91e8c 0%, #c2185b 100%)',
             display: 'flex',
             alignItems: 'center',
@@ -396,23 +396,23 @@ export default function ChatBot() {
             boxShadow: '0 2px 20px rgba(233,30,140,0.35)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <div
               style={{
-                width: '42px',
-                height: '42px',
+                width: '36px',
+                height: '36px',
                 borderRadius: '50%',
                 background: 'rgba(255,255,255,0.2)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: '22px',
+                fontSize: '18px',
               }}
             >
               ✦
             </div>
             <div>
-              <div style={{ color: '#fff', fontWeight: 700, fontSize: '16px' }}>مساعد سوبريم الذكي</div>
+              <div style={{ color: '#fff', fontWeight: 700, fontSize: '14px' }}>مساعد سوبريم الذكي</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginTop: '2px' }}>
                 <div
                   style={{
