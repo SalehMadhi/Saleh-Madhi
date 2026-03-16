@@ -445,6 +445,35 @@ export default function AdminPage() {
     }
   };
 
+  const handleApproveOrder = async (orderId: string) => {
+    setApproving(orderId);
+    try {
+      const result = await apiFetch("approve_order", "POST", { order_id: orderId });
+      toast.success(`تم تفعيل الاشتراك بنجاح ✅ ${result.isRenewal ? '(تجديد)' : '(جديد)'}`);
+      await loadData();
+    } catch (e: any) {
+      toast.error("فشل التفعيل: " + e.message);
+    } finally {
+      setApproving(null);
+    }
+  };
+
+  const handleRejectOrder = async () => {
+    if (!rejectDialogOrder) return;
+    setSaving(true);
+    try {
+      await apiFetch("reject_order", "POST", { order_id: rejectDialogOrder.id, reason: rejectReason || 'لم يتم التحقق من الدفع' });
+      toast.success("تم رفض الطلب ✅");
+      setRejectDialogOrder(null);
+      setRejectReason('');
+      await loadData();
+    } catch (e: any) {
+      toast.error("فشل الرفض: " + e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleCreateCustomer = async () => {
     setSaving(true);
     try {
