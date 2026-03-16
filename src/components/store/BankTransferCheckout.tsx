@@ -1,9 +1,10 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import CountryPhoneInput from '@/components/CountryPhoneInput';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { useCustomer } from '@/contexts/CustomerContext';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
@@ -34,6 +35,7 @@ interface BankTransferCheckoutProps {
 type Step = 'info' | 'bank' | 'receipt' | 'done';
 
 const BankTransferCheckout: React.FC<BankTransferCheckoutProps> = ({ open, onOpenChange, plan }) => {
+  const { customer, isLoggedIn } = useCustomer();
   const [step, setStep] = useState<Step>('info');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -45,8 +47,28 @@ const BankTransferCheckout: React.FC<BankTransferCheckoutProps> = ({ open, onOpe
   const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const autoSubmitted = useRef(false);
 
-  if (!plan) return null;
+  // If customer is logged in, pre-fill data
+  useEffect(() => {
+    if (open && isLoggedIn && customer) {
+      setName(customer.name);
+      setPhone(customer.phone);
+    }
+  }, [open, isLoggedIn, customer]);
+
+  // Auto-submit for logged-in customers (skip info step)
+  useEffect(() => {
+    if (open && isLoggedIn && customer && step === 'info' && !orderId && !autoSubmitted.current && plan) {
+      autoSubmitted.current = true;
+      submitOrder(customer.name, customer.phone, '+966');
+    }
+  }, [open, isLoggedIn, customer, step, orderId, plan]);
+
+  // Reset autoSubmitted on close
+  useEffect(() => {
+    if (!open) autoSubmitted.current = false;
+  }, [open]);
 
   const resetForm = () => {
     setStep('info');
@@ -59,28 +81,24 @@ const BankTransferCheckout: React.FC<BankTransferCheckoutProps> = ({ open, onOpe
     setReceiptPreview(null);
   };
 
-  const handleClose = (open: boolean) => {
-    if (!open) resetForm();
-    onOpenChange(open);
+  const handleClose = (isOpen: boolean) => {
+    if (!isOpen) resetForm();
+    onOpenChange(isOpen);
   };
 
-  // Step 1: Submit customer info → create order
-  const handleSubmitInfo = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim() || !phone.trim()) {
-      toast.error('يرجى تعبئة جميع الحقول');
-      return;
-    }
+  if (!plan) return null;
+
+  const submitOrder = async (orderName: string, orderPhone: string, orderCountryCode: string) => {
     setLoading(true);
     try {
       const res = await fetch(`${SUPABASE_URL}/functions/v1/orders-api?action=create_order`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
         body: JSON.stringify({
-          plan_id: plan.id,
-          customer_name: name.trim(),
-          customer_phone: phone.trim(),
-          country_code: countryCode,
+          plan_id: plan!.id,
+          customer_name: orderName.trim(),
+          customer_phone: orderPhone.trim(),
+          country_code: orderCountryCode,
         }),
       });
       const data = await res.json();
@@ -93,6 +111,16 @@ const BankTransferCheckout: React.FC<BankTransferCheckoutProps> = ({ open, onOpe
     } finally {
       setLoading(false);
     }
+  };
+
+  // Step 1: Submit customer info → create order
+  const handleSubmitInfo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || !phone.trim()) {
+      toast.error('يرجى تعبئة جميع الحقول');
+      return;
+    }
+    await submitOrder(name.trim(), phone.trim(), countryCode);
   };
 
   const copyToClipboard = (text: string, label: string) => {
