@@ -119,6 +119,14 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         sessionStorage.removeItem('supreme_subscriptions');
       }
     });
+    return () => { unsub(); };
+      } else if (event === 'logout') {
+        setCustomer(null);
+        setSubscriptionsState([]);
+        sessionStorage.removeItem('supreme_customer');
+        sessionStorage.removeItem('supreme_subscriptions');
+      }
+    });
     return unsub;
   }, []);
 
