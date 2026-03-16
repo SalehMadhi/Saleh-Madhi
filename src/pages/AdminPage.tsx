@@ -938,28 +938,32 @@ export default function AdminPage() {
                           <TableCell className="text-xs whitespace-nowrap">{formatDate(order.created_at)}</TableCell>
                           <TableCell>
                             <div className="flex items-center gap-1">
-                              {order.status === "pending" && (
-                                <>
-                                  <Button
-                                    size="sm"
-                                    variant="default"
-                                    disabled={approving === order.id}
-                                    onClick={() => handleApproveOrder(order.id)}
-                                    className="gap-1 bg-emerald-600 hover:bg-emerald-700 h-7 text-xs"
-                                  >
-                                    {approving === order.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle className="h-3 w-3" />}
-                                    موافقة
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => setRejectDialogOrder(order)}
-                                    className="gap-1 h-7 text-xs text-destructive hover:text-destructive"
-                                  >
-                                    <XCircle className="h-3 w-3" /> رفض
-                                  </Button>
-                                </>
-                              )}
+                              {/* Status dropdown */}
+                              <Select
+                                value={order.status}
+                                onValueChange={async (val) => {
+                                  if (val === order.status) return;
+                                  if (val === "completed") {
+                                    await handleApproveOrder(order.id);
+                                  } else if (val === "cancelled") {
+                                    setRejectDialogOrder(order);
+                                  } else {
+                                    await handleQuickStatusChange(order.id, val);
+                                  }
+                                }}
+                              >
+                                <SelectTrigger className="h-7 w-[130px] text-xs">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {statusOptions.map(opt => (
+                                    <SelectItem key={opt.value} value={opt.value} className="text-xs">
+                                      {opt.label}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              {approving === order.id && <Loader2 className="h-3 w-3 animate-spin text-primary" />}
                               <Button size="sm" variant="ghost" onClick={() => openEditOrder(order)} className="h-7 w-7 p-0">
                                 <Pencil className="h-3 w-3" />
                               </Button>

@@ -123,29 +123,6 @@ const BankTransferCheckout: React.FC<BankTransferCheckoutProps> = ({ open, onOpe
     }
     await submitOrder(name.trim(), phone.trim(), countryCode);
   };
-    setLoading(true);
-    try {
-      const res = await fetch(`${SUPABASE_URL}/functions/v1/orders-api?action=create_order`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
-        body: JSON.stringify({
-          plan_id: plan.id,
-          customer_name: name.trim(),
-          customer_phone: phone.trim(),
-          country_code: countryCode,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'فشل إنشاء الطلب');
-      setOrderId(data.order_id);
-      setOrderNumber(data.order_number);
-      setStep('bank');
-    } catch (err: any) {
-      toast.error(err.message || 'حدث خطأ');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const copyToClipboard = (text: string, label: string) => {
     navigator.clipboard.writeText(text);
