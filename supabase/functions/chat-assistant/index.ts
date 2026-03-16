@@ -19,6 +19,16 @@ function getSupabaseAdmin() {
   );
 }
 
+async function loadSettings() {
+  const sb = getSupabaseAdmin();
+  const { data, error } = await sb.from('chatbot_settings').select('*').eq('id', 1).single();
+  if (error || !data) {
+    console.error('Failed to load chatbot_settings:', error);
+    return null;
+  }
+  return data;
+}
+
 async function searchContent(query: string, type: 'live' | 'vod' | 'series'): Promise<any[]> {
   const actionMap = { live: 'get_live_streams', vod: 'get_vod_streams', series: 'get_series' };
   const url = `${IPTV_SERVER}/player_api.php?username=${IPTV_USERNAME}&password=${IPTV_PASSWORD}&action=${actionMap[type]}`;
