@@ -12,6 +12,11 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import logoIcon from '@/assets/logo-icon-transparent.png';
+import paymentMada from '@/assets/payment-mada.png';
+import paymentVisa from '@/assets/payment-visa.png';
+import paymentApplePay from '@/assets/payment-applepay.png';
+import paymentTabby from '@/assets/payment-tabby.png';
+import paymentTamara from '@/assets/payment-tamara.png';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
@@ -23,12 +28,12 @@ const BANK_INFO = {
 };
 
 const PAYMENT_METHODS = [
-  { id: 'bank', label: 'تحويل بنكي', icon: '🏦', active: true },
-  { id: 'mada', label: 'مدى', icon: '💳', active: false },
-  { id: 'visa', label: 'فيزا', icon: '💳', active: false },
-  { id: 'apple', label: 'Apple Pay', icon: '🍎', active: false },
-  { id: 'tabby', label: 'تابي', icon: '🔄', active: false },
-  { id: 'tamara', label: 'تمارا', icon: '🔄', active: false },
+  { id: 'bank', label: 'تحويل بنكي', icon: '🏦', img: null, active: true },
+  { id: 'mada', label: 'مدى', icon: null, img: paymentMada, active: false },
+  { id: 'visa', label: 'فيزا', icon: null, img: paymentVisa, active: false },
+  { id: 'apple', label: 'Apple Pay', icon: null, img: paymentApplePay, active: false },
+  { id: 'tabby', label: 'تابي', icon: null, img: paymentTabby, active: false },
+  { id: 'tamara', label: 'تمارا', icon: null, img: paymentTamara, active: false },
 ];
 
 const CheckoutPage: React.FC = () => {
