@@ -376,6 +376,64 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
+      case "chatbot_settings": {
+        if (req.method === "GET" || !["POST", "PUT", "PATCH"].includes(req.method)) {
+          const { data, error } = await supabase.from("chatbot_settings").select("*").eq("id", 1).single();
+          if (error) throw error;
+          return new Response(JSON.stringify({ success: true, settings: data }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        }
+        // PUT/POST - update settings
+        const body = await req.json();
+        const allowedFields = [
+          "model", "system_prompt", "temperature", "max_tokens",
+          "top_p", "frequency_penalty", "presence_penalty", "max_history",
+          "welcome_message", "suggestions", "error_message", "is_active",
+          "daily_token_limit", "per_user_limit"
+        ];
+        const safeUpdates: Record<string, unknown> = { updated_at: new Date().toISOString(), updated_by: user.email || "admin" };
+        for (const key of allowedFields) {
+          if (key in body) safeUpdates[key] = body[key];
+        }
+        // Validate
+        if (safeUpdates.temperature !== undefined) {
+          const t = Number(safeUpdates.temperature);
+          if (t < 0 || t > 1) throw new Error("temperature must be between 0 and 1");
+        }
+        if (safeUpdates.max_tokens !== undefined) {
+          const mt = Number(safeUpdates.max_tokens);
+          if (mt < 100 || mt > 4000) throw new Error("max_tokens must be between 100 and 4000");
+        }
+        const { error } = await supabase.from("chatbot_settings").update(safeUpdates).eq("id", 1);
+        if (error) throw error;
+        return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      case "chatbot_stats": {
+        // Get chat stats
+        const { data: logsData } = await supabase.from("chat_logs").select("rating, response_time_ms, created_at");
+        const logs = logsData || [];
+        const total = logs.length;
+        const positive = logs.filter((l: any) => l.rating === 1).length;
+        const negative = logs.filter((l: any) => l.rating === 0).length;
+        const avgResponseTime = total > 0 ? Math.round(logs.reduce((s: number, l: any) => s + (l.response_time_ms || 0), 0) / total) : 0;
+
+        // Get settings for limits
+        const { data: settings } = await supabase.from("chatbot_settings").select("daily_token_limit").eq("id", 1).single();
+
+        return new Response(JSON.stringify({
+          success: true,
+          stats: {
+            tokens_today: 0, // Token tracking not yet implemented
+            daily_token_limit: settings?.daily_token_limit || 100000,
+            token_usage_percent: 0,
+            total_messages: total,
+            positive_ratings: positive,
+            negative_ratings: negative,
+            avg_response_time: avgResponseTime,
+          }
+        }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
       default:
         return new Response(JSON.stringify({ error: "Invalid action" }), { status: 400, headers: corsHeaders });
     }

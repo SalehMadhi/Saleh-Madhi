@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import {
   RefreshCw, AlertTriangle, CheckCircle, XCircle, Clock,
   CreditCard, Users, ShoppingCart, Loader2, Shield, LogOut,
-  Phone, Eye, Search, FileText, Bell, BarChart3, UserCircle, Mail, Lock, Download, Pencil, Trash2, Plus, PieChart, MapPin, Monitor, Smartphone, Globe, TrendingUp, Activity, ChevronDown, ChevronUp, Copy, User, Key, MessageSquare
+  Phone, Eye, Search, FileText, Bell, BarChart3, UserCircle, Mail, Lock, Download, Pencil, Trash2, Plus, PieChart, MapPin, Monitor, Smartphone, Globe, TrendingUp, Activity, ChevronDown, ChevronUp, Copy, User, Key, MessageSquare, Settings
 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -21,6 +21,7 @@ const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
 import CountryPhoneInput, { ALL_COUNTRY_CODES } from '@/components/CountryPhoneInput';
 import ChatAnalytics from '@/components/ChatAnalytics';
+import ChatbotSettings from '@/components/ChatbotSettings';
 
 interface Order {
   id: string;
@@ -134,6 +135,7 @@ export default function AdminPage() {
   const [authLoading, setAuthLoading] = useState(false);
 
   const [tab, setTab] = useState<Tab>("overview");
+  const [chatbotSubTab, setChatbotSubTab] = useState<'analytics' | 'settings'>('analytics');
   const [stats, setStats] = useState<Stats | null>(null);
   const [credit, setCredit] = useState<string>("...");
   const [orders, setOrders] = useState<Order[]>([]);
@@ -1277,8 +1279,32 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* ═══ CHATBOT ANALYTICS ═══ */}
-        {tab === "chatbot" && <ChatAnalytics />}
+        {/* ═══ CHATBOT ═══ */}
+        {tab === "chatbot" && (
+          <div className="space-y-6">
+            {/* Sub-tabs */}
+            <div className="flex gap-2 border-b border-border/30 pb-2">
+              <Button
+                variant={chatbotSubTab === 'analytics' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => setChatbotSubTab('analytics')}
+                className="gap-1"
+              >
+                <BarChart3 className="h-3.5 w-3.5" /> التحليلات
+              </Button>
+              <Button
+                variant={chatbotSubTab === 'settings' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => setChatbotSubTab('settings')}
+                className="gap-1"
+              >
+                <Settings className="h-3.5 w-3.5" /> الإعدادات
+              </Button>
+            </div>
+            {chatbotSubTab === 'analytics' && <ChatAnalytics />}
+            {chatbotSubTab === 'settings' && <ChatbotSettings getToken={getToken} />}
+          </div>
+        )}
 
         {/* ═══ WEBHOOK LOGS ═══ */}
         {tab === "logs" && (

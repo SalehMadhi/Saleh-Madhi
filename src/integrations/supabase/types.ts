@@ -74,6 +74,66 @@ export type Database = {
         }
         Relationships: []
       }
+      chatbot_settings: {
+        Row: {
+          daily_token_limit: number
+          error_message: string
+          frequency_penalty: number
+          id: number
+          is_active: boolean
+          max_history: number
+          max_tokens: number
+          model: string
+          per_user_limit: number
+          presence_penalty: number
+          suggestions: Json
+          system_prompt: string
+          temperature: number
+          top_p: number
+          updated_at: string
+          updated_by: string | null
+          welcome_message: string
+        }
+        Insert: {
+          daily_token_limit?: number
+          error_message?: string
+          frequency_penalty?: number
+          id?: number
+          is_active?: boolean
+          max_history?: number
+          max_tokens?: number
+          model?: string
+          per_user_limit?: number
+          presence_penalty?: number
+          suggestions?: Json
+          system_prompt?: string
+          temperature?: number
+          top_p?: number
+          updated_at?: string
+          updated_by?: string | null
+          welcome_message?: string
+        }
+        Update: {
+          daily_token_limit?: number
+          error_message?: string
+          frequency_penalty?: number
+          id?: number
+          is_active?: boolean
+          max_history?: number
+          max_tokens?: number
+          model?: string
+          per_user_limit?: number
+          presence_penalty?: number
+          suggestions?: Json
+          system_prompt?: string
+          temperature?: number
+          top_p?: number
+          updated_at?: string
+          updated_by?: string | null
+          welcome_message?: string
+        }
+        Relationships: []
+      }
       customers: {
         Row: {
           city: string | null
