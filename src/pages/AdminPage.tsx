@@ -1644,6 +1644,46 @@ export default function AdminPage() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+
+        {/* ═══ RECEIPT VIEWER ═══ */}
+        <Dialog open={!!receiptViewUrl} onOpenChange={(open) => !open && setReceiptViewUrl(null)}>
+          <DialogContent className="max-w-lg" dir="rtl">
+            <DialogHeader>
+              <DialogTitle>إيصال التحويل</DialogTitle>
+            </DialogHeader>
+            {receiptViewUrl && (
+              <img src={receiptViewUrl} alt="إيصال" className="w-full max-h-[70vh] object-contain rounded-lg border border-border" />
+            )}
+          </DialogContent>
+        </Dialog>
+
+        {/* ═══ REJECT ORDER DIALOG ═══ */}
+        <Dialog open={!!rejectDialogOrder} onOpenChange={(open) => !open && setRejectDialogOrder(null)}>
+          <DialogContent className="max-w-sm" dir="rtl">
+            <DialogHeader>
+              <DialogTitle>رفض الطلب</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">
+                رفض الطلب <span className="font-mono text-primary">{rejectDialogOrder?.order_number}</span> للعميل {rejectDialogOrder?.customer_name}
+              </p>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">سبب الرفض (اختياري)</label>
+                <Input
+                  value={rejectReason}
+                  onChange={(e) => setRejectReason(e.target.value)}
+                  placeholder="مثال: الإيصال غير واضح"
+                />
+              </div>
+            </div>
+            <DialogFooter className="gap-2">
+              <Button variant="outline" onClick={() => setRejectDialogOrder(null)}>إلغاء</Button>
+              <Button variant="destructive" onClick={handleRejectOrder} disabled={saving}>
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'رفض الطلب'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
