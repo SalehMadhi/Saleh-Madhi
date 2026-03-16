@@ -120,14 +120,6 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     });
     return () => { unsub(); };
-      } else if (event === 'logout') {
-        setCustomer(null);
-        setSubscriptionsState([]);
-        sessionStorage.removeItem('supreme_customer');
-        sessionStorage.removeItem('supreme_subscriptions');
-      }
-    });
-    return unsub;
   }, []);
 
   const login = useCallback((c: Customer, subs?: Subscription[], tokens?: { access_token: string; refresh_token: string }) => {
