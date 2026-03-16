@@ -183,11 +183,27 @@ serve(async (req) => {
     const trimmedMessages = messages.slice(-maxHistory * 2);
     const allMessages = [{ role: "system", content: systemPrompt }, ...trimmedMessages];
 
+    // Build AI params from settings
+    const aiParams: Record<string, unknown> = {
+      model: modelName,
+      messages: allMessages,
+      tools,
+      tool_choice: "auto",
+      stream: false,
+    };
+    if (settings) {
+      if (settings.temperature !== undefined) aiParams.temperature = Number(settings.temperature);
+      if (settings.max_tokens !== undefined) aiParams.max_tokens = Number(settings.max_tokens);
+      if (settings.top_p !== undefined) aiParams.top_p = Number(settings.top_p);
+      if (settings.frequency_penalty !== undefined) aiParams.frequency_penalty = Number(settings.frequency_penalty);
+      if (settings.presence_penalty !== undefined) aiParams.presence_penalty = Number(settings.presence_penalty);
+    }
+
     // First AI call with tools
     const firstResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: modelName, messages: allMessages, tools, tool_choice: "auto", stream: false }),
+      body: JSON.stringify(aiParams),
     });
 
     if (!firstResponse.ok) {
