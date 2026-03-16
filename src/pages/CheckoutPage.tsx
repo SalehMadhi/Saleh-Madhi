@@ -216,8 +216,11 @@ const CheckoutPage: React.FC = () => {
                     : 'border-border/30 bg-muted/20 opacity-50 cursor-not-allowed'
                 }`}
               >
-                <span className="text-xl block mb-1">{pm.icon}</span>
-                <span className="font-display text-xs font-medium text-foreground">{pm.label}</span>
+                {pm.img ? (
+                  <img src={pm.img} alt={pm.label} className="h-7 mx-auto mb-1 object-contain" />
+                ) : (
+                  <span className="text-xl block mb-1">{pm.icon}</span>
+                )}
                 {pm.active && (
                   <span className="absolute top-1.5 left-1.5 w-3 h-3 rounded-full bg-success border-2 border-card" />
                 )}
