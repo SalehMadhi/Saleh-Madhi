@@ -41,7 +41,6 @@ FORBIDDEN PHRASES when discussing server content:
 REQUIRED PHRASES:
 - When results found: "وجدت [X] نتيجة" or "نعم، موجود في الاشتراك"
 - When no results: "لم أجد ما تبحث عنه في الاشتراك حالياً"
-- When question is outside scope: "لا أستطيع الإجابة على هذا السؤال، أنا مختص فقط بخدمات سوبريم"
 
 SEARCH STRATEGY:
 - For broad queries (e.g. "مسلسلات كورية"), call search_content with multiple relevant English keywords
@@ -72,21 +71,13 @@ function getSupabaseAdmin() {
 
 async function searchContent(query: string, type: 'live' | 'vod' | 'series'): Promise<any[]> {
   const actionMap = { live: 'get_live_streams', vod: 'get_vod_streams', series: 'get_series' };
-  const params = new URLSearchParams({
-    username: IPTV_USERNAME,
-    password: IPTV_PASSWORD,
-    action: actionMap[type],
-  });
-  const url = `${IPTV_SERVER}/player_api.php?${params.toString()}`;
+  const url = `${IPTV_SERVER}/player_api.php?username=${IPTV_USERNAME}&password=${IPTV_PASSWORD}&action=${actionMap[type]}`;
 
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12000);
     const resp = await fetch(url, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-        'Accept': 'application/json',
-      },
+      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36', 'Accept': 'application/json' },
       signal: controller.signal,
     });
     clearTimeout(timeout);
@@ -96,7 +87,7 @@ async function searchContent(query: string, type: 'live' | 'vod' | 'series'): Pr
 
     const lowerQuery = query.toLowerCase();
     const queryWords = lowerQuery.split(/\s+/).filter(w => w.length > 1);
-    
+
     return data
       .filter((item: any) => {
         const name = item.name?.toLowerCase() || '';
@@ -127,8 +118,7 @@ async function healthCheck(): Promise<{ ok: boolean; responseTime: number }> {
       signal: controller.signal,
     });
     clearTimeout(timeout);
-    const responseTime = Date.now() - start;
-    return { ok: resp.ok, responseTime };
+    return { ok: resp.ok, responseTime: Date.now() - start };
   } catch {
     return { ok: false, responseTime: Date.now() - start };
   }
@@ -148,7 +138,6 @@ async function logChat(sessionId: string, userId: string | null, question: strin
       console.error('chat_logs insert error:', JSON.stringify(error));
       return null;
     }
-    console.log('chat_logs inserted id:', data?.id);
     return data?.id || null;
   } catch (e) {
     console.error('Failed to log chat:', e);
@@ -158,10 +147,7 @@ async function logChat(sessionId: string, userId: string | null, question: strin
 
 async function updateRating(logId: number, rating: number) {
   const sb = getSupabaseAdmin();
-  const { error } = await sb
-    .from('chat_logs')
-    .update({ rating })
-    .eq('id', logId);
+  const { error } = await sb.from('chat_logs').update({ rating }).eq('id', logId);
   if (error) throw error;
 }
 
@@ -170,16 +156,12 @@ const tools = [
     type: "function",
     function: {
       name: "search_content",
-      description: "MANDATORY tool for ANY content question. Search for movies, series, or live TV channels in the IPTV server. You MUST call this before answering ANY question about content availability, categories, titles, or counts. Translate Arabic queries to English first. Call multiple times with different keywords to be thorough.",
+      description: "MANDATORY tool for ANY content question. Search for movies, series, or live TV channels in the IPTV server.",
       parameters: {
         type: "object",
         properties: {
-          query: { type: "string", description: "Search term in English (translate from Arabic if needed). For plot descriptions, use the most likely title." },
-          type: {
-            type: "string",
-            enum: ["live", "vod", "series"],
-            description: "Content type: live=TV channels, vod=movies, series=TV series",
-          },
+          query: { type: "string", description: "Search term in English (translate from Arabic if needed)." },
+          type: { type: "string", enum: ["live", "vod", "series"], description: "Content type: live=TV channels, vod=movies, series=TV series" },
         },
         required: ["query", "type"],
         additionalProperties: false,
@@ -195,8 +177,8 @@ serve(async (req) => {
 
   try {
     const body = await req.json();
-    
-    // Health check endpoint
+
+    // Health check
     if (body.healthCheck) {
       const result = await healthCheck();
       return new Response(JSON.stringify(result), {
@@ -204,7 +186,7 @@ serve(async (req) => {
       });
     }
 
-    // Rating endpoint
+    // Rating
     if (body.action === 'rate') {
       const { logId, rating } = body;
       if (typeof logId !== 'number' || (rating !== 0 && rating !== 1)) {
@@ -225,39 +207,19 @@ serve(async (req) => {
     const userQuestion = messages?.filter((m: any) => m.role === 'user').pop()?.content || '';
     const startTime = Date.now();
 
-    const allMessages = [
-      { role: "system", content: SYSTEM_PROMPT },
-      ...messages,
-    ];
+    const allMessages = [{ role: "system", content: SYSTEM_PROMPT }, ...messages];
 
-    // First call with tools
+    // First AI call with tools
     const firstResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
-        messages: allMessages,
-        tools,
-        tool_choice: "auto",
-        stream: false,
-      }),
+      headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: "google/gemini-2.5-flash", messages: allMessages, tools, tool_choice: "auto", stream: false }),
     });
 
     if (!firstResponse.ok) {
       const status = firstResponse.status;
-      if (status === 429) {
-        return new Response(JSON.stringify({ error: "تم تجاوز حد الطلبات، حاول لاحقاً" }), {
-          status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      if (status === 402) {
-        return new Response(JSON.stringify({ error: "يرجى إضافة رصيد للمتابعة" }), {
-          status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
+      if (status === 429) return new Response(JSON.stringify({ error: "تم تجاوز حد الطلبات، حاول لاحقاً" }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      if (status === 402) return new Response(JSON.stringify({ error: "يرجى إضافة رصيد للمتابعة" }), { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       const t = await firstResponse.text();
       console.error("AI gateway error:", status, t);
       throw new Error("AI gateway error");
@@ -266,17 +228,14 @@ serve(async (req) => {
     const firstData = await firstResponse.json();
     const choice = firstData.choices?.[0];
 
-    // If no tool call, return the response directly and log it
+    // No tool call → return JSON directly with logId
     if (choice?.finish_reason !== 'tool_calls' && !choice?.message?.tool_calls?.length) {
       const reply = choice?.message?.content || '';
       const responseTimeMs = Date.now() - startTime;
-
-      // Log to database
       let logId: number | null = null;
       if (sessionId && userQuestion) {
         logId = await logChat(sessionId, userId || null, userQuestion, reply, responseTimeMs);
       }
-
       return new Response(JSON.stringify({ reply, logId }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -297,25 +256,18 @@ serve(async (req) => {
           tool_call_id: tc.id,
           content: JSON.stringify(results.length > 0
             ? { found: true, count: results.length, results }
-            : { found: false, count: 0, message: "لم يتم العثور على نتائج في الخادم. أجب المستخدم بـ: لم أجد هذا المحتوى في الاشتراك حالياً." }),
+            : { found: false, count: 0, message: "لم يتم العثور على نتائج في الخادم." }),
         });
       }
     }
 
-    // Second call with tool results — collect full response for logging
+    // Second AI call with tool results — stream response
     const secondResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
+      headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         model: "google/gemini-2.5-flash",
-        messages: [
-          ...allMessages,
-          choice.message,
-          ...toolResults,
-        ],
+        messages: [...allMessages, choice.message, ...toolResults],
         stream: true,
       }),
     });
@@ -326,8 +278,7 @@ serve(async (req) => {
       throw new Error("AI second call error");
     }
 
-    // We need to intercept the stream to capture the full answer for logging
-    const responseTimeMs = Date.now() - startTime;
+    // Intercept stream to capture full answer, then append logId as custom SSE event
     const originalBody = secondResponse.body!;
     const reader = originalBody.getReader();
     let fullAnswer = '';
@@ -336,26 +287,38 @@ serve(async (req) => {
       async pull(controller) {
         const { done, value } = await reader.read();
         if (done) {
-          controller.close();
-          // Log after stream ends
+          // Stream ended — log to DB and send logId as final SSE event
+          let logId: number | null = null;
           if (sessionId && userQuestion && fullAnswer) {
-            await logChat(sessionId, userId || null, userQuestion, fullAnswer, Date.now() - startTime);
+            logId = await logChat(sessionId, userId || null, userQuestion, fullAnswer, Date.now() - startTime);
           }
+          if (logId) {
+            const logIdEvent = `data: ${JSON.stringify({ logId })}\n\n`;
+            controller.enqueue(new TextEncoder().encode(logIdEvent));
+          }
+          controller.enqueue(new TextEncoder().encode('data: [DONE]\n\n'));
+          controller.close();
           return;
         }
+
         // Parse SSE to capture answer text
         const text = new TextDecoder().decode(value);
         for (const line of text.split('\n')) {
           if (!line.startsWith('data: ')) continue;
           const json = line.slice(6).trim();
-          if (json === '[DONE]') continue;
+          if (json === '[DONE]') continue; // We'll send our own [DONE] after logId
           try {
             const parsed = JSON.parse(json);
             const content = parsed.choices?.[0]?.delta?.content;
             if (content) fullAnswer += content;
           } catch {}
         }
-        controller.enqueue(value);
+
+        // Forward chunk but strip any [DONE] from upstream (we send our own)
+        const filtered = text.replace(/^data: \[DONE\]\s*$/gm, '').trim();
+        if (filtered) {
+          controller.enqueue(new TextEncoder().encode(filtered + '\n'));
+        }
       },
     });
 
@@ -365,8 +328,7 @@ serve(async (req) => {
   } catch (e) {
     console.error("chat-assistant error:", e);
     return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
 });
