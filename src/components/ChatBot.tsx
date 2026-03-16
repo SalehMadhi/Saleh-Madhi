@@ -20,19 +20,13 @@ interface Message {
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat-assistant`;
 const WA_LINK = 'https://wa.me/966506936877';
 
-const MOVIE_NAMES = ['Oppenheimer', 'Inception', 'Interstellar', 'The Dark Knight', 'Dune', 'Avatar', 'Joker', 'Parasite', 'The Batman', 'Top Gun'];
-const SERIES_NAMES = ['Squid Game', 'Wednesday', 'The Last of Us', 'House of the Dragon', 'Stranger Things', 'The Witcher', 'Narcos', 'Breaking Bad', 'Dark', 'Money Heist'];
-
-function getRandomSuggestions(): string[] {
-  const movie = MOVIE_NAMES[Math.floor(Math.random() * MOVIE_NAMES.length)];
-  const series = SERIES_NAMES[Math.floor(Math.random() * SERIES_NAMES.length)];
-  return [
-    'ما هي الباقات المتاحة؟',
-    `هل يوجد فيلم ${movie}؟`,
-    `ابحث عن مسلسل ${series}`,
-    'كيف أشترك؟',
-  ];
-}
+const DEFAULT_SUGGESTIONS = [
+  'ما هي الباقات المتاحة؟',
+  'هل يوجد فيلم Oppenheimer؟',
+  'ابحث عن مسلسلات كورية',
+  'كيف أشترك؟',
+];
+const DEFAULT_WELCOME = 'مرحباً! أنا مساعد سوبريم الذكي.\nاسألني عن أي قناة أو فيلم أو مسلسل، أو عن تفاصيل الاشتراكات. 🌟';
 
 function getTime() {
   return new Date().toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
