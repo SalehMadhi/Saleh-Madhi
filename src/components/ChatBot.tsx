@@ -471,10 +471,10 @@ export default function ChatBot() {
                 style={{
                   display: 'flex',
                   justifyContent: msg.sender === 'user' ? 'flex-start' : 'flex-end',
-                  animation: 'chatFadeIn 0.25s ease forwards',
+                  animation: 'chatFadeIn 0.2s ease forwards',
                 }}
               >
-                <div style={{ maxWidth: '78%', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <div style={{ maxWidth: '80%', display: 'flex', flexDirection: 'column', gap: '3px' }}>
                   {/* Message bubble */}
                   <div
                     style={{
