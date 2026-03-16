@@ -35,10 +35,20 @@ interface BankTransferCheckoutProps {
 type Step = 'info' | 'bank' | 'receipt' | 'done';
 
 const BankTransferCheckout: React.FC<BankTransferCheckoutProps> = ({ open, onOpenChange, plan }) => {
+  const { customer, isLoggedIn } = useCustomer();
   const [step, setStep] = useState<Step>('info');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [countryCode, setCountryCode] = useState('+966');
+
+  // If customer is logged in, skip info step and pre-fill data
+  useEffect(() => {
+    if (open && isLoggedIn && customer) {
+      setName(customer.name);
+      setPhone(customer.phone);
+      setStep('info'); // Will auto-submit below
+    }
+  }, [open, isLoggedIn, customer]);
   const [loading, setLoading] = useState(false);
   const [orderId, setOrderId] = useState<string | null>(null);
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
