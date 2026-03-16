@@ -40,24 +40,36 @@ function containsWhatsAppRef(text: string): boolean {
 export default function ChatBot() {
   const [isOpen, setIsOpen] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: 1,
-      text: 'مرحباً! أنا مساعد سوبريم الذكي.\nاسألني عن أي قناة أو فيلم أو مسلسل، أو عن تفاصيل الاشتراكات. 🌟',
-      sender: 'bot',
-      time: getTime(),
-    },
-  ]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [suggestions] = useState(() => getRandomSuggestions());
+  const [suggestions, setSuggestions] = useState<string[]>(DEFAULT_SUGGESTIONS);
   const [connectionStrength, setConnectionStrength] = useState(100);
   const [connectionLabel, setConnectionLabel] = useState('متصل بالخادم');
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
 
   const sessionIdRef = useRef(uuidv4());
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollLockRef = useRef({ body: '', html: '', overscroll: '' });
+
+  /* ─── Load chatbot settings (welcome + suggestions) from DB ─── */
+  useEffect(() => {
+    import('@/integrations/supabase/client').then(({ supabase }) => {
+      supabase.from('chatbot_settings').select('welcome_message, suggestions').eq('id', 1).single()
+        .then(({ data }) => {
+          const welcome = data?.welcome_message || DEFAULT_WELCOME;
+          const suggs = Array.isArray(data?.suggestions) ? data.suggestions as string[] : DEFAULT_SUGGESTIONS;
+          setSuggestions(suggs);
+          setMessages([{ id: 1, text: welcome, sender: 'bot', time: getTime() }]);
+          setSettingsLoaded(true);
+        })
+        .catch(() => {
+          setMessages([{ id: 1, text: DEFAULT_WELCOME, sender: 'bot', time: getTime() }]);
+          setSettingsLoaded(true);
+        });
+    });
+  }, []);
 
   /* ─── Open / Close ─── */
   const openChat = useCallback(() => {
