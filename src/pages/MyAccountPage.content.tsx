@@ -1,11 +1,24 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Copy, Phone, ShoppingCart, Loader2, ChevronDown, MessageCircle } from "lucide-react";
+import { Copy, Loader2, ChevronDown, MessageCircle } from "lucide-react";
 import { useCustomer } from "@/contexts/CustomerContext";
 import logoIcon from "@/assets/logo-icon-transparent.png";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+
+function formatDate(d: string | null) {
+  if (!d) return "—";
+  const dt = new Date(d);
+  if (isNaN(dt.getTime())) return "—";
+  return `${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}/${dt.getFullYear()}`;
+}
+
+function extractHost(url: string | null) {
+  if (!url) return "";
+  try { const u = new URL(url); return `${u.protocol}//${u.host}`; }
+  catch { const m = url.match(/^(https?:\/\/[^/]+)/); return m ? m[1] : ""; }
+}
 
 interface Order {
   id: string;
@@ -29,25 +42,23 @@ interface Order {
 
 /* ── Live Countdown Component ── */
 function LiveCountdown({ endDate, isExpired }: { endDate: string; isExpired: boolean }) {
-  const [time, setTime] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+  const [t, setT] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
   const [flash, setFlash] = useState(false);
-  const prevSecRef = useRef(-1);
+  const prev = useRef(-1);
 
   useEffect(() => {
-    function calc() {
+    const calc = () => {
       const diff = new Date(endDate).getTime() - Date.now();
-      if (diff <= 0) return setTime({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-      const days = Math.floor(diff / 86400000);
-      const hours = Math.floor((diff % 86400000) / 3600000);
-      const minutes = Math.floor((diff % 3600000) / 60000);
-      const seconds = Math.floor((diff % 60000) / 1000);
-      if (seconds !== prevSecRef.current) {
-        prevSecRef.current = seconds;
-        setFlash(true);
-        setTimeout(() => setFlash(false), 300);
-      }
-      setTime({ days, hours, minutes, seconds });
-    }
+      if (diff <= 0) { setT({ days: 0, hours: 0, minutes: 0, seconds: 0 }); return; }
+      const s = Math.floor((diff % 60000) / 1000);
+      if (s !== prev.current) { prev.current = s; setFlash(true); setTimeout(() => setFlash(false), 300); }
+      setT({
+        days: Math.floor(diff / 86400000),
+        hours: Math.floor((diff % 86400000) / 3600000),
+        minutes: Math.floor((diff % 3600000) / 60000),
+        seconds: s,
+      });
+    };
     calc();
     const id = setInterval(calc, 1000);
     return () => clearInterval(id);
@@ -61,15 +72,15 @@ function LiveCountdown({ endDate, isExpired }: { endDate: string; isExpired: boo
     );
   }
 
-  const color = time.days <= 1 ? "text-destructive" : time.days <= 7 ? "text-amber-500" : "text-emerald-500";
-  const borderColor = time.days <= 1 ? "border-destructive/30" : time.days <= 7 ? "border-amber-500/30" : "border-emerald-500/30";
-  const bgColor = time.days <= 1 ? "bg-destructive/5" : time.days <= 7 ? "bg-amber-500/5" : "bg-emerald-500/5";
+  const color = t.days <= 1 ? "text-destructive" : t.days <= 7 ? "text-amber-500" : "text-emerald-500";
+  const borderColor = t.days <= 1 ? "border-destructive/30" : t.days <= 7 ? "border-amber-500/30" : "border-emerald-500/30";
+  const bgColor = t.days <= 1 ? "bg-destructive/5" : t.days <= 7 ? "bg-amber-500/5" : "bg-emerald-500/5";
 
   const units = [
-    { val: time.days, label: "يوم" },
-    { val: time.hours, label: "ساعة" },
-    { val: time.minutes, label: "دقيقة" },
-    { val: time.seconds, label: "ثانية" },
+    { val: t.days, label: "يوم" },
+    { val: t.hours, label: "ساعة" },
+    { val: t.minutes, label: "دقيقة" },
+    { val: t.seconds, label: "ثانية" },
   ];
 
   return (
@@ -118,8 +129,9 @@ function CopyField({ label, value }: { label: string; value: string }) {
 }
 
 /* ── Order Card ── */
-function OrderCard({ order, onRenew }: { order: Order; onRenew: (o: Order) => void }) {
-  const [expanded, setExpanded] = useState(false);
+function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => void }) {
+  const [expanded, setExpanded] = useState(order.status === "completed");
+  const host = extractHost(order.m3u_url);
 
   const statusConfig: Record<string, { label: string; icon: string; colorClass: string }> = {
     completed: { label: "مفعّل", icon: "✅", colorClass: "text-emerald-500" },
@@ -136,7 +148,11 @@ function OrderCard({ order, onRenew }: { order: Order; onRenew: (o: Order) => vo
         onClick={() => setExpanded(!expanded)}
         className={`w-full p-4 flex items-center gap-3 text-right transition-colors ${expanded ? "bg-muted/30" : ""}`}
       >
-        <span className="text-xl">{st.icon}</span>
+        <div className="w-11 h-11 rounded-xl flex items-center justify-center text-lg" style={{
+          background: order.status === "completed" ? "#0a2a0a" : order.status === "cancelled" ? "#2a0a0a" : "#2a1e0a",
+        }}>
+          {st.icon}
+        </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <span className="font-medium text-sm truncate">{order.plan_name}</span>
@@ -156,20 +172,21 @@ function OrderCard({ order, onRenew }: { order: Order; onRenew: (o: Order) => vo
       {/* Expanded content */}
       {expanded && (
         <div className="p-4 border-t border-border/20 space-y-3">
-          {/* Subscription credentials */}
+          {/* Subscription credentials: User → Password → Host → M3U */}
           {order.status === "completed" && order.iptv_username && (
             <div className="space-y-2">
               <CopyField label="اسم المستخدم (Username)" value={order.iptv_username} />
               <CopyField label="كلمة المرور (Password)" value={order.iptv_password || ""} />
+              {host && <CopyField label="الخادم (Host)" value={host} />}
               {order.m3u_url && <CopyField label="رابط M3U" value={order.m3u_url} />}
             </div>
           )}
 
-          {/* Dates */}
+          {/* Dates - DD/MM/YYYY Gregorian */}
           <div className="grid grid-cols-2 gap-2">
             {[
-              { label: "تاريخ البدء", value: order.subscription_start ? new Date(order.subscription_start).toLocaleDateString("ar-SA") : "—" },
-              { label: "تاريخ الانتهاء", value: order.subscription_end ? new Date(order.subscription_end).toLocaleDateString("ar-SA") : "—" },
+              { label: "تاريخ البدء", value: formatDate(order.subscription_start) },
+              { label: "تاريخ الانتهاء", value: formatDate(order.subscription_end) },
             ].map(({ label, value }) => (
               <div key={label} className="rounded-lg bg-muted/20 border border-border/10 p-3">
                 <div className="text-[11px] text-muted-foreground mb-1">{label}</div>
@@ -183,13 +200,21 @@ function OrderCard({ order, onRenew }: { order: Order; onRenew: (o: Order) => vo
             <LiveCountdown endDate={order.subscription_end} isExpired={order.is_expired} />
           )}
 
-          {/* Renewal button */}
-          {(order.is_expired || (order.days_remaining !== null && order.days_remaining <= 7)) && order.status === "completed" && (
+          {/* Extend/Renew button - always show for active completed orders */}
+          {order.status === "completed" && order.is_expired && (
             <button
-              onClick={() => onRenew(order)}
+              onClick={() => onExtend(order)}
               className="w-full rounded-xl bg-gradient-to-l from-primary to-primary/80 text-primary-foreground py-3.5 text-[15px] font-bold transition-opacity hover:opacity-90"
             >
               تجديد الاشتراك
+            </button>
+          )}
+          {order.status === "completed" && !order.is_expired && (
+            <button
+              onClick={() => onExtend(order)}
+              className="w-full rounded-xl border border-primary/30 text-primary py-3.5 text-[15px] font-bold transition-colors hover:bg-primary/10"
+            >
+              تمديد الاشتراك
             </button>
           )}
 
@@ -209,6 +234,12 @@ function OrderCard({ order, onRenew }: { order: Order; onRenew: (o: Order) => vo
           {order.status === "cancelled" && (
             <div className="rounded-lg bg-destructive/5 border border-destructive/20 p-3 text-center">
               <p className="text-sm font-medium text-destructive">تعذر قبول هذا الطلب</p>
+              <button
+                onClick={() => onExtend(order)}
+                className="mt-2 text-xs text-primary hover:underline"
+              >
+                اشتراك جديد
+              </button>
             </div>
           )}
 
@@ -247,7 +278,7 @@ export default function MyAccountContent() {
     fetchOrders();
   }, [customer?.phone]);
 
-  const handleRenew = (order: Order) => {
+  const handleExtend = (order: Order) => {
     navigate("/");
   };
 
@@ -325,7 +356,6 @@ export default function MyAccountContent() {
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
         ) : orders.length === 0 ? (
-          /* No orders */
           <div className="rounded-xl bg-card border border-border/30 p-8 text-center">
             <div className="text-5xl mb-4">📺</div>
             <p className="font-bold text-lg mb-2">لا يوجد اشتراك فعّال</p>
@@ -346,7 +376,7 @@ export default function MyAccountContent() {
                   ⏳ طلبات قيد المراجعة
                 </p>
                 {pendingOrders.map(o => (
-                  <OrderCard key={o.id} order={o} onRenew={handleRenew} />
+                  <OrderCard key={o.id} order={o} onExtend={handleExtend} />
                 ))}
               </div>
             )}
@@ -360,7 +390,7 @@ export default function MyAccountContent() {
                 {orders
                   .filter(o => o.status !== "pending")
                   .map(o => (
-                    <OrderCard key={o.id} order={o} onRenew={handleRenew} />
+                    <OrderCard key={o.id} order={o} onExtend={handleExtend} />
                   ))}
               </div>
             )}
@@ -379,13 +409,13 @@ export default function MyAccountContent() {
 
         {/* WhatsApp contact */}
         <a
-          href="https://wa.me/966500000000"
+          href="https://wa.me/966506936877"
           target="_blank"
           rel="noopener noreferrer"
           className="mt-8 flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 text-sm font-medium transition-colors hover:bg-emerald-500/20"
         >
           <MessageCircle className="h-4 w-4" />
-          تواصل عبر الواتساب
+          تواصل معنا
         </a>
       </div>
     </div>
