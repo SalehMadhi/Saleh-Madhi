@@ -20,19 +20,13 @@ interface Message {
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat-assistant`;
 const WA_LINK = 'https://wa.me/966506936877';
 
-const MOVIE_NAMES = ['Oppenheimer', 'Inception', 'Interstellar', 'The Dark Knight', 'Dune', 'Avatar', 'Joker', 'Parasite', 'The Batman', 'Top Gun'];
-const SERIES_NAMES = ['Squid Game', 'Wednesday', 'The Last of Us', 'House of the Dragon', 'Stranger Things', 'The Witcher', 'Narcos', 'Breaking Bad', 'Dark', 'Money Heist'];
-
-function getRandomSuggestions(): string[] {
-  const movie = MOVIE_NAMES[Math.floor(Math.random() * MOVIE_NAMES.length)];
-  const series = SERIES_NAMES[Math.floor(Math.random() * SERIES_NAMES.length)];
-  return [
-    'ما هي الباقات المتاحة؟',
-    `هل يوجد فيلم ${movie}؟`,
-    `ابحث عن مسلسل ${series}`,
-    'كيف أشترك؟',
-  ];
-}
+const DEFAULT_SUGGESTIONS = [
+  'ما هي الباقات المتاحة؟',
+  'هل يوجد فيلم Oppenheimer؟',
+  'ابحث عن مسلسلات كورية',
+  'كيف أشترك؟',
+];
+const DEFAULT_WELCOME = 'مرحباً! أنا مساعد سوبريم الذكي.\nاسألني عن أي قناة أو فيلم أو مسلسل، أو عن تفاصيل الاشتراكات. 🌟';
 
 function getTime() {
   return new Date().toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
@@ -46,24 +40,36 @@ function containsWhatsAppRef(text: string): boolean {
 export default function ChatBot() {
   const [isOpen, setIsOpen] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: 1,
-      text: 'مرحباً! أنا مساعد سوبريم الذكي.\nاسألني عن أي قناة أو فيلم أو مسلسل، أو عن تفاصيل الاشتراكات. 🌟',
-      sender: 'bot',
-      time: getTime(),
-    },
-  ]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [suggestions] = useState(() => getRandomSuggestions());
+  const [suggestions, setSuggestions] = useState<string[]>(DEFAULT_SUGGESTIONS);
   const [connectionStrength, setConnectionStrength] = useState(100);
   const [connectionLabel, setConnectionLabel] = useState('متصل بالخادم');
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
 
   const sessionIdRef = useRef(uuidv4());
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollLockRef = useRef({ body: '', html: '', overscroll: '' });
+
+  /* ─── Load chatbot settings (welcome + suggestions) from DB ─── */
+  useEffect(() => {
+    (async () => {
+      try {
+        const { supabase } = await import('@/integrations/supabase/client');
+        const { data } = await supabase.from('chatbot_settings').select('welcome_message, suggestions').eq('id', 1).single();
+        const welcome = data?.welcome_message || DEFAULT_WELCOME;
+        const suggs = Array.isArray(data?.suggestions) ? data.suggestions as string[] : DEFAULT_SUGGESTIONS;
+        setSuggestions(suggs);
+        setMessages([{ id: 1, text: welcome, sender: 'bot', time: getTime() }]);
+      } catch {
+        setMessages([{ id: 1, text: DEFAULT_WELCOME, sender: 'bot', time: getTime() }]);
+      } finally {
+        setSettingsLoaded(true);
+      }
+    })();
+  }, []);
 
   /* ─── Open / Close ─── */
   const openChat = useCallback(() => {
