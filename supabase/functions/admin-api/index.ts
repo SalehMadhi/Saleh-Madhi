@@ -161,7 +161,7 @@ Deno.serve(async (req) => {
         if (!IPTV_API_KEY) {
           return new Response(JSON.stringify({ credit: "0", error: "IPTV_API_KEY not configured" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
         }
-        const res = await fetch(`https://neo4kpro.me/api/reseller?api_key=${IPTV_API_KEY}&action=reseller`);
+        const res = await fetch(`https://neo4kpro.me/api/api.php?api_key=${IPTV_API_KEY}&action=reseller`);
         const text = await res.text();
         let data: any = null;
         try {
@@ -170,7 +170,7 @@ Deno.serve(async (req) => {
           console.error("[admin-api] credit: non-JSON response:", text.substring(0, 200));
           return new Response(JSON.stringify({ credit: "0", error: "Invalid response from IPTV provider" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
         }
-        return new Response(JSON.stringify({ credit: data?.user_info?.credit || "0", reseller_info: data?.user_info }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        return new Response(JSON.stringify({ credit: data?.credits || "0", username: data?.username || "", status: data?.status }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
       case "retry": {
@@ -445,7 +445,7 @@ Deno.serve(async (req) => {
 
         const IPTV_API_KEY = Deno.env.get("IPTV_API_KEY")!;
         const IPTV_API_URL = "https://neo4kpro.me/api/api.php";
-        const PACK_ID = "132";
+        const PACK_ID = "42931";
         const KARZOUN_APP_KEY = Deno.env.get("KARZOUN_APP_KEY")!;
         const KARZOUN_AUTH_KEY = Deno.env.get("KARZOUN_AUTH_KEY")!;
         const SITE_URL = "https://supreme-stream-hub.lovable.app";
