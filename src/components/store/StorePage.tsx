@@ -155,7 +155,7 @@ const StorePage: React.FC = () => {
   const [showSummary, setShowSummary] = useState(false);
   const [showMoreDetails, setShowMoreDetails] = useState(false);
   const [faqOpen, setFaqOpen] = useState(false);
-  const [faqOpen, setFaqOpen] = useState(false);
+  const [plans, setPlans] = useState<any[]>([]);
   const [plans, setPlans] = useState<any[]>([]);
   const heroRef = useRef<HTMLElement>(null);
 
