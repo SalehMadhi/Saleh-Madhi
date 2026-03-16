@@ -1,74 +1,259 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Copy, User, Key, Globe, Link2, Clock, Phone, ShoppingCart, Eye, FileText } from "lucide-react";
+import { Copy, Phone, ShoppingCart, Loader2, ChevronDown, MessageCircle } from "lucide-react";
 import { useCustomer } from "@/contexts/CustomerContext";
-import { supabase } from "@/integrations/supabase/client";
 import logoIcon from "@/assets/logo-icon-transparent.png";
+
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
 interface Order {
   id: string;
-  salla_order_id: string;
-  product_name: string | null;
-  amount: number | null;
-  duration_months: number;
-  status: string;
+  order_number: string;
+  plan_name: string;
+  status: "pending" | "completed" | "cancelled";
+  iptv_username: string | null;
+  iptv_password: string | null;
+  m3u_url: string | null;
+  host: string | null;
+  subscription_start: string | null;
+  subscription_end: string | null;
+  days_remaining: number | null;
+  is_expired: boolean;
+  amount: number;
+  order_type: "new" | "renewal";
   created_at: string;
+  duration_months: number;
+  devices: number;
 }
 
-export default function MyAccountContent() {
-  const { customer, subscriptions, logout } = useCustomer();
-  const navigate = useNavigate();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [orders, setOrders] = useState<Order[]>([]);
+/* ── Live Countdown Component ── */
+function LiveCountdown({ endDate, isExpired }: { endDate: string; isExpired: boolean }) {
+  const [time, setTime] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+  const [flash, setFlash] = useState(false);
+  const prevSecRef = useRef(-1);
 
-  // Fetch orders for this customer
+  useEffect(() => {
+    function calc() {
+      const diff = new Date(endDate).getTime() - Date.now();
+      if (diff <= 0) return setTime({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+      const days = Math.floor(diff / 86400000);
+      const hours = Math.floor((diff % 86400000) / 3600000);
+      const minutes = Math.floor((diff % 3600000) / 60000);
+      const seconds = Math.floor((diff % 60000) / 1000);
+      if (seconds !== prevSecRef.current) {
+        prevSecRef.current = seconds;
+        setFlash(true);
+        setTimeout(() => setFlash(false), 300);
+      }
+      setTime({ days, hours, minutes, seconds });
+    }
+    calc();
+    const id = setInterval(calc, 1000);
+    return () => clearInterval(id);
+  }, [endDate]);
+
+  if (isExpired) {
+    return (
+      <div className="rounded-xl bg-destructive/10 border border-destructive/30 p-4 text-center">
+        <span className="text-destructive font-bold text-base">الاشتراك انتهى</span>
+      </div>
+    );
+  }
+
+  const color = time.days <= 1 ? "text-destructive" : time.days <= 7 ? "text-amber-500" : "text-emerald-500";
+  const borderColor = time.days <= 1 ? "border-destructive/30" : time.days <= 7 ? "border-amber-500/30" : "border-emerald-500/30";
+  const bgColor = time.days <= 1 ? "bg-destructive/5" : time.days <= 7 ? "bg-amber-500/5" : "bg-emerald-500/5";
+
+  const units = [
+    { val: time.days, label: "يوم" },
+    { val: time.hours, label: "ساعة" },
+    { val: time.minutes, label: "دقيقة" },
+    { val: time.seconds, label: "ثانية" },
+  ];
+
+  return (
+    <div className={`rounded-xl ${bgColor} border ${borderColor} p-4`}>
+      <p className="text-xs text-muted-foreground text-center mb-3">الوقت المتبقي على انتهاء الاشتراك</p>
+      <div className="grid grid-cols-4 gap-2">
+        {units.map(({ val, label }, i) => (
+          <div key={label} className="text-center">
+            <div
+              className={`${color} font-mono text-2xl font-bold transition-all duration-300 ${i === 3 && flash ? "scale-110 opacity-80" : ""}`}
+            >
+              {String(val).padStart(2, "0")}
+            </div>
+            <div className="text-[10px] text-muted-foreground mt-1">{label}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ── Copy Field Component ── */
+function CopyField({ label, value }: { label: string; value: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    navigator.clipboard.writeText(value);
+    setCopied(true);
+    toast.success(`تم نسخ ${label}`);
+    setTimeout(() => setCopied(false), 2000);
+  };
+  return (
+    <div className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/20">
+      <div className="min-w-0 flex-1">
+        <p className="text-[10px] text-muted-foreground">{label}</p>
+        <p className="font-mono text-sm truncate" dir="ltr">{value}</p>
+      </div>
+      <button
+        onClick={copy}
+        className="shrink-0 mr-2 px-3 py-1.5 rounded-md bg-primary/10 hover:bg-primary/20 text-primary text-xs font-medium transition-colors flex items-center gap-1"
+      >
+        <Copy className="h-3 w-3" />
+        {copied ? "تم ✓" : "نسخ"}
+      </button>
+    </div>
+  );
+}
+
+/* ── Order Card ── */
+function OrderCard({ order, onRenew }: { order: Order; onRenew: (o: Order) => void }) {
+  const [expanded, setExpanded] = useState(false);
+
+  const statusConfig: Record<string, { label: string; icon: string; colorClass: string }> = {
+    completed: { label: "مفعّل", icon: "✅", colorClass: "text-emerald-500" },
+    cancelled: { label: "ملغي", icon: "❌", colorClass: "text-destructive" },
+    pending: { label: "قيد المراجعة", icon: "⏳", colorClass: "text-amber-500" },
+  };
+
+  const st = statusConfig[order.status] || statusConfig.pending;
+
+  return (
+    <div className="rounded-xl border border-border/30 bg-card/80 overflow-hidden">
+      {/* Header - clickable */}
+      <button
+        onClick={() => setExpanded(!expanded)}
+        className={`w-full p-4 flex items-center gap-3 text-right transition-colors ${expanded ? "bg-muted/30" : ""}`}
+      >
+        <span className="text-xl">{st.icon}</span>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="font-medium text-sm truncate">{order.plan_name}</span>
+            {order.order_type === "renewal" && (
+              <span className="px-1.5 py-0.5 rounded text-[10px] bg-primary/10 text-primary font-medium">تجديد</span>
+            )}
+          </div>
+          <div className="flex items-center gap-2 mt-0.5">
+            <span className={`text-xs font-medium ${st.colorClass}`}>{st.label}</span>
+            <span className="text-[10px] text-muted-foreground">طلب #{order.order_number}</span>
+            <span className="text-[10px] text-muted-foreground">{order.amount} ﷼</span>
+          </div>
+        </div>
+        <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${expanded ? "rotate-180" : ""}`} />
+      </button>
+
+      {/* Expanded content */}
+      {expanded && (
+        <div className="p-4 border-t border-border/20 space-y-3">
+          {/* Subscription credentials */}
+          {order.status === "completed" && order.iptv_username && (
+            <div className="space-y-2">
+              <CopyField label="اسم المستخدم (Username)" value={order.iptv_username} />
+              <CopyField label="كلمة المرور (Password)" value={order.iptv_password || ""} />
+              {order.m3u_url && <CopyField label="رابط M3U" value={order.m3u_url} />}
+            </div>
+          )}
+
+          {/* Dates */}
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              { label: "تاريخ البدء", value: order.subscription_start ? new Date(order.subscription_start).toLocaleDateString("ar-SA") : "—" },
+              { label: "تاريخ الانتهاء", value: order.subscription_end ? new Date(order.subscription_end).toLocaleDateString("ar-SA") : "—" },
+            ].map(({ label, value }) => (
+              <div key={label} className="rounded-lg bg-muted/20 border border-border/10 p-3">
+                <div className="text-[11px] text-muted-foreground mb-1">{label}</div>
+                <div className="text-sm font-medium">{value}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* Live countdown */}
+          {order.subscription_end && order.status === "completed" && (
+            <LiveCountdown endDate={order.subscription_end} isExpired={order.is_expired} />
+          )}
+
+          {/* Renewal button */}
+          {(order.is_expired || (order.days_remaining !== null && order.days_remaining <= 7)) && order.status === "completed" && (
+            <button
+              onClick={() => onRenew(order)}
+              className="w-full rounded-xl bg-gradient-to-l from-primary to-primary/80 text-primary-foreground py-3.5 text-[15px] font-bold transition-opacity hover:opacity-90"
+            >
+              تجديد الاشتراك
+            </button>
+          )}
+
+          {/* Devices */}
+          <div className="text-center text-xs text-muted-foreground">
+            {order.devices > 1 ? `${order.devices} أجهزة` : "جهاز واحد"}
+          </div>
+
+          {/* Status messages */}
+          {order.status === "pending" && (
+            <div className="rounded-lg bg-amber-500/5 border border-amber-500/20 p-3 text-center">
+              <p className="text-sm font-medium text-amber-500">تم استلام طلبك بنجاح</p>
+              <p className="text-xs text-muted-foreground mt-1">سنتواصل معك قريباً لتفعيل حسابك</p>
+            </div>
+          )}
+
+          {order.status === "cancelled" && (
+            <div className="rounded-lg bg-destructive/5 border border-destructive/20 p-3 text-center">
+              <p className="text-sm font-medium text-destructive">تعذر قبول هذا الطلب</p>
+            </div>
+          )}
+
+          <p className="text-[10px] text-muted-foreground text-center">
+            {new Date(order.created_at).toLocaleString("ar-SA")}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ── Main Page ── */
+export default function MyAccountContent() {
+  const navigate = useNavigate();
+  const { customer, logout } = useCustomer();
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
   useEffect(() => {
     if (!customer?.phone) return;
     const fetchOrders = async () => {
       try {
-        const { data } = await supabase
-          .from("orders")
-          .select("id, salla_order_id, product_name, amount, duration_months, status, created_at")
-          .eq("customer_phone", customer.phone)
-          .order("created_at", { ascending: false });
-        if (data) setOrders(data);
-      } catch {}
+        const res = await fetch(
+          `${SUPABASE_URL}/functions/v1/orders-api?action=my_orders&phone=${encodeURIComponent(customer.phone)}`
+        );
+        const data = await res.json();
+        setOrders(data.orders || []);
+      } catch {
+        toast.error("تعذر تحميل الطلبات");
+      } finally {
+        setLoading(false);
+      }
     };
     fetchOrders();
   }, [customer?.phone]);
 
-  const copyToClipboard = (text: string, label: string) => {
-    navigator.clipboard.writeText(text);
-    toast.success(`تم نسخ ${label}`);
+  const handleRenew = (order: Order) => {
+    navigate("/");
   };
 
-  const getStatusBadge = (status: string, expiresAt?: string) => {
-    const expired = expiresAt && new Date(expiresAt) < new Date();
-    if (expired || status === "expired") return <Badge variant="destructive">منتهي</Badge>;
-    if (status === "active" || status === "completed") return <Badge className="bg-emerald-600 hover:bg-emerald-700">{status === "completed" ? "مكتمل" : "نشط"}</Badge>;
-    if (status === "pending") return <Badge variant="secondary">قيد الانتظار</Badge>;
-    if (status === "cancelled") return <Badge variant="outline">ملغي</Badge>;
-    return <Badge variant="destructive">فشل</Badge>;
-  };
-
-  const formatDate = (date: string) => {
-    if (!date) return "—";
-    return new Date(date).toLocaleDateString("ar-SA", { year: "numeric", month: "long", day: "numeric" });
-  };
-
-  const daysRemaining = (expiresAt: string) => {
-    if (!expiresAt) return 0;
-    const diff = new Date(expiresAt).getTime() - Date.now();
-    return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
-  };
-
-  const hasActiveSubscription = subscriptions.some(
-    (s) => s.status === "active" && (!s.expires_at || new Date(s.expires_at) > new Date())
-  );
+  const activeOrder = orders.find(o => o.status === "completed" && !o.is_expired);
+  const pendingOrders = orders.filter(o => o.status === "pending");
+  const hasActive = !!activeOrder;
 
   return (
     <div className="min-h-screen bg-background text-foreground" dir="rtl">
@@ -79,9 +264,9 @@ export default function MyAccountContent() {
             <svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 5H17M3 10H17M3 15H17" /></svg>
           </button>
           <div className="flex items-center gap-2.5 flex-1">
-            <img src={logoIcon} alt="فليكس برو" className="h-9 w-9 object-contain" />
+            <img src={logoIcon} alt="سوبريم" className="h-9 w-9 object-contain" />
             <div>
-              <h1 className="font-display text-base font-bold text-foreground leading-tight">فليكس برو</h1>
+              <h1 className="font-display text-base font-bold text-foreground leading-tight">سوبريم</h1>
               <p className="font-body text-[10px] text-muted-foreground/70 leading-none">حسابي</p>
             </div>
           </div>
@@ -99,9 +284,9 @@ export default function MyAccountContent() {
       <aside className={`fixed top-0 right-0 h-full z-[120] bg-card border-l border-border/50 flex flex-col transition-transform duration-300 w-72 ${sidebarOpen ? "translate-x-0" : "translate-x-full"}`}>
         <div className="p-4 border-b border-border/50 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <img src={logoIcon} alt="فليكس برو" className="w-9 h-9 object-contain" />
+            <img src={logoIcon} alt="سوبريم" className="w-9 h-9 object-contain" />
             <div>
-              <h2 className="font-display text-lg font-bold text-foreground">فليكس برو</h2>
+              <h2 className="font-display text-lg font-bold text-foreground">سوبريم</h2>
               <p className="font-body text-[10px] text-muted-foreground">متجر سوبريم</p>
             </div>
           </div>
@@ -129,153 +314,79 @@ export default function MyAccountContent() {
 
       {/* ── Main Content ── */}
       <div className="pt-[72px] pb-8 px-4 max-w-lg mx-auto">
-        {/* Profile card */}
-        <div className="mt-6 mb-6 text-center">
-          <div className="w-20 h-20 rounded-full bg-primary/10 border-2 border-primary/30 flex items-center justify-center mx-auto mb-3">
-            <User className="h-9 w-9 text-primary" />
-          </div>
-          <h2 className="text-xl font-bold font-display">{customer?.name}</h2>
-          <div className="flex items-center justify-center gap-2 text-muted-foreground text-sm mt-1">
-            <Phone className="h-3.5 w-3.5" />
-            <span dir="ltr" className="font-mono">{customer?.phone}</span>
-          </div>
-          {hasActiveSubscription ? (
-            <Badge className="bg-emerald-600 hover:bg-emerald-700 mt-2">مشترك نشط</Badge>
-          ) : (
-            <Badge variant="secondary" className="mt-2">غير مشترك</Badge>
-          )}
+        {/* Header */}
+        <div className="mt-7 mb-6">
+          <p className="text-sm text-muted-foreground">مرحباً بك</p>
+          <h2 className="text-xl font-bold font-display mt-1">{customer?.name || "حسابي"}</h2>
         </div>
 
-        {/* Quick actions */}
-        <div className="grid grid-cols-2 gap-3 mb-6">
-          <button onClick={() => navigate("/my-account")} className="flex flex-col items-center gap-2 p-4 rounded-xl bg-card border border-border/30 hover:border-primary/30 hover:bg-primary/5 transition-all">
-            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center"><Eye className="h-5 w-5 text-primary" /></div>
-            <span className="text-xs font-medium text-muted-foreground">مشاهدة الاشتراك</span>
-          </button>
-          <button onClick={() => navigate("/free-trial")} className="flex flex-col items-center gap-2 p-4 rounded-xl bg-card border border-border/30 hover:border-primary/30 hover:bg-primary/5 transition-all">
-            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center"><ShoppingCart className="h-5 w-5 text-primary" /></div>
-            <span className="text-xs font-medium text-muted-foreground">طلب تجربة</span>
-          </button>
-        </div>
-
-        {/* Orders section */}
-        {orders.length > 0 && (
-          <div className="mb-6 space-y-3">
-            <p className="text-sm font-medium text-muted-foreground px-1 flex items-center gap-2">
-              <FileText className="h-4 w-4" /> طلباتك ({orders.length})
-            </p>
-            {orders.map((order) => (
-              <Card key={order.id} className="border-border/50 bg-card/80">
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-mono text-xs text-muted-foreground">#{order.salla_order_id}</span>
-                    {getStatusBadge(order.status)}
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 text-sm">
-                    {order.product_name && (
-                      <div>
-                        <span className="text-xs text-muted-foreground block">المنتج</span>
-                        <span className="text-xs">{order.product_name}</span>
-                      </div>
-                    )}
-                    {order.amount != null && (
-                      <div>
-                        <span className="text-xs text-muted-foreground block">المبلغ</span>
-                        <span className="text-xs">{order.amount} ر.س</span>
-                      </div>
-                    )}
-                    <div>
-                      <span className="text-xs text-muted-foreground block">المدة</span>
-                      <span className="text-xs">{order.duration_months} شهر</span>
-                    </div>
-                    <div>
-                      <span className="text-xs text-muted-foreground block">التاريخ</span>
-                      <span className="text-xs">{formatDate(order.created_at)}</span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+        {loading ? (
+          <div className="flex items-center justify-center py-20">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
-        )}
-
-        {/* Subscriptions */}
-        {subscriptions.length === 0 ? (
-          <Card className="border-border/50 bg-card/80 text-center overflow-hidden">
-            <CardContent className="py-10">
-              <div className="w-16 h-16 rounded-full bg-muted/50 flex items-center justify-center mx-auto mb-4">
-                <ShoppingCart className="h-7 w-7 text-muted-foreground" />
-              </div>
-              <p className="text-muted-foreground text-lg mb-1">لا توجد اشتراكات</p>
-              <p className="text-muted-foreground/60 text-sm mb-5">اشترك الآن واستمتع بأفضل المحتوى</p>
-              <Button onClick={() => navigate("/")} className="px-8">اشترك الآن</Button>
-            </CardContent>
-          </Card>
+        ) : orders.length === 0 ? (
+          /* No orders */
+          <div className="rounded-xl bg-card border border-border/30 p-8 text-center">
+            <div className="text-5xl mb-4">📺</div>
+            <p className="font-bold text-lg mb-2">لا يوجد اشتراك فعّال</p>
+            <p className="text-sm text-muted-foreground mb-6">اشترك الآن واستمتع بآلاف القنوات</p>
+            <button
+              onClick={() => navigate("/")}
+              className="w-full rounded-xl bg-gradient-to-l from-primary to-primary/80 text-primary-foreground py-3.5 text-[15px] font-bold transition-opacity hover:opacity-90"
+            >
+              اشترك الآن
+            </button>
+          </div>
         ) : (
           <div className="space-y-4">
-            <p className="text-sm font-medium text-muted-foreground px-1">اشتراكاتك ({subscriptions.length})</p>
-            {subscriptions.map((sub) => (
-              <Card key={sub.id} className="border-border/50 bg-card/80 overflow-hidden">
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-base">{sub.package_name || "اشتراك"}</CardTitle>
-                    {getStatusBadge(sub.status, sub.expires_at)}
-                  </div>
-                  {sub.expires_at && (
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Clock className="h-3.5 w-3.5" />
-                      <span>ينتهي: {formatDate(sub.expires_at)} ({daysRemaining(sub.expires_at)} يوم)</span>
-                    </div>
-                  )}
-                </CardHeader>
-                <CardContent className="space-y-2.5">
-                  {[
-                    { icon: User, label: "اسم المستخدم", value: sub.username },
-                    { icon: Key, label: "كلمة المرور", value: sub.password },
-                    { icon: Globe, label: "السيرفر", value: sub.host },
-                  ].filter(item => item.value).map(({ icon: Icon, label, value }) => (
-                    <div key={label} className="flex items-center justify-between p-2.5 rounded-lg bg-muted/30 border border-border/20">
-                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        <Icon className="h-4 w-4 text-muted-foreground shrink-0" />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-[10px] text-muted-foreground">{label}</p>
-                          <p className="font-mono text-sm truncate" dir="ltr">{value}</p>
-                        </div>
-                      </div>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => copyToClipboard(value, label)}>
-                        <Copy className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
+            {/* Pending orders section */}
+            {pendingOrders.length > 0 && (
+              <div className="space-y-3">
+                <p className="text-sm font-semibold text-amber-500 flex items-center gap-2">
+                  ⏳ طلبات قيد المراجعة
+                </p>
+                {pendingOrders.map(o => (
+                  <OrderCard key={o.id} order={o} onRenew={handleRenew} />
+                ))}
+              </div>
+            )}
+
+            {/* All other orders */}
+            {orders.filter(o => o.status !== "pending").length > 0 && (
+              <div className="space-y-3">
+                {pendingOrders.length > 0 && (
+                  <p className="text-sm font-semibold text-muted-foreground mt-4">سجل الاشتراكات</p>
+                )}
+                {orders
+                  .filter(o => o.status !== "pending")
+                  .map(o => (
+                    <OrderCard key={o.id} order={o} onRenew={handleRenew} />
                   ))}
-                  {sub.m3u_link && (
-                    <div className="p-2.5 rounded-lg bg-muted/30 border border-border/20">
-                      <div className="flex items-center justify-between mb-1">
-                        <div className="flex items-center gap-2">
-                          <Link2 className="h-4 w-4 text-muted-foreground" />
-                          <span className="text-[10px] text-muted-foreground">رابط M3U</span>
-                        </div>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => copyToClipboard(sub.m3u_link, "رابط M3U")}>
-                          <Copy className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
-                      <p className="font-mono text-[11px] break-all text-muted-foreground/80" dir="ltr">{sub.m3u_link}</p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
+              </div>
+            )}
+
+            {/* New subscription CTA */}
+            {!hasActive && pendingOrders.length === 0 && orders.length > 0 && (
+              <button
+                onClick={() => navigate("/")}
+                className="w-full rounded-xl bg-gradient-to-l from-primary to-primary/80 text-primary-foreground py-4 text-base font-bold transition-opacity hover:opacity-90 mt-2"
+              >
+                اشتراك جديد
+              </button>
+            )}
           </div>
         )}
 
-        {/* Renewal CTA */}
-        {subscriptions.length > 0 && (
-          <Card className="border-primary/20 bg-primary/5 mt-6">
-            <CardContent className="text-center py-5">
-              <p className="text-sm text-muted-foreground mb-3">هل تريد تجديد أو ترقية اشتراكك؟</p>
-              <Button onClick={() => navigate("/")}>تصفح الباقات</Button>
-            </CardContent>
-          </Card>
-        )}
+        {/* WhatsApp contact */}
+        <a
+          href="https://wa.me/966500000000"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-8 flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 text-sm font-medium transition-colors hover:bg-emerald-500/20"
+        >
+          <MessageCircle className="h-4 w-4" />
+          تواصل عبر الواتساب
+        </a>
       </div>
     </div>
   );
