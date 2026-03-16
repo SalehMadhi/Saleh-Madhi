@@ -515,8 +515,6 @@ Deno.serve(async (req) => {
         if (order.status === "completed") throw new Error("Order already completed");
 
         const IPTV_API_KEY = Deno.env.get("IPTV_API_KEY")!;
-        const IPTV_API_URL = "https://neo4kpro.me/api/api.php";
-        const PACK_ID = "42931";
         const KARZOUN_APP_KEY = Deno.env.get("KARZOUN_APP_KEY")!;
         const KARZOUN_AUTH_KEY = Deno.env.get("KARZOUN_AUTH_KEY")!;
         const SITE_URL = "https://supreme-stream-hub.lovable.app";
@@ -536,78 +534,33 @@ Deno.serve(async (req) => {
         let password: string;
         let isRenewal = false;
 
-        if (existingSub?.username) {
-          // Renewal via action=renew
+        if (existingSub?.username && existingSub?.password) {
+          // ── Renewal ──
           isRenewal = true;
+          const info = await renewIptvUser(IPTV_API_KEY, existingSub.username, existingSub.password, duration);
+          username = info.username;
+          password = info.password;
 
-          // Helper: call IPTV API safely
-          async function iptvCall(params: Record<string, string>) {
-            const callUrl = new URL(IPTV_API_URL);
-            callUrl.searchParams.set("api_key", IPTV_API_KEY);
-            for (const [k, v] of Object.entries(params)) callUrl.searchParams.set(k, v);
-            console.log("[IPTV] Calling:", callUrl.toString().replace(IPTV_API_KEY, "***"));
-            const r = await fetch(callUrl.toString(), { signal: AbortSignal.timeout(15000) });
-            const t = await r.text();
-            let d: any;
-            try { d = JSON.parse(t); } catch { throw new Error("IPTV API invalid JSON: " + t.slice(0, 200)); }
-            const res = Array.isArray(d) ? d[0] : d;
-            if (!res || res.status === "false" || res.status === false) {
-              throw new Error(res?.message || res?.error || "IPTV API Error");
-            }
-            return res;
-          }
-
-          await iptvCall({ action: "renew", type: "m3u", username: existingSub.username, password: existingSub.password, sub: String(duration) });
-          const info = await iptvCall({ action: "info", username: existingSub.username, password: existingSub.password });
-
-          username = existingSub.username;
-          password = existingSub.password;
-
-          const newExpiry = info.exp_date
-            ? new Date(Number(info.exp_date) * 1000)
-            : (() => { const d = new Date(existingSub.expires_at ? new Date(existingSub.expires_at) : new Date()); d.setMonth(d.getMonth() + duration); return d; })();
+          const newExpiry = new Date(info.expiry_date);
 
           await supabase.from("subscriptions").update({
             expires_at: newExpiry.toISOString(),
+            m3u_link: info.m3u_url,
             duration_months: (existingSub.duration_months || 0) + duration,
             updated_at: new Date().toISOString(),
           }).eq("id", existingSub.id);
-          await supabase.from("orders").update({ status: "completed", subscription_id: existingSub.id, updated_at: new Date().toISOString() }).eq("id", order_id);
+
+          await supabase.from("orders").update({
+            status: "completed",
+            subscription_id: existingSub.id,
+            updated_at: new Date().toISOString(),
+          }).eq("id", order_id);
         } else {
-          // New subscription via action=new
-          async function iptvCallNew(params: Record<string, string>) {
-            const callUrl = new URL(IPTV_API_URL);
-            callUrl.searchParams.set("api_key", IPTV_API_KEY);
-            for (const [k, v] of Object.entries(params)) callUrl.searchParams.set(k, v);
-            console.log("[IPTV] Calling:", callUrl.toString().replace(IPTV_API_KEY, "***"));
-            const r = await fetch(callUrl.toString(), { signal: AbortSignal.timeout(15000) });
-            const t = await r.text();
-            let d: any;
-            try { d = JSON.parse(t); } catch { throw new Error("IPTV API invalid JSON: " + t.slice(0, 200)); }
-            const res = Array.isArray(d) ? d[0] : d;
-            if (!res || res.status === "false" || res.status === false) {
-              throw new Error(res?.message || res?.error || "IPTV API Error");
-            }
-            return res;
-          }
+          // ── New subscription ──
+          const result = await createIptvUser(IPTV_API_KEY, { duration_months: duration, notes: order.customer_name || "" });
+          username = result.username!;
+          password = result.password!;
 
-          const createResult = await iptvCallNew({ action: "new", type: "m3u", sub: String(duration), pack: PACK_ID, notes: order.customer_name || "", country: "" });
-
-          // Extract username/password from returned URL
-          const m3uUrl = createResult.url || "";
-          try {
-            const urlObj = new URL(m3uUrl.startsWith("http") ? m3uUrl : `http://dummy.com?${m3uUrl}`);
-            username = urlObj.searchParams.get("username") || createResult.username || "";
-            password = urlObj.searchParams.get("password") || createResult.password || "";
-          } catch {
-            username = createResult.username || "";
-            password = createResult.password || "";
-          }
-
-          if (!username) throw new Error("Activation failed: no username returned");
-
-          const expiresAt = new Date();
-          expiresAt.setMonth(expiresAt.getMonth() + duration);
           const m3uLink = `http://neo4kpro.me:80/get.php?username=${username}&password=${password}&type=m3u_plus`;
 
           const { data: newSub } = await supabase.from("subscriptions").insert({
@@ -616,12 +569,16 @@ Deno.serve(async (req) => {
             password,
             m3u_link: m3uLink,
             duration_months: duration,
-            iptv_sub_id: createResult.user_id?.toString(),
-            expires_at: expiresAt.toISOString(),
+            iptv_sub_id: result.user_id?.toString(),
+            expires_at: result.end_date.toISOString(),
             status: "active",
           }).select("id").single();
 
-          await supabase.from("orders").update({ status: "completed", subscription_id: newSub!.id, updated_at: new Date().toISOString() }).eq("id", order_id);
+          await supabase.from("orders").update({
+            status: "completed",
+            subscription_id: newSub!.id,
+            updated_at: new Date().toISOString(),
+          }).eq("id", order_id);
         }
 
         // Send WhatsApp to customer
