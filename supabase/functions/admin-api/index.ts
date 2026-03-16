@@ -444,8 +444,8 @@ Deno.serve(async (req) => {
         if (order.status === "completed") throw new Error("Order already completed");
 
         const IPTV_API_KEY = Deno.env.get("IPTV_API_KEY")!;
-        const IPTV_API_URL = "https://neo4kpro.me/api/reseller";
-        const PACK_ID = "42931";
+        const IPTV_API_URL = "https://neo4kpro.me/api/api.php";
+        const PACK_ID = "132";
         const KARZOUN_APP_KEY = Deno.env.get("KARZOUN_APP_KEY")!;
         const KARZOUN_AUTH_KEY = Deno.env.get("KARZOUN_AUTH_KEY")!;
         const SITE_URL = "https://supreme-stream-hub.lovable.app";
