@@ -55,20 +55,20 @@ export default function ChatBot() {
 
   /* ─── Load chatbot settings (welcome + suggestions) from DB ─── */
   useEffect(() => {
-    import('@/integrations/supabase/client').then(({ supabase }) => {
-      supabase.from('chatbot_settings').select('welcome_message, suggestions').eq('id', 1).single()
-        .then(({ data }) => {
-          const welcome = data?.welcome_message || DEFAULT_WELCOME;
-          const suggs = Array.isArray(data?.suggestions) ? data.suggestions as string[] : DEFAULT_SUGGESTIONS;
-          setSuggestions(suggs);
-          setMessages([{ id: 1, text: welcome, sender: 'bot', time: getTime() }]);
-          setSettingsLoaded(true);
-        })
-        .catch(() => {
-          setMessages([{ id: 1, text: DEFAULT_WELCOME, sender: 'bot', time: getTime() }]);
-          setSettingsLoaded(true);
-        });
-    });
+    (async () => {
+      try {
+        const { supabase } = await import('@/integrations/supabase/client');
+        const { data } = await supabase.from('chatbot_settings').select('welcome_message, suggestions').eq('id', 1).single();
+        const welcome = data?.welcome_message || DEFAULT_WELCOME;
+        const suggs = Array.isArray(data?.suggestions) ? data.suggestions as string[] : DEFAULT_SUGGESTIONS;
+        setSuggestions(suggs);
+        setMessages([{ id: 1, text: welcome, sender: 'bot', time: getTime() }]);
+      } catch {
+        setMessages([{ id: 1, text: DEFAULT_WELCOME, sender: 'bot', time: getTime() }]);
+      } finally {
+        setSettingsLoaded(true);
+      }
+    })();
   }, []);
 
   /* ─── Open / Close ─── */
