@@ -1,8 +1,11 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { product, variants, faqs, reviews, type Variant } from './ProductData';
+import { product, faqs, reviews } from './ProductData';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 
 import ContentShowcase from './ContentShowcase';
+import BankTransferCheckout from './BankTransferCheckout';
 import {
   Accordion,
   AccordionContent,
