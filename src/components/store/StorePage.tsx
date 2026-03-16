@@ -5,7 +5,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
 import ContentShowcase from './ContentShowcase';
-import BankTransferCheckout from './BankTransferCheckout';
 import {
   Accordion,
   AccordionContent,
@@ -156,7 +155,6 @@ const StorePage: React.FC = () => {
   const [showSummary, setShowSummary] = useState(false);
   const [showMoreDetails, setShowMoreDetails] = useState(false);
   const [faqOpen, setFaqOpen] = useState(false);
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [plans, setPlans] = useState<any[]>([]);
   const heroRef = useRef<HTMLElement>(null);
 
@@ -663,23 +661,16 @@ const StorePage: React.FC = () => {
                 <span className="font-display text-2xl font-bold text-foreground">{selectedPlan.price} <span className="text-sm font-normal text-muted-foreground">ر.س</span></span>
               </div>
               <button
-                onClick={() => setCheckoutOpen(true)}
+                onClick={() => navigate(`/checkout?plan_id=${selectedPlan.id}`)}
                 className="w-full py-3 rounded-lg font-display font-bold text-base text-primary-foreground transition-all hover:brightness-110"
                 style={{ background: 'linear-gradient(90deg, hsl(var(--gold)), hsl(var(--primary)))' }}
               >
-                أتمم الاشتراك
+                استمر للدفع
               </button>
             </div>
           </div>
         </>
       )}
-
-      {/* ═══ Bank Transfer Checkout ═══ */}
-      <BankTransferCheckout
-        open={checkoutOpen}
-        onOpenChange={setCheckoutOpen}
-        plan={selectedPlan}
-      />
     </div>
   );
 };

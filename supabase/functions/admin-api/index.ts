@@ -139,7 +139,31 @@ Deno.serve(async (req) => {
         if (status) query = query.eq("status", status);
         const { data, error } = await query;
         if (error) throw error;
-        return new Response(JSON.stringify({ orders: data }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+        // Enrich completed orders with subscription data
+        const subIds = [...new Set((data || []).map((o: any) => o.subscription_id).filter(Boolean))];
+        let subsMap: Record<string, any> = {};
+        if (subIds.length > 0) {
+          const { data: subs } = await supabase
+            .from("subscriptions")
+            .select("id, username, password, m3u_link, host, activated_at, expires_at, status")
+            .in("id", subIds);
+          if (subs) subs.forEach((s: any) => { subsMap[s.id] = s; });
+        }
+
+        const enriched = (data || []).map((o: any) => {
+          const sub = o.subscription_id ? subsMap[o.subscription_id] : null;
+          return {
+            ...o,
+            iptv_username: sub?.username || null,
+            iptv_password: sub?.password || null,
+            m3u_url: sub?.m3u_link || null,
+            subscription_start: sub?.activated_at || null,
+            subscription_end: sub?.expires_at || null,
+          };
+        });
+
+        return new Response(JSON.stringify({ orders: enriched }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
       case "subscriptions": {
