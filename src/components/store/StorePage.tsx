@@ -637,7 +637,7 @@ const StorePage: React.FC = () => {
       )}
 
       {/* ═══ Pricing Summary Bar ═══ */}
-      {showSummary && selectedV && (
+      {showSummary && selectedPlan && (
         <>
           <div className="fixed inset-0 z-40" onClick={closeSummary} />
           <div
@@ -655,17 +655,15 @@ const StorePage: React.FC = () => {
             </div>
             <div className="px-5 pb-5 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="font-display text-sm font-bold text-foreground">{selectedV.label}</span>
-                <span className="font-body text-sm text-muted-foreground">{selectedV.duration}</span>
+                <span className="font-display text-sm font-bold text-foreground">{selectedPlan.name}</span>
+                <span className="font-body text-sm text-muted-foreground">{selectedPlan.duration_months} {selectedPlan.duration_months === 1 ? 'شهر' : 'أشهر'}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="font-body text-sm text-muted-foreground">إجمالي الاشتراك</span>
-                <span className="font-display text-2xl font-bold text-foreground">{selectedV.price} <span className="text-sm font-normal text-muted-foreground">ر.س</span></span>
+                <span className="font-display text-2xl font-bold text-foreground">{selectedPlan.price} <span className="text-sm font-normal text-muted-foreground">ر.س</span></span>
               </div>
               <button
-                onClick={() => {
-                  if (selectedV.paymentUrl) window.open(selectedV.paymentUrl, '_blank');
-                }}
+                onClick={() => setCheckoutOpen(true)}
                 className="w-full py-3 rounded-lg font-display font-bold text-base text-primary-foreground transition-all hover:brightness-110"
                 style={{ background: 'linear-gradient(90deg, hsl(var(--gold)), hsl(var(--primary)))' }}
               >
@@ -675,6 +673,13 @@ const StorePage: React.FC = () => {
           </div>
         </>
       )}
+
+      {/* ═══ Bank Transfer Checkout ═══ */}
+      <BankTransferCheckout
+        open={checkoutOpen}
+        onOpenChange={setCheckoutOpen}
+        plan={selectedPlan}
+      />
     </div>
   );
 };
