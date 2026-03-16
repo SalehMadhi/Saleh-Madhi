@@ -20,12 +20,19 @@ interface Message {
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat-assistant`;
 const WA_LINK = 'https://wa.me/966506936877';
 
-const SUGGESTIONS = [
-  'ما هي الباقات المتاحة؟',
-  'هل يوجد فيلم Oppenheimer؟',
-  'ابحث عن مسلسلات كورية',
-  'كيف أشترك؟',
-];
+const MOVIE_NAMES = ['Oppenheimer', 'Inception', 'Interstellar', 'The Dark Knight', 'Dune', 'Avatar', 'Joker', 'Parasite', 'The Batman', 'Top Gun'];
+const SERIES_NAMES = ['Squid Game', 'Wednesday', 'The Last of Us', 'House of the Dragon', 'Stranger Things', 'The Witcher', 'Narcos', 'Breaking Bad', 'Dark', 'Money Heist'];
+
+function getRandomSuggestions(): string[] {
+  const movie = MOVIE_NAMES[Math.floor(Math.random() * MOVIE_NAMES.length)];
+  const series = SERIES_NAMES[Math.floor(Math.random() * SERIES_NAMES.length)];
+  return [
+    'ما هي الباقات المتاحة؟',
+    `هل يوجد فيلم ${movie}؟`,
+    `ابحث عن مسلسل ${series}`,
+    'كيف أشترك؟',
+  ];
+}
 
 function getTime() {
   return new Date().toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
@@ -49,6 +56,7 @@ export default function ChatBot() {
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [suggestions] = useState(() => getRandomSuggestions());
   const [connectionStrength, setConnectionStrength] = useState(100);
   const [connectionLabel, setConnectionLabel] = useState('متصل بالخادم');
 
@@ -379,8 +387,8 @@ export default function ChatBot() {
         <div
           style={{
             flexShrink: 0,
-            padding: '14px 20px',
-            paddingTop: 'calc(14px + env(safe-area-inset-top))',
+            padding: '10px 16px',
+            paddingTop: 'calc(10px + env(safe-area-inset-top))',
             background: 'linear-gradient(135deg, #e91e8c 0%, #c2185b 100%)',
             display: 'flex',
             alignItems: 'center',
@@ -388,23 +396,23 @@ export default function ChatBot() {
             boxShadow: '0 2px 20px rgba(233,30,140,0.35)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <div
               style={{
-                width: '42px',
-                height: '42px',
+                width: '36px',
+                height: '36px',
                 borderRadius: '50%',
                 background: 'rgba(255,255,255,0.2)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: '22px',
+                fontSize: '18px',
               }}
             >
               ✦
             </div>
             <div>
-              <div style={{ color: '#fff', fontWeight: 700, fontSize: '16px' }}>مساعد سوبريم الذكي</div>
+              <div style={{ color: '#fff', fontWeight: 700, fontSize: '14px' }}>مساعد سوبريم الذكي</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginTop: '2px' }}>
                 <div
                   style={{
@@ -425,13 +433,12 @@ export default function ChatBot() {
           <button
             onClick={closeChat}
             style={{
-              background: 'rgba(255,255,255,0.2)',
               border: 'none',
               borderRadius: '50%',
-              width: '38px',
-              height: '38px',
+              width: '32px',
+              height: '32px',
               color: '#fff',
-              fontSize: '18px',
+              fontSize: '15px',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -442,50 +449,17 @@ export default function ChatBot() {
           </button>
         </div>
 
-        {/* ─── SUGGESTIONS ─── */}
-        <div
-          style={{
-            flexShrink: 0,
-            padding: '10px 16px',
-            display: 'flex',
-            gap: '8px',
-            overflowX: 'auto',
-            background: '#181818',
-            borderBottom: '1px solid #2a2a2a',
-            scrollbarWidth: 'none',
-          }}
-        >
-          {SUGGESTIONS.map((s) => (
-            <button
-              key={s}
-              onClick={() => handleSend(s)}
-              disabled={loading}
-              style={{
-                whiteSpace: 'nowrap',
-                padding: '6px 14px',
-                borderRadius: '20px',
-                border: '1px solid rgba(233,30,140,0.6)',
-                background: 'rgba(233,30,140,0.08)',
-                color: '#e91e8c',
-                fontSize: '12px',
-                cursor: loading ? 'default' : 'pointer',
-                flexShrink: 0,
-              }}
-            >
-              {s}
-            </button>
-          ))}
-        </div>
+        {/* Suggestions moved to above input bar */}
 
         {/* ─── MESSAGES AREA ─── */}
         <div
           style={{
             flex: 1,
             overflowY: 'auto',
-            padding: '16px',
+            padding: '12px',
             display: 'flex',
             flexDirection: 'column',
-            gap: '10px',
+            gap: '8px',
             scrollbarWidth: 'thin',
             scrollbarColor: '#2a2a2a transparent',
             WebkitOverflowScrolling: 'touch',
@@ -497,15 +471,15 @@ export default function ChatBot() {
                 style={{
                   display: 'flex',
                   justifyContent: msg.sender === 'user' ? 'flex-start' : 'flex-end',
-                  animation: 'chatFadeIn 0.25s ease forwards',
+                  animation: 'chatFadeIn 0.2s ease forwards',
                 }}
               >
-                <div style={{ maxWidth: '78%', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <div style={{ maxWidth: '80%', display: 'flex', flexDirection: 'column', gap: '3px' }}>
                   {/* Message bubble */}
                   <div
                     style={{
-                      padding: '10px 14px',
-                      borderRadius: msg.sender === 'user' ? '18px 18px 18px 4px' : '18px 18px 4px 18px',
+                      padding: '8px 12px',
+                      borderRadius: msg.sender === 'user' ? '14px 14px 14px 4px' : '14px 14px 4px 14px',
                       background:
                         msg.sender === 'user'
                           ? '#272727'
@@ -513,8 +487,8 @@ export default function ChatBot() {
                             ? 'rgba(233,30,140,0.1)'
                             : 'linear-gradient(135deg, #e91e8c, #c2185b)',
                       color: msg.isSearching ? '#e91e8c' : '#fff',
-                      fontSize: '15px',
-                      lineHeight: 1.6,
+                      fontSize: '13px',
+                      lineHeight: 1.55,
                       border: msg.isSearching ? '1px solid rgba(233,30,140,0.25)' : 'none',
                       whiteSpace: 'pre-wrap',
                     }}
@@ -637,16 +611,52 @@ export default function ChatBot() {
           <div ref={messagesEndRef} />
         </div>
 
+        {/* ─── SUGGESTIONS (above input, hidden when typing) ─── */}
+        {!input.trim() && !loading && messages.length < 4 && (
+          <div
+            style={{
+              flexShrink: 0,
+              padding: '6px 12px',
+              display: 'flex',
+              gap: '6px',
+              overflowX: 'auto',
+              background: '#141414',
+              scrollbarWidth: 'none',
+            }}
+          >
+            {suggestions.map((s) => (
+              <button
+                key={s}
+                onClick={() => handleSend(s)}
+                style={{
+                  whiteSpace: 'nowrap',
+                  padding: '5px 12px',
+                  borderRadius: '16px',
+                  border: '1px solid rgba(233,30,140,0.5)',
+                  background: 'rgba(233,30,140,0.06)',
+                  color: '#e91e8c',
+                  fontSize: '11px',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                  transition: 'background 0.15s',
+                }}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* ─── INPUT BAR ─── */}
         <div
           style={{
             flexShrink: 0,
-            padding: '10px 16px',
-            paddingBottom: 'calc(10px + env(safe-area-inset-bottom))',
+            padding: '8px 12px',
+            paddingBottom: 'calc(8px + env(safe-area-inset-bottom))',
             background: '#181818',
             borderTop: '1px solid #2a2a2a',
             display: 'flex',
-            gap: '10px',
+            gap: '8px',
             alignItems: 'center',
           }}
         >
@@ -662,10 +672,10 @@ export default function ChatBot() {
               flex: 1,
               background: '#272727',
               border: '2px solid transparent',
-              borderRadius: '24px',
-              padding: '11px 18px',
+              borderRadius: '20px',
+              padding: '9px 16px',
               color: '#fff',
-              fontSize: '16px',
+              fontSize: '14px',
               outline: 'none',
               direction: 'rtl',
               transition: 'border-color 0.2s',
@@ -681,13 +691,13 @@ export default function ChatBot() {
             onClick={() => handleSend()}
             disabled={!input.trim() || loading}
             style={{
-              width: '46px',
-              height: '46px',
+              width: '40px',
+              height: '40px',
               borderRadius: '50%',
               background: input.trim() ? 'linear-gradient(135deg, #e91e8c, #c2185b)' : '#2a2a2a',
               border: 'none',
               color: input.trim() ? '#fff' : '#555',
-              fontSize: '18px',
+              fontSize: '16px',
               cursor: input.trim() ? 'pointer' : 'default',
               display: 'flex',
               alignItems: 'center',
