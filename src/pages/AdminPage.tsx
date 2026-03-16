@@ -919,7 +919,7 @@ export default function AdminPage() {
                     </TableHeader>
                     <TableBody>
                       {filteredOrders.map(order => (
-                        <TableRow key={order.id} className={order.status === "failed" ? "bg-red-500/5" : order.status === "pending" && order.receipt_url ? "bg-yellow-500/5" : ""}>
+                        <TableRow key={order.id} className={`cursor-pointer hover:bg-muted/30 ${order.status === "failed" ? "bg-red-500/5" : order.status === "pending" && order.receipt_url ? "bg-yellow-500/5" : ""}`} onClick={() => setSelectedOrderDetail(order)}>
                           <TableCell>
                             <div className="font-mono text-xs font-bold text-primary">{order.order_number || '-'}</div>
                             {order.salla_order_id && <div className="font-mono text-[10px] text-muted-foreground">{order.salla_order_id}</div>}
