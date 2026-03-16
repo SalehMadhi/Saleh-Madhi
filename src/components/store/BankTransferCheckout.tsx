@@ -1,9 +1,10 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import CountryPhoneInput from '@/components/CountryPhoneInput';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { useCustomer } from '@/contexts/CustomerContext';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
