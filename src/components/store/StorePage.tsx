@@ -5,7 +5,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
 import ContentShowcase from './ContentShowcase';
-import BankTransferCheckout from './BankTransferCheckout';
 import {
   Accordion,
   AccordionContent,
