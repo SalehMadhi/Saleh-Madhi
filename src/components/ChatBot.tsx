@@ -433,13 +433,12 @@ export default function ChatBot() {
           <button
             onClick={closeChat}
             style={{
-              background: 'rgba(255,255,255,0.2)',
               border: 'none',
               borderRadius: '50%',
-              width: '38px',
-              height: '38px',
+              width: '32px',
+              height: '32px',
               color: '#fff',
-              fontSize: '18px',
+              fontSize: '15px',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
