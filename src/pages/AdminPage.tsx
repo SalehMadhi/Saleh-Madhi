@@ -896,71 +896,82 @@ export default function AdminPage() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                         <TableHead className="text-right">رقم الطلب</TableHead>
+                        <TableHead className="text-right">رقم الطلب</TableHead>
                         <TableHead className="text-right">العميل</TableHead>
-                        <TableHead className="text-right">المنتج</TableHead>
+                        <TableHead className="text-right">الباقة</TableHead>
                         <TableHead className="text-right">المبلغ</TableHead>
-                        <TableHead className="text-right">الدفع</TableHead>
+                        <TableHead className="text-right">الإيصال</TableHead>
                         <TableHead className="text-right">الحالة</TableHead>
-                        <TableHead className="text-right">التاريخ</TableHead>
-                        <TableHead></TableHead>
-                        <TableHead className="text-right">المبلغ</TableHead>
-                        <TableHead className="text-right">المدة</TableHead>
-                        <TableHead className="text-right">الحالة</TableHead>
-                        <TableHead className="text-right">الخطأ</TableHead>
                         <TableHead className="text-right">التاريخ</TableHead>
                         <TableHead></TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {filteredOrders.map(order => (
-                        <TableRow key={order.id} className={order.status === "failed" ? "bg-red-500/5" : ""}>
-                          <TableCell className="font-mono text-xs">{order.salla_order_id}</TableCell>
+                        <TableRow key={order.id} className={order.status === "failed" ? "bg-red-500/5" : order.status === "pending" && order.receipt_url ? "bg-yellow-500/5" : ""}>
+                          <TableCell>
+                            <div className="font-mono text-xs font-bold text-primary">{order.order_number || '-'}</div>
+                            {order.salla_order_id && <div className="font-mono text-[10px] text-muted-foreground">{order.salla_order_id}</div>}
+                          </TableCell>
                           <TableCell>
                             <div className="text-sm font-medium">{order.customer_name || "-"}</div>
                             <div className="text-xs text-muted-foreground" dir="ltr">{order.customer_phone}</div>
                           </TableCell>
-                          <TableCell className="text-sm">{order.product_name || "-"}</TableCell>
-                          <TableCell>{order.amount != null ? `${order.amount} ر.س` : '-'}</TableCell>
-                          <TableCell>{order.duration_months} شهر</TableCell>
                           <TableCell>
-                            <Select value={order.status} onValueChange={(val) => handleQuickStatusChange(order.id, val)}>
-                              <SelectTrigger className="h-7 w-32 text-xs border-none bg-transparent p-0 focus:ring-0">
-                                <SelectValue>{statusBadge(order.status)}</SelectValue>
-                              </SelectTrigger>
-                              <SelectContent>
-                                {statusOptions.map(s => (
-                                  <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
+                            <div className="text-sm">{order.product_name || "-"}</div>
+                            <div className="text-xs text-muted-foreground">{order.duration_months} شهر</div>
                           </TableCell>
-                          <TableCell className="max-w-[200px]">
-                            {order.error_message && (
-                              <span className="text-xs text-red-400 line-clamp-2">{order.error_message}</span>
+                          <TableCell>{order.amount != null ? `${order.amount} ر.س` : '-'}</TableCell>
+                          <TableCell>
+                            {order.receipt_url ? (
+                              <button
+                                onClick={() => setReceiptViewUrl(order.receipt_url)}
+                                className="px-2 py-1 rounded bg-primary/10 text-primary text-xs font-display hover:bg-primary/20 transition-colors"
+                              >
+                                📎 عرض
+                              </button>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">—</span>
                             )}
                           </TableCell>
+                          <TableCell>{statusBadge(order.status)}</TableCell>
                           <TableCell className="text-xs whitespace-nowrap">{formatDate(order.created_at)}</TableCell>
                           <TableCell>
                             <div className="flex items-center gap-1">
+                              {order.status === "pending" && (
+                                <>
+                                  <Button
+                                    size="sm"
+                                    variant="default"
+                                    disabled={approving === order.id}
+                                    onClick={() => handleApproveOrder(order.id)}
+                                    className="gap-1 bg-emerald-600 hover:bg-emerald-700 h-7 text-xs"
+                                  >
+                                    {approving === order.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle className="h-3 w-3" />}
+                                    موافقة
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => setRejectDialogOrder(order)}
+                                    className="gap-1 h-7 text-xs text-destructive hover:text-destructive"
+                                  >
+                                    <XCircle className="h-3 w-3" /> رفض
+                                  </Button>
+                                </>
+                              )}
                               <Button size="sm" variant="ghost" onClick={() => openEditOrder(order)} className="h-7 w-7 p-0">
                                 <Pencil className="h-3 w-3" />
                               </Button>
-                              <Button size="sm" variant="ghost" onClick={() => setDeleteTarget({ type: 'order', id: order.id, label: order.salla_order_id })} className="h-7 w-7 p-0 text-destructive hover:text-destructive">
+                              <Button size="sm" variant="ghost" onClick={() => setDeleteTarget({ type: 'order', id: order.id, label: order.order_number || order.salla_order_id })} className="h-7 w-7 p-0 text-destructive hover:text-destructive">
                                 <Trash2 className="h-3 w-3" />
                               </Button>
-                              {(order.status === "failed" || order.status === "pending") && (
-                                <Button size="sm" variant="outline" disabled={retrying === order.id} onClick={() => handleRetry(order.id)} className="gap-1">
-                                  {retrying === order.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
-                                  إعادة
-                                </Button>
-                              )}
                             </div>
                           </TableCell>
                         </TableRow>
                       ))}
                       {filteredOrders.length === 0 && (
-                        <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground py-8">لا توجد طلبات</TableCell></TableRow>
+                        <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-8">لا توجد طلبات</TableCell></TableRow>
                       )}
                     </TableBody>
                   </Table>
