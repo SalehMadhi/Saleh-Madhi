@@ -9,8 +9,7 @@ verify_jwt = false
 [functions.default-creds]
 verify_jwt = false
 
-[functions.salla-webhook]
-verify_jwt = false
+
 
 [functions.send-otp]
 verify_jwt = false
@@ -25,4 +24,7 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.ai-search]
+verify_jwt = false
+
+[functions.orders-api]
 verify_jwt = false

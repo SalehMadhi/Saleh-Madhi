@@ -25,6 +25,7 @@ import ChatbotSettings from '@/components/ChatbotSettings';
 
 interface Order {
   id: string;
+  order_number: string | null;
   salla_order_id: string;
   customer_phone: string;
   customer_name: string;
@@ -34,6 +35,9 @@ interface Order {
   status: string;
   error_message: string | null;
   retry_count: number;
+  receipt_url: string | null;
+  payment_method: string | null;
+  admin_note: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -154,6 +158,10 @@ export default function AdminPage() {
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ type: 'order' | 'customer'; id: string; label: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [approving, setApproving] = useState<string | null>(null);
+  const [rejectDialogOrder, setRejectDialogOrder] = useState<Order | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const [receiptViewUrl, setReceiptViewUrl] = useState<string | null>(null);
 
   // Create dialogs
   const [showCreateOrder, setShowCreateOrder] = useState(false);
@@ -434,6 +442,35 @@ export default function AdminPage() {
       await loadData();
     } catch (e: any) {
       toast.error("فشل التحديث: " + e.message);
+    }
+  };
+
+  const handleApproveOrder = async (orderId: string) => {
+    setApproving(orderId);
+    try {
+      const result = await apiFetch("approve_order", "POST", { order_id: orderId });
+      toast.success(`تم تفعيل الاشتراك بنجاح ✅ ${result.isRenewal ? '(تجديد)' : '(جديد)'}`);
+      await loadData();
+    } catch (e: any) {
+      toast.error("فشل التفعيل: " + e.message);
+    } finally {
+      setApproving(null);
+    }
+  };
+
+  const handleRejectOrder = async () => {
+    if (!rejectDialogOrder) return;
+    setSaving(true);
+    try {
+      await apiFetch("reject_order", "POST", { order_id: rejectDialogOrder.id, reason: rejectReason || 'لم يتم التحقق من الدفع' });
+      toast.success("تم رفض الطلب ✅");
+      setRejectDialogOrder(null);
+      setRejectReason('');
+      await loadData();
+    } catch (e: any) {
+      toast.error("فشل الرفض: " + e.message);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -861,64 +898,80 @@ export default function AdminPage() {
                       <TableRow>
                         <TableHead className="text-right">رقم الطلب</TableHead>
                         <TableHead className="text-right">العميل</TableHead>
-                        <TableHead className="text-right">المنتج</TableHead>
+                        <TableHead className="text-right">الباقة</TableHead>
                         <TableHead className="text-right">المبلغ</TableHead>
-                        <TableHead className="text-right">المدة</TableHead>
+                        <TableHead className="text-right">الإيصال</TableHead>
                         <TableHead className="text-right">الحالة</TableHead>
-                        <TableHead className="text-right">الخطأ</TableHead>
                         <TableHead className="text-right">التاريخ</TableHead>
                         <TableHead></TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {filteredOrders.map(order => (
-                        <TableRow key={order.id} className={order.status === "failed" ? "bg-red-500/5" : ""}>
-                          <TableCell className="font-mono text-xs">{order.salla_order_id}</TableCell>
+                        <TableRow key={order.id} className={order.status === "failed" ? "bg-red-500/5" : order.status === "pending" && order.receipt_url ? "bg-yellow-500/5" : ""}>
+                          <TableCell>
+                            <div className="font-mono text-xs font-bold text-primary">{order.order_number || '-'}</div>
+                            {order.salla_order_id && <div className="font-mono text-[10px] text-muted-foreground">{order.salla_order_id}</div>}
+                          </TableCell>
                           <TableCell>
                             <div className="text-sm font-medium">{order.customer_name || "-"}</div>
                             <div className="text-xs text-muted-foreground" dir="ltr">{order.customer_phone}</div>
                           </TableCell>
-                          <TableCell className="text-sm">{order.product_name || "-"}</TableCell>
-                          <TableCell>{order.amount != null ? `${order.amount} ر.س` : '-'}</TableCell>
-                          <TableCell>{order.duration_months} شهر</TableCell>
                           <TableCell>
-                            <Select value={order.status} onValueChange={(val) => handleQuickStatusChange(order.id, val)}>
-                              <SelectTrigger className="h-7 w-32 text-xs border-none bg-transparent p-0 focus:ring-0">
-                                <SelectValue>{statusBadge(order.status)}</SelectValue>
-                              </SelectTrigger>
-                              <SelectContent>
-                                {statusOptions.map(s => (
-                                  <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
+                            <div className="text-sm">{order.product_name || "-"}</div>
+                            <div className="text-xs text-muted-foreground">{order.duration_months} شهر</div>
                           </TableCell>
-                          <TableCell className="max-w-[200px]">
-                            {order.error_message && (
-                              <span className="text-xs text-red-400 line-clamp-2">{order.error_message}</span>
+                          <TableCell>{order.amount != null ? `${order.amount} ر.س` : '-'}</TableCell>
+                          <TableCell>
+                            {order.receipt_url ? (
+                              <button
+                                onClick={() => setReceiptViewUrl(order.receipt_url)}
+                                className="px-2 py-1 rounded bg-primary/10 text-primary text-xs font-display hover:bg-primary/20 transition-colors"
+                              >
+                                📎 عرض
+                              </button>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">—</span>
                             )}
                           </TableCell>
+                          <TableCell>{statusBadge(order.status)}</TableCell>
                           <TableCell className="text-xs whitespace-nowrap">{formatDate(order.created_at)}</TableCell>
                           <TableCell>
                             <div className="flex items-center gap-1">
+                              {order.status === "pending" && (
+                                <>
+                                  <Button
+                                    size="sm"
+                                    variant="default"
+                                    disabled={approving === order.id}
+                                    onClick={() => handleApproveOrder(order.id)}
+                                    className="gap-1 bg-emerald-600 hover:bg-emerald-700 h-7 text-xs"
+                                  >
+                                    {approving === order.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle className="h-3 w-3" />}
+                                    موافقة
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => setRejectDialogOrder(order)}
+                                    className="gap-1 h-7 text-xs text-destructive hover:text-destructive"
+                                  >
+                                    <XCircle className="h-3 w-3" /> رفض
+                                  </Button>
+                                </>
+                              )}
                               <Button size="sm" variant="ghost" onClick={() => openEditOrder(order)} className="h-7 w-7 p-0">
                                 <Pencil className="h-3 w-3" />
                               </Button>
-                              <Button size="sm" variant="ghost" onClick={() => setDeleteTarget({ type: 'order', id: order.id, label: order.salla_order_id })} className="h-7 w-7 p-0 text-destructive hover:text-destructive">
+                              <Button size="sm" variant="ghost" onClick={() => setDeleteTarget({ type: 'order', id: order.id, label: order.order_number || order.salla_order_id })} className="h-7 w-7 p-0 text-destructive hover:text-destructive">
                                 <Trash2 className="h-3 w-3" />
                               </Button>
-                              {(order.status === "failed" || order.status === "pending") && (
-                                <Button size="sm" variant="outline" disabled={retrying === order.id} onClick={() => handleRetry(order.id)} className="gap-1">
-                                  {retrying === order.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
-                                  إعادة
-                                </Button>
-                              )}
                             </div>
                           </TableCell>
                         </TableRow>
                       ))}
                       {filteredOrders.length === 0 && (
-                        <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground py-8">لا توجد طلبات</TableCell></TableRow>
+                        <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-8">لا توجد طلبات</TableCell></TableRow>
                       )}
                     </TableBody>
                   </Table>
@@ -1591,6 +1644,46 @@ export default function AdminPage() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+
+        {/* ═══ RECEIPT VIEWER ═══ */}
+        <Dialog open={!!receiptViewUrl} onOpenChange={(open) => !open && setReceiptViewUrl(null)}>
+          <DialogContent className="max-w-lg" dir="rtl">
+            <DialogHeader>
+              <DialogTitle>إيصال التحويل</DialogTitle>
+            </DialogHeader>
+            {receiptViewUrl && (
+              <img src={receiptViewUrl} alt="إيصال" className="w-full max-h-[70vh] object-contain rounded-lg border border-border" />
+            )}
+          </DialogContent>
+        </Dialog>
+
+        {/* ═══ REJECT ORDER DIALOG ═══ */}
+        <Dialog open={!!rejectDialogOrder} onOpenChange={(open) => !open && setRejectDialogOrder(null)}>
+          <DialogContent className="max-w-sm" dir="rtl">
+            <DialogHeader>
+              <DialogTitle>رفض الطلب</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">
+                رفض الطلب <span className="font-mono text-primary">{rejectDialogOrder?.order_number}</span> للعميل {rejectDialogOrder?.customer_name}
+              </p>
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground">سبب الرفض (اختياري)</label>
+                <Input
+                  value={rejectReason}
+                  onChange={(e) => setRejectReason(e.target.value)}
+                  placeholder="مثال: الإيصال غير واضح"
+                />
+              </div>
+            </div>
+            <DialogFooter className="gap-2">
+              <Button variant="outline" onClick={() => setRejectDialogOrder(null)}>إلغاء</Button>
+              <Button variant="destructive" onClick={handleRejectOrder} disabled={saving}>
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'رفض الطلب'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );

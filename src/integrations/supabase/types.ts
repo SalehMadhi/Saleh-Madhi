@@ -181,6 +181,7 @@ export type Database = {
       }
       orders: {
         Row: {
+          admin_note: string | null
           amount: number | null
           created_at: string
           currency: string | null
@@ -189,15 +190,20 @@ export type Database = {
           duration_months: number
           error_message: string | null
           id: string
+          order_number: string | null
+          payment_method: string | null
+          plan_id: string | null
           product_name: string | null
+          receipt_url: string | null
           retry_count: number | null
-          salla_order_id: string
+          salla_order_id: string | null
           salla_product_id: string | null
           status: string
           subscription_id: string | null
           updated_at: string
         }
         Insert: {
+          admin_note?: string | null
           amount?: number | null
           created_at?: string
           currency?: string | null
@@ -206,15 +212,20 @@ export type Database = {
           duration_months?: number
           error_message?: string | null
           id?: string
+          order_number?: string | null
+          payment_method?: string | null
+          plan_id?: string | null
           product_name?: string | null
+          receipt_url?: string | null
           retry_count?: number | null
-          salla_order_id: string
+          salla_order_id?: string | null
           salla_product_id?: string | null
           status?: string
           subscription_id?: string | null
           updated_at?: string
         }
         Update: {
+          admin_note?: string | null
           amount?: number | null
           created_at?: string
           currency?: string | null
@@ -223,15 +234,26 @@ export type Database = {
           duration_months?: number
           error_message?: string | null
           id?: string
+          order_number?: string | null
+          payment_method?: string | null
+          plan_id?: string | null
           product_name?: string | null
+          receipt_url?: string | null
           retry_count?: number | null
-          salla_order_id?: string
+          salla_order_id?: string | null
           salla_product_id?: string | null
           status?: string
           subscription_id?: string | null
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "orders_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "orders_subscription_id_fkey"
             columns: ["subscription_id"]
@@ -289,6 +311,48 @@ export type Database = {
           full_name?: string | null
           id?: string
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      subscription_plans: {
+        Row: {
+          badge: string | null
+          created_at: string
+          devices: number
+          duration_months: number
+          id: string
+          is_active: boolean
+          name: string
+          price: number
+          slug: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          badge?: string | null
+          created_at?: string
+          devices?: number
+          duration_months: number
+          id?: string
+          is_active?: boolean
+          name: string
+          price: number
+          slug: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          badge?: string | null
+          created_at?: string
+          devices?: number
+          duration_months?: number
+          id?: string
+          is_active?: boolean
+          name?: string
+          price?: number
+          slug?: string
+          sort_order?: number
+          updated_at?: string
         }
         Relationships: []
       }

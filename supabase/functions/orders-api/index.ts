@@ -1,0 +1,261 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+};
+
+function normalizePhone(phone: string): string {
+  let p = phone.replace(/\s+/g, "").replace(/[^\d+]/g, "");
+  if (p.startsWith("05")) p = "966" + p.slice(1);
+  if (p.startsWith("+")) p = p.slice(1);
+  if (!p.startsWith("966")) p = "966" + p;
+  return p;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  const supabase = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+  );
+
+  const url = new URL(req.url);
+  const action = url.searchParams.get("action");
+
+  try {
+    switch (action) {
+      // ── Get active plans ──
+      case "plans": {
+        const { data, error } = await supabase
+          .from("subscription_plans")
+          .select("*")
+          .eq("is_active", true)
+          .order("sort_order", { ascending: true });
+        if (error) throw error;
+        return new Response(JSON.stringify({ plans: data }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // ── Create order ──
+      case "create_order": {
+        const body = await req.json();
+        const { plan_id, customer_name, customer_phone, country_code } = body;
+
+        if (!plan_id || !customer_name || !customer_phone) {
+          return new Response(
+            JSON.stringify({ error: "plan_id, customer_name, customer_phone required" }),
+            { status: 400, headers: corsHeaders }
+          );
+        }
+
+        // Get plan
+        const { data: plan, error: planError } = await supabase
+          .from("subscription_plans")
+          .select("*")
+          .eq("id", plan_id)
+          .eq("is_active", true)
+          .single();
+        if (planError || !plan) {
+          return new Response(
+            JSON.stringify({ error: "Plan not found" }),
+            { status: 404, headers: corsHeaders }
+          );
+        }
+
+        const fullPhone = normalizePhone(
+          (country_code || "966").replace(/^\+/, "") === "966"
+            ? customer_phone
+            : (country_code || "+966").replace(/^\+/, "") + customer_phone.replace(/^0+/, "")
+        );
+
+        // Create order
+        const { data: order, error: orderError } = await supabase
+          .from("orders")
+          .insert({
+            customer_name,
+            customer_phone: fullPhone,
+            product_name: plan.name,
+            amount: plan.price,
+            duration_months: plan.duration_months,
+            plan_id: plan.id,
+            payment_method: "bank_transfer",
+            status: "pending",
+          })
+          .select("id, order_number")
+          .single();
+
+        if (orderError) throw orderError;
+
+        // Upsert customer
+        const { data: existingCustomer } = await supabase
+          .from("customers")
+          .select("id")
+          .eq("phone", fullPhone)
+          .maybeSingle();
+
+        if (!existingCustomer) {
+          await supabase.from("customers").insert({
+            name: customer_name,
+            phone: fullPhone,
+          });
+        }
+
+        // Notify admin via WhatsApp
+        const KARZOUN_APP_KEY = Deno.env.get("KARZOUN_APP_KEY");
+        const KARZOUN_AUTH_KEY = Deno.env.get("KARZOUN_AUTH_KEY");
+        const ADMIN_PHONE = Deno.env.get("ADMIN_PHONE");
+
+        if (KARZOUN_APP_KEY && KARZOUN_AUTH_KEY && ADMIN_PHONE) {
+          const msg = `🆕 طلب جديد!\n\n📋 رقم الطلب: ${order.order_number}\n👤 الاسم: ${customer_name}\n📱 الجوال: ${fullPhone}\n📦 الباقة: ${plan.name}\n💰 المبلغ: ${plan.price} ر.س\n💳 طريقة الدفع: تحويل بنكي\n\n⏳ بانتظار إيصال الدفع`;
+
+          try {
+            await fetch("https://karzoun.app/api/create-message", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                appkey: KARZOUN_APP_KEY,
+                authkey: KARZOUN_AUTH_KEY,
+                to: ADMIN_PHONE,
+                message: msg,
+              }),
+            });
+          } catch (e) {
+            console.error("[orders-api] WhatsApp notification failed:", e);
+          }
+        }
+
+        return new Response(
+          JSON.stringify({
+            success: true,
+            order_id: order.id,
+            order_number: order.order_number,
+            plan_name: plan.name,
+            amount: plan.price,
+          }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // ── Upload receipt ──
+      case "upload_receipt": {
+        const formData = await req.formData();
+        const file = formData.get("file") as File;
+        const orderId = formData.get("order_id") as string;
+
+        if (!file || !orderId) {
+          return new Response(
+            JSON.stringify({ error: "file and order_id required" }),
+            { status: 400, headers: corsHeaders }
+          );
+        }
+
+        // Verify order exists
+        const { data: order } = await supabase
+          .from("orders")
+          .select("id, order_number, customer_phone")
+          .eq("id", orderId)
+          .single();
+
+        if (!order) {
+          return new Response(
+            JSON.stringify({ error: "Order not found" }),
+            { status: 404, headers: corsHeaders }
+          );
+        }
+
+        const ext = file.name.split(".").pop() || "jpg";
+        const filePath = `${order.order_number}/${Date.now()}.${ext}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from("receipts")
+          .upload(filePath, file, { contentType: file.type, upsert: true });
+
+        if (uploadError) throw uploadError;
+
+        const { data: publicUrl } = supabase.storage
+          .from("receipts")
+          .getPublicUrl(filePath);
+
+        // Update order with receipt URL
+        await supabase
+          .from("orders")
+          .update({
+            receipt_url: publicUrl.publicUrl,
+            status: "pending",
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", orderId);
+
+        // Notify admin
+        const KARZOUN_APP_KEY = Deno.env.get("KARZOUN_APP_KEY");
+        const KARZOUN_AUTH_KEY = Deno.env.get("KARZOUN_AUTH_KEY");
+        const ADMIN_PHONE = Deno.env.get("ADMIN_PHONE");
+
+        if (KARZOUN_APP_KEY && KARZOUN_AUTH_KEY && ADMIN_PHONE) {
+          const msg = `📎 تم رفع إيصال!\n\n📋 رقم الطلب: ${order.order_number}\n📱 العميل: ${order.customer_phone}\n\n🔗 رابط الإيصال:\n${publicUrl.publicUrl}\n\n⏳ بانتظار المراجعة`;
+          try {
+            await fetch("https://karzoun.app/api/create-message", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                appkey: KARZOUN_APP_KEY,
+                authkey: KARZOUN_AUTH_KEY,
+                to: ADMIN_PHONE,
+                message: msg,
+              }),
+            });
+          } catch (e) {
+            console.error("[orders-api] WhatsApp receipt notification failed:", e);
+          }
+        }
+
+        return new Response(
+          JSON.stringify({ success: true, receipt_url: publicUrl.publicUrl }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // ── Get order status ──
+      case "order_status": {
+        const orderId = url.searchParams.get("order_id");
+        if (!orderId) {
+          return new Response(
+            JSON.stringify({ error: "order_id required" }),
+            { status: 400, headers: corsHeaders }
+          );
+        }
+        const { data: order, error } = await supabase
+          .from("orders")
+          .select("id, order_number, status, product_name, amount, receipt_url, created_at, updated_at")
+          .eq("id", orderId)
+          .single();
+        if (error || !order) {
+          return new Response(
+            JSON.stringify({ error: "Order not found" }),
+            { status: 404, headers: corsHeaders }
+          );
+        }
+        return new Response(JSON.stringify({ order }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      default:
+        return new Response(
+          JSON.stringify({ error: "Unknown action" }),
+          { status: 400, headers: corsHeaders }
+        );
+    }
+  } catch (e: any) {
+    console.error("[orders-api] Error:", e);
+    return new Response(
+      JSON.stringify({ error: e.message }),
+      { status: 500, headers: corsHeaders }
+    );
+  }
+});

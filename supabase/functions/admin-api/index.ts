@@ -434,6 +434,140 @@ Deno.serve(async (req) => {
         }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
+      case "approve_order": {
+        const body = await req.json();
+        const { order_id } = body;
+        if (!order_id) throw new Error("order_id required");
+
+        const { data: order } = await supabase.from("orders").select("*").eq("id", order_id).single();
+        if (!order) throw new Error("Order not found");
+        if (order.status === "completed") throw new Error("Order already completed");
+
+        const IPTV_API_KEY = Deno.env.get("IPTV_API_KEY")!;
+        const IPTV_API_URL = "https://neo4kpro.me/api/reseller";
+        const PACK_ID = "42931";
+        const KARZOUN_APP_KEY = Deno.env.get("KARZOUN_APP_KEY")!;
+        const KARZOUN_AUTH_KEY = Deno.env.get("KARZOUN_AUTH_KEY")!;
+        const SITE_URL = "https://supreme-stream-hub.lovable.app";
+        const duration = order.duration_months || 1;
+
+        // Check for existing active subscription (renewal)
+        const { data: existingSub } = await supabase
+          .from("subscriptions")
+          .select("*")
+          .eq("phone", order.customer_phone)
+          .eq("status", "active")
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        let username: string;
+        let password: string;
+        let isRenewal = false;
+
+        if (existingSub?.username) {
+          // Renewal
+          isRenewal = true;
+          const extUrl = `${IPTV_API_URL}?api_key=${IPTV_API_KEY}&action=user&sub=${duration}&pack=${PACK_ID}&username=${existingSub.username}`;
+          const extRes = await fetch(extUrl);
+          const extText = await extRes.text();
+          let extData: any;
+          try { extData = JSON.parse(extText); } catch { throw new Error("IPTV API error: " + extText.substring(0, 200)); }
+          if (extData?.result !== true) throw new Error("Renewal failed: " + (extData?.error || extData?.message || "Unknown"));
+          
+          username = existingSub.username;
+          password = existingSub.password;
+
+          const newExpiry = new Date(existingSub.expires_at ? new Date(existingSub.expires_at) : new Date());
+          newExpiry.setMonth(newExpiry.getMonth() + duration);
+          await supabase.from("subscriptions").update({
+            expires_at: newExpiry.toISOString(),
+            duration_months: (existingSub.duration_months || 0) + duration,
+            updated_at: new Date().toISOString(),
+          }).eq("id", existingSub.id);
+          await supabase.from("orders").update({ status: "completed", subscription_id: existingSub.id, updated_at: new Date().toISOString() }).eq("id", order_id);
+        } else {
+          // New subscription
+          const createUrl = `${IPTV_API_URL}?api_key=${IPTV_API_KEY}&action=user&sub=${duration}&pack=${PACK_ID}`;
+          const createRes = await fetch(createUrl);
+          const createText = await createRes.text();
+          let createData: any;
+          try { createData = JSON.parse(createText); } catch { throw new Error("IPTV API error: " + createText.substring(0, 200)); }
+          if (createData?.result !== true || !createData?.username) throw new Error("Activation failed: " + (createData?.error || createData?.message || "Unknown"));
+
+          username = createData.username;
+          password = createData.password;
+
+          const expiresAt = new Date();
+          expiresAt.setMonth(expiresAt.getMonth() + duration);
+          const m3uLink = `http://neo4kpro.me:80/get.php?username=${username}&password=${password}&type=m3u_plus`;
+
+          const { data: newSub } = await supabase.from("subscriptions").insert({
+            phone: order.customer_phone,
+            username,
+            password,
+            m3u_link: m3uLink,
+            duration_months: duration,
+            iptv_sub_id: createData.id?.toString(),
+            expires_at: expiresAt.toISOString(),
+            status: "active",
+          }).select("id").single();
+
+          await supabase.from("orders").update({ status: "completed", subscription_id: newSub!.id, updated_at: new Date().toISOString() }).eq("id", order_id);
+        }
+
+        // Send WhatsApp to customer
+        const m3uLink = `http://neo4kpro.me:80/get.php?username=${username}&password=${password}&type=m3u_plus`;
+        const whatsappMsg = isRenewal
+          ? `✅ تم تجديد اشتراكك بنجاح!\n\n📋 بياناتك (نفس السابقة):\n👤 اسم المستخدم: ${username}\n🔑 كلمة المرور: ${password}\n🔗 رابط M3U:\n${m3uLink}\n\n⏰ تم تمديد الاشتراك ${duration} ${duration === 1 ? "شهر" : "أشهر"} إضافية.\n\n📱 لمتابعة اشتراكك:\n${SITE_URL}/my-account\n\nشكراً لثقتك! 💜`
+          : `✅ تم تفعيل اشتراكك بنجاح!\n\n📋 بيانات الدخول:\n👤 اسم المستخدم: ${username}\n🔑 كلمة المرور: ${password}\n🌐 السيرفر: http://neo4kpro.me\n🔗 رابط M3U:\n${m3uLink}\n\n⏰ مدة الاشتراك: ${duration} ${duration === 1 ? "شهر" : "أشهر"}\n\n📱 لمتابعة اشتراكك:\n${SITE_URL}/my-account\n\nشكراً لثقتك! 💜`;
+
+        try {
+          await fetch("https://karzoun.app/api/create-message", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ appkey: KARZOUN_APP_KEY, authkey: KARZOUN_AUTH_KEY, to: order.customer_phone, message: whatsappMsg }),
+          });
+        } catch (e) {
+          console.error("[admin-api] WhatsApp failed:", e);
+        }
+
+        return new Response(JSON.stringify({ success: true, isRenewal, username }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      case "reject_order": {
+        const body = await req.json();
+        const { order_id, reason } = body;
+        if (!order_id) throw new Error("order_id required");
+
+        const { data: order } = await supabase.from("orders").select("*").eq("id", order_id).single();
+        if (!order) throw new Error("Order not found");
+
+        await supabase.from("orders").update({
+          status: "cancelled",
+          admin_note: reason || "تم رفض الطلب",
+          updated_at: new Date().toISOString(),
+        }).eq("id", order_id);
+
+        // Notify customer via WhatsApp
+        const KARZOUN_APP_KEY = Deno.env.get("KARZOUN_APP_KEY");
+        const KARZOUN_AUTH_KEY = Deno.env.get("KARZOUN_AUTH_KEY");
+        if (KARZOUN_APP_KEY && KARZOUN_AUTH_KEY) {
+          const msg = `❌ عذراً، تم رفض طلبك رقم ${order.order_number || order_id}.\n\nالسبب: ${reason || "لم يتم التحقق من الدفع"}\n\nللمساعدة تواصل معنا عبر الواتساب.`;
+          try {
+            await fetch("https://karzoun.app/api/create-message", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ appkey: KARZOUN_APP_KEY, authkey: KARZOUN_AUTH_KEY, to: order.customer_phone, message: msg }),
+            });
+          } catch (e) {
+            console.error("[admin-api] WhatsApp reject notification failed:", e);
+          }
+        }
+
+        return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
       default:
         return new Response(JSON.stringify({ error: "Invalid action" }), { status: 400, headers: corsHeaders });
     }

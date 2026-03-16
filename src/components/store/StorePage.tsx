@@ -1,8 +1,11 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { product, variants, faqs, reviews, type Variant } from './ProductData';
+import { product, faqs, reviews } from './ProductData';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 
 import ContentShowcase from './ContentShowcase';
+import BankTransferCheckout from './BankTransferCheckout';
 import {
   Accordion,
   AccordionContent,
@@ -153,17 +156,34 @@ const StorePage: React.FC = () => {
   const [showSummary, setShowSummary] = useState(false);
   const [showMoreDetails, setShowMoreDetails] = useState(false);
   const [faqOpen, setFaqOpen] = useState(false);
-  // WhatsApp floating button removed — AI chatbot replaces it
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [plans, setPlans] = useState<any[]>([]);
   const heroRef = useRef<HTMLElement>(null);
 
-  // WhatsApp delay removed
+  const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+
+  // Fetch plans from DB
+  useEffect(() => {
+    const fetchPlans = async () => {
+      try {
+        const res = await fetch(`${SUPABASE_URL}/functions/v1/orders-api?action=plans`, {
+          headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+        });
+        const data = await res.json();
+        if (data.plans) setPlans(data.plans);
+      } catch {
+        // Fallback to empty
+      }
+    };
+    fetchPlans();
+  }, []);
 
   // Ordered for 2x2 grid: yearly, semi, quarterly, monthly
   const gridVariants = ['yearly', 'semi', 'quarterly', 'monthly']
-    .map(id => variants.find(v => v.id === id)!)
+    .map(slug => plans.find(p => p.slug === slug))
     .filter(Boolean);
 
-  const selectedV = variants.find(v => v.id === selectedVariant) || null;
+  const selectedPlan = plans.find(p => p.id === selectedVariant) || null;
 
   /* ── IntersectionObserver for sticky CTA ── */
   useEffect(() => {
@@ -208,10 +228,10 @@ const StorePage: React.FC = () => {
 
   /* ── Show summary bar when package selected ── */
   useEffect(() => {
-    if (selectedV) {
+    if (selectedPlan) {
       setShowSummary(true);
     }
-  }, [selectedV]);
+  }, [selectedPlan]);
 
   const closeSummary = () => {
     setShowSummary(false);
@@ -617,7 +637,7 @@ const StorePage: React.FC = () => {
       )}
 
       {/* ═══ Pricing Summary Bar ═══ */}
-      {showSummary && selectedV && (
+      {showSummary && selectedPlan && (
         <>
           <div className="fixed inset-0 z-40" onClick={closeSummary} />
           <div
@@ -635,17 +655,15 @@ const StorePage: React.FC = () => {
             </div>
             <div className="px-5 pb-5 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="font-display text-sm font-bold text-foreground">{selectedV.label}</span>
-                <span className="font-body text-sm text-muted-foreground">{selectedV.duration}</span>
+                <span className="font-display text-sm font-bold text-foreground">{selectedPlan.name}</span>
+                <span className="font-body text-sm text-muted-foreground">{selectedPlan.duration_months} {selectedPlan.duration_months === 1 ? 'شهر' : 'أشهر'}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="font-body text-sm text-muted-foreground">إجمالي الاشتراك</span>
-                <span className="font-display text-2xl font-bold text-foreground">{selectedV.price} <span className="text-sm font-normal text-muted-foreground">ر.س</span></span>
+                <span className="font-display text-2xl font-bold text-foreground">{selectedPlan.price} <span className="text-sm font-normal text-muted-foreground">ر.س</span></span>
               </div>
               <button
-                onClick={() => {
-                  if (selectedV.paymentUrl) window.open(selectedV.paymentUrl, '_blank');
-                }}
+                onClick={() => setCheckoutOpen(true)}
                 className="w-full py-3 rounded-lg font-display font-bold text-base text-primary-foreground transition-all hover:brightness-110"
                 style={{ background: 'linear-gradient(90deg, hsl(var(--gold)), hsl(var(--primary)))' }}
               >
@@ -655,16 +673,23 @@ const StorePage: React.FC = () => {
           </div>
         </>
       )}
+
+      {/* ═══ Bank Transfer Checkout ═══ */}
+      <BankTransferCheckout
+        open={checkoutOpen}
+        onOpenChange={setCheckoutOpen}
+        plan={selectedPlan}
+      />
     </div>
   );
 };
 
 const PricingCard: React.FC<{
-  variant: Variant;
+  variant: any;
   isSelected: boolean;
   onSelect: () => void;
 }> = ({ variant, isSelected, onSelect }) => {
-  const isYearly = variant.id === 'yearly';
+  const isYearly = variant.slug === 'yearly';
 
   return (
     <button
@@ -682,13 +707,13 @@ const PricingCard: React.FC<{
           {variant.badge}
         </span>
       )}
-      <h3 className="font-display text-sm font-bold text-foreground mb-4 mt-1">{variant.label}</h3>
+      <h3 className="font-display text-sm font-bold text-foreground mb-4 mt-1">{variant.name}</h3>
       <div className="mb-4">
         <span className="font-display text-3xl font-bold text-foreground">{variant.price}</span>
         <span className="font-body text-sm text-muted-foreground mr-1">ر.س</span>
       </div>
       <div className="space-y-2 text-xs font-body text-muted-foreground">
-        <p>المدة: {variant.duration}</p>
+        <p>المدة: {variant.duration_months} {variant.duration_months === 1 ? 'شهر' : variant.duration_months < 11 ? 'أشهر' : 'شهر'}</p>
         <p className={isYearly ? 'text-gold font-bold' : ''}>الأجهزة: {variant.devices}</p>
       </div>
       {isSelected && (
