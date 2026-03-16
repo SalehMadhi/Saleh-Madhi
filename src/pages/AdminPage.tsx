@@ -25,6 +25,7 @@ import ChatbotSettings from '@/components/ChatbotSettings';
 
 interface Order {
   id: string;
+  order_number: string | null;
   salla_order_id: string;
   customer_phone: string;
   customer_name: string;
@@ -34,6 +35,9 @@ interface Order {
   status: string;
   error_message: string | null;
   retry_count: number;
+  receipt_url: string | null;
+  payment_method: string | null;
+  admin_note: string | null;
   created_at: string;
   updated_at: string;
 }
