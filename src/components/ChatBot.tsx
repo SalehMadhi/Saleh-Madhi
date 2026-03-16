@@ -478,8 +478,8 @@ export default function ChatBot() {
                   {/* Message bubble */}
                   <div
                     style={{
-                      padding: '10px 14px',
-                      borderRadius: msg.sender === 'user' ? '18px 18px 18px 4px' : '18px 18px 4px 18px',
+                      padding: '8px 12px',
+                      borderRadius: msg.sender === 'user' ? '14px 14px 14px 4px' : '14px 14px 4px 14px',
                       background:
                         msg.sender === 'user'
                           ? '#272727'
@@ -487,8 +487,8 @@ export default function ChatBot() {
                             ? 'rgba(233,30,140,0.1)'
                             : 'linear-gradient(135deg, #e91e8c, #c2185b)',
                       color: msg.isSearching ? '#e91e8c' : '#fff',
-                      fontSize: '15px',
-                      lineHeight: 1.6,
+                      fontSize: '13px',
+                      lineHeight: 1.55,
                       border: msg.isSearching ? '1px solid rgba(233,30,140,0.25)' : 'none',
                       whiteSpace: 'pre-wrap',
                     }}
