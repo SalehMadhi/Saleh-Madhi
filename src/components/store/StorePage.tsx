@@ -156,7 +156,7 @@ const StorePage: React.FC = () => {
   const [showMoreDetails, setShowMoreDetails] = useState(false);
   const [faqOpen, setFaqOpen] = useState(false);
   const [plans, setPlans] = useState<any[]>([]);
-  const [plans, setPlans] = useState<any[]>([]);
+  const heroRef = useRef<HTMLElement>(null);
   const heroRef = useRef<HTMLElement>(null);
 
   const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
