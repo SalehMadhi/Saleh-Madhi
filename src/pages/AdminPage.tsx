@@ -40,6 +40,14 @@ interface Order {
   admin_note: string | null;
   created_at: string;
   updated_at: string;
+  // IPTV credentials (populated from subscription)
+  iptv_username?: string | null;
+  iptv_password?: string | null;
+  m3u_url?: string | null;
+  subscription_start?: string | null;
+  subscription_end?: string | null;
+  subscription_id?: string | null;
+  plan_id?: string | null;
 }
 
 interface Subscription {
