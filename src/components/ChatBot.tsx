@@ -144,8 +144,9 @@ export default function ChatBot() {
     }
   }, [open, handleOpen, handleClose]);
 
-  // --- Mobile: track visualViewport height for keyboard ---
+  // --- Mobile: track visualViewport for keyboard ---
   const [containerHeight, setContainerHeight] = useState<string>('100dvh');
+  const [containerTop, setContainerTop] = useState<string>('0px');
 
   useEffect(() => {
     if (!isMobile || !open) return;
@@ -153,10 +154,11 @@ export default function ChatBot() {
     if (!vv) return;
 
     const update = () => {
-      // Use visualViewport height to resize container precisely above keyboard
-      const h = vv.height;
-      setContainerHeight(`${h}px`);
-      // Also scroll the viewport back to top to prevent input floating away
+      // visualViewport.height = visible area above keyboard
+      // visualViewport.offsetTop = how far the viewport scrolled down
+      setContainerHeight(`${vv.height}px`);
+      setContainerTop(`${vv.offsetTop}px`);
+      // Prevent page from scrolling behind chatbot
       window.scrollTo(0, 0);
     };
 
@@ -168,6 +170,7 @@ export default function ChatBot() {
       vv.removeEventListener('resize', update);
       vv.removeEventListener('scroll', update);
       setContainerHeight('100dvh');
+      setContainerTop('0px');
     };
   }, [isMobile, open]);
 
@@ -378,7 +381,8 @@ export default function ChatBot() {
           style={
             isMobile
               ? {
-                  top: 0,
+                  position: 'fixed' as const,
+                  top: containerTop,
                   left: 0,
                   right: 0,
                   height: containerHeight,
@@ -387,7 +391,7 @@ export default function ChatBot() {
                     animState === 'closing' ? 'translateY(100%)'
                     : animState === 'opening' ? undefined
                     : 'translateY(0)',
-                  transition: 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), height 0.1s linear',
+                  transition: 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), height 0.05s linear, top 0.05s linear',
                   animation: animState === 'opening' ? 'chatSlideUp 0.35s cubic-bezier(0.32, 0.72, 0, 1) forwards' : undefined,
                 }
               : {
