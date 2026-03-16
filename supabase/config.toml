@@ -28,3 +28,6 @@ verify_jwt = false
 
 [functions.orders-api]
 verify_jwt = false
+
+[functions.auth-token]
+verify_jwt = false

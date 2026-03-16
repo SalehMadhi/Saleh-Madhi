@@ -36,7 +36,7 @@ const CustomerAuthGate: React.FC<Props> = ({
   description = 'أدخل رقم جوالك للمتابعة',
 }) => {
   const navigate = useNavigate();
-  const { isLoggedIn, login } = useCustomer();
+  const { isLoggedIn, isRestoring, login } = useCustomer();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -55,6 +55,14 @@ const CustomerAuthGate: React.FC<Props> = ({
     const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
     return () => clearTimeout(t);
   }, [cooldown]);
+
+  if (isRestoring) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   if (isLoggedIn) return <>{children}</>;
 
@@ -231,7 +239,10 @@ const CustomerAuthGate: React.FC<Props> = ({
       }
 
       setAuthError('');
-      login(data.customer, data.subscriptions || []);
+      const tokens = data.access_token && data.refresh_token
+        ? { access_token: data.access_token, refresh_token: data.refresh_token }
+        : undefined;
+      login(data.customer, data.subscriptions || [], tokens);
       toast.success('تم تسجيل الدخول بنجاح ✅');
     } catch (error) {
       const message = mapClientError(error, 'حدث خطأ أثناء التحقق');

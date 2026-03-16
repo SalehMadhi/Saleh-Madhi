@@ -80,6 +80,53 @@ function normalizePhoneWithValidation(phone: string, defaultCountryCode = "966")
   return { normalized: defaultCountryCode + cleaned };
 }
 
+// ─── JWT helpers ───
+const encoder = new TextEncoder();
+
+async function getSigningKey(): Promise<CryptoKey> {
+  const secret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  return crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+}
+
+function base64url(data: Uint8Array): string {
+  return btoa(String.fromCharCode(...data))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
+function base64urlEncode(str: string): string {
+  return base64url(encoder.encode(str));
+}
+
+async function createJWT(payload: Record<string, unknown>, expiresInSeconds: number): Promise<string> {
+  const key = await getSigningKey();
+  const header = { alg: "HS256", typ: "JWT" };
+  const now = Math.floor(Date.now() / 1000);
+  const fullPayload = { ...payload, iat: now, exp: now + expiresInSeconds };
+
+  const headerB64 = base64urlEncode(JSON.stringify(header));
+  const payloadB64 = base64urlEncode(JSON.stringify(fullPayload));
+  const data = encoder.encode(`${headerB64}.${payloadB64}`);
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, data));
+
+  return `${headerB64}.${payloadB64}.${base64url(sig)}`;
+}
+
+async function hashToken(token: string): Promise<string> {
+  const hash = await crypto.subtle.digest("SHA-256", encoder.encode(token));
+  return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+const ACCESS_TOKEN_EXPIRY = 3600; // 1 hour
+const REFRESH_TOKEN_DAYS = 30;
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -159,7 +206,6 @@ Deno.serve(async (req) => {
       (typeof deviceInfo.city === "string" ? deviceInfo.city : null) ||
       null;
 
-    // Try IP geolocation if city/country not available from headers
     if (clientIp && (!detectedCity || !detectedCountry)) {
       try {
         const geoRes = await fetch(`http://ip-api.com/json/${clientIp}?fields=status,country,city&lang=ar`);
@@ -184,8 +230,6 @@ Deno.serve(async (req) => {
       city: detectedCity,
       country: detectedCountry,
     };
-
-    let customer: any = null;
 
     if (mode === "register") {
       const customerData = {
@@ -223,7 +267,7 @@ Deno.serve(async (req) => {
       if (updateError) throw updateError;
     }
 
-    // Mark OTP as verified only after successful account handling
+    // Mark OTP as verified
     const { error: otpUpdateError } = await supabase
       .from("otp_codes")
       .update({ verified: true })
@@ -238,7 +282,7 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (customerError) throw customerError;
-    customer = customerData;
+    const customer = customerData;
 
     const { data: subscriptions, error: subscriptionsError } = await supabase
       .from("subscriptions")
@@ -248,9 +292,41 @@ Deno.serve(async (req) => {
 
     if (subscriptionsError) throw subscriptionsError;
 
+    // ─── Generate Dual Tokens ───
+    const accessToken = await createJWT(
+      { phone: normalizedPhone, customer_id: customer?.id, type: "access" },
+      ACCESS_TOKEN_EXPIRY,
+    );
+
+    const refreshToken = crypto.randomUUID() + "-" + crypto.randomUUID();
+    const refreshHash = await hashToken(refreshToken);
+    const expiresAt = new Date(Date.now() + REFRESH_TOKEN_DAYS * 24 * 60 * 60 * 1000).toISOString();
+
+    // Store hashed refresh token in DB
+    await supabase.from("refresh_tokens").insert({
+      phone: normalizedPhone,
+      token_hash: refreshHash,
+      expires_at: expiresAt,
+      device_info: {
+        device_type: deviceInfo.device_type || null,
+        device_os: deviceInfo.device_os || null,
+        ip: clientIp,
+      },
+    });
+
+    // Cleanup old expired tokens for this phone
+    await supabase
+      .from("refresh_tokens")
+      .delete()
+      .eq("phone", normalizedPhone)
+      .lt("expires_at", new Date().toISOString());
+
     return new Response(JSON.stringify({
       success: true,
       phone: normalizedPhone,
+      access_token: accessToken,
+      refresh_token: refreshToken,
+      expires_in: ACCESS_TOKEN_EXPIRY,
       customer: customer
         ? { id: customer.id, name: customer.name, phone: customer.phone }
         : null,

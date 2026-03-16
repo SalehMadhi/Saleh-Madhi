@@ -314,6 +314,33 @@ export type Database = {
         }
         Relationships: []
       }
+      refresh_tokens: {
+        Row: {
+          created_at: string
+          device_info: Json | null
+          expires_at: string
+          id: string
+          phone: string
+          token_hash: string
+        }
+        Insert: {
+          created_at?: string
+          device_info?: Json | null
+          expires_at: string
+          id?: string
+          phone: string
+          token_hash: string
+        }
+        Update: {
+          created_at?: string
+          device_info?: Json | null
+          expires_at?: string
+          id?: string
+          phone?: string
+          token_hash?: string
+        }
+        Relationships: []
+      }
       subscription_plans: {
         Row: {
           badge: string | null
