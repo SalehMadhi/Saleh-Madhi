@@ -445,7 +445,7 @@ Deno.serve(async (req) => {
 
         const IPTV_API_KEY = Deno.env.get("IPTV_API_KEY")!;
         const IPTV_API_URL = "https://neo4kpro.me/api/api.php";
-        const PACK_ID = "132";
+        const PACK_ID = "42931";
         const KARZOUN_APP_KEY = Deno.env.get("KARZOUN_APP_KEY")!;
         const KARZOUN_AUTH_KEY = Deno.env.get("KARZOUN_AUTH_KEY")!;
         const SITE_URL = "https://supreme-stream-hub.lovable.app";
