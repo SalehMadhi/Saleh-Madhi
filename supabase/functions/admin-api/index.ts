@@ -466,20 +466,36 @@ Deno.serve(async (req) => {
         let isRenewal = false;
 
         if (existingSub?.username) {
-          // Renewal
+          // Renewal via action=renew
           isRenewal = true;
-          const extUrl = `${IPTV_API_URL}?api_key=${IPTV_API_KEY}&action=user&sub=${duration}&pack=${PACK_ID}&username=${existingSub.username}`;
-          const extRes = await fetch(extUrl);
-          const extText = await extRes.text();
-          let extData: any;
-          try { extData = JSON.parse(extText); } catch { throw new Error("IPTV API error: " + extText.substring(0, 200)); }
-          if (extData?.result !== true) throw new Error("Renewal failed: " + (extData?.error || extData?.message || "Unknown"));
-          
+
+          // Helper: call IPTV API safely
+          async function iptvCall(params: Record<string, string>) {
+            const callUrl = new URL(IPTV_API_URL);
+            callUrl.searchParams.set("api_key", IPTV_API_KEY);
+            for (const [k, v] of Object.entries(params)) callUrl.searchParams.set(k, v);
+            console.log("[IPTV] Calling:", callUrl.toString().replace(IPTV_API_KEY, "***"));
+            const r = await fetch(callUrl.toString(), { signal: AbortSignal.timeout(15000) });
+            const t = await r.text();
+            let d: any;
+            try { d = JSON.parse(t); } catch { throw new Error("IPTV API invalid JSON: " + t.slice(0, 200)); }
+            const res = Array.isArray(d) ? d[0] : d;
+            if (!res || res.status === "false" || res.status === false) {
+              throw new Error(res?.message || res?.error || "IPTV API Error");
+            }
+            return res;
+          }
+
+          await iptvCall({ action: "renew", type: "m3u", username: existingSub.username, password: existingSub.password, sub: String(duration) });
+          const info = await iptvCall({ action: "info", username: existingSub.username, password: existingSub.password });
+
           username = existingSub.username;
           password = existingSub.password;
 
-          const newExpiry = new Date(existingSub.expires_at ? new Date(existingSub.expires_at) : new Date());
-          newExpiry.setMonth(newExpiry.getMonth() + duration);
+          const newExpiry = info.exp_date
+            ? new Date(Number(info.exp_date) * 1000)
+            : (() => { const d = new Date(existingSub.expires_at ? new Date(existingSub.expires_at) : new Date()); d.setMonth(d.getMonth() + duration); return d; })();
+
           await supabase.from("subscriptions").update({
             expires_at: newExpiry.toISOString(),
             duration_months: (existingSub.duration_months || 0) + duration,
@@ -487,16 +503,37 @@ Deno.serve(async (req) => {
           }).eq("id", existingSub.id);
           await supabase.from("orders").update({ status: "completed", subscription_id: existingSub.id, updated_at: new Date().toISOString() }).eq("id", order_id);
         } else {
-          // New subscription
-          const createUrl = `${IPTV_API_URL}?api_key=${IPTV_API_KEY}&action=user&sub=${duration}&pack=${PACK_ID}`;
-          const createRes = await fetch(createUrl);
-          const createText = await createRes.text();
-          let createData: any;
-          try { createData = JSON.parse(createText); } catch { throw new Error("IPTV API error: " + createText.substring(0, 200)); }
-          if (createData?.result !== true || !createData?.username) throw new Error("Activation failed: " + (createData?.error || createData?.message || "Unknown"));
+          // New subscription via action=new
+          async function iptvCallNew(params: Record<string, string>) {
+            const callUrl = new URL(IPTV_API_URL);
+            callUrl.searchParams.set("api_key", IPTV_API_KEY);
+            for (const [k, v] of Object.entries(params)) callUrl.searchParams.set(k, v);
+            console.log("[IPTV] Calling:", callUrl.toString().replace(IPTV_API_KEY, "***"));
+            const r = await fetch(callUrl.toString(), { signal: AbortSignal.timeout(15000) });
+            const t = await r.text();
+            let d: any;
+            try { d = JSON.parse(t); } catch { throw new Error("IPTV API invalid JSON: " + t.slice(0, 200)); }
+            const res = Array.isArray(d) ? d[0] : d;
+            if (!res || res.status === "false" || res.status === false) {
+              throw new Error(res?.message || res?.error || "IPTV API Error");
+            }
+            return res;
+          }
 
-          username = createData.username;
-          password = createData.password;
+          const createResult = await iptvCallNew({ action: "new", type: "m3u", sub: String(duration), pack: PACK_ID, notes: order.customer_name || "", country: "" });
+
+          // Extract username/password from returned URL
+          const m3uUrl = createResult.url || "";
+          try {
+            const urlObj = new URL(m3uUrl.startsWith("http") ? m3uUrl : `http://dummy.com?${m3uUrl}`);
+            username = urlObj.searchParams.get("username") || createResult.username || "";
+            password = urlObj.searchParams.get("password") || createResult.password || "";
+          } catch {
+            username = createResult.username || "";
+            password = createResult.password || "";
+          }
+
+          if (!username) throw new Error("Activation failed: no username returned");
 
           const expiresAt = new Date();
           expiresAt.setMonth(expiresAt.getMonth() + duration);
@@ -508,7 +545,7 @@ Deno.serve(async (req) => {
             password,
             m3u_link: m3uLink,
             duration_months: duration,
-            iptv_sub_id: createData.id?.toString(),
+            iptv_sub_id: createResult.user_id?.toString(),
             expires_at: expiresAt.toISOString(),
             status: "active",
           }).select("id").single();
