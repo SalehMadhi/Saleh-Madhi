@@ -158,6 +158,10 @@ export default function AdminPage() {
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ type: 'order' | 'customer'; id: string; label: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [approving, setApproving] = useState<string | null>(null);
+  const [rejectDialogOrder, setRejectDialogOrder] = useState<Order | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const [receiptViewUrl, setReceiptViewUrl] = useState<string | null>(null);
 
   // Create dialogs
   const [showCreateOrder, setShowCreateOrder] = useState(false);
