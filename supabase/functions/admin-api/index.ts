@@ -232,16 +232,13 @@ Deno.serve(async (req) => {
         if (!IPTV_API_KEY) {
           return new Response(JSON.stringify({ credit: "0", error: "IPTV_API_KEY not configured" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
         }
-        const res = await fetch(`https://neo4kpro.me/api/api.php?api_key=${IPTV_API_KEY}&action=reseller`);
-        const text = await res.text();
-        let data: any = null;
         try {
-          data = JSON.parse(text);
-        } catch {
-          console.error("[admin-api] credit: non-JSON response:", text.substring(0, 200));
-          return new Response(JSON.stringify({ credit: "0", error: "Invalid response from IPTV provider" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+          const data = await iptvCall(IPTV_API_KEY, { action: "reseller" });
+          return new Response(JSON.stringify({ credit: data?.credits || "0", username: data?.username || "", status: data?.status }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        } catch (e: any) {
+          console.error("[admin-api] credit error:", e.message);
+          return new Response(JSON.stringify({ credit: "0", error: e.message }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
         }
-        return new Response(JSON.stringify({ credit: data?.credits || "0", username: data?.username || "", status: data?.status }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
       case "retry": {
