@@ -56,6 +56,7 @@ export default function ChatBot() {
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [suggestions] = useState(() => getRandomSuggestions());
   const [connectionStrength, setConnectionStrength] = useState(100);
   const [connectionLabel, setConnectionLabel] = useState('متصل بالخادم');
 
