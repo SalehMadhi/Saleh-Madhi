@@ -245,6 +245,85 @@ Deno.serve(async (req) => {
         });
       }
 
+      // ── Get my orders (customer portal) ──
+      case "my_orders": {
+        const phone = url.searchParams.get("phone");
+        if (!phone) {
+          return new Response(
+            JSON.stringify({ error: "phone required" }),
+            { status: 400, headers: corsHeaders }
+          );
+        }
+        const normalizedPhone = normalizePhone(phone);
+
+        // Fetch orders with plan info
+        const { data: ordersData, error: ordersErr } = await supabase
+          .from("orders")
+          .select("id, order_number, product_name, amount, duration_months, status, created_at, plan_id, subscription_id, customer_name")
+          .eq("customer_phone", normalizedPhone)
+          .order("created_at", { ascending: false });
+
+        if (ordersErr) throw ordersErr;
+
+        // Fetch plan info for devices
+        const planIds = [...new Set((ordersData || []).map(o => o.plan_id).filter(Boolean))];
+        let plansMap: Record<string, any> = {};
+        if (planIds.length > 0) {
+          const { data: plans } = await supabase
+            .from("subscription_plans")
+            .select("id, devices, duration_months")
+            .in("id", planIds);
+          if (plans) plans.forEach(p => { plansMap[p.id] = p; });
+        }
+
+        // Fetch subscriptions linked to these orders
+        const subIds = [...new Set((ordersData || []).map(o => o.subscription_id).filter(Boolean))];
+        let subsMap: Record<string, any> = {};
+        if (subIds.length > 0) {
+          const { data: subs } = await supabase
+            .from("subscriptions")
+            .select("id, username, password, m3u_link, host, activated_at, expires_at, status")
+            .in("id", subIds);
+          if (subs) subs.forEach(s => { subsMap[s.id] = s; });
+        }
+
+        // Enrich orders
+        const enriched = (ordersData || []).map(o => {
+          const sub = o.subscription_id ? subsMap[o.subscription_id] : null;
+          const plan = o.plan_id ? plansMap[o.plan_id] : null;
+          let days_remaining: number | null = null;
+          let is_expired = false;
+          if (o.status === "completed" && sub?.expires_at) {
+            const diff = new Date(sub.expires_at).getTime() - Date.now();
+            days_remaining = Math.max(0, Math.ceil(diff / 86400000));
+            is_expired = days_remaining === 0;
+          }
+          return {
+            id: o.id,
+            order_number: o.order_number,
+            plan_name: o.product_name,
+            status: o.status,
+            iptv_username: sub?.username || null,
+            iptv_password: sub?.password || null,
+            m3u_url: sub?.m3u_link || null,
+            host: sub?.host || null,
+            subscription_start: sub?.activated_at || null,
+            subscription_end: sub?.expires_at || null,
+            days_remaining,
+            is_expired,
+            amount: o.amount,
+            order_type: o.subscription_id ? "renewal" : "new",
+            created_at: o.created_at,
+            duration_months: o.duration_months,
+            devices: plan?.devices || 1,
+          };
+        });
+
+        return new Response(JSON.stringify({ success: true, orders: enriched }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
       default:
         return new Response(
           JSON.stringify({ error: "Unknown action" }),
