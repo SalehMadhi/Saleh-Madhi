@@ -1,148 +1,100 @@
-import { useState, useRef, useEffect, useCallback, useLayoutEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Send, Sparkles, User, Loader2, ThumbsUp, ThumbsDown } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { v4 as uuidv4 } from 'uuid';
 
-import { Button } from '@/components/ui/button';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+/* ═══════════════════════════════════════════════════════════════
+ * SUPREME CHATBOT — Full-screen overlay with slide animation
+ * ═══════════════════════════════════════════════════════════════ */
 
-type Msg = {
-  role: 'user' | 'assistant';
-  content: string;
+interface Message {
+  id: number;
+  text: string;
+  sender: 'user' | 'bot';
+  time: string;
+  isSearching?: boolean;
   logId?: number | null;
   rating?: 0 | 1 | null;
-};
-
-type ChatPanelState = 'closed' | 'opening' | 'open' | 'closing';
-
-type ServerStatus = {
-  level: 'excellent' | 'good' | 'weak' | 'offline';
-  percent: number;
-  responseTime: number;
-  lastCheck: Date;
-  successCount: number;
-};
+}
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat-assistant`;
 const WA_LINK = 'https://wa.me/966506936877';
-const OPEN_CLOSE_DURATION = 320;
-const QUICK_QUESTIONS = [
+
+const SUGGESTIONS = [
   'ما هي الباقات المتاحة؟',
   'هل يوجد فيلم Oppenheimer؟',
   'ابحث عن مسلسلات كورية',
   'كيف أشترك؟',
 ];
 
-function containsWhatsAppRef(text: string): boolean {
-  const triggers = ['واتساب', 'واتس', 'whatsapp', 'الدعم', 'فريق الدعم', 'تواصل مع'];
-  const lower = text.toLowerCase();
-  return triggers.some((trigger) => lower.includes(trigger));
+function getTime() {
+  return new Date().toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
 }
 
-function getStatusConfig(status: ServerStatus) {
-  if (status.level === 'excellent') {
-    return {
-      label: `متصل بالخادم ${status.percent}%`,
-      pulse: true,
-      dotClass: 'bg-success',
-    };
-  }
-
-  if (status.level === 'good') {
-    return {
-      label: `متصل بالخادم ${status.percent}%`,
-      pulse: true,
-      dotClass: 'bg-primary',
-    };
-  }
-
-  if (status.level === 'weak') {
-    return {
-      label: `اتصال ضعيف ${status.percent}%`,
-      pulse: false,
-      dotClass: 'bg-gold',
-    };
-  }
-
-  return {
-    label: 'لم يتصل بالخادم',
-    pulse: false,
-    dotClass: 'bg-destructive',
-  };
+function containsWhatsAppRef(text: string): boolean {
+  const triggers = ['واتساب', 'واتس', 'whatsapp', 'الدعم', 'فريق الدعم', 'تواصل مع'];
+  return triggers.some((t) => text.toLowerCase().includes(t));
 }
 
 export default function ChatBot() {
-  const [panelState, setPanelState] = useState<ChatPanelState>('closed');
-  const [messages, setMessages] = useState<Msg[]>([
-    { role: 'assistant', content: 'أهلاً بك في سوبريم! 👋\nكيف أقدر أساعدك اليوم؟' },
+  const [isOpen, setIsOpen] = useState(false);
+  const [isVisible, setIsVisible] = useState(false);
+  const [messages, setMessages] = useState<Message[]>([
+    {
+      id: 1,
+      text: 'مرحباً! أنا مساعد سوبريم الذكي.\nاسألني عن أي قناة أو فيلم أو مسلسل، أو عن تفاصيل الاشتراكات. 🌟',
+      sender: 'bot',
+      time: getTime(),
+    },
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [viewportHeight, setViewportHeight] = useState('100dvh');
-  const [viewportTop, setViewportTop] = useState('0px');
-  const [headerHeight, setHeaderHeight] = useState(88);
-  const [footerHeight, setFooterHeight] = useState(96);
-  const [serverStatus, setServerStatus] = useState<ServerStatus>({
-    level: 'excellent',
-    percent: 100,
-    responseTime: 0,
-    lastCheck: new Date(),
-    successCount: 0,
-  });
+  const [connectionStrength, setConnectionStrength] = useState(100);
+  const [connectionLabel, setConnectionLabel] = useState('متصل بالخادم');
 
-  const sessionIdRef = useRef<string>(uuidv4());
-  const messagesRef = useRef<Msg[]>(messages);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const sessionIdRef = useRef(uuidv4());
+  const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const headerRef = useRef<HTMLDivElement>(null);
-  const footerRef = useRef<HTMLDivElement>(null);
-  const successHistory = useRef<boolean[]>([]);
-  const closeTimerRef = useRef<number | null>(null);
+  const scrollLockRef = useRef({ body: '', html: '', overscroll: '' });
 
-  const isRendered = panelState !== 'closed';
-  const statusConfig = getStatusConfig(serverStatus);
-
-  useEffect(() => {
-    messagesRef.current = messages;
-  }, [messages]);
-
-  useEffect(() => {
-    return () => {
-      if (closeTimerRef.current) {
-        window.clearTimeout(closeTimerRef.current);
-      }
-    };
-  }, []);
-
+  /* ─── Open / Close ─── */
   const openChat = useCallback(() => {
-    if (panelState !== 'closed') return;
-    setPanelState('opening');
+    if (isOpen) return;
+    // Lock scroll
+    scrollLockRef.current = {
+      body: document.body.style.overflow,
+      html: document.documentElement.style.overflow,
+      overscroll: document.body.style.overscrollBehavior,
+    };
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overscrollBehavior = 'none';
+
+    setIsOpen(true);
     requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        setPanelState('open');
-      });
+      requestAnimationFrame(() => setIsVisible(true));
     });
-  }, [panelState]);
+  }, [isOpen]);
 
   const closeChat = useCallback(() => {
-    if (panelState === 'closed' || panelState === 'closing') return;
-    setPanelState('closing');
+    setIsVisible(false);
+    setTimeout(() => {
+      setIsOpen(false);
+      // Restore scroll
+      document.body.style.overflow = scrollLockRef.current.body;
+      document.documentElement.style.overflow = scrollLockRef.current.html;
+      document.body.style.overscrollBehavior = scrollLockRef.current.overscroll;
+    }, 350);
+  }, []);
 
-    if (closeTimerRef.current) {
-      window.clearTimeout(closeTimerRef.current);
-    }
+  /* ─── Auto-scroll to bottom ─── */
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, loading]);
 
-    closeTimerRef.current = window.setTimeout(() => {
-      setPanelState('closed');
-    }, OPEN_CLOSE_DURATION);
-  }, [panelState]);
-
-  const checkServerHealth = useCallback(async () => {
-    if (!isRendered) return;
-
+  /* ─── Health check ─── */
+  const checkConnection = useCallback(async () => {
     try {
-      const start = Date.now();
       const resp = await fetch(CHAT_URL, {
         method: 'POST',
         headers: {
@@ -151,169 +103,47 @@ export default function ChatBot() {
         },
         body: JSON.stringify({ healthCheck: true }),
       });
-      const elapsed = Date.now() - start;
-
-      if (!resp.ok) {
-        throw new Error('health_failed');
-      }
-
+      if (!resp.ok) throw new Error();
       const data = await resp.json();
-      const serverOk = Boolean(data.ok);
-      const serverTime = Number(data.responseTime || elapsed);
-
-      successHistory.current.push(serverOk);
-      if (successHistory.current.length > 10) successHistory.current.shift();
-
-      const successes = successHistory.current.filter(Boolean).length;
-      const total = successHistory.current.length;
-      const successRate = total > 0 ? successes / total : Number(serverOk);
-
-      let percent = 0;
-      if (serverOk) percent += 40;
-      if (serverTime < 2000) percent += 30;
-      else if (serverTime < 5000) percent += 15;
-      percent += Math.round(successRate * 30);
-
-      let level: ServerStatus['level'] = 'offline';
-      if (percent >= 90) level = 'excellent';
-      else if (percent >= 60) level = 'good';
-      else if (percent >= 20) level = 'weak';
-
-      setServerStatus({
-        level,
-        percent,
-        responseTime: serverTime,
-        lastCheck: new Date(),
-        successCount: successes,
-      });
+      const latency = data.responseTime || 999;
+      let strength: number;
+      if (latency < 200) strength = 100;
+      else if (latency < 500) strength = 90;
+      else if (latency < 1000) strength = 75;
+      else if (latency < 2000) strength = 60;
+      else strength = 40;
+      setConnectionStrength(strength);
+      setConnectionLabel(
+        strength >= 90 ? 'متصل بالخادم' : strength >= 70 ? 'اتصال جيد' : strength >= 50 ? 'اتصال ضعيف' : 'اتصال ضعيف جداً',
+      );
     } catch {
-      successHistory.current.push(false);
-      if (successHistory.current.length > 10) successHistory.current.shift();
-      setServerStatus((prev) => ({
-        ...prev,
-        level: 'offline',
-        percent: 0,
-        lastCheck: new Date(),
-      }));
+      setConnectionStrength(0);
+      setConnectionLabel('غير متصل');
     }
-  }, [isRendered]);
+  }, []);
 
   useEffect(() => {
-    if (!isRendered) return;
+    if (!isOpen) return;
+    checkConnection();
+    const interval = setInterval(checkConnection, 30_000);
+    return () => clearInterval(interval);
+  }, [isOpen, checkConnection]);
 
-    checkServerHealth();
-    const interval = window.setInterval(checkServerHealth, 30000);
+  /* ─── Connection color ─── */
+  function getConnectionColor() {
+    if (connectionStrength >= 90) return '#4caf50';
+    if (connectionStrength >= 60) return '#ff9800';
+    if (connectionStrength > 0) return '#f44336';
+    return '#555';
+  }
 
-    return () => {
-      window.clearInterval(interval);
-    };
-  }, [isRendered, checkServerHealth]);
-
-  useEffect(() => {
-    if (!isRendered) return;
-
-    const previousBodyOverflow = document.body.style.overflow;
-    const previousHtmlOverflow = document.documentElement.style.overflow;
-    const previousOverscroll = document.body.style.overscrollBehavior;
-
-    document.body.style.overflow = 'hidden';
-    document.body.style.overscrollBehavior = 'none';
-    document.documentElement.style.overflow = 'hidden';
-
-    return () => {
-      document.body.style.overflow = previousBodyOverflow;
-      document.body.style.overscrollBehavior = previousOverscroll;
-      document.documentElement.style.overflow = previousHtmlOverflow;
-    };
-  }, [isRendered]);
-
-  useEffect(() => {
-    if (!isRendered) {
-      setViewportHeight('100dvh');
-      setViewportTop('0px');
-      return;
-    }
-
-    const vv = window.visualViewport;
-
-    const updateViewport = () => {
-      const height = vv ? Math.round(vv.height) : window.innerHeight;
-      const top = vv ? Math.round(vv.offsetTop) : 0;
-
-      setViewportHeight(`${height}px`);
-      setViewportTop(`${top}px`);
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-    };
-
-    updateViewport();
-
-    if (vv) {
-      vv.addEventListener('resize', updateViewport);
-      vv.addEventListener('scroll', updateViewport);
-    } else {
-      window.addEventListener('resize', updateViewport);
-    }
-
-    return () => {
-      if (vv) {
-        vv.removeEventListener('resize', updateViewport);
-        vv.removeEventListener('scroll', updateViewport);
-      } else {
-        window.removeEventListener('resize', updateViewport);
-      }
-    };
-  }, [isRendered]);
-
-  useLayoutEffect(() => {
-    if (!isRendered) return;
-
-    const updateLayout = () => {
-      setHeaderHeight(headerRef.current?.offsetHeight ?? 88);
-      setFooterHeight(footerRef.current?.offsetHeight ?? 96);
-    };
-
-    updateLayout();
-
-    if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', updateLayout);
-      return () => window.removeEventListener('resize', updateLayout);
-    }
-
-    const observer = new ResizeObserver(updateLayout);
-    if (headerRef.current) observer.observe(headerRef.current);
-    if (footerRef.current) observer.observe(footerRef.current);
-
-    return () => {
-      observer.disconnect();
-    };
-  }, [isRendered, messages.length, loading]);
-
-  useEffect(() => {
-    if (!isRendered || panelState !== 'open') return;
-
-    const prefersCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
-    if (!prefersCoarsePointer) {
-      window.setTimeout(() => inputRef.current?.focus(), 80);
-    }
-  }, [isRendered, panelState]);
-
-  useEffect(() => {
-    const container = scrollRef.current;
-    if (!container) return;
-
-    requestAnimationFrame(() => {
-      container.scrollTop = container.scrollHeight;
-    });
-  }, [messages, loading, headerHeight, footerHeight, viewportHeight]);
-
-  const handleRate = useCallback(async (msgIndex: number, rating: 0 | 1) => {
-    const msg = messagesRef.current[msgIndex];
-    if (!msg?.logId || msg.rating === 0 || msg.rating === 1) return;
-
-    setMessages((prev) => prev.map((item, index) => (
-      index === msgIndex ? { ...item, rating } : item
-    )));
-
+  /* ─── Rate message ─── */
+  const handleRate = useCallback(async (msgId: number, rating: 0 | 1) => {
+    setMessages((prev) =>
+      prev.map((m) => (m.id === msgId && m.logId ? { ...m, rating } : m)),
+    );
+    const msg = messages.find((m) => m.id === msgId);
+    if (!msg?.logId) return;
     try {
       await fetch(CHAT_URL, {
         method: 'POST',
@@ -324,41 +154,32 @@ export default function ChatBot() {
         body: JSON.stringify({ action: 'rate', logId: msg.logId, rating }),
       });
     } catch {
-      setMessages((prev) => prev.map((item, index) => (
-        index === msgIndex ? { ...item, rating: null } : item
-      )));
+      setMessages((prev) =>
+        prev.map((m) => (m.id === msgId ? { ...m, rating: null } : m)),
+      );
     }
-  }, []);
+  }, [messages]);
 
-  const fetchLatestLogId = useCallback(async (): Promise<number | null> => {
-    try {
-      await new Promise((resolve) => window.setTimeout(resolve, 500));
-      const { supabase } = await import('@/integrations/supabase/client');
-      const { data } = await (supabase as any)
-        .from('chat_logs')
-        .select('id')
-        .eq('session_id', sessionIdRef.current)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .single();
+  /* ─── Send message ─── */
+  const handleSend = useCallback(async (overrideText?: string) => {
+    const text = (overrideText ?? input).trim();
+    if (!text || loading) return;
 
-      return data?.id ?? null;
-    } catch {
-      return null;
-    }
-  }, []);
+    const userMsg: Message = { id: Date.now(), text, sender: 'user', time: getTime() };
+    const searchingId = Date.now() + 1;
 
-  const sendMessage = useCallback(async (text: string) => {
-    const trimmed = text.trim();
-    if (!trimmed || loading) return;
-
-    const userMsg: Msg = { role: 'user', content: trimmed };
-    const history = [...messagesRef.current, userMsg];
-    let assistantSoFar = '';
-
-    setMessages(history);
+    setMessages((prev) => [
+      ...prev,
+      userMsg,
+      { id: searchingId, text: 'جاري البحث في الاشتراك...', sender: 'bot', time: getTime(), isSearching: true },
+    ]);
     setInput('');
     setLoading(true);
+
+    // Build conversation history for AI
+    const history = [...messages, userMsg]
+      .filter((m) => !m.isSearching)
+      .map((m) => ({ role: m.sender === 'user' ? 'user' : 'assistant', content: m.text }));
 
     try {
       const resp = await fetch(CHAT_URL, {
@@ -368,7 +189,7 @@ export default function ChatBot() {
           Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
         },
         body: JSON.stringify({
-          messages: history.map((message) => ({ role: message.role, content: message.content })),
+          messages: history,
           sessionId: sessionIdRef.current,
           userId: null,
         }),
@@ -379,357 +200,527 @@ export default function ChatBot() {
         throw new Error(err.error || `خطأ ${resp.status}`);
       }
 
-      successHistory.current.push(true);
-      if (successHistory.current.length > 10) successHistory.current.shift();
-
       const contentType = resp.headers.get('content-type') || '';
 
       if (contentType.includes('application/json')) {
+        // Non-streaming response
         const data = await resp.json();
         setMessages((prev) => [
-          ...prev,
+          ...prev.filter((m) => m.id !== searchingId),
           {
-            role: 'assistant',
-            content: data.reply || 'عذراً، لم أتمكن من الرد.',
+            id: Date.now() + 2,
+            text: data.reply || 'عذراً، لم أتمكن من الرد.',
+            sender: 'bot',
+            time: getTime(),
             logId: data.logId || null,
             rating: null,
           },
         ]);
-        return;
-      }
+      } else if (resp.body) {
+        // Streaming response
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let fullText = '';
+        let streamDone = false;
+        let streamLogId: number | null = null;
+        const botMsgId = Date.now() + 2;
 
-      if (!resp.body) {
-        throw new Error('No stream body');
-      }
+        // Remove searching indicator, add empty bot message
+        setMessages((prev) => [
+          ...prev.filter((m) => m.id !== searchingId),
+          { id: botMsgId, text: '', sender: 'bot', time: getTime(), logId: null, rating: null },
+        ]);
 
-      const reader = resp.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-      let streamDone = false;
+        while (!streamDone) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
 
-      const upsertAssistantMessage = (chunk: string) => {
-        assistantSoFar += chunk;
-        const nextContent = assistantSoFar;
+          let idx = buffer.indexOf('\n');
+          while (idx !== -1) {
+            let line = buffer.slice(0, idx);
+            buffer = buffer.slice(idx + 1);
+            if (line.endsWith('\r')) line = line.slice(0, -1);
 
-        setMessages((prev) => {
-          const last = prev[prev.length - 1];
-          if (last?.role === 'assistant') {
-            return prev.map((item, index) => (
-              index === prev.length - 1 ? { ...item, content: nextContent } : item
-            ));
-          }
-
-          return [...prev, { role: 'assistant', content: nextContent, logId: null, rating: null }];
-        });
-      };
-
-      while (!streamDone) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-
-        let indexOfLineBreak = buffer.indexOf('\n');
-        while (indexOfLineBreak !== -1) {
-          let line = buffer.slice(0, indexOfLineBreak);
-          buffer = buffer.slice(indexOfLineBreak + 1);
-          if (line.endsWith('\r')) line = line.slice(0, -1);
-
-          if (line.startsWith('data: ')) {
-            const json = line.slice(6).trim();
-            if (json === '[DONE]') {
-              streamDone = true;
-              break;
+            if (line.startsWith('data: ')) {
+              const json = line.slice(6).trim();
+              if (json === '[DONE]') {
+                streamDone = true;
+                break;
+              }
+              try {
+                const parsed = JSON.parse(json);
+                // Check for logId event from our custom SSE
+                if (parsed.logId !== undefined) {
+                  streamLogId = parsed.logId;
+                } else {
+                  const content = parsed.choices?.[0]?.delta?.content;
+                  if (content) {
+                    fullText += content;
+                    const snapshot = fullText;
+                    setMessages((prev) =>
+                      prev.map((m) => (m.id === botMsgId ? { ...m, text: snapshot } : m)),
+                    );
+                  }
+                }
+              } catch {
+                // partial json, ignore
+              }
             }
-
-            try {
-              const parsed = JSON.parse(json);
-              const content = parsed.choices?.[0]?.delta?.content;
-              if (content) upsertAssistantMessage(content);
-            } catch {
-              // ignore partial json frames
-            }
+            idx = buffer.indexOf('\n');
           }
+        }
 
-          indexOfLineBreak = buffer.indexOf('\n');
+        if (!fullText) {
+          setMessages((prev) =>
+            prev.map((m) => (m.id === botMsgId ? { ...m, text: 'عذراً، لم أتمكن من الرد.' } : m)),
+          );
+        }
+
+        // Attach logId
+        if (streamLogId) {
+          setMessages((prev) =>
+            prev.map((m) => (m.id === botMsgId ? { ...m, logId: streamLogId } : m)),
+          );
         }
       }
-
-      if (!assistantSoFar) {
-        setMessages((prev) => [
-          ...prev,
-          { role: 'assistant', content: 'عذراً، لم أتمكن من الرد.', logId: null, rating: null },
-        ]);
-      }
-
-      const logId = await fetchLatestLogId();
-      if (logId) {
-        setMessages((prev) => prev.map((item, index) => (
-          index === prev.length - 1 && item.role === 'assistant' ? { ...item, logId } : item
-        )));
-      }
-    } catch (error: any) {
-      successHistory.current.push(false);
-      if (successHistory.current.length > 10) successHistory.current.shift();
+    } catch (err: any) {
       setMessages((prev) => [
-        ...prev,
-        { role: 'assistant', content: `⚠️ ${error.message || 'حدث خطأ'}` },
+        ...prev.filter((m) => m.id !== searchingId),
+        { id: Date.now() + 2, text: `⚠️ ${err.message || 'تعذّر الاتصال بالخادم.'}`, sender: 'bot', time: getTime() },
       ]);
+      setConnectionStrength(0);
+      setConnectionLabel('غير متصل');
     } finally {
       setLoading(false);
     }
-  }, [fetchLatestLogId, loading]);
+  }, [input, loading, messages]);
 
-  const chatPanel = isRendered
-    ? createPortal(
-        <div
-          className="fixed inset-x-0 z-[9999] overflow-hidden bg-background"
-          dir="rtl"
-          style={{
-            top: viewportTop,
-            height: viewportHeight,
-            maxHeight: viewportHeight,
-            transform: panelState === 'open' ? 'translateY(0)' : 'translateY(100%)',
-            transition: `transform ${OPEN_CLOSE_DURATION}ms cubic-bezier(0.32, 0.72, 0, 1), height 120ms ease, top 120ms ease`,
-            willChange: 'transform, height, top',
-          }}
-        >
-          <div
-            className="absolute inset-0 bg-background"
+  /* ═══════════ Floating Button ═══════════ */
+  if (!isOpen) {
+    return (
+      <button
+        onClick={openChat}
+        aria-label="فتح المحادثة"
+        style={{
+          position: 'fixed',
+          bottom: '20px',
+          left: '20px',
+          zIndex: 50,
+          width: '56px',
+          height: '56px',
+          borderRadius: '50%',
+          background: 'linear-gradient(135deg, #e91e8c, #c2185b)',
+          border: 'none',
+          color: '#fff',
+          fontSize: '24px',
+          cursor: 'pointer',
+          boxShadow: '0 4px 20px rgba(233,30,140,0.4)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          transition: 'transform 0.2s, box-shadow 0.2s',
+        }}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.transform = 'scale(1.1)';
+          e.currentTarget.style.boxShadow = '0 6px 25px rgba(233,30,140,0.5)';
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.transform = 'scale(1)';
+          e.currentTarget.style.boxShadow = '0 4px 20px rgba(233,30,140,0.4)';
+        }}
+      >
+        <span style={{ position: 'relative' }}>
+          ✦
+          <span
             style={{
-              backgroundImage: 'linear-gradient(180deg, hsl(var(--card)), hsl(var(--background)))',
+              position: 'absolute',
+              top: '-4px',
+              right: '-6px',
+              width: '10px',
+              height: '10px',
+              borderRadius: '50%',
+              background: '#4caf50',
+              animation: 'pulse 2s infinite',
             }}
           />
+        </span>
+      </button>
+    );
+  }
 
-          <div
-            ref={headerRef}
-            className="fixed inset-x-0 z-30 border-b border-border bg-card/95 backdrop-blur"
-            style={{ top: viewportTop }}
-          >
-            <div className="px-3 pt-[env(safe-area-inset-top,0px)]">
-              <div className="flex items-center gap-2 py-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/15 text-primary">
-                  <Sparkles className="h-4 w-4" />
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold leading-tight text-foreground">مساعد سوبريم</p>
-                </div>
-
-                <TooltipProvider delayDuration={200}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        className="flex items-center gap-1 rounded-full bg-secondary px-2 py-1 text-[10px] text-secondary-foreground"
-                      >
-                        <span className={`inline-block h-2 w-2 rounded-full ${statusConfig.dotClass} ${statusConfig.pulse ? 'animate-pulse' : ''}`} />
-                        <span className="whitespace-nowrap">{statusConfig.label}</span>
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom" className="max-w-[220px] text-xs" dir="rtl">
-                      <div className="space-y-1">
-                        <p>حالة الخادم: <strong>{statusConfig.label}</strong></p>
-                        <p>زمن الاستجابة: <strong>{serverStatus.responseTime}ms</strong></p>
-                        <p>آخر فحص: <strong>{serverStatus.lastCheck.toLocaleTimeString('ar-SA')}</strong></p>
-                        <p>الطلبات الناجحة: <strong>{serverStatus.successCount}/{successHistory.current.length}</strong></p>
-                      </div>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-
-                <button
-                  type="button"
-                  onClick={closeChat}
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary text-secondary-foreground transition-colors hover:bg-muted"
-                  aria-label="إغلاق"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+  /* ═══════════ Full-screen Chat Portal ═══════════ */
+  return createPortal(
+    <div
+      dir="rtl"
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 9999,
+      }}
+    >
+      {/* 100dvh container — shrinks with keyboard automatically */}
+      <div
+        style={{
+          width: '100%',
+          maxWidth: '480px',
+          height: '100dvh',
+          margin: '0 auto',
+          display: 'flex',
+          flexDirection: 'column',
+          background: '#0f0f0f',
+          transform: isVisible ? 'translateY(0)' : 'translateY(100%)',
+          transition: 'transform 0.35s cubic-bezier(0.4, 0, 0.2, 1)',
+          overflow: 'hidden',
+        }}
+      >
+        {/* ─── HEADER ─── */}
+        <div
+          style={{
+            flexShrink: 0,
+            padding: '14px 20px',
+            paddingTop: 'calc(14px + env(safe-area-inset-top))',
+            background: 'linear-gradient(135deg, #e91e8c 0%, #c2185b 100%)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            boxShadow: '0 2px 20px rgba(233,30,140,0.35)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div
+              style={{
+                width: '42px',
+                height: '42px',
+                borderRadius: '50%',
+                background: 'rgba(255,255,255,0.2)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '22px',
+              }}
+            >
+              ✦
+            </div>
+            <div>
+              <div style={{ color: '#fff', fontWeight: 700, fontSize: '16px' }}>مساعد سوبريم الذكي</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginTop: '2px' }}>
+                <div
+                  style={{
+                    width: '7px',
+                    height: '7px',
+                    borderRadius: '50%',
+                    background: getConnectionColor(),
+                    boxShadow: connectionStrength > 0 ? `0 0 6px ${getConnectionColor()}` : 'none',
+                    animation: connectionStrength > 0 ? 'chatPulse 2s infinite' : 'none',
+                  }}
+                />
+                <span style={{ color: 'rgba(255,255,255,0.9)', fontSize: '11px', fontWeight: 500 }}>
+                  {connectionLabel} <span style={{ fontWeight: 700 }}>{connectionStrength}%</span>
+                </span>
               </div>
             </div>
           </div>
-
-          <div
-            ref={scrollRef}
-            className="absolute inset-x-0 overflow-y-auto overscroll-contain px-4"
+          <button
+            onClick={closeChat}
             style={{
-              top: `${headerHeight}px`,
-              bottom: `${footerHeight}px`,
-              WebkitOverflowScrolling: 'touch',
+              background: 'rgba(255,255,255,0.2)',
+              border: 'none',
+              borderRadius: '50%',
+              width: '38px',
+              height: '38px',
+              color: '#fff',
+              fontSize: '18px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
-            <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-end py-4">
-              <div className="space-y-4">
-                {messages.map((message, index) => (
-                  <div key={`${message.role}-${index}`}>
-                    <div className={`flex gap-2.5 ${message.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
-                      <div
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                          message.role === 'user' ? 'bg-primary/15 text-primary' : 'bg-muted text-primary'
-                        }`}
-                      >
-                        {message.role === 'user' ? <User className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
-                      </div>
+            ✕
+          </button>
+        </div>
 
-                      <div
-                        className={`max-w-[84%] rounded-2xl px-4 py-2.5 ${
-                          message.role === 'user'
-                            ? 'rounded-tr-sm bg-primary text-primary-foreground'
-                            : 'rounded-tl-sm bg-muted text-foreground'
-                        }`}
-                        style={{ fontSize: '15px', lineHeight: 1.7 }}
-                      >
-                        {message.role === 'assistant' ? (
-                          <div className="prose prose-sm max-w-none text-foreground [&>p]:m-0 [&>ul]:my-1 [&>ol]:my-1">
-                            <ReactMarkdown>{message.content}</ReactMarkdown>
-                          </div>
-                        ) : (
-                          message.content
-                        )}
-                      </div>
-                    </div>
+        {/* ─── SUGGESTIONS ─── */}
+        <div
+          style={{
+            flexShrink: 0,
+            padding: '10px 16px',
+            display: 'flex',
+            gap: '8px',
+            overflowX: 'auto',
+            background: '#181818',
+            borderBottom: '1px solid #2a2a2a',
+            scrollbarWidth: 'none',
+          }}
+        >
+          {SUGGESTIONS.map((s) => (
+            <button
+              key={s}
+              onClick={() => handleSend(s)}
+              disabled={loading}
+              style={{
+                whiteSpace: 'nowrap',
+                padding: '6px 14px',
+                borderRadius: '20px',
+                border: '1px solid rgba(233,30,140,0.6)',
+                background: 'rgba(233,30,140,0.08)',
+                color: '#e91e8c',
+                fontSize: '12px',
+                cursor: loading ? 'default' : 'pointer',
+                flexShrink: 0,
+              }}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
 
-                    {message.role === 'assistant' && containsWhatsAppRef(message.content) && (
-                      <div className="mr-10 mt-2">
-                        <a
-                          href={WA_LINK}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 rounded-lg bg-success px-4 py-2 text-sm font-bold text-success-foreground transition-all hover:bg-success/90"
-                        >
-                          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
-                          </svg>
-                          انتقل إلى الواتساب
-                        </a>
+        {/* ─── MESSAGES AREA ─── */}
+        <div
+          style={{
+            flex: 1,
+            overflowY: 'auto',
+            padding: '16px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '10px',
+            scrollbarWidth: 'thin',
+            scrollbarColor: '#2a2a2a transparent',
+            WebkitOverflowScrolling: 'touch',
+          }}
+        >
+          {messages.map((msg) => (
+            <div key={msg.id}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: msg.sender === 'user' ? 'flex-start' : 'flex-end',
+                  animation: 'chatFadeIn 0.25s ease forwards',
+                }}
+              >
+                <div style={{ maxWidth: '78%', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  {/* Message bubble */}
+                  <div
+                    style={{
+                      padding: '10px 14px',
+                      borderRadius: msg.sender === 'user' ? '18px 18px 18px 4px' : '18px 18px 4px 18px',
+                      background:
+                        msg.sender === 'user'
+                          ? '#272727'
+                          : msg.isSearching
+                            ? 'rgba(233,30,140,0.1)'
+                            : 'linear-gradient(135deg, #e91e8c, #c2185b)',
+                      color: msg.isSearching ? '#e91e8c' : '#fff',
+                      fontSize: '15px',
+                      lineHeight: 1.6,
+                      border: msg.isSearching ? '1px solid rgba(233,30,140,0.25)' : 'none',
+                      whiteSpace: 'pre-wrap',
+                    }}
+                  >
+                    {msg.isSearching ? (
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span>🔍</span>
+                        {msg.text}
+                        <span style={{ animation: 'chatBlink 1s infinite' }}>●●●</span>
+                      </span>
+                    ) : msg.sender === 'bot' ? (
+                      <div className="prose prose-sm prose-invert max-w-none [&>p]:m-0 [&>ul]:my-1 [&>ol]:my-1">
+                        <ReactMarkdown>{msg.text}</ReactMarkdown>
+                      </div>
+                    ) : (
+                      msg.text
+                    )}
+                    {!msg.isSearching && (
+                      <div style={{ fontSize: '10px', color: 'rgba(255,255,255,0.4)', marginTop: '4px', textAlign: 'left' }}>
+                        {msg.time}
                       </div>
                     )}
+                  </div>
 
-                    {message.role === 'assistant' && index > 0 && !loading && message.logId && (
-                      <div className="mr-10 mt-1.5 flex items-center gap-1">
-                        {message.rating === null || message.rating === undefined ? (
-                          <>
-                            <button
-                              onClick={() => handleRate(index, 1)}
-                              className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-success/20 hover:text-success"
-                              title="مفيد"
-                            >
-                              <ThumbsUp className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              onClick={() => handleRate(index, 0)}
-                              className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/20 hover:text-destructive"
-                              title="غير مفيد"
-                            >
-                              <ThumbsDown className="h-3.5 w-3.5" />
-                            </button>
-                          </>
-                        ) : (
-                          <span
-                            className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs ${
-                              message.rating === 1 ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive'
-                            }`}
+                  {/* WhatsApp button */}
+                  {msg.sender === 'bot' && !msg.isSearching && containsWhatsAppRef(msg.text) && (
+                    <a
+                      href={WA_LINK}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        padding: '8px 16px',
+                        borderRadius: '10px',
+                        background: '#25d366',
+                        color: '#fff',
+                        fontSize: '13px',
+                        fontWeight: 700,
+                        textDecoration: 'none',
+                        alignSelf: 'flex-end',
+                        marginTop: '4px',
+                      }}
+                    >
+                      💬 انتقل إلى الواتساب
+                    </a>
+                  )}
+
+                  {/* Rating buttons */}
+                  {msg.sender === 'bot' && !msg.isSearching && msg.logId && !loading && (
+                    <div style={{ display: 'flex', gap: '4px', justifyContent: 'flex-end', marginTop: '2px' }}>
+                      {msg.rating === null || msg.rating === undefined ? (
+                        <>
+                          <button
+                            onClick={() => handleRate(msg.id, 1)}
+                            style={{
+                              width: '28px',
+                              height: '28px',
+                              borderRadius: '50%',
+                              border: 'none',
+                              background: 'transparent',
+                              color: '#666',
+                              cursor: 'pointer',
+                              fontSize: '14px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                            title="مفيد"
                           >
-                            {message.rating === 1 ? <ThumbsUp className="h-3 w-3" /> : <ThumbsDown className="h-3 w-3" />}
-                            {message.rating === 1 ? 'شكراً!' : 'نأسف لذلك'}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                ))}
+                            👍
+                          </button>
+                          <button
+                            onClick={() => handleRate(msg.id, 0)}
+                            style={{
+                              width: '28px',
+                              height: '28px',
+                              borderRadius: '50%',
+                              border: 'none',
+                              background: 'transparent',
+                              color: '#666',
+                              cursor: 'pointer',
+                              fontSize: '14px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                            title="غير مفيد"
+                          >
+                            👎
+                          </button>
+                        </>
+                      ) : (
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            color: msg.rating === 1 ? '#4caf50' : '#f44336',
+                            padding: '2px 8px',
+                            borderRadius: '12px',
+                            background: msg.rating === 1 ? 'rgba(76,175,80,0.1)' : 'rgba(244,67,54,0.1)',
+                          }}
+                        >
+                          {msg.rating === 1 ? '👍 شكراً!' : '👎 نأسف لذلك'}
+                        </span>
+                      )}
+                    </div>
+                  )}
 
-                {loading && (
-                  <div className="flex gap-2.5">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-primary">
-                      <Sparkles className="h-4 w-4 animate-pulse" />
+                  {/* Accuracy note */}
+                  {msg.sender === 'bot' && !msg.isSearching && msg.text.length > 20 && (
+                    <div style={{ fontSize: '10px', color: '#484848', textAlign: 'right', paddingRight: '4px' }}>
+                      ⚠️ قد تحتوي الردود على نسبة خطأ
                     </div>
-                    <div className="flex items-center gap-2 rounded-2xl rounded-tl-sm bg-muted px-4 py-2.5">
-                      <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                      <span className="text-sm text-muted-foreground">جاري البحث في الخادم...</span>
-                    </div>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             </div>
-          </div>
+          ))}
+          <div ref={messagesEndRef} />
+        </div>
 
-          <div
-            ref={footerRef}
-            className="absolute inset-x-0 bottom-0 z-20 border-t border-border bg-card/95 backdrop-blur"
-            style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
-          >
-            <div className="mx-auto flex w-full max-w-3xl flex-col px-3 pb-2 pt-2">
-              {messages.length <= 1 && (
-                <div className="mb-2 flex flex-wrap gap-1.5">
-                  {QUICK_QUESTIONS.map((question) => (
-                    <button
-                      key={question}
-                      onClick={() => sendMessage(question)}
-                      className="rounded-full border border-border bg-secondary px-3 py-1.5 text-xs text-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
-                    >
-                      {question}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  sendMessage(input);
-                }}
-                className="flex items-end gap-2"
-              >
-                <input
-                  ref={inputRef}
-                  value={input}
-                  onChange={(event) => setInput(event.target.value)}
-                  onFocus={() => {
-                    requestAnimationFrame(() => {
-                      const container = scrollRef.current;
-                      if (container) {
-                        container.scrollTop = container.scrollHeight;
-                      }
-                    });
-                  }}
-                  placeholder="اسأل عن فيلم أو قناة"
-                  disabled={loading}
-                  className="min-h-11 flex-1 rounded-xl border border-border bg-muted/60 px-3 py-2 text-[16px] text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-primary"
-                />
-                <Button
-                  type="submit"
-                  size="icon"
-                  disabled={!input.trim() || loading}
-                  className="h-11 w-11 shrink-0 rounded-xl"
-                >
-                  <Send className="h-4 w-4 rotate-180" />
-                </Button>
-              </form>
-            </div>
-          </div>
-        </div>,
-        document.body,
-      )
-    : null;
-
-  return (
-    <>
-      {!isRendered && (
-        <button
-          onClick={openChat}
-          className="fixed bottom-5 left-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-all hover:scale-110 hover:shadow-xl hover:shadow-primary/40 active:scale-95"
-          aria-label="فتح المحادثة"
+        {/* ─── INPUT BAR ─── */}
+        <div
+          style={{
+            flexShrink: 0,
+            padding: '10px 16px',
+            paddingBottom: 'calc(10px + env(safe-area-inset-bottom))',
+            background: '#181818',
+            borderTop: '1px solid #2a2a2a',
+            display: 'flex',
+            gap: '10px',
+            alignItems: 'center',
+          }}
         >
-          <div className="relative">
-            <Sparkles className="h-6 w-6" />
-            <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-success animate-pulse" />
-          </div>
-        </button>
-      )}
+          <input
+            ref={inputRef}
+            type="text"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+            placeholder="اسأل عن أي فيلم أو قناة..."
+            disabled={loading}
+            style={{
+              flex: 1,
+              background: '#272727',
+              border: '2px solid transparent',
+              borderRadius: '24px',
+              padding: '11px 18px',
+              color: '#fff',
+              fontSize: '16px',
+              outline: 'none',
+              direction: 'rtl',
+              transition: 'border-color 0.2s',
+            }}
+            onFocus={(e) => {
+              (e.target as HTMLInputElement).style.borderColor = '#e91e8c';
+            }}
+            onBlur={(e) => {
+              (e.target as HTMLInputElement).style.borderColor = 'transparent';
+            }}
+          />
+          <button
+            onClick={() => handleSend()}
+            disabled={!input.trim() || loading}
+            style={{
+              width: '46px',
+              height: '46px',
+              borderRadius: '50%',
+              background: input.trim() ? 'linear-gradient(135deg, #e91e8c, #c2185b)' : '#2a2a2a',
+              border: 'none',
+              color: input.trim() ? '#fff' : '#555',
+              fontSize: '18px',
+              cursor: input.trim() ? 'pointer' : 'default',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+              transition: 'all 0.2s',
+              boxShadow: input.trim() ? '0 4px 15px rgba(233,30,140,0.4)' : 'none',
+            }}
+          >
+            ➤
+          </button>
+        </div>
+      </div>
 
-      {chatPanel}
-    </>
+      <style>{`
+        @keyframes chatPulse {
+          0%, 100% { opacity: 1; transform: scale(1); }
+          50% { opacity: 0.55; transform: scale(0.8); }
+        }
+        @keyframes chatFadeIn {
+          from { opacity: 0; transform: translateY(8px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes chatBlink {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.2; }
+        }
+        @keyframes pulse {
+          0%, 100% { opacity: 1; transform: scale(1); }
+          50% { opacity: 0.55; transform: scale(0.8); }
+        }
+      `}</style>
+    </div>,
+    document.body,
   );
 }
