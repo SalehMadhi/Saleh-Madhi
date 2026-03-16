@@ -1278,8 +1278,32 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* ═══ CHATBOT ANALYTICS ═══ */}
-        {tab === "chatbot" && <ChatAnalytics />}
+        {/* ═══ CHATBOT ═══ */}
+        {tab === "chatbot" && (
+          <div className="space-y-6">
+            {/* Sub-tabs */}
+            <div className="flex gap-2 border-b border-border/30 pb-2">
+              <Button
+                variant={chatbotSubTab === 'analytics' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => setChatbotSubTab('analytics')}
+                className="gap-1"
+              >
+                <BarChart3 className="h-3.5 w-3.5" /> التحليلات
+              </Button>
+              <Button
+                variant={chatbotSubTab === 'settings' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => setChatbotSubTab('settings')}
+                className="gap-1"
+              >
+                <Settings className="h-3.5 w-3.5" /> الإعدادات
+              </Button>
+            </div>
+            {chatbotSubTab === 'analytics' && <ChatAnalytics />}
+            {chatbotSubTab === 'settings' && <ChatbotSettings getToken={getToken} />}
+          </div>
+        )}
 
         {/* ═══ WEBHOOK LOGS ═══ */}
         {tab === "logs" && (
