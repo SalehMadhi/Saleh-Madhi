@@ -164,16 +164,30 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
+    // Load settings from DB
+    const settings = await loadSettings();
+    if (settings && !settings.is_active) {
+      return new Response(JSON.stringify({ reply: 'الشاتبوت غير متاح حالياً. تواصل مع الدعم.' }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const systemPrompt = settings?.system_prompt || 'أنت مساعد سوبريم الذكي، مساعد متخصص لخدمة اشتراكات IPTV.';
+    const modelName = settings?.model || 'google/gemini-2.5-flash';
+    const maxHistory = settings?.max_history || 10;
+
     const userQuestion = messages?.filter((m: any) => m.role === 'user').pop()?.content || '';
     const startTime = Date.now();
 
-    const allMessages = [{ role: "system", content: SYSTEM_PROMPT }, ...messages];
+    // Trim history to max_history
+    const trimmedMessages = messages.slice(-maxHistory * 2);
+    const allMessages = [{ role: "system", content: systemPrompt }, ...trimmedMessages];
 
     // First AI call with tools
     const firstResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: "google/gemini-2.5-flash", messages: allMessages, tools, tool_choice: "auto", stream: false }),
+      body: JSON.stringify({ model: modelName, messages: allMessages, tools, tool_choice: "auto", stream: false }),
     });
 
     if (!firstResponse.ok) {
