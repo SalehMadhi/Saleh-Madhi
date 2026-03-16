@@ -21,6 +21,7 @@ const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
 import CountryPhoneInput, { ALL_COUNTRY_CODES } from '@/components/CountryPhoneInput';
 import ChatAnalytics from '@/components/ChatAnalytics';
+import ChatbotSettings from '@/components/ChatbotSettings';
 
 interface Order {
   id: string;
