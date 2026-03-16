@@ -40,15 +40,6 @@ const BankTransferCheckout: React.FC<BankTransferCheckoutProps> = ({ open, onOpe
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [countryCode, setCountryCode] = useState('+966');
-
-  // If customer is logged in, skip info step and pre-fill data
-  useEffect(() => {
-    if (open && isLoggedIn && customer) {
-      setName(customer.name);
-      setPhone(customer.phone);
-      setStep('info'); // Will auto-submit below
-    }
-  }, [open, isLoggedIn, customer]);
   const [loading, setLoading] = useState(false);
   const [orderId, setOrderId] = useState<string | null>(null);
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
@@ -56,38 +47,30 @@ const BankTransferCheckout: React.FC<BankTransferCheckoutProps> = ({ open, onOpe
   const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  if (!plan) return null;
-
-  const resetForm = () => {
-    setStep('info');
-    setName('');
-    setPhone('');
-    setCountryCode('+966');
-    setOrderId(null);
-    setOrderNumber(null);
-    setReceiptFile(null);
-    setReceiptPreview(null);
-  };
-
-  const handleClose = (open: boolean) => {
-    if (!open) resetForm();
-    onOpenChange(open);
-  };
-
-  // Auto-submit for logged-in customers
   const autoSubmitted = useRef(false);
+
+  // If customer is logged in, pre-fill data
   useEffect(() => {
-    if (open && isLoggedIn && customer && step === 'info' && !orderId && !autoSubmitted.current) {
+    if (open && isLoggedIn && customer) {
+      setName(customer.name);
+      setPhone(customer.phone);
+    }
+  }, [open, isLoggedIn, customer]);
+
+  // Auto-submit for logged-in customers (skip info step)
+  useEffect(() => {
+    if (open && isLoggedIn && customer && step === 'info' && !orderId && !autoSubmitted.current && plan) {
       autoSubmitted.current = true;
       submitOrder(customer.name, customer.phone, '+966');
     }
-  }, [open, isLoggedIn, customer, step, orderId]);
+  }, [open, isLoggedIn, customer, step, orderId, plan]);
 
   // Reset autoSubmitted on close
   useEffect(() => {
     if (!open) autoSubmitted.current = false;
   }, [open]);
+
+  if (!plan) return null;
 
   const submitOrder = async (orderName: string, orderPhone: string, orderCountryCode: string) => {
     setLoading(true);
