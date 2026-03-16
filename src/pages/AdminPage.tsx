@@ -896,9 +896,14 @@ export default function AdminPage() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="text-right">رقم الطلب</TableHead>
+                         <TableHead className="text-right">رقم الطلب</TableHead>
                         <TableHead className="text-right">العميل</TableHead>
                         <TableHead className="text-right">المنتج</TableHead>
+                        <TableHead className="text-right">المبلغ</TableHead>
+                        <TableHead className="text-right">الدفع</TableHead>
+                        <TableHead className="text-right">الحالة</TableHead>
+                        <TableHead className="text-right">التاريخ</TableHead>
+                        <TableHead></TableHead>
                         <TableHead className="text-right">المبلغ</TableHead>
                         <TableHead className="text-right">المدة</TableHead>
                         <TableHead className="text-right">الحالة</TableHead>
