@@ -135,6 +135,7 @@ export default function AdminPage() {
   const [authLoading, setAuthLoading] = useState(false);
 
   const [tab, setTab] = useState<Tab>("overview");
+  const [chatbotSubTab, setChatbotSubTab] = useState<'analytics' | 'settings'>('analytics');
   const [stats, setStats] = useState<Stats | null>(null);
   const [credit, setCredit] = useState<string>("...");
   const [orders, setOrders] = useState<Order[]>([]);
