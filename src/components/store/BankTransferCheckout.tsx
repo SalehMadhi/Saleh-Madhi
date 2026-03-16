@@ -70,6 +70,22 @@ const BankTransferCheckout: React.FC<BankTransferCheckoutProps> = ({ open, onOpe
     if (!open) autoSubmitted.current = false;
   }, [open]);
 
+  const resetForm = () => {
+    setStep('info');
+    setName('');
+    setPhone('');
+    setCountryCode('+966');
+    setOrderId(null);
+    setOrderNumber(null);
+    setReceiptFile(null);
+    setReceiptPreview(null);
+  };
+
+  const handleClose = (isOpen: boolean) => {
+    if (!isOpen) resetForm();
+    onOpenChange(isOpen);
+  };
+
   if (!plan) return null;
 
   const submitOrder = async (orderName: string, orderPhone: string, orderCountryCode: string) => {
