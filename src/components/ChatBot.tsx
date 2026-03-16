@@ -456,10 +456,10 @@ export default function ChatBot() {
           style={{
             flex: 1,
             overflowY: 'auto',
-            padding: '16px',
+            padding: '12px',
             display: 'flex',
             flexDirection: 'column',
-            gap: '10px',
+            gap: '8px',
             scrollbarWidth: 'thin',
             scrollbarColor: '#2a2a2a transparent',
             WebkitOverflowScrolling: 'touch',
