@@ -313,9 +313,12 @@ serve(async (req) => {
         }
 
         // Forward chunk but strip any [DONE] from upstream (we send our own)
-        const filtered = text.replace(/^data: \[DONE\]\s*$/gm, '').trim();
-        if (filtered) {
-          controller.enqueue(new TextEncoder().encode(filtered + '\n'));
+        // Preserve original SSE formatting to avoid losing characters
+        const lines = text.split('\n');
+        const filteredLines = lines.filter(line => line.trim() !== 'data: [DONE]');
+        const filtered = filteredLines.join('\n');
+        if (filtered.replace(/\s/g, '')) {
+          controller.enqueue(new TextEncoder().encode(filtered));
         }
       },
     });
