@@ -43,3 +43,6 @@ verify_jwt = false
 
 [functions.auto-approve-cron]
 verify_jwt = false
+
+[functions.football-matches]
+verify_jwt = false
