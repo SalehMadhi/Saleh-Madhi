@@ -1791,6 +1791,10 @@ export default function AdminPage() {
                     { l: "الجوال", v: selectedOrderDetail.customer_phone },
                     { l: "الباقة", v: selectedOrderDetail.product_name },
                     { l: "المبلغ", v: selectedOrderDetail.amount != null ? `${selectedOrderDetail.amount} ﷼` : "—" },
+                    { l: "وسيلة الدفع", v: (() => {
+                      const m: Record<string, string> = { bank_transfer: "تحويل بنكي", tamara: "تمارا", tabby: "تابي", apple_pay: "Apple Pay", mada: "مدى", visa: "فيزا" };
+                      return m[selectedOrderDetail.payment_method || ''] || selectedOrderDetail.payment_method || "—";
+                    })() },
                   ].map(({ l, v }) => (
                     <div key={l} className="flex items-center justify-between text-sm">
                       <span className="text-muted-foreground text-xs">{l}</span>
