@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -174,6 +174,8 @@ export default function AdminPage() {
   const [selectedOrderDetail, setSelectedOrderDetail] = useState<Order | null>(null);
   const [autoActivate, setAutoActivate] = useState(false);
   const [autoActivateLoading, setAutoActivateLoading] = useState(false);
+  const autoActivateRef = useRef(false);
+  const autoApproveTimersRef = useRef<Record<string, number>>({});
 
   // Create dialogs
   const [showCreateOrder, setShowCreateOrder] = useState(false);
@@ -276,7 +278,48 @@ export default function AdminPage() {
     }).catch(() => {});
   }, [isAdmin, apiFetch]);
 
-  // Realtime: auto-approve new pending orders when autoActivate is ON
+  useEffect(() => {
+    autoActivateRef.current = autoActivate;
+
+    if (!autoActivate) {
+      Object.values(autoApproveTimersRef.current).forEach((timerId) => window.clearTimeout(timerId));
+      autoApproveTimersRef.current = {};
+    }
+  }, [autoActivate]);
+
+  const scheduleAutoApproval = useCallback((order: Order, delayMs: number) => {
+    if (!order?.id || order.status !== 'pending' || autoApproveTimersRef.current[order.id]) return;
+
+    autoApproveTimersRef.current[order.id] = window.setTimeout(async () => {
+      delete autoApproveTimersRef.current[order.id];
+
+      if (!autoActivateRef.current) return;
+
+      try {
+        const result = await apiFetch("approve_order", "POST", { order_id: order.id });
+        if (!result?.alreadyCompleted) {
+          toast.success(`تم التفعيل التلقائي للطلب ${order.order_number || ''} ✅`);
+        }
+        await loadData();
+      } catch (e: any) {
+        toast.error(`فشل التفعيل التلقائي: ${e.message}`);
+      }
+    }, delayMs);
+  }, [apiFetch, loadData]);
+
+  useEffect(() => {
+    if (!isAdmin || !autoActivate) return;
+
+    orders
+      .filter((order) => order.status === 'pending')
+      .forEach((order) => {
+        const elapsedMs = Date.now() - new Date(order.created_at).getTime();
+        const remainingMs = Math.max(0, 30000 - elapsedMs);
+        scheduleAutoApproval(order, remainingMs);
+      });
+  }, [isAdmin, autoActivate, orders, scheduleAutoApproval]);
+
+  // Realtime: schedule auto-approval for new pending orders after 30 seconds
   useEffect(() => {
     if (!isAdmin || !autoActivate) return;
     const channel = supabase
@@ -284,29 +327,29 @@ export default function AdminPage() {
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'orders', filter: 'status=eq.pending' },
-        async (payload) => {
-          const newOrder = payload.new as any;
+        (payload) => {
+          const newOrder = payload.new as Order;
           if (newOrder?.id && newOrder.status === 'pending') {
-            try {
-              await apiFetch("approve_order", "POST", { order_id: newOrder.id });
-              toast.success(`تم التفعيل التلقائي للطلب ${newOrder.order_number || ''} ✅`);
-              await loadData();
-            } catch (e: any) {
-              toast.error(`فشل التفعيل التلقائي: ${e.message}`);
-            }
+            scheduleAutoApproval(newOrder, 30000);
           }
         }
       )
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [isAdmin, autoActivate, apiFetch, loadData]);
+  }, [isAdmin, autoActivate, scheduleAutoApproval]);
+
+  useEffect(() => {
+    return () => {
+      Object.values(autoApproveTimersRef.current).forEach((timerId) => window.clearTimeout(timerId));
+    };
+  }, []);
 
   const handleToggleAutoActivate = async (checked: boolean) => {
     setAutoActivateLoading(true);
     try {
       await apiFetch("update_admin_settings", "POST", { auto_activate: checked });
       setAutoActivate(checked);
-      toast.success(checked ? "تم تفعيل التفعيل التلقائي ⚡" : "تم إيقاف التفعيل التلقائي");
+      toast.success(checked ? "تم تفعيل التفعيل التلقائي بعد 30 ثانية ⚡" : "تم إيقاف التفعيل التلقائي");
     } catch (e: any) {
       toast.error("فشل تحديث الإعداد: " + e.message);
     } finally {
@@ -936,7 +979,7 @@ export default function AdminPage() {
                 <div>
                   <p className="text-sm font-semibold">التفعيل التلقائي</p>
                   <p className="text-xs text-muted-foreground">
-                    {autoActivate ? "الطلبات الجديدة تُفعّل تلقائياً" : "الطلبات تنتظر المراجعة اليدوية"}
+                    {autoActivate ? "الطلبات الجديدة تُفعّل تلقائياً بعد 30 ثانية" : "الطلبات تنتظر المراجعة اليدوية"}
                   </p>
                 </div>
               </div>
