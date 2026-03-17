@@ -481,11 +481,10 @@ Deno.serve(async (req) => {
 
       case "update_admin_settings": {
         const body = await req.json();
-        const { auto_activate } = body;
-        const { error } = await supabase.from("admin_settings").update({
-          auto_activate: !!auto_activate,
-          updated_at: new Date().toISOString(),
-        }).eq("id", 1);
+        const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+        if ("auto_activate" in body) updates.auto_activate = !!body.auto_activate;
+        if ("auto_approve" in body) updates.auto_approve = !!body.auto_approve;
+        const { error } = await supabase.from("admin_settings").update(updates).eq("id", 1);
         if (error) throw error;
         return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
