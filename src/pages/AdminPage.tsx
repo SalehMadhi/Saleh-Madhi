@@ -18,12 +18,13 @@ const AdminAlerts = lazy(() => import('@/components/admin/AdminAlerts'));
 const AdminSettings = lazy(() => import('@/components/admin/AdminSettings'));
 const AdminMatches = lazy(() => import('@/components/admin/AdminMatches'));
 
-type Tab = 'overview' | 'orders' | 'customers' | 'reports' | 'chatbot' | 'alerts' | 'settings';
+type Tab = 'overview' | 'orders' | 'customers' | 'reports' | 'chatbot' | 'alerts' | 'settings' | 'matches';
 
 const tabs: { id: Tab; label: string; icon: any }[] = [
   { id: 'overview', label: 'نظرة عامة', icon: BarChart3 },
   { id: 'orders', label: 'طلبات العملاء', icon: ShoppingCart },
   { id: 'customers', label: 'العملاء', icon: Users },
+  { id: 'matches', label: 'المباريات', icon: Trophy },
   { id: 'reports', label: 'التقارير', icon: PieChart },
   { id: 'chatbot', label: 'الشاتبوت', icon: MessageSquare },
   { id: 'alerts', label: 'التنبيهات', icon: Bell },
