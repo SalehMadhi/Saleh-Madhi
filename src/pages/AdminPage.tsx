@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
 import {
   Shield, LogOut, Loader2, XCircle, UserCircle, Mail, Lock,
-  BarChart3, ShoppingCart, Users, PieChart, MessageSquare, Bell, Settings
+  BarChart3, ShoppingCart, Users, PieChart, MessageSquare, Bell, Settings, Trophy
 } from 'lucide-react';
 
 const AdminOverview = lazy(() => import('@/components/admin/AdminOverview'));
@@ -16,13 +16,15 @@ const AdminReports = lazy(() => import('@/components/admin/AdminReports'));
 const AdminChatbot = lazy(() => import('@/components/admin/AdminChatbot'));
 const AdminAlerts = lazy(() => import('@/components/admin/AdminAlerts'));
 const AdminSettings = lazy(() => import('@/components/admin/AdminSettings'));
+const AdminMatches = lazy(() => import('@/components/admin/AdminMatches'));
 
-type Tab = 'overview' | 'orders' | 'customers' | 'reports' | 'chatbot' | 'alerts' | 'settings';
+type Tab = 'overview' | 'orders' | 'customers' | 'reports' | 'chatbot' | 'alerts' | 'settings' | 'matches';
 
 const tabs: { id: Tab; label: string; icon: any }[] = [
   { id: 'overview', label: 'نظرة عامة', icon: BarChart3 },
   { id: 'orders', label: 'طلبات العملاء', icon: ShoppingCart },
   { id: 'customers', label: 'العملاء', icon: Users },
+  { id: 'matches', label: 'المباريات', icon: Trophy },
   { id: 'reports', label: 'التقارير', icon: PieChart },
   { id: 'chatbot', label: 'الشاتبوت', icon: MessageSquare },
   { id: 'alerts', label: 'التنبيهات', icon: Bell },
@@ -199,6 +201,7 @@ export default function AdminPage() {
             {tab === 'chatbot' && <AdminChatbot />}
             {tab === 'alerts' && <AdminAlerts />}
             {tab === 'settings' && <AdminSettings />}
+            {tab === 'matches' && <AdminMatches />}
           </Suspense>
         </main>
       </div>

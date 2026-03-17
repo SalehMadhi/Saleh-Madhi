@@ -227,6 +227,42 @@ export type Database = {
         }
         Relationships: []
       }
+      match_broadcasts: {
+        Row: {
+          broadcaster: string | null
+          broadcaster_logo: string | null
+          commentator: string | null
+          created_at: string
+          fixture_id: number
+          id: string
+          league_id: number
+          match_date: string
+          updated_at: string
+        }
+        Insert: {
+          broadcaster?: string | null
+          broadcaster_logo?: string | null
+          commentator?: string | null
+          created_at?: string
+          fixture_id: number
+          id?: string
+          league_id: number
+          match_date?: string
+          updated_at?: string
+        }
+        Update: {
+          broadcaster?: string | null
+          broadcaster_logo?: string | null
+          commentator?: string | null
+          created_at?: string
+          fixture_id?: number
+          id?: string
+          league_id?: number
+          match_date?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       orders: {
         Row: {
           admin_note: string | null
