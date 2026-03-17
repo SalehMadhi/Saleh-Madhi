@@ -201,6 +201,7 @@ export default function AdminPage() {
             {tab === 'chatbot' && <AdminChatbot />}
             {tab === 'alerts' && <AdminAlerts />}
             {tab === 'settings' && <AdminSettings />}
+            {tab === 'matches' && <AdminMatches />}
           </Suspense>
         </main>
       </div>
