@@ -1,0 +1,121 @@
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import logoIcon from '@/assets/logo-icon-transparent.png';
+
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+
+type ResultType = 'success' | 'failure' | 'cancel';
+
+interface PaymentResultPageProps {
+  type: ResultType;
+}
+
+const PaymentResultPage: React.FC<PaymentResultPageProps> = ({ type }) => {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const orderId = searchParams.get('order_id');
+  const [orderNumber, setOrderNumber] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (orderId) {
+      fetch(`${SUPABASE_URL}/functions/v1/orders-api?action=order_status&order_id=${orderId}`, {
+        headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+      })
+        .then(r => r.json())
+        .then(data => {
+          if (data.order?.order_number) setOrderNumber(data.order.order_number);
+        })
+        .catch(() => {});
+    }
+  }, [orderId]);
+
+  const config = {
+    success: {
+      icon: '✅',
+      title: 'تم إرسال طلبك بنجاح!',
+      subtitle: 'جارٍ تأكيد الدفع عبر تمارا، سيتم تفعيل اشتراكك خلال لحظات.',
+      color: 'text-success',
+      bgColor: 'bg-success/15',
+    },
+    failure: {
+      icon: '❌',
+      title: 'لم تكتمل عملية الدفع',
+      subtitle: 'لم يتم اعتماد طلبك. يرجى المحاولة مجدداً أو اختيار التحويل البنكي.',
+      color: 'text-destructive',
+      bgColor: 'bg-destructive/15',
+    },
+    cancel: {
+      icon: '↩️',
+      title: 'تم إلغاء العملية',
+      subtitle: 'لم يتم خصم أي مبلغ. يمكنك العودة واختيار طريقة دفع أخرى.',
+      color: 'text-muted-foreground',
+      bgColor: 'bg-muted/30',
+    },
+  }[type];
+
+  return (
+    <div className="min-h-screen bg-background flex items-center justify-center px-4" dir="rtl">
+      <div className="max-w-md w-full text-center space-y-6">
+        <div className={`w-24 h-24 rounded-full ${config.bgColor} flex items-center justify-center mx-auto`}>
+          <span className="text-5xl">{config.icon}</span>
+        </div>
+
+        <h1 className="font-display text-2xl font-bold text-foreground">{config.title}</h1>
+        <p className="font-body text-sm text-muted-foreground leading-relaxed">{config.subtitle}</p>
+
+        {type === 'success' && orderNumber && (
+          <div className="rounded-2xl bg-card border border-border/50 p-5 space-y-2">
+            <p className="font-body text-sm text-muted-foreground">رقم الطلب</p>
+            <p className="font-mono text-2xl font-bold text-primary">{orderNumber}</p>
+          </div>
+        )}
+
+        {type === 'success' && (
+          <div className="rounded-2xl bg-card border border-border/50 p-5 space-y-3 text-right">
+            {[
+              { icon: '⏳', text: 'جارٍ تأكيد الدفع وتفعيل الاشتراك تلقائياً' },
+              { icon: '📱', text: 'ستصلك رسالة واتساب ببيانات الاشتراك عند التفعيل' },
+              { icon: '👤', text: 'يمكنك متابعة حالة طلبك من صفحة حسابي' },
+            ].map((item, i) => (
+              <div key={i} className="flex items-start gap-3">
+                <span className="text-lg shrink-0 mt-0.5">{item.icon}</span>
+                <p className="font-body text-sm text-muted-foreground leading-relaxed">{item.text}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="space-y-3 pt-2">
+          {type === 'success' ? (
+            <button
+              onClick={() => navigate('/my-account')}
+              className="w-full py-3.5 rounded-xl bg-primary text-primary-foreground font-display font-bold text-base hover:bg-primary/90 transition-all"
+            >
+              عرض حسابي
+            </button>
+          ) : (
+            <button
+              onClick={() => navigate('/')}
+              className="w-full py-3.5 rounded-xl bg-primary text-primary-foreground font-display font-bold text-base hover:bg-primary/90 transition-all"
+            >
+              العودة لصفحة الباقات
+            </button>
+          )}
+          <button
+            onClick={() => navigate('/')}
+            className="w-full py-3 rounded-xl bg-card border border-border/50 text-foreground font-display font-medium text-sm hover:bg-muted transition-all"
+          >
+            العودة للصفحة الرئيسية
+          </button>
+        </div>
+
+        <div className="pt-4 flex items-center justify-center gap-2 opacity-40">
+          <img src={logoIcon} alt="" className="h-6 w-6" />
+          <span className="font-display text-xs text-muted-foreground">فليكس برو — متجر سوبريم</span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default PaymentResultPage;

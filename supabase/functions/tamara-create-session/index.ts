@@ -1,0 +1,220 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+};
+
+const TAMARA_URL = "https://api.tamara.co";
+
+function normalizePhone(phone: string): string {
+  let p = phone.replace(/\s+/g, "").replace(/[^\d+]/g, "");
+  if (p.startsWith("05")) p = "966" + p.slice(1);
+  if (p.startsWith("+")) p = p.slice(1);
+  if (!p.startsWith("966")) p = "966" + p;
+  return p;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  const TAMARA_TOKEN = Deno.env.get("TAMARA_API_TOKEN");
+  if (!TAMARA_TOKEN) {
+    return new Response(JSON.stringify({ error: "Tamara not configured" }), {
+      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
+  const supabase = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+  );
+
+  try {
+    const { plan_id, customer_name, customer_phone, country_code } = await req.json();
+
+    if (!plan_id || !customer_name || !customer_phone) {
+      return new Response(
+        JSON.stringify({ error: "plan_id, customer_name, customer_phone required" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Get plan
+    const { data: plan, error: planError } = await supabase
+      .from("subscription_plans")
+      .select("*")
+      .eq("id", plan_id)
+      .eq("is_active", true)
+      .single();
+
+    if (planError || !plan) {
+      return new Response(
+        JSON.stringify({ error: "Plan not found" }),
+        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const fullPhone = normalizePhone(
+      (country_code || "966").replace(/^\+/, "") === "966"
+        ? customer_phone
+        : (country_code || "+966").replace(/^\+/, "") + customer_phone.replace(/^0+/, "")
+    );
+
+    // Create order with tamara payment method
+    const { data: order, error: orderError } = await supabase
+      .from("orders")
+      .insert({
+        customer_name,
+        customer_phone: fullPhone,
+        product_name: plan.name,
+        amount: plan.price,
+        duration_months: plan.duration_months,
+        plan_id: plan.id,
+        payment_method: "tamara",
+        status: "pending",
+        tamara_status: "checkout_created",
+      })
+      .select("id, order_number")
+      .single();
+
+    if (orderError) throw orderError;
+
+    // Upsert customer
+    const { data: existingCustomer } = await supabase
+      .from("customers")
+      .select("id")
+      .eq("phone", fullPhone)
+      .maybeSingle();
+
+    if (!existingCustomer) {
+      await supabase.from("customers").insert({
+        name: customer_name,
+        phone: fullPhone,
+      });
+    }
+
+    // Build webhook URL
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const notificationUrl = `${supabaseUrl}/functions/v1/tamara-webhook`;
+
+    // Create Tamara checkout session
+    const tamaraRes = await fetch(`${TAMARA_URL}/checkout`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${TAMARA_TOKEN}`,
+      },
+      body: JSON.stringify({
+        order_reference_id: order.id,
+        total_amount: { amount: plan.price, currency: "SAR" },
+        description: `اشتراك ${plan.name} - سوبريم`,
+        country_code: "SA",
+        payment_type: "PAY_BY_INSTALMENTS",
+        instalments: 3,
+        locale: "ar_SA",
+        items: [{
+          reference_id: `plan-${plan.id}`,
+          type: "digital",
+          name: `اشتراك ${plan.name}`,
+          sku: `SUPR-${plan.slug}`,
+          quantity: 1,
+          unit_price: { amount: plan.price, currency: "SAR" },
+          total_amount: { amount: plan.price, currency: "SAR" },
+        }],
+        consumer: {
+          first_name: customer_name,
+          last_name: "",
+          phone_number: fullPhone.startsWith("966") ? `+${fullPhone}` : fullPhone,
+          email: `${fullPhone}@customer.supr4k.com`,
+        },
+        billing_address: {
+          first_name: customer_name,
+          last_name: "",
+          line1: "السعودية",
+          city: "الرياض",
+          country_code: "SA",
+        },
+        shipping_address: {
+          first_name: customer_name,
+          last_name: "",
+          line1: "السعودية",
+          city: "الرياض",
+          country_code: "SA",
+        },
+        merchant_url: {
+          success: `https://supr4k.com/payment/success?order_id=${order.id}`,
+          failure: `https://supr4k.com/payment/failure?order_id=${order.id}`,
+          cancel: `https://supr4k.com/payment/cancel?order_id=${order.id}`,
+          notification: notificationUrl,
+        },
+        tax_amount: { amount: 0, currency: "SAR" },
+        shipping_amount: { amount: 0, currency: "SAR" },
+      }),
+    });
+
+    const tamaraData = await tamaraRes.json();
+    console.log("[tamara-create-session] Tamara response status:", tamaraRes.status);
+
+    if (!tamaraRes.ok || !tamaraData.checkout_url) {
+      console.error("[tamara-create-session] Tamara error:", JSON.stringify(tamaraData));
+      // Update order with failure
+      await supabase.from("orders").update({
+        tamara_status: "checkout_failed",
+        error_message: JSON.stringify(tamaraData).slice(0, 500),
+      }).eq("id", order.id);
+
+      return new Response(
+        JSON.stringify({ error: "فشل إنشاء جلسة تمارا", details: tamaraData }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Save tamara_order_id
+    await supabase.from("orders").update({
+      tamara_order_id: tamaraData.order_id,
+      tamara_status: "checkout_created",
+    }).eq("id", order.id);
+
+    // Notify admin
+    const KARZOUN_APP_KEY = Deno.env.get("KARZOUN_APP_KEY");
+    const KARZOUN_AUTH_KEY = Deno.env.get("KARZOUN_AUTH_KEY");
+    const ADMIN_PHONE = Deno.env.get("ADMIN_PHONE");
+
+    if (KARZOUN_APP_KEY && KARZOUN_AUTH_KEY && ADMIN_PHONE) {
+      const msg = `🆕 طلب جديد (تمارا)!\n\n📋 رقم الطلب: ${order.order_number}\n👤 الاسم: ${customer_name}\n📱 الجوال: ${fullPhone}\n📦 الباقة: ${plan.name}\n💰 المبلغ: ${plan.price} ر.س\n💳 طريقة الدفع: تمارا (تقسيط)\n\n⏳ بانتظار إتمام الدفع عبر تمارا`;
+      try {
+        await fetch("https://karzoun.app/api/create-message", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            appkey: KARZOUN_APP_KEY,
+            authkey: KARZOUN_AUTH_KEY,
+            to: ADMIN_PHONE,
+            message: msg,
+          }),
+        });
+      } catch (e) {
+        console.error("[tamara-create-session] WhatsApp notification failed:", e);
+      }
+    }
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        checkout_url: tamaraData.checkout_url,
+        order_id: order.id,
+        order_number: order.order_number,
+      }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  } catch (e: any) {
+    console.error("[tamara-create-session] Error:", e);
+    return new Response(
+      JSON.stringify({ error: e.message }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+});
