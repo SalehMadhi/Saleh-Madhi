@@ -31,3 +31,9 @@ verify_jwt = false
 
 [functions.auth-token]
 verify_jwt = false
+
+[functions.tamara-create-session]
+verify_jwt = false
+
+[functions.tamara-webhook]
+verify_jwt = false
