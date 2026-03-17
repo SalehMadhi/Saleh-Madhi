@@ -65,8 +65,20 @@ Deno.serve(async (req) => {
     switch (action) {
       case "orders": {
         const status = url.searchParams.get("status");
-        let query = supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(200);
+        const limit = parseInt(url.searchParams.get("limit") || "200");
+        const offset = parseInt(url.searchParams.get("offset") || "0");
+        const search = url.searchParams.get("search") || "";
+
+        // Get total count
+        let countQuery = supabase.from("orders").select("id", { count: "exact", head: true });
+        if (status) countQuery = countQuery.eq("status", status);
+        const { count: totalCount } = await countQuery;
+
+        let query = supabase.from("orders").select("*").order("created_at", { ascending: false }).range(offset, offset + limit - 1);
         if (status) query = query.eq("status", status);
+        if (search) {
+          query = query.or(`customer_name.ilike.%${search}%,customer_phone.ilike.%${search}%,order_number.ilike.%${search}%,salla_order_id.ilike.%${search}%`);
+        }
         const { data, error } = await query;
         if (error) throw error;
 
@@ -88,13 +100,12 @@ Deno.serve(async (req) => {
             iptv_username: o.iptv_username || sub?.username || null,
             iptv_password: o.iptv_password || sub?.password || null,
             m3u_url: o.m3u_url || sub?.m3u_link || null,
-            iptv_host: o.iptv_host || sub?.host || null,
             subscription_start: sub?.activated_at || null,
             subscription_end: sub?.expires_at || null,
           };
         });
 
-        return new Response(JSON.stringify({ orders: enriched }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        return new Response(JSON.stringify({ orders: enriched, total: totalCount || 0 }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
       case "subscriptions": {
