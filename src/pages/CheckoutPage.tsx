@@ -268,7 +268,7 @@ const CheckoutPage: React.FC = () => {
             {paymentMethods.map(pm => {
               const img = PM_IMG[pm.id];
               const icon = PM_ICON[pm.id];
-              const isActive = pm.is_enabled && (pm.id === 'bank_transfer' || pm.id === 'tamara');
+              const isActive = pm.is_enabled && (pm.id === 'bank_transfer' || pm.id === 'tamara' || pm.id === 'paypal');
               const isDisabled = !pm.is_enabled;
               return (
                 <div
