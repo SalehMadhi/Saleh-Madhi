@@ -336,6 +336,22 @@ export default function AdminPage() {
     }).catch(() => {});
   }, [isAdmin, apiFetch]);
 
+  // Load IPTV settings
+  useEffect(() => {
+    if (!isAdmin) return;
+    setIptvSettingsLoading(true);
+    apiFetch("get_iptv_settings").then(data => {
+      if (data?.settings) {
+        setIptvSettings({
+          api_url: data.settings.api_url || '',
+          pack_id: data.settings.pack_id || '',
+          default_host: data.settings.default_host || '',
+          use_dynamic_host: data.settings.use_dynamic_host !== false,
+        });
+      }
+    }).catch(() => {}).finally(() => setIptvSettingsLoading(false));
+  }, [isAdmin, apiFetch]);
+
   const scheduleAutoApproval = useCallback((order: Order, delayMs: number) => {
     if (!order?.id || order.status !== 'pending' || autoApproveTimersRef.current[order.id]) return;
 
