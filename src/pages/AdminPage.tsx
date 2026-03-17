@@ -618,6 +618,24 @@ export default function AdminPage() {
     }
   };
 
+  const handleTogglePaymentMethod = async (methodId: string, isEnabled: boolean) => {
+    setPmLoading(methodId);
+    try {
+      await apiFetch("update_payment_method", "POST", { method_id: methodId, is_enabled: isEnabled });
+      setPaymentMethodsSettings(prev => prev.map(m => m.id === methodId ? { ...m, is_enabled: isEnabled } : m));
+      toast.success(isEnabled ? "تم تفعيل وسيلة الدفع ✅" : "تم تعطيل وسيلة الدفع");
+    } catch (e: any) {
+      toast.error("فشل التحديث: " + e.message);
+    } finally {
+      setPmLoading(null);
+    }
+  };
+
+  const paymentMethodLabel = (method: string | null) => {
+    const m: Record<string, string> = { bank_transfer: "تحويل بنكي", tamara: "تمارا", tabby: "تابي", apple_pay: "Apple Pay", mada: "مدى", visa: "فيزا" };
+    return m[method || ''] || method || "—";
+  };
+
   const formatDate = (d: string) => new Date(d).toLocaleDateString("ar-SA", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
   const statusBadge = (status: string) => {
