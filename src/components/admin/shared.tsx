@@ -125,7 +125,7 @@ export const formatDate = (d: string) =>
   new Date(d).toLocaleDateString('ar-SA', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 export const paymentMethodLabel = (method: string | null) => {
-  const m: Record<string, string> = { bank_transfer: 'تحويل بنكي', tamara: 'تمارا', tabby: 'تابي', apple_pay: 'Apple Pay', mada: 'مدى', visa: 'فيزا' };
+  const m: Record<string, string> = { bank_transfer: 'تحويل بنكي', tamara: 'تمارا', tabby: 'تابي', apple_pay: 'Apple Pay', mada: 'مدى', visa: 'فيزا', paypal: 'PayPal' };
   return m[method || ''] || method || '—';
 };
 

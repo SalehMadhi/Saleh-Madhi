@@ -247,6 +247,7 @@ export type Database = {
           order_type: string
           parent_order_id: string | null
           payment_method: string | null
+          paypal_status: string | null
           plan_id: string | null
           product_name: string | null
           receipt_url: string | null
@@ -278,6 +279,7 @@ export type Database = {
           order_type?: string
           parent_order_id?: string | null
           payment_method?: string | null
+          paypal_status?: string | null
           plan_id?: string | null
           product_name?: string | null
           receipt_url?: string | null
@@ -309,6 +311,7 @@ export type Database = {
           order_type?: string
           parent_order_id?: string | null
           payment_method?: string | null
+          paypal_status?: string | null
           plan_id?: string | null
           product_name?: string | null
           receipt_url?: string | null

@@ -27,7 +27,7 @@ const BANK_INFO = {
   accountNumber: '530608010083524',
 };
 
-type PaymentMethod = 'bank_transfer' | 'tamara';
+type PaymentMethod = 'bank_transfer' | 'tamara' | 'paypal';
 
 interface PaymentMethodSetting {
   id: string;
@@ -204,6 +204,51 @@ const CheckoutPage: React.FC = () => {
     }
   };
 
+  // PayPal checkout
+  const handlePayPalCheckout = async () => {
+    if (!name.trim()) { toast.error('يرجى إدخال الاسم'); return; }
+    if (!phone.trim()) { toast.error('يرجى إدخال رقم الجوال'); return; }
+    if (!plan) return;
+
+    setSubmitting(true);
+    try {
+      // Create order first with paypal payment method
+      const createRes = await fetch(`${SUPABASE_URL}/functions/v1/orders-api?action=create_order`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+        body: JSON.stringify({
+          plan_id: plan.id,
+          customer_name: name.trim(),
+          customer_phone: phone.trim(),
+          country_code: countryCode,
+          payment_method: 'paypal',
+        }),
+      });
+      const createData = await createRes.json();
+      if (!createRes.ok) throw new Error(createData.error || 'فشل إنشاء الطلب');
+
+      // Build PayPal URL
+      const paypalUrl = new URL('https://www.paypal.com/cgi-bin/webscr');
+      paypalUrl.searchParams.set('cmd', '_xclick');
+      paypalUrl.searchParams.set('business', 'z0501153305@gmail.com');
+      paypalUrl.searchParams.set('amount', String(plan.price));
+      paypalUrl.searchParams.set('currency_code', 'SAR');
+      paypalUrl.searchParams.set('item_name', `اشتراك ${plan.name} - سوبريم`);
+      paypalUrl.searchParams.set('invoice', createData.order_id);
+      paypalUrl.searchParams.set('return', `${window.location.origin}/payment/success?order_id=${createData.order_id}&method=paypal`);
+      paypalUrl.searchParams.set('cancel_return', `${window.location.origin}/payment/cancel?order_id=${createData.order_id}`);
+      paypalUrl.searchParams.set('notify_url', `${SUPABASE_URL}/functions/v1/paypal-ipn`);
+      paypalUrl.searchParams.set('no_shipping', '1');
+      paypalUrl.searchParams.set('charset', 'utf-8');
+
+      window.location.href = paypalUrl.toString();
+    } catch (err: any) {
+      toast.error(err.message || 'حدث خطأ');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   if (loading || !plan) {
     return <div className="min-h-screen bg-background flex items-center justify-center"><div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" /></div>;
   }
@@ -268,7 +313,7 @@ const CheckoutPage: React.FC = () => {
             {paymentMethods.map(pm => {
               const img = PM_IMG[pm.id];
               const icon = PM_ICON[pm.id];
-              const isActive = pm.is_enabled && (pm.id === 'bank_transfer' || pm.id === 'tamara');
+              const isActive = pm.is_enabled && (pm.id === 'bank_transfer' || pm.id === 'tamara' || pm.id === 'paypal');
               const isDisabled = !pm.is_enabled;
               return (
                 <div
@@ -415,6 +460,24 @@ const CheckoutPage: React.FC = () => {
                 </>
               ) : (
                 'أتمم عملية الطلب ✅'
+              )}
+            </button>
+          ) : selectedMethod === 'paypal' ? (
+            <button
+              onClick={handlePayPalCheckout}
+              disabled={submitting}
+              className="w-full py-4 rounded-xl bg-[#0070ba] text-white font-display font-bold text-lg hover:bg-[#005ea6] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              {submitting ? (
+                <>
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  جارٍ التحويل لـ PayPal...
+                </>
+              ) : (
+                <>
+                  <img src="https://www.paypalobjects.com/webstatic/mktg/logo/pp_cc_mark_37x23.jpg" alt="PayPal" className="h-5 object-contain" />
+                  إتمام الدفع عبر PayPal
+                </>
               )}
             </button>
           ) : (
