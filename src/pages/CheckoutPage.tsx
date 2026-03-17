@@ -85,13 +85,14 @@ const CheckoutPage: React.FC = () => {
     fetchPlan();
   }, [planId]);
 
-  // Fetch enabled payment methods
+  // Fetch ALL payment methods (including disabled)
   useEffect(() => {
     const fetchPM = async () => {
-      const { data } = await supabase.from('payment_methods_settings' as any).select('*').eq('is_enabled', true).order('sort_order');
+      const { data } = await supabase.from('payment_methods_settings' as any).select('*').order('sort_order');
       if (data && data.length > 0) {
         setPaymentMethods(data as unknown as PaymentMethodSetting[]);
-        setSelectedMethod((data[0] as any).id as PaymentMethod);
+        const firstEnabled = (data as any[]).find(d => d.is_enabled);
+        if (firstEnabled) setSelectedMethod(firstEnabled.id as PaymentMethod);
       }
     };
     fetchPM();
