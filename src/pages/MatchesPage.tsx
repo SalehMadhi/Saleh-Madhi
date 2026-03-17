@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader2, RefreshCw, ArrowRight, Trophy, ChevronDown } from 'lucide-react';
 import logoIcon from '@/assets/logo-icon-transparent.png';
+import MatchDetailsModal, { type MatchForModal } from '@/components/matches/MatchDetailsModal';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -19,7 +20,7 @@ interface Match {
     status: { short: string; elapsed: number | null };
     venue?: { name: string };
   };
-  league: { id: number; name: string; logo: string; round: string };
+  league: { id: number; name: string; logo: string; round: string; season?: number };
   teams: { home: Team; away: Team };
   goals: { home: number | null; away: number | null };
   broadcaster?: string;
@@ -98,8 +99,11 @@ const StatusBadge: React.FC<{ match: Match }> = ({ match }) => {
 };
 
 /* ── Match Row ── */
-const MatchRow: React.FC<{ match: Match; isEven: boolean }> = ({ match, isEven }) => (
-  <div className={`flex items-center gap-1.5 px-2.5 py-2 ${isEven ? 'bg-card' : 'bg-card/60'} border-b border-border/15 last:border-b-0`}>
+const MatchRow: React.FC<{ match: Match; isEven: boolean; onSelect: (m: Match) => void }> = ({ match, isEven, onSelect }) => (
+  <div
+    className={`flex items-center gap-1.5 px-2.5 py-2 ${isEven ? 'bg-card' : 'bg-card/60'} border-b border-border/15 last:border-b-0 cursor-pointer hover:bg-primary/5 active:bg-primary/10 transition-colors`}
+    onClick={() => onSelect(match)}
+  >
     <div className="flex-1 flex items-center justify-end gap-1.5 min-w-0">
       <span className="text-[12px] font-semibold text-foreground truncate text-left">{match.teams.home.name}</span>
       <img src={match.teams.home.logo} alt="" className="w-6 h-6 object-contain shrink-0" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
@@ -133,7 +137,7 @@ const BroadcastInfo: React.FC<{ match: Match }> = ({ match }) => {
 };
 
 /* ── League Block (Collapsible) ── */
-const LeagueBlock: React.FC<{ group: LeagueGroup }> = ({ group }) => {
+const LeagueBlock: React.FC<{ group: LeagueGroup; onSelectMatch: (m: Match) => void }> = ({ group, onSelectMatch }) => {
   const [open, setOpen] = useState(true);
 
   return (
@@ -154,7 +158,7 @@ const LeagueBlock: React.FC<{ group: LeagueGroup }> = ({ group }) => {
       >
         {group.matches.map((match, i) => (
           <React.Fragment key={match.fixture.id}>
-            <MatchRow match={match} isEven={i % 2 === 0} />
+            <MatchRow match={match} isEven={i % 2 === 0} onSelect={onSelectMatch} />
             <BroadcastInfo match={match} />
           </React.Fragment>
         ))}
@@ -249,6 +253,20 @@ export default function MatchesPage() {
   const [lastUpdated, setLastUpdated] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [dateOffset, setDateOffset] = useState(0);
+  const [selectedMatch, setSelectedMatch] = useState<MatchForModal | null>(null);
+
+  const handleSelectMatch = useCallback((m: Match) => {
+    setSelectedMatch({
+      fixtureId: m.fixture.id,
+      leagueId: m.league.id,
+      season: m.league.season || new Date().getFullYear(),
+      homeTeam: m.teams.home,
+      awayTeam: m.teams.away,
+      homeGoals: m.goals.home,
+      awayGoals: m.goals.away,
+      status: m.fixture.status.short,
+    });
+  }, []);
 
   const loadMatches = useCallback(async (offset: number, showRefresh = false) => {
     if (showRefresh) setRefreshing(true);
@@ -330,7 +348,7 @@ export default function MatchesPage() {
             <p className="text-xs text-muted-foreground">لا توجد مباريات في هذا اليوم</p>
           </div>
         ) : (
-          groups.map((group) => <LeagueBlock key={group.leagueId} group={group} />)
+          groups.map((group) => <LeagueBlock key={group.leagueId} group={group} onSelectMatch={handleSelectMatch} />)
         )}
       </main>
 
@@ -341,6 +359,11 @@ export default function MatchesPage() {
           <span className="font-display text-[9px] text-muted-foreground">فليكس برو — متجر سوبريم</span>
         </div>
       </div>
+
+      {/* Match Details Modal */}
+      {selectedMatch && (
+        <MatchDetailsModal match={selectedMatch} onClose={() => setSelectedMatch(null)} />
+      )}
     </div>
   );
 }

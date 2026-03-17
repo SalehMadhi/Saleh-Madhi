@@ -286,6 +286,43 @@ Deno.serve(async (req) => {
       });
     }
 
+    // ── Match details (events, lineups, standings) ──
+    if (action === "match_details") {
+      const fixtureId = url.searchParams.get("fixture_id");
+      const leagueId = url.searchParams.get("league_id");
+      const season = url.searchParams.get("season");
+      const apiKey = Deno.env.get("FOOTBALL_API_KEY");
+      if (!apiKey || !fixtureId) {
+        return new Response(JSON.stringify({ error: "Missing params" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const headers = { "x-apisports-key": apiKey };
+      const fetches = [
+        fetch(`${API_BASE}/fixtures/events?fixture=${fixtureId}`, { headers }).then(r => r.json()),
+        fetch(`${API_BASE}/fixtures/lineups?fixture=${fixtureId}`, { headers }).then(r => r.json()),
+      ];
+      if (leagueId && season) {
+        fetches.push(
+          fetch(`${API_BASE}/standings?league=${leagueId}&season=${season}`, { headers }).then(r => r.json())
+        );
+      }
+
+      const results = await Promise.all(fetches);
+      const events = results[0]?.response || [];
+      const lineups = results[1]?.response || [];
+      let standings: any[] = [];
+      if (results[2]?.response?.[0]?.league?.standings?.[0]) {
+        standings = results[2].response[0].league.standings[0];
+      }
+
+      return new Response(JSON.stringify({ events, lineups, standings }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // ── Fetch matches from API-Football (api-sports.io) ──
     const date = url.searchParams.get("date") || new Date().toISOString().split("T")[0];
     const apiKey = Deno.env.get("FOOTBALL_API_KEY");
@@ -346,6 +383,7 @@ Deno.serve(async (req) => {
           name: translateLeague(leagueId, f.league?.name || ""),
           logo: f.league?.logo || "",
           round: f.league?.round ? f.league.round.replace("Regular Season - ", "الجولة ") : "",
+          season: f.league?.season || new Date().getFullYear(),
         },
         teams: {
           home: {
