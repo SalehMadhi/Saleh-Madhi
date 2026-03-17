@@ -29,14 +29,25 @@ const BANK_INFO = {
 
 type PaymentMethod = 'bank_transfer' | 'tamara';
 
-const PAYMENT_METHODS = [
-  { id: 'bank' as const, method: 'bank_transfer' as PaymentMethod, label: 'تحويل بنكي', icon: '🏦', img: null, active: true },
-  { id: 'tamara' as const, method: 'tamara' as PaymentMethod, label: 'تمارا', icon: null, img: paymentTamara, active: true, subtitle: 'قسّمها على 3 دفعات بدون فوائد' },
-  { id: 'mada' as const, method: null, label: 'مدى', icon: null, img: paymentMada, active: false },
-  { id: 'visa' as const, method: null, label: 'فيزا', icon: null, img: paymentVisa, active: false },
-  { id: 'apple' as const, method: null, label: 'Apple Pay', icon: null, img: paymentApplePay, active: false },
-  { id: 'tabby' as const, method: null, label: 'تابي', icon: null, img: paymentTabby, active: false },
-];
+interface PaymentMethodSetting {
+  id: string;
+  label: string;
+  is_enabled: boolean;
+  sort_order: number;
+}
+
+const PM_IMG: Record<string, any> = {
+  bank_transfer: null,
+  mada: paymentMada,
+  visa: paymentVisa,
+  apple_pay: paymentApplePay,
+  tabby: paymentTabby,
+  tamara: paymentTamara,
+};
+
+const PM_ICON: Record<string, string> = {
+  bank_transfer: '🏦',
+};
 
 const CheckoutPage: React.FC = () => {
   const navigate = useNavigate();
