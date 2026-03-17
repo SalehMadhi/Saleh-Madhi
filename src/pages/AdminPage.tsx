@@ -1705,7 +1705,32 @@ export default function AdminPage() {
             </Card>
           </div>
         )}
-              <div className="space-y-1">
+
+        {/* ═══ EDIT ORDER DIALOG ═══ */}
+        <Dialog open={!!editingOrder} onOpenChange={(open) => !open && setEditingOrder(null)}>
+          <DialogContent className="max-w-lg" dir="rtl">
+            <DialogHeader>
+              <DialogTitle>تعديل الطلب #{editingOrder?.salla_order_id}</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3 max-h-[60vh] overflow-y-auto">
+              {[
+                { key: 'salla_order_id', label: 'رقم الطلب' },
+                { key: 'customer_name', label: 'اسم العميل' },
+                { key: 'customer_phone', label: 'رقم الجوال' },
+                { key: 'product_name', label: 'اسم المنتج' },
+                { key: 'amount', label: 'المبلغ', type: 'number' },
+                { key: 'error_message', label: 'رسالة الخطأ' },
+              ].map(({ key, label, type }) => (
+                <div key={key} className="space-y-1">
+                  <label className="text-xs text-muted-foreground">{label}</label>
+                  <Input
+                    type={type || 'text'}
+                    value={editOrderForm[key] ?? ''}
+                    onChange={e => setEditOrderForm(prev => ({ ...prev, [key]: type === 'number' ? Number(e.target.value) : e.target.value }))}
+                    dir={key.includes('phone') ? 'ltr' : 'auto'}
+                  />
+                </div>
+              ))}
                 <label className="text-xs text-muted-foreground">المدة</label>
                 <Select value={String(editOrderForm.duration_months || 1)} onValueChange={val => setEditOrderForm(prev => ({ ...prev, duration_months: Number(val) }))}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
