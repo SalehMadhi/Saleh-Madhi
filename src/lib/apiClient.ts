@@ -73,8 +73,11 @@ async function refreshAccessToken(): Promise<boolean> {
     });
 
     if (!res.ok) {
-      clearTokens();
-      notifyListeners('logout');
+      // Only clear tokens on auth errors (401/403) — NOT on server/network errors
+      if (res.status === 401 || res.status === 403) {
+        clearTokens();
+        notifyListeners('logout');
+      }
       return false;
     }
 
@@ -86,8 +89,8 @@ async function refreshAccessToken(): Promise<boolean> {
     });
     return true;
   } catch {
-    clearTokens();
-    notifyListeners('logout');
+    // Network error (offline, timeout, etc.) — do NOT clear tokens
+    // User can retry when connection is restored
     return false;
   }
 }
