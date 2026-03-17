@@ -831,12 +831,13 @@ export default function AdminPage() {
   // ─── Admin Dashboard ───
   const tabs: { id: Tab; label: string; icon: any }[] = [
     { id: "overview", label: "نظرة عامة", icon: BarChart3 },
-    { id: "orders", label: "الطلبات", icon: ShoppingCart },
+    { id: "orders", label: "طلبات العملاء", icon: ShoppingCart },
     { id: "customers", label: "العملاء", icon: Users },
     { id: "reports", label: "التقارير", icon: PieChart },
     { id: "chatbot", label: "الشاتبوت", icon: MessageSquare },
     { id: "alerts", label: "التنبيهات", icon: Bell },
     { id: "logs", label: "السجلات", icon: FileText },
+    { id: "settings", label: "الإعدادات", icon: Settings },
   ];
 
   const unresolvedAlerts = alerts.filter(a => !a.resolved);
