@@ -5,57 +5,72 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const API_BASE = "https://v3.football.api-sports.io";
+// football-data.org API (free tier)
+const API_BASE = "https://api.football-data.org/v4";
 
-// Calculate current football season dynamically
-// Football seasons span two years (e.g. 2025-2026 season starts ~Aug 2025)
-// API uses the start year, so for dates Aug+ use current year, before Aug use previous year
-function getCurrentSeason(): number {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth(); // 0-indexed
-  return month >= 6 ? year : year - 1; // July onwards = new season
+// Competition codes for football-data.org free tier
+const COMPETITIONS: Record<string, string> = {
+  CL: "دوري أبطال أوروبا",
+  PL: "الدوري الإنجليزي",
+  PD: "الدوري الإسباني",
+  SA: "الدوري الإيطالي",
+  BL1: "الدوري الألماني",
+  FL1: "الدوري الفرنسي",
+  EC: "بطولة أوروبا",
+  WC: "كأس العالم",
+  ELC: "الدوري الأوروبي",
+};
+
+// Map football-data.org status to short codes
+function mapStatus(status: string): { short: string; elapsed: number | null } {
+  switch (status) {
+    case "IN_PLAY": return { short: "2H", elapsed: 60 };
+    case "PAUSED": return { short: "HT", elapsed: 45 };
+    case "HALFTIME": return { short: "HT", elapsed: 45 };
+    case "EXTRA_TIME": return { short: "ET", elapsed: 90 };
+    case "PENALTY_SHOOTOUT": return { short: "P", elapsed: 120 };
+    case "FINISHED": return { short: "FT", elapsed: null };
+    case "SUSPENDED": return { short: "SUSP", elapsed: null };
+    case "POSTPONED": return { short: "PST", elapsed: null };
+    case "CANCELLED": return { short: "CANC", elapsed: null };
+    case "AWARDED": return { short: "AW", elapsed: null };
+    default: return { short: "NS", elapsed: null }; // SCHEDULED, TIMED
+  }
 }
 
-const LEAGUES = [
-  { id: 307, name: "دوري روشن السعودي" },
-  { id: 435, name: "دوري ADNOC الإماراتي" },
-  { id: 98, name: "دوري نجوم قطر" },
-  { id: 17, name: "دوري أبطال آسيا للنخبة" },
-  { id: 2, name: "دوري أبطال أوروبا" },
-  { id: 3, name: "الدوري الأوروبي" },
-  { id: 39, name: "الدوري الإنجليزي" },
-  { id: 140, name: "الدوري الإسباني" },
-  { id: 135, name: "الدوري الإيطالي" },
-  { id: 78, name: "الدوري الألماني" },
-  { id: 61, name: "الدوري الفرنسي" },
-];
-
-async function fetchLeagueMatches(apiKey: string, leagueId: number, season: number, date: string) {
-  try {
-    // Try with season first, then without if empty
-    const url = `${API_BASE}/fixtures?league=${leagueId}&season=${season}&date=${date}&timezone=Asia/Riyadh`;
-    console.log(`[football] Fetching: league=${leagueId}, season=${season}, date=${date}`);
-    const res = await fetch(url, { headers: { "x-apisports-key": apiKey } });
-    if (!res.ok) {
-      console.log(`[football] API error for league ${leagueId}: ${res.status}`);
-      return [];
-    }
-    const data = await res.json();
-    console.log(`[football] league=${leagueId}: ${data.response?.length || 0} matches, errors=${JSON.stringify(data.errors)}`);
-    
-    // If no results with season, try without season
-    if ((!data.response || data.response.length === 0) && !data.errors?.token) {
-      const url2 = `${API_BASE}/fixtures?date=${date}`;
-      // Only try date-only once (for first league)
-      return [];
-    }
-    
-    return data.response || [];
-  } catch (e) {
-    console.error(`[football] Fetch error league ${leagueId}:`, e);
-    return [];
-  }
+// Transform football-data.org match to our format
+function transformMatch(match: any): any {
+  const status = mapStatus(match.status);
+  return {
+    fixture: {
+      id: match.id,
+      date: match.utcDate,
+      status,
+      venue: match.venue ? { name: match.venue } : undefined,
+    },
+    league: {
+      id: match.competition?.id || 0,
+      name: COMPETITIONS[match.competition?.code] || match.competition?.name || "",
+      logo: match.competition?.emblem || "",
+      round: match.matchday ? `الجولة ${match.matchday}` : (match.stage || ""),
+    },
+    teams: {
+      home: {
+        id: match.homeTeam?.id || 0,
+        name: match.homeTeam?.shortName || match.homeTeam?.name || "",
+        logo: match.homeTeam?.crest || "",
+      },
+      away: {
+        id: match.awayTeam?.id || 0,
+        name: match.awayTeam?.shortName || match.awayTeam?.name || "",
+        logo: match.awayTeam?.crest || "",
+      },
+    },
+    goals: {
+      home: match.score?.fullTime?.home ?? null,
+      away: match.score?.fullTime?.away ?? null,
+    },
+  };
 }
 
 Deno.serve(async (req) => {
@@ -84,14 +99,12 @@ Deno.serve(async (req) => {
     if (req.method === "POST" && action === "save_broadcast") {
       const body = await req.json();
       const { fixture_id, league_id, broadcaster, broadcaster_logo, commentator, match_date } = body;
-
       const { error } = await supabase
         .from("match_broadcasts")
         .upsert(
           { fixture_id, league_id, broadcaster, broadcaster_logo, commentator, match_date },
           { onConflict: "fixture_id" }
         );
-
       if (error) throw error;
       return new Response(JSON.stringify({ ok: true }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -105,74 +118,58 @@ Deno.serve(async (req) => {
         .from("match_broadcasts")
         .select("*")
         .eq("match_date", date);
-
       if (error) throw error;
       return new Response(JSON.stringify({ broadcasts: data || [] }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    // Default: fetch today's matches
+    // Default: fetch matches for a date
     const date = url.searchParams.get("date") || new Date().toISOString().split("T")[0];
-    const season = getCurrentSeason();
-    console.log(`[football] date=${date}, season=${season}`);
+    console.log(`[football] Fetching matches for date=${date}`);
 
-    // Fetch all leagues in parallel with current season
-    const results = await Promise.all(
-      LEAGUES.map(async (league) => {
-        const matches = await fetchLeagueMatches(API_KEY, league.id, season, date);
-        if (matches.length === 0) return null;
-        return {
-          leagueId: league.id,
-          leagueName: league.name,
-          leagueLogo: matches[0]?.league?.logo || "",
-          round: matches[0]?.league?.round || "",
-          matches,
-        };
-      })
-    );
+    // football-data.org /matches endpoint with dateFrom and dateTo
+    const apiUrl = `${API_BASE}/matches?dateFrom=${date}&dateTo=${date}`;
+    console.log(`[football] API URL: ${apiUrl}`);
 
-    let groups = results.filter(Boolean);
+    const res = await fetch(apiUrl, {
+      headers: { "X-Auth-Token": API_KEY },
+    });
 
-    // If no results with season-specific queries, try fetching all fixtures for the date
-    if (groups.length === 0) {
-      console.log("[football] No results with season filter, trying date-only fetch...");
-      try {
-        const leagueIds = LEAGUES.map(l => l.id);
-        const res = await fetch(`${API_BASE}/fixtures?date=${date}`, {
-          headers: { "x-apisports-key": API_KEY },
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const allMatches = data.response || [];
-          console.log(`[football] Date-only fetch: ${allMatches.length} total matches`);
-          
-          // Filter to our leagues and group
-          const leagueMap = new Map<number, { name: string }>();
-          LEAGUES.forEach(l => leagueMap.set(l.id, { name: l.name }));
-          
-          const groupMap = new Map<number, any>();
-          for (const match of allMatches) {
-            const lid = match.league?.id;
-            if (!leagueMap.has(lid)) continue;
-            if (!groupMap.has(lid)) {
-              groupMap.set(lid, {
-                leagueId: lid,
-                leagueName: leagueMap.get(lid)!.name,
-                leagueLogo: match.league?.logo || "",
-                round: match.league?.round || "",
-                matches: [],
-              });
-            }
-            groupMap.get(lid).matches.push(match);
-          }
-          groups = Array.from(groupMap.values());
-        }
-      } catch (e) {
-        console.error("[football] Date-only fetch failed:", e);
-      }
+    if (!res.ok) {
+      const errorText = await res.text();
+      console.error(`[football] API error ${res.status}: ${errorText}`);
+      // Return empty if API fails
+      return new Response(JSON.stringify({ groups: [], date }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
+    const data = await res.json();
+    const allMatches = data.matches || [];
+    console.log(`[football] Total matches from API: ${allMatches.length}`);
+
+    // Group matches by competition
+    const groupMap = new Map<number, any>();
+    for (const match of allMatches) {
+      const compId = match.competition?.id;
+      if (!compId) continue;
+
+      const transformed = transformMatch(match);
+
+      if (!groupMap.has(compId)) {
+        groupMap.set(compId, {
+          leagueId: compId,
+          leagueName: COMPETITIONS[match.competition?.code] || match.competition?.name || "",
+          leagueLogo: match.competition?.emblem || "",
+          round: transformed.league.round,
+          matches: [],
+        });
+      }
+      groupMap.get(compId).matches.push(transformed);
+    }
+
+    const groups = Array.from(groupMap.values());
     console.log(`[football] Final groups: ${groups.length}`);
 
     // Fetch broadcast overrides
@@ -186,8 +183,8 @@ Deno.serve(async (req) => {
       broadcastMap[b.fixture_id] = b;
     });
 
-    // Merge broadcast info into matches
-    for (const group of groups as any[]) {
+    // Merge broadcast info
+    for (const group of groups) {
       for (const match of group.matches) {
         const bc = broadcastMap[match.fixture.id];
         if (bc) {
