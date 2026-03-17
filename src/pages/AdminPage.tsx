@@ -296,6 +296,14 @@ export default function AdminPage() {
     }
   }, [autoActivate]);
 
+  // Load payment methods settings
+  useEffect(() => {
+    if (!isAdmin) return;
+    apiFetch("get_payment_methods").then(data => {
+      setPaymentMethodsSettings(data?.methods || []);
+    }).catch(() => {});
+  }, [isAdmin, apiFetch]);
+
   const scheduleAutoApproval = useCallback((order: Order, delayMs: number) => {
     if (!order?.id || order.status !== 'pending' || autoApproveTimersRef.current[order.id]) return;
 
