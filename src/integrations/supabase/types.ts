@@ -183,6 +183,7 @@ export type Database = {
         Row: {
           admin_note: string | null
           amount: number | null
+          confirmed_at: string | null
           created_at: string
           currency: string | null
           customer_name: string | null
@@ -200,11 +201,14 @@ export type Database = {
           salla_product_id: string | null
           status: string
           subscription_id: string | null
+          tamara_order_id: string | null
+          tamara_status: string | null
           updated_at: string
         }
         Insert: {
           admin_note?: string | null
           amount?: number | null
+          confirmed_at?: string | null
           created_at?: string
           currency?: string | null
           customer_name?: string | null
@@ -222,11 +226,14 @@ export type Database = {
           salla_product_id?: string | null
           status?: string
           subscription_id?: string | null
+          tamara_order_id?: string | null
+          tamara_status?: string | null
           updated_at?: string
         }
         Update: {
           admin_note?: string | null
           amount?: number | null
+          confirmed_at?: string | null
           created_at?: string
           currency?: string | null
           customer_name?: string | null
@@ -244,6 +251,8 @@ export type Database = {
           salla_product_id?: string | null
           status?: string
           subscription_id?: string | null
+          tamara_order_id?: string | null
+          tamara_status?: string | null
           updated_at?: string
         }
         Relationships: [
