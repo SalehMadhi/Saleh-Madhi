@@ -20,7 +20,7 @@ interface Match {
     status: { short: string; elapsed: number | null };
     venue?: { name: string };
   };
-  league: { id: number; name: string; logo: string; round: string };
+  league: { id: number; name: string; logo: string; round: string; season?: number };
   teams: { home: Team; away: Team };
   goals: { home: number | null; away: number | null };
   broadcaster?: string;
