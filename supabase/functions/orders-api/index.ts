@@ -324,6 +324,126 @@ Deno.serve(async (req) => {
         });
       }
 
+      // ── Get single order with subscription data (for renewal page) ──
+      case "get_order": {
+        const orderId = url.searchParams.get("order_id");
+        if (!orderId) {
+          return new Response(JSON.stringify({ error: "order_id required" }), { status: 400, headers: corsHeaders });
+        }
+        const { data: order, error } = await supabase
+          .from("orders")
+          .select("*")
+          .eq("id", orderId)
+          .single();
+        if (error || !order) {
+          return new Response(JSON.stringify({ error: "Order not found" }), { status: 404, headers: corsHeaders });
+        }
+
+        let sub: any = null;
+        if (order.subscription_id) {
+          const { data: s } = await supabase.from("subscriptions").select("*").eq("id", order.subscription_id).single();
+          sub = s;
+        }
+
+        return new Response(JSON.stringify({
+          order: {
+            ...order,
+            iptv_username: order.iptv_username || sub?.username || null,
+            iptv_password: order.iptv_password || sub?.password || null,
+            m3u_url: order.m3u_url || sub?.m3u_link || null,
+            iptv_host: order.iptv_host || sub?.host || null,
+            subscription_start: sub?.activated_at || null,
+            subscription_end: sub?.expires_at || null,
+          }
+        }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      // ── Create renewal order ──
+      case "create_renewal_order": {
+        const body = await req.json();
+        const { parent_order_id, plan_id, customer_name, customer_phone, country_code, payment_method } = body;
+
+        if (!parent_order_id || !plan_id) {
+          return new Response(JSON.stringify({ error: "parent_order_id and plan_id required" }), { status: 400, headers: corsHeaders });
+        }
+
+        // Get parent order
+        const { data: parentOrder } = await supabase.from("orders").select("*").eq("id", parent_order_id).single();
+        if (!parentOrder) {
+          return new Response(JSON.stringify({ error: "Parent order not found" }), { status: 404, headers: corsHeaders });
+        }
+
+        // Get parent subscription for iptv_username
+        let parentUsername = parentOrder.iptv_username;
+        let parentPassword = parentOrder.iptv_password;
+        if (!parentUsername && parentOrder.subscription_id) {
+          const { data: parentSub } = await supabase.from("subscriptions").select("username, password").eq("id", parentOrder.subscription_id).single();
+          parentUsername = parentSub?.username;
+          parentPassword = parentSub?.password;
+        }
+
+        // Get plan
+        const { data: plan, error: planError } = await supabase
+          .from("subscription_plans")
+          .select("*")
+          .eq("id", plan_id)
+          .eq("is_active", true)
+          .single();
+        if (planError || !plan) {
+          return new Response(JSON.stringify({ error: "Plan not found" }), { status: 404, headers: corsHeaders });
+        }
+
+        const fullPhone = normalizePhone(
+          (country_code || "966").replace(/^\+/, "") === "966"
+            ? (customer_phone || parentOrder.customer_phone)
+            : (country_code || "+966").replace(/^\+/, "") + (customer_phone || "").replace(/^0+/, "")
+        );
+
+        const { data: newOrder, error: orderError } = await supabase
+          .from("orders")
+          .insert({
+            customer_name: customer_name || parentOrder.customer_name,
+            customer_phone: fullPhone,
+            product_name: plan.name,
+            amount: plan.price,
+            duration_months: plan.duration_months,
+            plan_id: plan.id,
+            payment_method: payment_method || "bank_transfer",
+            status: "pending",
+            order_type: "renewal",
+            parent_order_id,
+            iptv_username: parentUsername || null,
+            iptv_password: parentPassword || null,
+          })
+          .select("id, order_number")
+          .single();
+
+        if (orderError) throw orderError;
+
+        // Notify admin
+        const KARZOUN_APP_KEY = Deno.env.get("KARZOUN_APP_KEY");
+        const KARZOUN_AUTH_KEY = Deno.env.get("KARZOUN_AUTH_KEY");
+        const ADMIN_PHONE = Deno.env.get("ADMIN_PHONE");
+        if (KARZOUN_APP_KEY && KARZOUN_AUTH_KEY && ADMIN_PHONE) {
+          const msg = `🔄 طلب تجديد!\n\n📋 رقم الطلب: ${newOrder.order_number}\n👤 الاسم: ${customer_name || parentOrder.customer_name}\n📱 الجوال: ${fullPhone}\n📦 الباقة: ${plan.name}\n💰 المبلغ: ${plan.price} ر.س\n👤 اليوزر: ${parentUsername || '-'}\n\n⏳ بانتظار إيصال الدفع`;
+          try {
+            await fetch("https://karzoun.app/api/create-message", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ appkey: KARZOUN_APP_KEY, authkey: KARZOUN_AUTH_KEY, to: ADMIN_PHONE, message: msg }),
+            });
+          } catch (e) {
+            console.error("[orders-api] WhatsApp renewal notification failed:", e);
+          }
+        }
+
+        return new Response(JSON.stringify({
+          success: true,
+          order_id: newOrder.id,
+          order_number: newOrder.order_number,
+        }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
       default:
         return new Response(
           JSON.stringify({ error: "Unknown action" }),
