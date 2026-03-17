@@ -651,7 +651,7 @@ export default function AdminPage() {
     }
   };
 
-  const handleSaveIptvSettings_REMOVED = async () => {
+  
 
   const paymentMethodLabel = (method: string | null) => {
     const m: Record<string, string> = { bank_transfer: "تحويل بنكي", tamara: "تمارا", tabby: "تابي", apple_pay: "Apple Pay", mada: "مدى", visa: "فيزا" };
