@@ -150,7 +150,7 @@ export async function sendKarzounWhatsApp(appkey: string, authkey: string, to: s
 }
 
 export async function provisionOrder(supabase: any, order: any) {
-  await loadIptvSettings(supabase);
+  
 
   if (order.status === "completed" && order.subscription_id) {
     return {
