@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { loadIptvSettings, provisionOrder } from "../_shared/iptv-provision.ts";
+import { provisionOrder } from "../_shared/iptv-provision.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -15,8 +15,6 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
   );
 
-  // Load IPTV settings from DB
-  await loadIptvSettings(supabase);
 
   const url = new URL(req.url);
   const action = url.searchParams.get("action");
@@ -524,26 +522,6 @@ Deno.serve(async (req) => {
           updated_at: new Date().toISOString(),
         }).eq("id", method_id);
         if (error) throw error;
-        return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
-      }
-
-      case "get_iptv_settings": {
-        const { data, error } = await supabase.from("iptv_settings").select("*").eq("id", 1).single();
-        if (error) throw error;
-        return new Response(JSON.stringify({ settings: data }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
-      }
-
-      case "update_iptv_settings": {
-        const body = await req.json();
-        const allowedFields = ["api_url", "pack_id", "default_host", "use_dynamic_host"];
-        const safeUpdates: Record<string, unknown> = { updated_at: new Date().toISOString() };
-        for (const key of allowedFields) {
-          if (key in body) safeUpdates[key] = body[key];
-        }
-        const { error } = await supabase.from("iptv_settings").update(safeUpdates).eq("id", 1);
-        if (error) throw error;
-        // Reload settings
-        await loadIptvSettings(supabase);
         return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 

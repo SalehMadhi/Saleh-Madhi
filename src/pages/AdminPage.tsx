@@ -185,9 +185,6 @@ export default function AdminPage() {
   const autoApproveTimersRef = useRef<Record<string, number>>({});
   const [paymentMethodsSettings, setPaymentMethodsSettings] = useState<PaymentMethodSetting[]>([]);
   const [pmLoading, setPmLoading] = useState<string | null>(null);
-  const [iptvSettings, setIptvSettings] = useState<{ api_url: string; pack_id: string; default_host: string; use_dynamic_host: boolean }>({ api_url: '', pack_id: '', default_host: '', use_dynamic_host: true });
-  const [iptvSettingsLoading, setIptvSettingsLoading] = useState(false);
-  const [iptvSaving, setIptvSaving] = useState(false);
 
   // Create dialogs
   const [showCreateOrder, setShowCreateOrder] = useState(false);
@@ -293,24 +290,11 @@ export default function AdminPage() {
         const data = await apiFetch("get_admin_settings");
         setAutoActivate(!!data?.auto_activate);
       } else if (targetTab === "settings") {
-        setIptvSettingsLoading(true);
-        const [pmData, iptvData] = await Promise.all([
-          apiFetch("get_payment_methods"),
-          apiFetch("get_iptv_settings"),
-        ]);
+        const pmData = await apiFetch("get_payment_methods");
         setPaymentMethodsSettings(pmData?.methods || []);
-        if (iptvData?.settings) {
-          setIptvSettings({
-            api_url: iptvData.settings.api_url || '',
-            pack_id: iptvData.settings.pack_id || '',
-            default_host: iptvData.settings.default_host || '',
-            use_dynamic_host: iptvData.settings.use_dynamic_host !== false,
-          });
-        }
-        setIptvSettingsLoading(false);
       }
     } catch (e: any) {
-      if (targetTab === "settings") setIptvSettingsLoading(false);
+      
       toast.error("فشل تحميل البيانات: " + e.message);
     }
   }, [isAdmin, apiFetch]);
@@ -667,17 +651,7 @@ export default function AdminPage() {
     }
   };
 
-  const handleSaveIptvSettings = async () => {
-    setIptvSaving(true);
-    try {
-      await apiFetch("update_iptv_settings", "POST", iptvSettings);
-      toast.success("تم حفظ إعدادات IPTV ✅");
-    } catch (e: any) {
-      toast.error("فشل الحفظ: " + e.message);
-    } finally {
-      setIptvSaving(false);
-    }
-  };
+  
 
   const paymentMethodLabel = (method: string | null) => {
     const m: Record<string, string> = { bank_transfer: "تحويل بنكي", tamara: "تمارا", tabby: "تابي", apple_pay: "Apple Pay", mada: "مدى", visa: "فيزا" };
@@ -1632,65 +1606,6 @@ export default function AdminPage() {
               </CardContent>
             </Card>
 
-            {/* IPTV API Settings */}
-            <Card className="border-border/30 bg-card/80">
-              <CardHeader>
-                <CardTitle className="text-base flex items-center gap-2">
-                  <Globe className="h-4 w-4 text-primary" /> إعدادات IPTV API
-                </CardTitle>
-                <p className="text-xs text-muted-foreground">تحكم بإعدادات الربط مع خادم IPTV (Neo4K Pro)</p>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {iptvSettingsLoading ? (
-                  <div className="flex justify-center py-6"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
-                ) : (
-                  <>
-                    <div className="space-y-1">
-                      <label className="text-xs text-muted-foreground">رابط API</label>
-                      <Input
-                        value={iptvSettings.api_url}
-                        onChange={e => setIptvSettings(prev => ({ ...prev, api_url: e.target.value }))}
-                        dir="ltr"
-                        placeholder="https://neo4kpro.me/api/api.php"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-xs text-muted-foreground">معرّف الباقة (Pack ID)</label>
-                      <Input
-                        value={iptvSettings.pack_id}
-                        onChange={e => setIptvSettings(prev => ({ ...prev, pack_id: e.target.value }))}
-                        dir="ltr"
-                        placeholder="42931"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-xs text-muted-foreground">الهوست الافتراضي (Default Host)</label>
-                      <Input
-                        value={iptvSettings.default_host}
-                        onChange={e => setIptvSettings(prev => ({ ...prev, default_host: e.target.value }))}
-                        dir="ltr"
-                        placeholder="http://neo4kpro.me"
-                      />
-                      <p className="text-[10px] text-muted-foreground">يُستخدم عند تعطيل الهوست الديناميكي</p>
-                    </div>
-                    <div className="flex items-center justify-between p-3 rounded-lg border border-border/20 bg-muted/10">
-                      <div>
-                        <span className="text-sm font-medium">الهوست الديناميكي</span>
-                        <p className="text-[10px] text-muted-foreground mt-0.5">استخراج الهوست تلقائياً من رابط M3U المُرجع من API</p>
-                      </div>
-                      <Switch
-                        checked={iptvSettings.use_dynamic_host}
-                        onCheckedChange={(checked) => setIptvSettings(prev => ({ ...prev, use_dynamic_host: checked }))}
-                      />
-                    </div>
-                    <Button onClick={handleSaveIptvSettings} disabled={iptvSaving} className="w-full gap-2">
-                      {iptvSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Settings className="h-4 w-4" />}
-                      حفظ إعدادات IPTV
-                    </Button>
-                  </>
-                )}
-              </CardContent>
-            </Card>
           </div>
         )}
 

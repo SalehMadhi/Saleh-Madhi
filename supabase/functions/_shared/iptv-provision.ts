@@ -1,23 +1,9 @@
 const SITE_URL = "https://supr4k.com";
 
-let IPTV_BASE = "https://neo4kpro.me/api/api.php";
-let PACK_ID = "42931";
-let DEFAULT_HOST = "http://neo4kpro.me";
-let USE_DYNAMIC_HOST = true;
-
-export async function loadIptvSettings(supabase: any) {
-  try {
-    const { data } = await supabase.from("iptv_settings").select("*").eq("id", 1).single();
-    if (data) {
-      IPTV_BASE = data.api_url || IPTV_BASE;
-      PACK_ID = data.pack_id || PACK_ID;
-      DEFAULT_HOST = data.default_host || DEFAULT_HOST;
-      USE_DYNAMIC_HOST = data.use_dynamic_host !== false;
-    }
-  } catch (e) {
-    console.error("[iptv-provision] Failed to load IPTV settings:", e);
-  }
-}
+const IPTV_BASE = "https://neo4kpro.me/api/api.php";
+const PACK_ID = "42931";
+const DEFAULT_HOST = "http://neo4kpro.me";
+const USE_DYNAMIC_HOST = true;
 
 function daysToSub(d: number): string {
   if (d <= 31) return "1";
@@ -164,7 +150,7 @@ export async function sendKarzounWhatsApp(appkey: string, authkey: string, to: s
 }
 
 export async function provisionOrder(supabase: any, order: any) {
-  await loadIptvSettings(supabase);
+  
 
   if (order.status === "completed" && order.subscription_id) {
     return {
