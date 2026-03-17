@@ -32,16 +32,28 @@ export function getAccessToken(): string | null {
 
 export function setTokens(access: string, refresh: string) {
   accessToken = access;
-  localStorage.setItem('_srt', refresh); // secure refresh token key
+  // Dual-store: iOS Safari can clear localStorage under memory pressure
+  localStorage.setItem('_srt', refresh);
+  try { sessionStorage.setItem('_srt', refresh); } catch {}
 }
 
 export function clearTokens() {
   accessToken = null;
   localStorage.removeItem('_srt');
+  try { sessionStorage.removeItem('_srt'); } catch {}
 }
 
 export function getRefreshToken(): string | null {
-  return localStorage.getItem('_srt');
+  // Try localStorage first, fall back to sessionStorage (iOS Safari resilience)
+  const rt = localStorage.getItem('_srt');
+  if (rt) return rt;
+  const fallback = sessionStorage.getItem('_srt');
+  if (fallback) {
+    // Restore to localStorage if it was cleared
+    try { localStorage.setItem('_srt', fallback); } catch {}
+    return fallback;
+  }
+  return null;
 }
 
 export function hasSession(): boolean {
