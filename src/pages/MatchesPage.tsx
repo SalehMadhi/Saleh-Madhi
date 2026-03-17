@@ -217,7 +217,7 @@ const RotatingTicker: React.FC<{ lastUpdated: string; onCycleBack: () => void }>
         }
         return !prev;
       });
-    }, 12000);
+    }, 3000);
     return () => clearInterval(interval);
   }, [onCycleBack]);
 
