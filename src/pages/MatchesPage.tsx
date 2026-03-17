@@ -359,6 +359,11 @@ export default function MatchesPage() {
           <span className="font-display text-[9px] text-muted-foreground">فليكس برو — متجر سوبريم</span>
         </div>
       </div>
+
+      {/* Match Details Modal */}
+      {selectedMatch && (
+        <MatchDetailsModal match={selectedMatch} onClose={() => setSelectedMatch(null)} />
+      )}
     </div>
   );
 }
