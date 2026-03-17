@@ -101,11 +101,12 @@ Deno.serve(async (req) => {
 
     // Default: fetch today's matches
     const date = url.searchParams.get("date") || new Date().toISOString().split("T")[0];
+    const season = getCurrentSeason();
 
     // Fetch all leagues in parallel
     const results = await Promise.all(
       LEAGUES.map(async (league) => {
-        const matches = await fetchLeagueMatches(API_KEY, league.id, league.season, date);
+        const matches = await fetchLeagueMatches(API_KEY, league.id, season, date);
         if (matches.length === 0) return null;
         return {
           leagueId: league.id,
