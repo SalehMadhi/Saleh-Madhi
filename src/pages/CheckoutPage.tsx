@@ -462,6 +462,24 @@ const CheckoutPage: React.FC = () => {
                 'أتمم عملية الطلب ✅'
               )}
             </button>
+          ) : selectedMethod === 'paypal' ? (
+            <button
+              onClick={handlePayPalCheckout}
+              disabled={submitting}
+              className="w-full py-4 rounded-xl bg-[#0070ba] text-white font-display font-bold text-lg hover:bg-[#005ea6] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              {submitting ? (
+                <>
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  جارٍ التحويل لـ PayPal...
+                </>
+              ) : (
+                <>
+                  <img src="https://www.paypalobjects.com/webstatic/mktg/logo/pp_cc_mark_37x23.jpg" alt="PayPal" className="h-5 object-contain" />
+                  إتمام الدفع عبر PayPal
+                </>
+              )}
+            </button>
           ) : (
             <button
               onClick={handleTamaraCheckout}
