@@ -5,213 +5,200 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const API_BASE = "https://api.football-data.org/v4";
+const API_BASE = "https://v3.football.api-sports.io";
 
 // ── Arabic league names ──
 const LEAGUE_NAMES: Record<number, string> = {
-  2021: "الدوري الإنجليزي الممتاز",
-  2014: "الدوري الإسباني",
-  2019: "الدوري الإيطالي",
-  2002: "الدوري الألماني",
-  2015: "الدوري الفرنسي",
-  2001: "دوري أبطال أوروبا",
-  2016: "الدوري الإنجليزي الأول",
-  2017: "الدوري البرتغالي",
-  2003: "الدوري الهولندي",
-  2013: "الدوري البرازيلي",
-  2000: "كأس العالم",
-  2018: "بطولة أوروبا",
-  2152: "كوبا أمريكا",
+  // Top European leagues
+  39: "الدوري الإنجليزي الممتاز",
+  140: "الدوري الإسباني",
+  135: "الدوري الإيطالي",
+  78: "الدوري الألماني",
+  61: "الدوري الفرنسي",
+  // European cups
+  2: "دوري أبطال أوروبا",
+  3: "الدوري الأوروبي",
+  848: "دوري المؤتمر الأوروبي",
+  531: "الدوري الأوروبي الممتاز",
+  // Saudi & Arab
+  307: "دوري روشن السعودي",
+  308: "كأس خادم الحرمين الشريفين",
+  253: "الدوري التركي الممتاز",
+  233: "الدوري المصري الممتاز",
+  // England lower
+  40: "الدوري الإنجليزي الأول",
+  41: "الدوري الإنجليزي الثاني",
+  42: "الدوري الإنجليزي الثالث",
+  45: "كأس الاتحاد الإنجليزي",
+  48: "كأس الرابطة الإنجليزية",
+  // Other European
+  94: "الدوري البرتغالي",
+  88: "الدوري الهولندي",
+  144: "الدوري البلجيكي",
+  203: "الدوري التركي",
+  197: "الدوري اليوناني",
+  179: "الدوري الاسكتلندي",
+  // South America
+  71: "الدوري البرازيلي",
+  128: "الدوري الأرجنتيني",
+  13: "كوبا ليبرتادوريس",
+  11: "كوبا سودامريكانا",
+  // International
+  1: "كأس العالم",
+  4: "بطولة أوروبا",
+  9: "كوبا أمريكا",
+  29: "كأس أمم أفريقيا",
+  15: "كأس آسيا",
 };
 
 // ── Arabic team names (major clubs) ──
 const TEAM_NAMES: Record<string, string> = {
   // England
-  "Arsenal FC": "آرسنال",
-  "Aston Villa FC": "أستون فيلا",
-  "AFC Bournemouth": "بورنموث",
-  "Brentford FC": "برينتفورد",
-  "Brighton & Hove Albion FC": "برايتون",
-  "Chelsea FC": "تشيلسي",
-  "Crystal Palace FC": "كريستال بالاس",
-  "Everton FC": "إيفرتون",
-  "Fulham FC": "فولهام",
-  "Ipswich Town FC": "إيبسويتش تاون",
-  "Leicester City FC": "ليستر سيتي",
-  "Liverpool FC": "ليفربول",
-  "Manchester City FC": "مانشستر سيتي",
-  "Manchester United FC": "مانشستر يونايتد",
-  "Newcastle United FC": "نيوكاسل يونايتد",
-  "Nottingham Forest FC": "نوتنغهام فورست",
-  "Southampton FC": "ساوثهامبتون",
-  "Tottenham Hotspur FC": "توتنهام",
-  "West Ham United FC": "وست هام",
-  "Wolverhampton Wanderers FC": "وولفرهامبتون",
+  "Arsenal": "آرسنال",
+  "Aston Villa": "أستون فيلا",
+  "Bournemouth": "بورنموث",
+  "Brentford": "برينتفورد",
+  "Brighton": "برايتون",
+  "Chelsea": "تشيلسي",
+  "Crystal Palace": "كريستال بالاس",
+  "Everton": "إيفرتون",
+  "Fulham": "فولهام",
+  "Ipswich": "إيبسويتش تاون",
+  "Leicester": "ليستر سيتي",
+  "Liverpool": "ليفربول",
+  "Manchester City": "مانشستر سيتي",
+  "Manchester United": "مانشستر يونايتد",
+  "Newcastle": "نيوكاسل يونايتد",
+  "Nottingham Forest": "نوتنغهام فورست",
+  "Southampton": "ساوثهامبتون",
+  "Tottenham": "توتنهام",
+  "West Ham": "وست هام",
+  "Wolves": "وولفرهامبتون",
   // Spain
-  "Real Madrid CF": "ريال مدريد",
-  "FC Barcelona": "برشلونة",
-  "Club Atlético de Madrid": "أتلتيكو مدريد",
-  "Sevilla FC": "إشبيلية",
-  "Real Sociedad de Fútbol": "ريال سوسيداد",
-  "Real Betis Balompié": "ريال بيتيس",
-  "Villarreal CF": "فياريال",
+  "Real Madrid": "ريال مدريد",
+  "Barcelona": "برشلونة",
+  "Atletico Madrid": "أتلتيكو مدريد",
+  "Sevilla": "إشبيلية",
+  "Real Sociedad": "ريال سوسيداد",
+  "Real Betis": "ريال بيتيس",
+  "Villarreal": "فياريال",
   "Athletic Club": "أتلتيك بلباو",
-  "Valencia CF": "فالنسيا",
-  "Girona FC": "جيرونا",
-  "RCD Mallorca": "ريال مايوركا",
-  "CA Osasuna": "أوساسونا",
-  "Getafe CF": "خيتافي",
-  "RC Celta de Vigo": "سيلتا فيغو",
-  "Deportivo Alavés": "ديبورتيفو ألافيس",
-  "UD Las Palmas": "لاس بالماس",
-  "Rayo Vallecano de Madrid": "رايو فاليكانو",
-  "RCD Espanyol de Barcelona": "إسبانيول",
-  "CD Leganés": "ليغانيس",
-  "Real Valladolid CF": "بلد الوليد",
+  "Valencia": "فالنسيا",
+  "Girona": "جيرونا",
+  "Mallorca": "ريال مايوركا",
+  "Osasuna": "أوساسونا",
+  "Getafe": "خيتافي",
+  "Celta Vigo": "سيلتا فيغو",
+  "Alaves": "ديبورتيفو ألافيس",
+  "Las Palmas": "لاس بالماس",
+  "Rayo Vallecano": "رايو فاليكانو",
+  "Espanyol": "إسبانيول",
+  "Leganes": "ليغانيس",
+  "Valladolid": "بلد الوليد",
   // Italy
-  "SSC Napoli": "نابولي",
-  "FC Internazionale Milano": "إنتر ميلان",
+  "Napoli": "نابولي",
+  "Inter": "إنتر ميلان",
   "AC Milan": "إيه سي ميلان",
-  "Juventus FC": "يوفنتوس",
-  "Atalanta BC": "أتالانتا",
-  "SS Lazio": "لاتسيو",
+  "Juventus": "يوفنتوس",
+  "Atalanta": "أتالانتا",
+  "Lazio": "لاتسيو",
   "AS Roma": "روما",
-  "ACF Fiorentina": "فيورنتينا",
-  "Bologna FC 1909": "بولونيا",
-  "Torino FC": "تورينو",
-  "Udinese Calcio": "أودينيزي",
-  "US Lecce": "ليتشي",
-  "Cagliari Calcio": "كالياري",
-  "Empoli FC": "إمبولي",
-  "Genoa CFC": "جنوى",
-  "Hellas Verona FC": "هيلاس فيرونا",
-  "US Salernitana 1919": "ساليرنيتانا",
-  "US Sassuolo Calcio": "ساسولو",
-  "Frosinone Calcio": "فروسينوني",
-  "Parma Calcio 1913": "بارما",
-  "Venezia FC": "فينيزيا",
-  "AC Monza": "مونزا",
-  "Como 1907": "كومو",
+  "Fiorentina": "فيورنتينا",
+  "Bologna": "بولونيا",
+  "Torino": "تورينو",
+  "Udinese": "أودينيزي",
+  "Lecce": "ليتشي",
+  "Cagliari": "كالياري",
+  "Empoli": "إمبولي",
+  "Genoa": "جنوى",
+  "Hellas Verona": "هيلاس فيرونا",
+  "Salernitana": "ساليرنيتانا",
+  "Sassuolo": "ساسولو",
+  "Frosinone": "فروسينوني",
+  "Parma": "بارما",
+  "Venezia": "فينيزيا",
+  "Monza": "مونزا",
+  "Como": "كومو",
   // Germany
-  "FC Bayern München": "بايرن ميونخ",
+  "Bayern Munich": "بايرن ميونخ",
   "Borussia Dortmund": "بوروسيا دورتموند",
-  "Bayer 04 Leverkusen": "باير ليفركوزن",
+  "Bayer Leverkusen": "باير ليفركوزن",
   "RB Leipzig": "آر بي لايبزيغ",
-  "VfB Stuttgart": "شتوتغارت",
+  "Stuttgart": "شتوتغارت",
   "Eintracht Frankfurt": "آينتراخت فرانكفورت",
-  "VfL Wolfsburg": "فولفسبورغ",
-  "SC Freiburg": "فرايبورغ",
-  "TSG 1899 Hoffenheim": "هوفنهايم",
-  "1. FC Union Berlin": "أونيون برلين",
-  "SV Werder Bremen": "فيردر بريمن",
-  "1. FSV Mainz 05": "ماينتس",
-  "FC Augsburg": "أوغسبورغ",
-  "Borussia Mönchengladbach": "مونشنغلادباخ",
-  "1. FC Heidenheim 1846": "هايدنهايم",
-  "FC St. Pauli 1910": "سانت باولي",
+  "Wolfsburg": "فولفسبورغ",
+  "Freiburg": "فرايبورغ",
+  "Hoffenheim": "هوفنهايم",
+  "Union Berlin": "أونيون برلين",
+  "Werder Bremen": "فيردر بريمن",
+  "Mainz 05": "ماينتس",
+  "Augsburg": "أوغسبورغ",
+  "Borussia Monchengladbach": "مونشنغلادباخ",
+  "Heidenheim": "هايدنهايم",
+  "St. Pauli": "سانت باولي",
   "Holstein Kiel": "هولشتاين كيل",
-  "SV Darmstadt 98": "دارمشتات",
-  "1. FC Köln": "كولن",
   // France
-  "Paris Saint-Germain FC": "باريس سان جيرمان",
-  "AS Monaco FC": "موناكو",
-  "Olympique de Marseille": "أولمبيك مارسيليا",
-  "Olympique Lyonnais": "أولمبيك ليون",
-  "LOSC Lille": "ليل",
-  "Stade Rennais FC 1901": "رين",
-  "RC Lens": "لانس",
-  "OGC Nice": "نيس",
-  "RC Strasbourg Alsace": "ستراسبورغ",
-  "Stade Brestois 29": "بريست",
-  "Toulouse FC": "تولوز",
-  "Montpellier HSC": "مونبلييه",
-  "FC Nantes": "نانت",
-  "Le Havre AC": "لوهافر",
-  "AS Saint-Étienne": "سانت إتيان",
-  "AJ Auxerre": "أوكسير",
-  "Angers SCO": "أنجيه",
+  "Paris Saint Germain": "باريس سان جيرمان",
+  "Monaco": "موناكو",
+  "Marseille": "أولمبيك مارسيليا",
+  "Lyon": "أولمبيك ليون",
+  "Lille": "ليل",
+  "Rennes": "رين",
+  "Lens": "لانس",
+  "Nice": "نيس",
+  "Strasbourg": "ستراسبورغ",
+  "Brest": "بريست",
+  "Toulouse": "تولوز",
+  "Montpellier": "مونبلييه",
+  "Nantes": "نانت",
+  "Le Havre": "لوهافر",
+  "Saint Etienne": "سانت إتيان",
+  "Auxerre": "أوكسير",
+  "Angers": "أنجيه",
   // Portugal
-  "SL Benfica": "بنفيكا",
+  "Benfica": "بنفيكا",
   "FC Porto": "بورتو",
-  "Sporting Clube de Portugal": "سبورتينغ لشبونة",
+  "Sporting CP": "سبورتينغ لشبونة",
   "SC Braga": "سبورتينغ براغا",
   // Netherlands
-  "AFC Ajax": "أياكس",
-  "Feyenoord Rotterdam": "فينورد",
-  "PSV": "آيندهوفن",
-  // Other notable
-  "Celtic FC": "سيلتك",
-  "Rangers FC": "رينجرز",
-  "Galatasaray SK": "غلطة سراي",
-  "Fenerbahçe SK": "فنربخشة",
-  "Beşiktaş JK": "بشيكتاش",
+  "Ajax": "أياكس",
+  "Feyenoord": "فينورد",
+  "PSV Eindhoven": "آيندهوفن",
+  // Saudi
+  "Al Hilal": "الهلال",
+  "Al Ahli": "الأهلي",
+  "Al Nassr": "النصر",
+  "Al Ittihad": "الاتحاد",
+  "Al Shabab": "الشباب",
+  "Al Fateh": "الفتح",
+  "Al Taawoun": "التعاون",
+  "Al Raed": "الرائد",
+  "Al Khaleej": "الخليج",
+  "Damac FC": "ضمك",
+  "Al Fayha": "الفيحاء",
+  "Al Riyadh": "الرياض",
+  "Al Ettifaq": "الاتفاق",
+  "Al Akhdoud": "الأخدود",
+  "Al Wehda": "الوحدة",
+  "Al Qadisiya": "القادسية",
+  "Al Orobah": "العروبة",
+  // Turkey
+  "Galatasaray": "غلطة سراي",
+  "Fenerbahce": "فنربخشة",
+  "Besiktas": "بشيكتاش",
+  "Trabzonspor": "طرابزون سبور",
+  // Other
+  "Celtic": "سيلتك",
+  "Rangers": "رينجرز",
+  "Porto": "بورتو",
 };
-
-// ── Status mapping ──
-function mapStatus(status: string): { short: string; elapsed: number | null } {
-  switch (status) {
-    case "SCHEDULED":
-    case "TIMED":
-      return { short: "NS", elapsed: null };
-    case "IN_PLAY":
-      return { short: "2H", elapsed: null };
-    case "PAUSED":
-      return { short: "HT", elapsed: 45 };
-    case "FINISHED":
-      return { short: "FT", elapsed: null };
-    case "POSTPONED":
-      return { short: "PST", elapsed: null };
-    case "CANCELLED":
-    case "SUSPENDED":
-      return { short: "CANC", elapsed: null };
-    case "AWARDED":
-      return { short: "FT", elapsed: null };
-    case "LIVE":
-      return { short: "1H", elapsed: null };
-    default:
-      return { short: "NS", elapsed: null };
-  }
-}
 
 function translateTeam(name: string): string {
   return TEAM_NAMES[name] || name;
 }
 
-function transformMatch(m: any): any {
-  const compId = m.competition?.id || 0;
-  const leagueName = LEAGUE_NAMES[compId] || m.competition?.name || "";
-  const statusInfo = mapStatus(m.status || "SCHEDULED");
-
-  return {
-    fixture: {
-      id: m.id || 0,
-      date: m.utcDate || "",
-      status: statusInfo,
-      venue: m.venue ? { name: m.venue } : undefined,
-    },
-    league: {
-      id: compId,
-      name: leagueName,
-      logo: m.competition?.emblem || "",
-      round: m.matchday ? `الجولة ${m.matchday}` : (m.stage ? m.stage.replace(/_/g, " ") : ""),
-    },
-    teams: {
-      home: {
-        id: m.homeTeam?.id || 0,
-        name: translateTeam(m.homeTeam?.name || ""),
-        logo: m.homeTeam?.crest || "",
-      },
-      away: {
-        id: m.awayTeam?.id || 0,
-        name: translateTeam(m.awayTeam?.name || ""),
-        logo: m.awayTeam?.crest || "",
-      },
-    },
-    goals: {
-      home: m.score?.fullTime?.home ?? null,
-      away: m.score?.fullTime?.away ?? null,
-    },
-  };
+function translateLeague(id: number, name: string): string {
+  return LEAGUE_NAMES[id] || name;
 }
 
 Deno.serve(async (req) => {
@@ -257,7 +244,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    // ── Fetch matches from football-data.org ──
+    // ── Fetch matches from API-Football (api-sports.io) ──
     const date = url.searchParams.get("date") || new Date().toISOString().split("T")[0];
     const apiKey = Deno.env.get("FOOTBALL_API_KEY");
     if (!apiKey) {
@@ -267,10 +254,10 @@ Deno.serve(async (req) => {
       });
     }
 
-    console.log(`[football] Fetching matches for date=${date}`);
+    console.log(`[football] Fetching fixtures for date=${date}`);
 
-    const res = await fetch(`${API_BASE}/matches?date=${date}`, {
-      headers: { "X-Auth-Token": apiKey },
+    const res = await fetch(`${API_BASE}/fixtures?date=${date}`, {
+      headers: { "x-apisports-key": apiKey },
     });
 
     if (!res.ok) {
@@ -282,25 +269,66 @@ Deno.serve(async (req) => {
     }
 
     const data = await res.json();
-    const matches = data.matches || [];
-    console.log(`[football] Total matches: ${matches.length}`);
 
-    // Group by competition
+    // Check for API errors in response body
+    if (data.errors && Object.keys(data.errors).length > 0) {
+      console.error("[football] API errors:", JSON.stringify(data.errors));
+      return new Response(JSON.stringify({ groups: [], date, error: JSON.stringify(data.errors) }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const fixtures = data.response || [];
+    console.log(`[football] Total fixtures: ${fixtures.length}`);
+
+    // Group by league
     const groupMap = new Map<number, any>();
-    for (const m of matches) {
-      const transformed = transformMatch(m);
-      const compId = transformed.league.id;
+    for (const f of fixtures) {
+      const leagueId = f.league?.id || 0;
+      const statusShort = f.fixture?.status?.short || "NS";
+      const elapsed = f.fixture?.status?.elapsed || null;
 
-      if (!groupMap.has(compId)) {
-        groupMap.set(compId, {
-          leagueId: compId,
-          leagueName: transformed.league.name,
-          leagueLogo: transformed.league.logo,
-          round: transformed.league.round,
+      const match = {
+        fixture: {
+          id: f.fixture?.id || 0,
+          date: f.fixture?.date || "",
+          status: { short: statusShort, elapsed },
+          venue: f.fixture?.venue?.name ? { name: f.fixture.venue.name } : undefined,
+        },
+        league: {
+          id: leagueId,
+          name: translateLeague(leagueId, f.league?.name || ""),
+          logo: f.league?.logo || "",
+          round: f.league?.round ? f.league.round.replace("Regular Season - ", "الجولة ") : "",
+        },
+        teams: {
+          home: {
+            id: f.teams?.home?.id || 0,
+            name: translateTeam(f.teams?.home?.name || ""),
+            logo: f.teams?.home?.logo || "",
+          },
+          away: {
+            id: f.teams?.away?.id || 0,
+            name: translateTeam(f.teams?.away?.name || ""),
+            logo: f.teams?.away?.logo || "",
+          },
+        },
+        goals: {
+          home: f.goals?.home ?? null,
+          away: f.goals?.away ?? null,
+        },
+      };
+
+      if (!groupMap.has(leagueId)) {
+        groupMap.set(leagueId, {
+          leagueId,
+          leagueName: match.league.name,
+          leagueLogo: match.league.logo,
+          round: match.league.round,
           matches: [],
         });
       }
-      groupMap.get(compId).matches.push(transformed);
+      groupMap.get(leagueId).matches.push(match);
     }
 
     const groups = Array.from(groupMap.values());
