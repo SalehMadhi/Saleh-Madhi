@@ -16,6 +16,7 @@ const AdminReports = lazy(() => import('@/components/admin/AdminReports'));
 const AdminChatbot = lazy(() => import('@/components/admin/AdminChatbot'));
 const AdminAlerts = lazy(() => import('@/components/admin/AdminAlerts'));
 const AdminSettings = lazy(() => import('@/components/admin/AdminSettings'));
+const AdminMatches = lazy(() => import('@/components/admin/AdminMatches'));
 
 type Tab = 'overview' | 'orders' | 'customers' | 'reports' | 'chatbot' | 'alerts' | 'settings';
 
