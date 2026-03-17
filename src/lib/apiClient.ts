@@ -32,16 +32,28 @@ export function getAccessToken(): string | null {
 
 export function setTokens(access: string, refresh: string) {
   accessToken = access;
-  localStorage.setItem('_srt', refresh); // secure refresh token key
+  // Dual-store: iOS Safari can clear localStorage under memory pressure
+  localStorage.setItem('_srt', refresh);
+  try { sessionStorage.setItem('_srt', refresh); } catch {}
 }
 
 export function clearTokens() {
   accessToken = null;
   localStorage.removeItem('_srt');
+  try { sessionStorage.removeItem('_srt'); } catch {}
 }
 
 export function getRefreshToken(): string | null {
-  return localStorage.getItem('_srt');
+  // Try localStorage first, fall back to sessionStorage (iOS Safari resilience)
+  const rt = localStorage.getItem('_srt');
+  if (rt) return rt;
+  const fallback = sessionStorage.getItem('_srt');
+  if (fallback) {
+    // Restore to localStorage if it was cleared
+    try { localStorage.setItem('_srt', fallback); } catch {}
+    return fallback;
+  }
+  return null;
 }
 
 export function hasSession(): boolean {
@@ -61,8 +73,11 @@ async function refreshAccessToken(): Promise<boolean> {
     });
 
     if (!res.ok) {
-      clearTokens();
-      notifyListeners('logout');
+      // Only clear tokens on auth errors (401/403) — NOT on server/network errors
+      if (res.status === 401 || res.status === 403) {
+        clearTokens();
+        notifyListeners('logout');
+      }
       return false;
     }
 
@@ -74,8 +89,8 @@ async function refreshAccessToken(): Promise<boolean> {
     });
     return true;
   } catch {
-    clearTokens();
-    notifyListeners('logout');
+    // Network error (offline, timeout, etc.) — do NOT clear tokens
+    // User can retry when connection is restored
     return false;
   }
 }
