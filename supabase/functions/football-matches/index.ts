@@ -196,7 +196,7 @@ const TEAM_NAMES: Record<string, string> = {
 // ── Allowed league IDs (major + Arab) ──
 const ALLOWED_LEAGUES = new Set([
   // Saudi & Arab
-  307, 308, 233,
+  307, 308, 310, 233,
   // European top 5
   39, 40, 45, 48, // England
   140, // Spain
