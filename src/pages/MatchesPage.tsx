@@ -253,6 +253,20 @@ export default function MatchesPage() {
   const [lastUpdated, setLastUpdated] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [dateOffset, setDateOffset] = useState(0);
+  const [selectedMatch, setSelectedMatch] = useState<MatchForModal | null>(null);
+
+  const handleSelectMatch = useCallback((m: Match) => {
+    setSelectedMatch({
+      fixtureId: m.fixture.id,
+      leagueId: m.league.id,
+      season: m.league.season || new Date().getFullYear(),
+      homeTeam: m.teams.home,
+      awayTeam: m.teams.away,
+      homeGoals: m.goals.home,
+      awayGoals: m.goals.away,
+      status: m.fixture.status.short,
+    });
+  }, []);
 
   const loadMatches = useCallback(async (offset: number, showRefresh = false) => {
     if (showRefresh) setRefreshing(true);
