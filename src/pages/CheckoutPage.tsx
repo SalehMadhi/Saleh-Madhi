@@ -258,6 +258,7 @@ const CheckoutPage: React.FC = () => {
             <label className="font-display text-xs text-muted-foreground mb-1.5 block">رقم الواتساب</label>
             <CountryPhoneInput phone={phone} onPhoneChange={setPhone} countryCode={countryCode} onCountryCodeChange={setCountryCode} placeholder="رقم الواتس" />
           </div>
+          <p className="font-body text-[11px] text-muted-foreground/70 text-center">📲 بيانات الاشتراك سوف تصلك عن طريق الواتساب</p>
         </div>
 
         {/* Payment Methods Selection */}
