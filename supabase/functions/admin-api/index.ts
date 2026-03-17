@@ -15,8 +15,6 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
   );
 
-  // Load IPTV settings from DB
-  await loadIptvSettings(supabase);
 
   const url = new URL(req.url);
   const action = url.searchParams.get("action");
