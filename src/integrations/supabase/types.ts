@@ -41,6 +41,24 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_settings: {
+        Row: {
+          auto_activate: boolean
+          id: number
+          updated_at: string
+        }
+        Insert: {
+          auto_activate?: boolean
+          id?: number
+          updated_at?: string
+        }
+        Update: {
+          auto_activate?: boolean
+          id?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       chat_logs: {
         Row: {
           answer: string
