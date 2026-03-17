@@ -183,6 +183,8 @@ export default function AdminPage() {
   const [autoActivateLoading, setAutoActivateLoading] = useState(false);
   const autoActivateRef = useRef(false);
   const autoApproveTimersRef = useRef<Record<string, number>>({});
+  const [paymentMethodsSettings, setPaymentMethodsSettings] = useState<PaymentMethodSetting[]>([]);
+  const [pmLoading, setPmLoading] = useState<string | null>(null);
 
   // Create dialogs
   const [showCreateOrder, setShowCreateOrder] = useState(false);
