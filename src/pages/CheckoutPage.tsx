@@ -64,6 +64,7 @@ const CheckoutPage: React.FC = () => {
   const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>('bank_transfer');
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethodSetting[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Fetch plan
