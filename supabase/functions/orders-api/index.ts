@@ -111,7 +111,8 @@ Deno.serve(async (req) => {
         const ADMIN_PHONE = Deno.env.get("ADMIN_PHONE");
 
         if (KARZOUN_APP_KEY && KARZOUN_AUTH_KEY && ADMIN_PHONE) {
-          const msg = `🆕 طلب جديد!\n\n📋 رقم الطلب: ${order.order_number}\n👤 الاسم: ${customer_name}\n📱 الجوال: ${fullPhone}\n📦 الباقة: ${plan.name}\n💰 المبلغ: ${plan.price} ر.س\n💳 طريقة الدفع: تحويل بنكي\n\n⏳ بانتظار إيصال الدفع`;
+          const pmLabel = (payment_method === 'paypal') ? 'PayPal' : (payment_method === 'tamara') ? 'تمارا' : 'تحويل بنكي';
+          const msg = `🆕 طلب جديد!\n\n📋 رقم الطلب: ${order.order_number}\n👤 الاسم: ${customer_name}\n📱 الجوال: ${fullPhone}\n📦 الباقة: ${plan.name}\n💰 المبلغ: ${plan.price} ر.س\n💳 طريقة الدفع: ${pmLabel}\n\n⏳ بانتظار ${payment_method === 'paypal' ? 'تأكيد PayPal' : 'إيصال الدفع'}`;
 
           try {
             await fetch("https://karzoun.app/api/create-message", {
