@@ -197,6 +197,33 @@ export type Database = {
         }
         Relationships: []
       }
+      iptv_settings: {
+        Row: {
+          api_url: string
+          default_host: string
+          id: number
+          pack_id: string
+          updated_at: string
+          use_dynamic_host: boolean
+        }
+        Insert: {
+          api_url?: string
+          default_host?: string
+          id?: number
+          pack_id?: string
+          updated_at?: string
+          use_dynamic_host?: boolean
+        }
+        Update: {
+          api_url?: string
+          default_host?: string
+          id?: number
+          pack_id?: string
+          updated_at?: string
+          use_dynamic_host?: boolean
+        }
+        Relationships: []
+      }
       orders: {
         Row: {
           admin_note: string | null

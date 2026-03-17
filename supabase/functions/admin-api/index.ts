@@ -6,8 +6,24 @@ const corsHeaders = {
 };
 
 /* ═══ Neo4K Pro IPTV Helpers ═══ */
-const IPTV_BASE = "https://neo4kpro.me/api/api.php";
-const PACK_ID = "42931";
+let IPTV_BASE = "https://neo4kpro.me/api/api.php";
+let PACK_ID = "42931";
+let DEFAULT_HOST = "http://neo4kpro.me";
+let USE_DYNAMIC_HOST = true;
+
+async function loadIptvSettings(supabase: ReturnType<typeof createClient>) {
+  try {
+    const { data } = await supabase.from("iptv_settings").select("*").eq("id", 1).single();
+    if (data) {
+      IPTV_BASE = data.api_url || IPTV_BASE;
+      PACK_ID = data.pack_id || PACK_ID;
+      DEFAULT_HOST = data.default_host || DEFAULT_HOST;
+      USE_DYNAMIC_HOST = data.use_dynamic_host !== false;
+    }
+  } catch (e) {
+    console.error("[admin-api] Failed to load IPTV settings:", e);
+  }
+}
 
 function daysToSub(d: number): string {
   if (d <= 31) return "1";
@@ -104,7 +120,7 @@ async function createIptvUser(apiKey: string, opts: { duration_months: number; n
   const end = new Date();
   end.setMonth(end.getMonth() + parseInt(sub));
   console.log(`[IPTV] ${username} expires ${end.toISOString().split("T")[0]}`);
-  return { user_id: result.user_id || null, username, password, m3u_url: m3uUrl, host: host || "http://neo4kpro.me", start_date: new Date(), end_date: end };
+  return { user_id: result.user_id || null, username, password, m3u_url: m3uUrl, host: (USE_DYNAMIC_HOST && host) ? host : DEFAULT_HOST, start_date: new Date(), end_date: end };
 }
 
 async function renewIptvUser(apiKey: string, opts: { username: string; duration_months: number; notes?: string }) {
@@ -115,7 +131,7 @@ async function renewIptvUser(apiKey: string, opts: { username: string; duration_
   const { host } = parseM3uUrl(m3uUrl);
   const end = new Date();
   end.setMonth(end.getMonth() + parseInt(sub));
-  return { m3u_url: m3uUrl, host: host || "http://neo4kpro.me", end_date: end };
+  return { m3u_url: m3uUrl, host: (USE_DYNAMIC_HOST && host) ? host : DEFAULT_HOST, end_date: end };
 }
 
 async function sendKarzounWhatsApp(appkey: string, authkey: string, to: string, message: string) {
@@ -160,6 +176,9 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
   );
+
+  // Load IPTV settings from DB
+  await loadIptvSettings(supabase);
 
   const url = new URL(req.url);
   const action = url.searchParams.get("action");
@@ -750,6 +769,26 @@ Deno.serve(async (req) => {
           updated_at: new Date().toISOString(),
         }).eq("id", method_id);
         if (error) throw error;
+        return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      case "get_iptv_settings": {
+        const { data, error } = await supabase.from("iptv_settings").select("*").eq("id", 1).single();
+        if (error) throw error;
+        return new Response(JSON.stringify({ settings: data }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      case "update_iptv_settings": {
+        const body = await req.json();
+        const allowedFields = ["api_url", "pack_id", "default_host", "use_dynamic_host"];
+        const safeUpdates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+        for (const key of allowedFields) {
+          if (key in body) safeUpdates[key] = body[key];
+        }
+        const { error } = await supabase.from("iptv_settings").update(safeUpdates).eq("id", 1);
+        if (error) throw error;
+        // Reload settings
+        await loadIptvSettings(supabase);
         return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 

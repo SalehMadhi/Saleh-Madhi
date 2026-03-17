@@ -279,7 +279,7 @@ export default function MyAccountContent() {
   }, [customer?.phone]);
 
   const handleExtend = (order: Order) => {
-    navigate("/");
+    navigate(`/renew?order_id=${order.id}`);
   };
 
   const activeOrder = orders.find(o => o.status === "completed" && !o.is_expired);
