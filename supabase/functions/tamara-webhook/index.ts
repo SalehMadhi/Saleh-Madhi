@@ -5,7 +5,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const TAMARA_URL = "https://api.tamara.co";
+const TAMARA_URL = Deno.env.get("TAMARA_API_URL") || "https://api-sandbox.tamara.co";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
