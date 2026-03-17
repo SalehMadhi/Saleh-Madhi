@@ -268,6 +268,52 @@ export default function AdminPage() {
     if (isAdmin) loadData();
   }, [isAdmin, loadData]);
 
+  // Load auto-activate setting
+  useEffect(() => {
+    if (!isAdmin) return;
+    apiFetch("get_admin_settings").then(data => {
+      setAutoActivate(!!data?.auto_activate);
+    }).catch(() => {});
+  }, [isAdmin, apiFetch]);
+
+  // Realtime: auto-approve new pending orders when autoActivate is ON
+  useEffect(() => {
+    if (!isAdmin || !autoActivate) return;
+    const channel = supabase
+      .channel('orders-auto-activate')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'orders', filter: 'status=eq.pending' },
+        async (payload) => {
+          const newOrder = payload.new as any;
+          if (newOrder?.id && newOrder.status === 'pending') {
+            try {
+              await apiFetch("approve_order", "POST", { order_id: newOrder.id });
+              toast.success(`تم التفعيل التلقائي للطلب ${newOrder.order_number || ''} ✅`);
+              await loadData();
+            } catch (e: any) {
+              toast.error(`فشل التفعيل التلقائي: ${e.message}`);
+            }
+          }
+        }
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [isAdmin, autoActivate, apiFetch, loadData]);
+
+  const handleToggleAutoActivate = async (checked: boolean) => {
+    setAutoActivateLoading(true);
+    try {
+      await apiFetch("update_admin_settings", "POST", { auto_activate: checked });
+      setAutoActivate(checked);
+      toast.success(checked ? "تم تفعيل التفعيل التلقائي ⚡" : "تم إيقاف التفعيل التلقائي");
+    } catch (e: any) {
+      toast.error("فشل تحديث الإعداد: " + e.message);
+    } finally {
+      setAutoActivateLoading(false);
+    }
+  };
+
   const handleLogin = async () => {
     setAuthLoading(true);
     try {
