@@ -1,0 +1,145 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+const API_BASE = "https://v3.football.api-sports.io";
+
+const LEAGUES = [
+  { id: 307, name: "دوري روشن السعودي", season: 2024 },
+  { id: 435, name: "دوري ADNOC الإماراتي", season: 2024 },
+  { id: 98, name: "دوري نجوم قطر", season: 2024 },
+  { id: 17, name: "دوري أبطال آسيا للنخبة", season: 2024 },
+  { id: 2, name: "دوري أبطال أوروبا", season: 2024 },
+  { id: 3, name: "الدوري الأوروبي", season: 2024 },
+  { id: 39, name: "الدوري الإنجليزي", season: 2024 },
+  { id: 140, name: "الدوري الإسباني", season: 2024 },
+  { id: 135, name: "الدوري الإيطالي", season: 2024 },
+  { id: 78, name: "الدوري الألماني", season: 2024 },
+  { id: 61, name: "الدوري الفرنسي", season: 2024 },
+];
+
+async function fetchLeagueMatches(apiKey: string, leagueId: number, season: number, date: string) {
+  try {
+    const res = await fetch(
+      `${API_BASE}/fixtures?league=${leagueId}&season=${season}&date=${date}`,
+      { headers: { "x-apisports-key": apiKey } }
+    );
+    if (!res.ok) return [];
+    const data = await res.json();
+    return data.response || [];
+  } catch {
+    return [];
+  }
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  const API_KEY = Deno.env.get("FOOTBALL_API_KEY");
+  if (!API_KEY) {
+    return new Response(JSON.stringify({ error: "API key not configured" }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
+  const supabase = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+  );
+
+  try {
+    const url = new URL(req.url);
+    const action = url.searchParams.get("action");
+
+    // Admin: save broadcast info
+    if (req.method === "POST" && action === "save_broadcast") {
+      const body = await req.json();
+      const { fixture_id, league_id, broadcaster, broadcaster_logo, commentator, match_date } = body;
+
+      const { error } = await supabase
+        .from("match_broadcasts")
+        .upsert(
+          { fixture_id, league_id, broadcaster, broadcaster_logo, commentator, match_date },
+          { onConflict: "fixture_id" }
+        );
+
+      if (error) throw error;
+      return new Response(JSON.stringify({ ok: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Admin: get all broadcasts for a date
+    if (action === "get_broadcasts") {
+      const date = url.searchParams.get("date") || new Date().toISOString().split("T")[0];
+      const { data, error } = await supabase
+        .from("match_broadcasts")
+        .select("*")
+        .eq("match_date", date);
+
+      if (error) throw error;
+      return new Response(JSON.stringify({ broadcasts: data || [] }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Default: fetch today's matches
+    const date = url.searchParams.get("date") || new Date().toISOString().split("T")[0];
+
+    // Fetch all leagues in parallel
+    const results = await Promise.all(
+      LEAGUES.map(async (league) => {
+        const matches = await fetchLeagueMatches(API_KEY, league.id, league.season, date);
+        if (matches.length === 0) return null;
+        return {
+          leagueId: league.id,
+          leagueName: league.name,
+          leagueLogo: matches[0]?.league?.logo || "",
+          round: matches[0]?.league?.round || "",
+          matches,
+        };
+      })
+    );
+
+    const groups = results.filter(Boolean);
+
+    // Fetch broadcast overrides
+    const { data: broadcasts } = await supabase
+      .from("match_broadcasts")
+      .select("*")
+      .eq("match_date", date);
+
+    const broadcastMap: Record<number, any> = {};
+    (broadcasts || []).forEach((b: any) => {
+      broadcastMap[b.fixture_id] = b;
+    });
+
+    // Merge broadcast info into matches
+    for (const group of groups as any[]) {
+      for (const match of group.matches) {
+        const bc = broadcastMap[match.fixture.id];
+        if (bc) {
+          match.broadcaster = bc.broadcaster;
+          match.broadcasterLogo = bc.broadcaster_logo;
+          match.commentator = bc.commentator;
+        }
+      }
+    }
+
+    return new Response(JSON.stringify({ groups, date }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (e: any) {
+    console.error("[football-matches] Error:", e);
+    return new Response(JSON.stringify({ error: e.message }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+});
