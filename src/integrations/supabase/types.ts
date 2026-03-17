@@ -44,16 +44,19 @@ export type Database = {
       admin_settings: {
         Row: {
           auto_activate: boolean
+          auto_approve: boolean
           id: number
           updated_at: string
         }
         Insert: {
           auto_activate?: boolean
+          auto_approve?: boolean
           id?: number
           updated_at?: string
         }
         Update: {
           auto_activate?: boolean
+          auto_approve?: boolean
           id?: number
           updated_at?: string
         }
