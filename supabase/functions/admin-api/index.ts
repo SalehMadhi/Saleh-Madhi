@@ -772,6 +772,26 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
+      case "get_iptv_settings": {
+        const { data, error } = await supabase.from("iptv_settings").select("*").eq("id", 1).single();
+        if (error) throw error;
+        return new Response(JSON.stringify({ settings: data }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      case "update_iptv_settings": {
+        const body = await req.json();
+        const allowedFields = ["api_url", "pack_id", "default_host", "use_dynamic_host"];
+        const safeUpdates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+        for (const key of allowedFields) {
+          if (key in body) safeUpdates[key] = body[key];
+        }
+        const { error } = await supabase.from("iptv_settings").update(safeUpdates).eq("id", 1);
+        if (error) throw error;
+        // Reload settings
+        await loadIptvSettings(supabase);
+        return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
       default:
         return new Response(JSON.stringify({ error: "Invalid action" }), { status: 400, headers: corsHeaders });
     }
