@@ -263,34 +263,39 @@ const CheckoutPage: React.FC = () => {
         <div className="rounded-2xl bg-card border border-border/50 p-5 space-y-4">
           <h3 className="font-display text-sm font-bold text-foreground">اختر وسيلة الدفع</h3>
           <div className="grid grid-cols-3 gap-2">
-            {PAYMENT_METHODS.map(pm => (
-              <div
-                key={pm.id}
-                onClick={() => pm.active && pm.method && setSelectedMethod(pm.method)}
-                className={`relative rounded-xl border-2 p-3 text-center transition-all ${
-                  pm.active && pm.method
-                    ? selectedMethod === pm.method
-                      ? 'border-primary bg-primary/10 cursor-pointer ring-2 ring-primary/30'
-                      : 'border-border/50 bg-card cursor-pointer hover:border-primary/40'
-                    : 'border-border/30 bg-muted/20 opacity-50 cursor-not-allowed'
-                }`}
-              >
-                {pm.img ? (
-                  <img src={pm.img} alt={pm.label} className="h-7 mx-auto mb-1 object-contain" />
-                ) : (
-                  <span className="text-xl block mb-1">{pm.icon}</span>
-                )}
-                <span className="font-display text-[10px] text-foreground block">{pm.label}</span>
-                {pm.active && pm.method && selectedMethod === pm.method && (
-                  <span className="absolute top-1.5 left-1.5 w-3.5 h-3.5 rounded-full bg-primary border-2 border-card flex items-center justify-center">
-                    <span className="w-1.5 h-1.5 rounded-full bg-primary-foreground" />
-                  </span>
-                )}
-                {!pm.active && (
-                  <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground text-[9px] font-display font-bold">قريباً</span>
-                )}
-              </div>
-            ))}
+            {paymentMethods.map(pm => {
+              const img = PM_IMG[pm.id];
+              const icon = PM_ICON[pm.id];
+              const isActive = pm.id === 'bank_transfer' || pm.id === 'tamara';
+              return (
+                <div
+                  key={pm.id}
+                  onClick={() => isActive && setSelectedMethod(pm.id as PaymentMethod)}
+                  className={`relative rounded-xl border-2 p-3 text-center transition-all ${
+                    isActive
+                      ? selectedMethod === pm.id
+                        ? 'border-primary bg-primary/10 cursor-pointer ring-2 ring-primary/30'
+                        : 'border-border/50 bg-card cursor-pointer hover:border-primary/40'
+                      : 'border-border/30 bg-muted/20 opacity-50 cursor-not-allowed'
+                  }`}
+                >
+                  {img ? (
+                    <img src={img} alt={pm.label} className="h-7 mx-auto mb-1 object-contain" />
+                  ) : (
+                    <span className="text-xl block mb-1">{icon || '💳'}</span>
+                  )}
+                  <span className="font-display text-[10px] text-foreground block">{pm.label}</span>
+                  {isActive && selectedMethod === pm.id && (
+                    <span className="absolute top-1.5 left-1.5 w-3.5 h-3.5 rounded-full bg-primary border-2 border-card flex items-center justify-center">
+                      <span className="w-1.5 h-1.5 rounded-full bg-primary-foreground" />
+                    </span>
+                  )}
+                  {!isActive && (
+                    <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground text-[9px] font-display font-bold">قريباً</span>
+                  )}
+                </div>
+              );
+            })}
           </div>
 
           {/* Tamara info badge */}
