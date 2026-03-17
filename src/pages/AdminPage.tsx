@@ -290,21 +290,8 @@ export default function AdminPage() {
         const data = await apiFetch("get_admin_settings");
         setAutoActivate(!!data?.auto_activate);
       } else if (targetTab === "settings") {
-        setIptvSettingsLoading(true);
-        const [pmData, iptvData] = await Promise.all([
-          apiFetch("get_payment_methods"),
-          apiFetch("get_iptv_settings"),
-        ]);
+        const pmData = await apiFetch("get_payment_methods");
         setPaymentMethodsSettings(pmData?.methods || []);
-        if (iptvData?.settings) {
-          setIptvSettings({
-            api_url: iptvData.settings.api_url || '',
-            pack_id: iptvData.settings.pack_id || '',
-            default_host: iptvData.settings.default_host || '',
-            use_dynamic_host: iptvData.settings.use_dynamic_host !== false,
-          });
-        }
-        setIptvSettingsLoading(false);
       }
     } catch (e: any) {
       if (targetTab === "settings") setIptvSettingsLoading(false);
