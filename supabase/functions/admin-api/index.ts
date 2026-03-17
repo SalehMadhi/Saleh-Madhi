@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { loadIptvSettings, provisionOrder } from "../_shared/iptv-provision.ts";
+import { provisionOrder } from "../_shared/iptv-provision.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
