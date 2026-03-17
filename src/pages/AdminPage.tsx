@@ -300,8 +300,13 @@ export default function AdminPage() {
   }, [loadCoreData, loadTabData, tab]);
 
   useEffect(() => {
-    if (isAdmin) loadData();
-  }, [isAdmin, loadData]);
+    if (isAdmin) loadCoreData();
+  }, [isAdmin, loadCoreData]);
+
+  // Lazy-load tab data when switching tabs
+  useEffect(() => {
+    if (isAdmin) loadTabData(tab);
+  }, [isAdmin, tab, loadTabData]);
 
   // Load auto-activate setting
   useEffect(() => {
