@@ -155,6 +155,12 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   return (
     <CustomerContext.Provider value={{ customer, subscriptions, isLoggedIn: !!customer, isRestoring, login, logout, setSubscriptions }}>
       {children}
+      <div style={{position:'fixed', bottom:0, left:0, right:0, background:'#000', color:'#0f0', fontSize:'11px', padding:'8px 12px', zIndex:99999, direction:'ltr', fontFamily:'monospace', lineHeight:'1.6'}}>
+        RT: {typeof window !== 'undefined' && localStorage.getItem('_srt') ? 'EXISTS (' + (localStorage.getItem('_srt') || '').substring(0,8) + '...)' : 'NOT FOUND'}<br/>
+        Restoring: {isRestoring ? 'YES' : 'NO'}<br/>
+        Customer: {customer ? customer.name : 'NULL'}<br/>
+        Subs: {subscriptions.length}
+      </div>
     </CustomerContext.Provider>
   );
 };
