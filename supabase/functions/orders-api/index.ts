@@ -83,7 +83,7 @@ Deno.serve(async (req) => {
             amount: plan.price,
             duration_months: plan.duration_months,
             plan_id: plan.id,
-            payment_method: "bank_transfer",
+            payment_method: payment_method || "bank_transfer",
             status: "pending",
           })
           .select("id, order_number")
