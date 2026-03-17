@@ -1731,6 +1731,7 @@ export default function AdminPage() {
                   />
                 </div>
               ))}
+              <div className="space-y-1">
                 <label className="text-xs text-muted-foreground">المدة</label>
                 <Select value={String(editOrderForm.duration_months || 1)} onValueChange={val => setEditOrderForm(prev => ({ ...prev, duration_months: Number(val) }))}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
