@@ -85,13 +85,14 @@ const CheckoutPage: React.FC = () => {
     fetchPlan();
   }, [planId]);
 
-  // Fetch enabled payment methods
+  // Fetch ALL payment methods (including disabled)
   useEffect(() => {
     const fetchPM = async () => {
-      const { data } = await supabase.from('payment_methods_settings' as any).select('*').eq('is_enabled', true).order('sort_order');
+      const { data } = await supabase.from('payment_methods_settings' as any).select('*').order('sort_order');
       if (data && data.length > 0) {
         setPaymentMethods(data as unknown as PaymentMethodSetting[]);
-        setSelectedMethod((data[0] as any).id as PaymentMethod);
+        const firstEnabled = (data as any[]).find(d => d.is_enabled);
+        if (firstEnabled) setSelectedMethod(firstEnabled.id as PaymentMethod);
       }
     };
     fetchPM();
@@ -257,54 +258,60 @@ const CheckoutPage: React.FC = () => {
             <label className="font-display text-xs text-muted-foreground mb-1.5 block">رقم الواتساب</label>
             <CountryPhoneInput phone={phone} onPhoneChange={setPhone} countryCode={countryCode} onCountryCodeChange={setCountryCode} placeholder="رقم الواتس" />
           </div>
+          <p className="font-body text-[11px] text-muted-foreground/70 text-center">📲 بيانات الاشتراك سوف تصلك عن طريق الواتساب</p>
         </div>
 
-        {/* Payment Methods Selection */}
+        {/* Payment Methods — stacked vertically */}
         <div className="rounded-2xl bg-card border border-border/50 p-5 space-y-4">
           <h3 className="font-display text-sm font-bold text-foreground">اختر وسيلة الدفع</h3>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="space-y-2">
             {paymentMethods.map(pm => {
               const img = PM_IMG[pm.id];
               const icon = PM_ICON[pm.id];
-              const isActive = pm.id === 'bank_transfer' || pm.id === 'tamara';
+              const isActive = pm.is_enabled && (pm.id === 'bank_transfer' || pm.id === 'tamara');
+              const isDisabled = !pm.is_enabled;
               return (
                 <div
                   key={pm.id}
                   onClick={() => isActive && setSelectedMethod(pm.id as PaymentMethod)}
-                  className={`relative rounded-xl border-2 p-3 text-center transition-all ${
-                    isActive
-                      ? selectedMethod === pm.id
-                        ? 'border-primary bg-primary/10 cursor-pointer ring-2 ring-primary/30'
-                        : 'border-border/50 bg-card cursor-pointer hover:border-primary/40'
-                      : 'border-border/30 bg-muted/20 opacity-50 cursor-not-allowed'
+                  className={`relative flex items-center gap-4 p-4 rounded-xl border-2 transition-all ${
+                    isDisabled
+                      ? 'border-border/20 bg-muted/10 opacity-40 cursor-not-allowed'
+                      : isActive
+                        ? selectedMethod === pm.id
+                          ? 'border-primary bg-primary/10 cursor-pointer ring-2 ring-primary/30'
+                          : 'border-border/50 bg-card cursor-pointer hover:border-primary/40'
+                        : 'border-border/30 bg-muted/20 opacity-50 cursor-not-allowed'
                   }`}
                 >
-                  {img ? (
-                    <img src={img} alt={pm.label} className="h-7 mx-auto mb-1 object-contain" />
-                  ) : (
-                    <span className="text-xl block mb-1">{icon || '💳'}</span>
+                  {/* Icon/Image on the right (RTL) */}
+                  <div className="w-12 h-10 flex items-center justify-center shrink-0">
+                    {img ? (
+                      <img src={img} alt={pm.label} className="h-8 object-contain" />
+                    ) : (
+                      <span className="text-2xl">{icon || '💳'}</span>
+                    )}
+                  </div>
+                  {/* Label */}
+                  <div className="flex-1">
+                    <span className="font-display text-sm font-medium text-foreground">{pm.label}</span>
+                    {pm.id === 'tamara' && pm.is_enabled && (
+                      <p className="font-body text-[11px] text-muted-foreground mt-0.5">قسّم المبلغ على 4 دفعات شهرية...</p>
+                    )}
+                  </div>
+                  {/* Radio indicator */}
+                  {isActive && (
+                    <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${selectedMethod === pm.id ? 'border-primary bg-primary' : 'border-muted-foreground/30'}`}>
+                      {selectedMethod === pm.id && <span className="w-2 h-2 rounded-full bg-primary-foreground" />}
+                    </div>
                   )}
-                  <span className="font-display text-[10px] text-foreground block">{pm.label}</span>
-                  {isActive && selectedMethod === pm.id && (
-                    <span className="absolute top-1.5 left-1.5 w-3.5 h-3.5 rounded-full bg-primary border-2 border-card flex items-center justify-center">
-                      <span className="w-1.5 h-1.5 rounded-full bg-primary-foreground" />
-                    </span>
-                  )}
-                  {!isActive && (
-                    <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground text-[9px] font-display font-bold">قريباً</span>
+                  {!isActive && !isDisabled && (
+                    <span className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-[10px] font-display font-bold shrink-0">قريباً</span>
                   )}
                 </div>
               );
             })}
           </div>
-
-          {/* Tamara info badge */}
-          {selectedMethod === 'tamara' && (
-            <div className="p-3 rounded-xl bg-[#d81e5b]/10 border border-[#d81e5b]/20 flex items-center gap-3">
-              <img src={paymentTamara} alt="تمارا" className="h-6 object-contain" />
-              <p className="font-body text-xs text-foreground">قسّم المبلغ على <span className="font-bold">3 دفعات</span> شهرية بدون فوائد أو رسوم إضافية</p>
-            </div>
-          )}
         </div>
 
         {/* Bank Details — only for bank_transfer */}
