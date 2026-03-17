@@ -979,7 +979,7 @@ export default function AdminPage() {
                 <div>
                   <p className="text-sm font-semibold">التفعيل التلقائي</p>
                   <p className="text-xs text-muted-foreground">
-                    {autoActivate ? "الطلبات الجديدة تُفعّل تلقائياً" : "الطلبات تنتظر المراجعة اليدوية"}
+                    {autoActivate ? "الطلبات الجديدة تُفعّل تلقائياً بعد 30 ثانية" : "الطلبات تنتظر المراجعة اليدوية"}
                   </p>
                 </div>
               </div>
