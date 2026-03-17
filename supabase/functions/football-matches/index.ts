@@ -233,6 +233,51 @@ const LEAGUE_PRIORITY: Record<number, number> = {
   4: 16,   // يورو
 };
 
+// ── Round translations ──
+const ROUND_TRANSLATIONS: Record<string, string> = {
+  "Regular Season": "الجولة",
+  "Round of 16": "دور الـ 16",
+  "Quarter-finals": "ربع النهائي",
+  "Semi-finals": "نصف النهائي",
+  "Final": "النهائي",
+  "1st Round": "الدور الأول",
+  "2nd Round": "الدور الثاني",
+  "3rd Round": "الدور الثالث",
+  "4th Round": "الدور الرابع",
+  "5th Round": "الدور الخامس",
+  "6th Round": "الدور السادس",
+  "Preliminary Round": "الدور التمهيدي",
+  "Qualifying Round": "دور التأهيل",
+  "Play-offs": "الملحق",
+  "Group Stage": "دور المجموعات",
+  "Group A": "المجموعة A",
+  "Group B": "المجموعة B",
+  "Group C": "المجموعة C",
+  "Group D": "المجموعة D",
+  "Group E": "المجموعة E",
+  "Group F": "المجموعة F",
+  "Group G": "المجموعة G",
+  "Group H": "المجموعة H",
+  "1st Qualifying Round": "الدور التأهيلي الأول",
+  "2nd Qualifying Round": "الدور التأهيلي الثاني",
+  "3rd Qualifying Round": "الدور التأهيلي الثالث",
+  "League Stage": "مرحلة الدوري",
+  "Knockout Round Play-offs": "ملحق خروج المغلوب",
+};
+
+function translateRound(round: string): string {
+  // "Regular Season - 25" → "الجولة 25"
+  const regMatch = round.match(/^Regular Season - (\d+)$/);
+  if (regMatch) return `الجولة ${regMatch[1]}`;
+  // Direct match
+  if (ROUND_TRANSLATIONS[round]) return ROUND_TRANSLATIONS[round];
+  // Try partial: "Round of 16 - 1" → "دور الـ 16 - 1"
+  for (const [en, ar] of Object.entries(ROUND_TRANSLATIONS)) {
+    if (round.startsWith(en)) return round.replace(en, ar);
+  }
+  return round;
+}
+
 function translateTeam(name: string): string {
   return TEAM_NAMES[name] || name;
 }

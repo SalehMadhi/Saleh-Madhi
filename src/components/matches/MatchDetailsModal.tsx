@@ -268,31 +268,41 @@ export default function MatchDetailsModal({ match, onClose }: Props) {
   const [standings, setStandings] = useState<StandingRow[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const fetchDetails = useCallback(async (showLoader = true) => {
+    if (showLoader) setLoading(true);
+    try {
+      const params = new URLSearchParams({
+        action: 'match_details',
+        fixture_id: String(match.fixtureId),
+        league_id: String(match.leagueId),
+        season: String(match.season),
+      });
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/football-matches?${params}`, {
+        headers: { apikey: ANON_KEY },
+      });
+      const data = await res.json();
+      setEvents(data.events || []);
+      setLineups(data.lineups || []);
+      setStandings(data.standings || []);
+    } catch (e) {
+      console.error('Failed to load match details:', e);
+    } finally {
+      setLoading(false);
+    }
+  }, [match.fixtureId, match.leagueId, match.season]);
+
+  // Initial load
   useEffect(() => {
-    const load = async () => {
-      setLoading(true);
-      try {
-        const params = new URLSearchParams({
-          action: 'match_details',
-          fixture_id: String(match.fixtureId),
-          league_id: String(match.leagueId),
-          season: String(match.season),
-        });
-        const res = await fetch(`${SUPABASE_URL}/functions/v1/football-matches?${params}`, {
-          headers: { apikey: ANON_KEY },
-        });
-        const data = await res.json();
-        setEvents(data.events || []);
-        setLineups(data.lineups || []);
-        setStandings(data.standings || []);
-      } catch (e) {
-        console.error('Failed to load match details:', e);
-      } finally {
-        setLoading(false);
-      }
-    };
-    load();
-  }, [match.fixtureId]);
+    fetchDetails(true);
+  }, [fetchDetails]);
+
+  // Auto-refresh every 30s for live matches
+  const isLive = ['1H', '2H', 'ET', 'P', 'HT'].includes(match.status);
+  useEffect(() => {
+    if (!isLive) return;
+    const interval = setInterval(() => fetchDetails(false), 30000);
+    return () => clearInterval(interval);
+  }, [isLive, fetchDetails]);
 
   useEffect(() => {
     document.body.style.overflow = 'hidden';
