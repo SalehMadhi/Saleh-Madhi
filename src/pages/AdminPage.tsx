@@ -679,6 +679,18 @@ export default function AdminPage() {
     }
   };
 
+  const handleSaveIptvSettings = async () => {
+    setIptvSaving(true);
+    try {
+      await apiFetch("update_iptv_settings", "POST", iptvSettings);
+      toast.success("تم حفظ إعدادات IPTV ✅");
+    } catch (e: any) {
+      toast.error("فشل الحفظ: " + e.message);
+    } finally {
+      setIptvSaving(false);
+    }
+  };
+
   const paymentMethodLabel = (method: string | null) => {
     const m: Record<string, string> = { bank_transfer: "تحويل بنكي", tamara: "تمارا", tabby: "تابي", apple_pay: "Apple Pay", mada: "مدى", visa: "فيزا" };
     return m[method || ''] || method || "—";
