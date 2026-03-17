@@ -27,13 +27,15 @@ const BANK_INFO = {
   accountNumber: '530608010083524',
 };
 
+type PaymentMethod = 'bank_transfer' | 'tamara';
+
 const PAYMENT_METHODS = [
-  { id: 'bank', label: 'تحويل بنكي', icon: '🏦', img: null, active: true },
-  { id: 'mada', label: 'مدى', icon: null, img: paymentMada, active: false },
-  { id: 'visa', label: 'فيزا', icon: null, img: paymentVisa, active: false },
-  { id: 'apple', label: 'Apple Pay', icon: null, img: paymentApplePay, active: false },
-  { id: 'tabby', label: 'تابي', icon: null, img: paymentTabby, active: false },
-  { id: 'tamara', label: 'تمارا', icon: null, img: paymentTamara, active: false },
+  { id: 'bank' as const, method: 'bank_transfer' as PaymentMethod, label: 'تحويل بنكي', icon: '🏦', img: null, active: true },
+  { id: 'tamara' as const, method: 'tamara' as PaymentMethod, label: 'تمارا', icon: null, img: paymentTamara, active: true, subtitle: 'قسّمها على 3 دفعات بدون فوائد' },
+  { id: 'mada' as const, method: null, label: 'مدى', icon: null, img: paymentMada, active: false },
+  { id: 'visa' as const, method: null, label: 'فيزا', icon: null, img: paymentVisa, active: false },
+  { id: 'apple' as const, method: null, label: 'Apple Pay', icon: null, img: paymentApplePay, active: false },
+  { id: 'tabby' as const, method: null, label: 'تابي', icon: null, img: paymentTabby, active: false },
 ];
 
 const CheckoutPage: React.FC = () => {
@@ -50,6 +52,7 @@ const CheckoutPage: React.FC = () => {
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>('bank_transfer');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Fetch plan
@@ -103,7 +106,8 @@ const CheckoutPage: React.FC = () => {
     }
   };
 
-  const handleSubmit = async () => {
+  // Bank transfer submit
+  const handleBankSubmit = async () => {
     if (!name.trim()) { toast.error('يرجى إدخال الاسم'); return; }
     if (!phone.trim()) { toast.error('يرجى إدخال رقم الجوال'); return; }
     if (!receiptFile) { toast.error('يرجى رفع إيصال التحويل'); return; }
@@ -111,7 +115,6 @@ const CheckoutPage: React.FC = () => {
 
     setSubmitting(true);
     try {
-      // Step 1: Create order
       const createRes = await fetch(`${SUPABASE_URL}/functions/v1/orders-api?action=create_order`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
@@ -125,7 +128,6 @@ const CheckoutPage: React.FC = () => {
       const createData = await createRes.json();
       if (!createRes.ok) throw new Error(createData.error || 'فشل إنشاء الطلب');
 
-      // Step 2: Upload receipt
       const formData = new FormData();
       formData.append('file', receiptFile);
       formData.append('order_id', createData.order_id);
@@ -138,10 +140,40 @@ const CheckoutPage: React.FC = () => {
       const uploadData = await uploadRes.json();
       if (!uploadRes.ok) throw new Error(uploadData.error || 'فشل رفع الإيصال');
 
-      // Navigate to success
       navigate(`/order-success?order_number=${encodeURIComponent(createData.order_number)}`);
     } catch (err: any) {
       toast.error(err.message || 'حدث خطأ');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Tamara checkout
+  const handleTamaraCheckout = async () => {
+    if (!name.trim()) { toast.error('يرجى إدخال الاسم'); return; }
+    if (!phone.trim()) { toast.error('يرجى إدخال رقم الجوال'); return; }
+    if (!plan) return;
+
+    setSubmitting(true);
+    try {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/tamara-create-session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+        body: JSON.stringify({
+          plan_id: plan.id,
+          customer_name: name.trim(),
+          customer_phone: phone.trim(),
+          country_code: countryCode,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.checkout_url) {
+        throw new Error(data.error || 'فشل إنشاء جلسة الدفع');
+      }
+      // Redirect to Tamara checkout
+      window.location.href = data.checkout_url;
+    } catch (err: any) {
+      toast.error(err.message || 'حدث خطأ أثناء الاتصال بتمارا');
     } finally {
       setSubmitting(false);
     }
@@ -203,16 +235,19 @@ const CheckoutPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Payment Methods Grid */}
+        {/* Payment Methods Selection */}
         <div className="rounded-2xl bg-card border border-border/50 p-5 space-y-4">
-          <h3 className="font-display text-sm font-bold text-foreground">وسيلة الدفع</h3>
+          <h3 className="font-display text-sm font-bold text-foreground">اختر وسيلة الدفع</h3>
           <div className="grid grid-cols-3 gap-2">
             {PAYMENT_METHODS.map(pm => (
               <div
                 key={pm.id}
+                onClick={() => pm.active && pm.method && setSelectedMethod(pm.method)}
                 className={`relative rounded-xl border-2 p-3 text-center transition-all ${
-                  pm.active
-                    ? 'border-primary bg-primary/5 cursor-default'
+                  pm.active && pm.method
+                    ? selectedMethod === pm.method
+                      ? 'border-primary bg-primary/10 cursor-pointer ring-2 ring-primary/30'
+                      : 'border-border/50 bg-card cursor-pointer hover:border-primary/40'
                     : 'border-border/30 bg-muted/20 opacity-50 cursor-not-allowed'
                 }`}
               >
@@ -221,8 +256,11 @@ const CheckoutPage: React.FC = () => {
                 ) : (
                   <span className="text-xl block mb-1">{pm.icon}</span>
                 )}
-                {pm.active && (
-                  <span className="absolute top-1.5 left-1.5 w-3 h-3 rounded-full bg-success border-2 border-card" />
+                <span className="font-display text-[10px] text-foreground block">{pm.label}</span>
+                {pm.active && pm.method && selectedMethod === pm.method && (
+                  <span className="absolute top-1.5 left-1.5 w-3.5 h-3.5 rounded-full bg-primary border-2 border-card flex items-center justify-center">
+                    <span className="w-1.5 h-1.5 rounded-full bg-primary-foreground" />
+                  </span>
                 )}
                 {!pm.active && (
                   <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground text-[9px] font-display font-bold">قريباً</span>
@@ -230,106 +268,138 @@ const CheckoutPage: React.FC = () => {
               </div>
             ))}
           </div>
-        </div>
 
-        {/* Bank Details Accordion */}
-        <Accordion type="single" defaultValue="bank" collapsible>
-          <AccordionItem value="bank" className="rounded-2xl border border-border/50 bg-card overflow-hidden">
-            <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">
-              🏦 بيانات الحساب البنكي
-            </AccordionTrigger>
-            <AccordionContent className="px-5 pb-5">
-              <div className="space-y-3">
-                <p className="font-body text-sm text-muted-foreground text-center mb-3">
-                  حوّل المبلغ <span className="text-foreground font-bold">{plan.price} ر.س</span> إلى الحساب التالي:
-                </p>
-                {[
-                  { label: 'البنك', value: BANK_INFO.bankName, copyable: false },
-                  { label: 'اسم الحساب', value: BANK_INFO.accountHolder, copyable: true },
-                  { label: 'IBAN', value: BANK_INFO.iban, copyable: true },
-                  { label: 'رقم الحساب', value: BANK_INFO.accountNumber, copyable: true },
-                ].map(item => (
-                  <div key={item.label} className="flex items-center justify-between p-3 rounded-xl bg-muted/30">
-                    <div>
-                      <p className="font-body text-[11px] text-muted-foreground">{item.label}</p>
-                      <p className="font-mono text-sm text-foreground" dir="ltr">{item.value}</p>
-                    </div>
-                    {item.copyable && (
-                      <button
-                        onClick={() => copyToClipboard(item.value, item.label)}
-                        className="px-3 py-1.5 rounded-lg bg-muted text-xs font-display text-foreground hover:bg-muted/80 transition-colors shrink-0"
-                      >
-                        نسخ
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
-
-        {/* Receipt Upload */}
-        <div className="rounded-2xl bg-card border border-border/50 p-5 space-y-3">
-          <h3 className="font-display text-sm font-bold text-foreground">إيصال التحويل</h3>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/jpeg,image/png,image/jpg,application/pdf"
-            onChange={handleFileChange}
-            className="hidden"
-          />
-          {receiptFile ? (
-            <div className="relative">
-              {receiptPreview ? (
-                <img src={receiptPreview} alt="إيصال" className="w-full max-h-[250px] object-contain rounded-xl border border-border" />
-              ) : (
-                <div className="w-full py-8 rounded-xl border border-border bg-muted/20 flex flex-col items-center gap-2">
-                  <span className="text-3xl">📄</span>
-                  <span className="font-body text-sm text-foreground">{receiptFile.name}</span>
-                </div>
-              )}
-              <button
-                onClick={() => { setReceiptFile(null); setReceiptPreview(null); }}
-                className="absolute top-2 left-2 w-8 h-8 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center text-sm"
-              >
-                ✕
-              </button>
+          {/* Tamara info badge */}
+          {selectedMethod === 'tamara' && (
+            <div className="p-3 rounded-xl bg-[#d81e5b]/10 border border-[#d81e5b]/20 flex items-center gap-3">
+              <img src={paymentTamara} alt="تمارا" className="h-6 object-contain" />
+              <p className="font-body text-xs text-foreground">قسّم المبلغ على <span className="font-bold">3 دفعات</span> شهرية بدون فوائد أو رسوم إضافية</p>
             </div>
-          ) : (
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              className="w-full py-10 rounded-xl border-2 border-dashed border-border hover:border-primary/50 transition-colors flex flex-col items-center gap-3"
-            >
-              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-muted-foreground">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" strokeLinecap="round" strokeLinejoin="round" />
-                <polyline points="17,8 12,3 7,8" strokeLinecap="round" strokeLinejoin="round" />
-                <line x1="12" y1="3" x2="12" y2="15" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <span className="font-display text-sm text-muted-foreground">اضغط لرفع صورة الإيصال</span>
-              <span className="font-body text-xs text-muted-foreground/60">JPG, PNG, PDF — حتى 10MB</span>
-            </button>
           )}
         </div>
+
+        {/* Bank Details — only for bank_transfer */}
+        {selectedMethod === 'bank_transfer' && (
+          <>
+            <Accordion type="single" defaultValue="bank" collapsible>
+              <AccordionItem value="bank" className="rounded-2xl border border-border/50 bg-card overflow-hidden">
+                <AccordionTrigger className="px-5 py-4 font-display text-sm hover:no-underline text-right">
+                  🏦 بيانات الحساب البنكي
+                </AccordionTrigger>
+                <AccordionContent className="px-5 pb-5">
+                  <div className="space-y-3">
+                    <p className="font-body text-sm text-muted-foreground text-center mb-3">
+                      حوّل المبلغ <span className="text-foreground font-bold">{plan.price} ر.س</span> إلى الحساب التالي:
+                    </p>
+                    {[
+                      { label: 'البنك', value: BANK_INFO.bankName, copyable: false },
+                      { label: 'اسم الحساب', value: BANK_INFO.accountHolder, copyable: true },
+                      { label: 'IBAN', value: BANK_INFO.iban, copyable: true },
+                      { label: 'رقم الحساب', value: BANK_INFO.accountNumber, copyable: true },
+                    ].map(item => (
+                      <div key={item.label} className="flex items-center justify-between p-3 rounded-xl bg-muted/30">
+                        <div>
+                          <p className="font-body text-[11px] text-muted-foreground">{item.label}</p>
+                          <p className="font-mono text-sm text-foreground" dir="ltr">{item.value}</p>
+                        </div>
+                        {item.copyable && (
+                          <button
+                            onClick={() => copyToClipboard(item.value, item.label)}
+                            className="px-3 py-1.5 rounded-lg bg-muted text-xs font-display text-foreground hover:bg-muted/80 transition-colors shrink-0"
+                          >
+                            نسخ
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+
+            {/* Receipt Upload */}
+            <div className="rounded-2xl bg-card border border-border/50 p-5 space-y-3">
+              <h3 className="font-display text-sm font-bold text-foreground">إيصال التحويل</h3>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/jpg,application/pdf"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+              {receiptFile ? (
+                <div className="relative">
+                  {receiptPreview ? (
+                    <img src={receiptPreview} alt="إيصال" className="w-full max-h-[250px] object-contain rounded-xl border border-border" />
+                  ) : (
+                    <div className="w-full py-8 rounded-xl border border-border bg-muted/20 flex flex-col items-center gap-2">
+                      <span className="text-3xl">📄</span>
+                      <span className="font-body text-sm text-foreground">{receiptFile.name}</span>
+                    </div>
+                  )}
+                  <button
+                    onClick={() => { setReceiptFile(null); setReceiptPreview(null); }}
+                    className="absolute top-2 left-2 w-8 h-8 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center text-sm"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-full py-10 rounded-xl border-2 border-dashed border-border hover:border-primary/50 transition-colors flex flex-col items-center gap-3"
+                >
+                  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-muted-foreground">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" strokeLinecap="round" strokeLinejoin="round" />
+                    <polyline points="17,8 12,3 7,8" strokeLinecap="round" strokeLinejoin="round" />
+                    <line x1="12" y1="3" x2="12" y2="15" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <span className="font-display text-sm text-muted-foreground">اضغط لرفع صورة الإيصال</span>
+                  <span className="font-body text-xs text-muted-foreground/60">JPG, PNG, PDF — حتى 10MB</span>
+                </button>
+              )}
+            </div>
+          </>
+        )}
       </div>
 
       {/* Sticky Submit Button */}
       <div className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-sm border-t border-border/50 p-4">
         <div className="max-w-lg mx-auto">
-          <button
-            onClick={handleSubmit}
-            disabled={submitting}
-            className="w-full py-4 rounded-xl bg-success text-success-foreground font-display font-bold text-lg hover:bg-success/90 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
-          >
-            {submitting ? (
-              <>
-                <div className="w-5 h-5 border-2 border-success-foreground border-t-transparent rounded-full animate-spin" />
-                جاري إرسال الطلب...
-              </>
-            ) : (
-              'أتمم عملية الطلب ✅'
-            )}
-          </button>
+          {selectedMethod === 'bank_transfer' ? (
+            <button
+              onClick={handleBankSubmit}
+              disabled={submitting}
+              className="w-full py-4 rounded-xl bg-success text-success-foreground font-display font-bold text-lg hover:bg-success/90 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              {submitting ? (
+                <>
+                  <div className="w-5 h-5 border-2 border-success-foreground border-t-transparent rounded-full animate-spin" />
+                  جاري إرسال الطلب...
+                </>
+              ) : (
+                'أتمم عملية الطلب ✅'
+              )}
+            </button>
+          ) : (
+            <button
+              onClick={handleTamaraCheckout}
+              disabled={submitting}
+              className="w-full py-4 rounded-xl bg-[#d81e5b] text-white font-display font-bold text-lg hover:bg-[#c01a52] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              {submitting ? (
+                <>
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  جارٍ التحويل لتمارا...
+                </>
+              ) : (
+                <>
+                  <img src={paymentTamara} alt="" className="h-5 object-contain brightness-0 invert" />
+                  إتمام الدفع عبر تمارا
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </div>
