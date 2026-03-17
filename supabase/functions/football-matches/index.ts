@@ -7,18 +7,28 @@ const corsHeaders = {
 
 const API_BASE = "https://v3.football.api-sports.io";
 
+// Calculate current football season dynamically
+// Football seasons span two years (e.g. 2025-2026 season starts ~Aug 2025)
+// API uses the start year, so for dates Aug+ use current year, before Aug use previous year
+function getCurrentSeason(): number {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth(); // 0-indexed
+  return month >= 6 ? year : year - 1; // July onwards = new season
+}
+
 const LEAGUES = [
-  { id: 307, name: "دوري روشن السعودي", season: 2024 },
-  { id: 435, name: "دوري ADNOC الإماراتي", season: 2024 },
-  { id: 98, name: "دوري نجوم قطر", season: 2024 },
-  { id: 17, name: "دوري أبطال آسيا للنخبة", season: 2024 },
-  { id: 2, name: "دوري أبطال أوروبا", season: 2024 },
-  { id: 3, name: "الدوري الأوروبي", season: 2024 },
-  { id: 39, name: "الدوري الإنجليزي", season: 2024 },
-  { id: 140, name: "الدوري الإسباني", season: 2024 },
-  { id: 135, name: "الدوري الإيطالي", season: 2024 },
-  { id: 78, name: "الدوري الألماني", season: 2024 },
-  { id: 61, name: "الدوري الفرنسي", season: 2024 },
+  { id: 307, name: "دوري روشن السعودي" },
+  { id: 435, name: "دوري ADNOC الإماراتي" },
+  { id: 98, name: "دوري نجوم قطر" },
+  { id: 17, name: "دوري أبطال آسيا للنخبة" },
+  { id: 2, name: "دوري أبطال أوروبا" },
+  { id: 3, name: "الدوري الأوروبي" },
+  { id: 39, name: "الدوري الإنجليزي" },
+  { id: 140, name: "الدوري الإسباني" },
+  { id: 135, name: "الدوري الإيطالي" },
+  { id: 78, name: "الدوري الألماني" },
+  { id: 61, name: "الدوري الفرنسي" },
 ];
 
 async function fetchLeagueMatches(apiKey: string, leagueId: number, season: number, date: string) {
