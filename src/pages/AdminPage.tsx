@@ -185,9 +185,6 @@ export default function AdminPage() {
   const autoApproveTimersRef = useRef<Record<string, number>>({});
   const [paymentMethodsSettings, setPaymentMethodsSettings] = useState<PaymentMethodSetting[]>([]);
   const [pmLoading, setPmLoading] = useState<string | null>(null);
-  const [iptvSettings, setIptvSettings] = useState<{ api_url: string; pack_id: string; default_host: string; use_dynamic_host: boolean }>({ api_url: '', pack_id: '', default_host: '', use_dynamic_host: true });
-  const [iptvSettingsLoading, setIptvSettingsLoading] = useState(false);
-  const [iptvSaving, setIptvSaving] = useState(false);
 
   // Create dialogs
   const [showCreateOrder, setShowCreateOrder] = useState(false);
