@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
 import {
   Shield, LogOut, Loader2, XCircle, UserCircle, Mail, Lock,
-  BarChart3, ShoppingCart, Users, PieChart, MessageSquare, Bell, Settings
+  BarChart3, ShoppingCart, Users, PieChart, MessageSquare, Bell, Settings, Trophy
 } from 'lucide-react';
 
 const AdminOverview = lazy(() => import('@/components/admin/AdminOverview'));
