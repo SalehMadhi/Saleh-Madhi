@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
   );
 
   try {
-    const { plan_id, customer_name, customer_phone, country_code } = await req.json();
+    const { plan_id, customer_name, customer_phone, country_code, order_type, parent_order_id } = await req.json();
 
     if (!plan_id || !customer_name || !customer_phone) {
       return new Response(
@@ -42,7 +42,6 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Get plan
     const { data: plan, error: planError } = await supabase
       .from("subscription_plans")
       .select("*")
@@ -63,7 +62,37 @@ Deno.serve(async (req) => {
         : (country_code || "+966").replace(/^\+/, "") + customer_phone.replace(/^0+/, "")
     );
 
-    // Create order with tamara payment method
+    const isRenewal = order_type === "renewal" && !!parent_order_id;
+    let parentOrder: any = null;
+    let renewalUsername: string | null = null;
+    let renewalPassword: string | null = null;
+    let renewalSubscriptionId: string | null = null;
+
+    if (isRenewal) {
+      const { data } = await supabase.from("orders").select("*").eq("id", parent_order_id).single();
+      parentOrder = data;
+      if (!parentOrder) {
+        return new Response(
+          JSON.stringify({ error: "Parent order not found" }),
+          { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      renewalUsername = parentOrder.iptv_username || null;
+      renewalPassword = parentOrder.iptv_password || null;
+      renewalSubscriptionId = parentOrder.subscription_id || null;
+
+      if ((!renewalUsername || !renewalPassword) && renewalSubscriptionId) {
+        const { data: parentSub } = await supabase
+          .from("subscriptions")
+          .select("username, password")
+          .eq("id", renewalSubscriptionId)
+          .maybeSingle();
+        renewalUsername = renewalUsername || parentSub?.username || null;
+        renewalPassword = renewalPassword || parentSub?.password || null;
+      }
+    }
+
     const { data: order, error: orderError } = await supabase
       .from("orders")
       .insert({
@@ -76,13 +105,17 @@ Deno.serve(async (req) => {
         payment_method: "tamara",
         status: "pending",
         tamara_status: "checkout_created",
+        order_type: isRenewal ? "renewal" : "new",
+        parent_order_id: isRenewal ? parent_order_id : null,
+        subscription_id: isRenewal ? renewalSubscriptionId : null,
+        iptv_username: isRenewal ? renewalUsername : null,
+        iptv_password: isRenewal ? renewalPassword : null,
       })
       .select("id, order_number")
       .single();
 
     if (orderError) throw orderError;
 
-    // Upsert customer
     const { data: existingCustomer } = await supabase
       .from("customers")
       .select("id")
@@ -96,13 +129,9 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Build webhook URL
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const notificationUrl = `${supabaseUrl}/functions/v1/tamara-webhook`;
 
-    // Create Tamara checkout session
-    console.log("[tamara-create-session] Using API URL:", TAMARA_URL);
-    console.log("[tamara-create-session] Token prefix:", TAMARA_TOKEN?.slice(0, 30) + "...");
     const tamaraRes = await fetch(`${TAMARA_URL}/checkout`, {
       method: "POST",
       headers: {
@@ -112,7 +141,7 @@ Deno.serve(async (req) => {
       body: JSON.stringify({
         order_reference_id: order.id,
         total_amount: { amount: plan.price, currency: "SAR" },
-        description: `اشتراك ${plan.name} - سوبريم`,
+        description: isRenewal ? `تجديد ${plan.name} - سوبريم` : `اشتراك ${plan.name} - سوبريم`,
         country_code: "SA",
         payment_type: "PAY_BY_INSTALMENTS",
         instalments: 3,
@@ -120,7 +149,7 @@ Deno.serve(async (req) => {
         items: [{
           reference_id: `plan-${plan.id}`,
           type: "digital",
-          name: `اشتراك ${plan.name}`,
+          name: isRenewal ? `تجديد ${plan.name}` : `اشتراك ${plan.name}`,
           sku: `SUPR-${plan.slug}`,
           quantity: 1,
           unit_price: { amount: plan.price, currency: "SAR" },
@@ -158,11 +187,8 @@ Deno.serve(async (req) => {
     });
 
     const tamaraData = await tamaraRes.json();
-    console.log("[tamara-create-session] Tamara response status:", tamaraRes.status);
 
     if (!tamaraRes.ok || !tamaraData.checkout_url) {
-      console.error("[tamara-create-session] Tamara error:", JSON.stringify(tamaraData));
-      // Update order with failure
       await supabase.from("orders").update({
         tamara_status: "checkout_failed",
         error_message: JSON.stringify(tamaraData).slice(0, 500),
@@ -174,19 +200,19 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Save tamara_order_id
     await supabase.from("orders").update({
       tamara_order_id: tamaraData.order_id,
       tamara_status: "checkout_created",
     }).eq("id", order.id);
 
-    // Notify admin
     const KARZOUN_APP_KEY = Deno.env.get("KARZOUN_APP_KEY");
     const KARZOUN_AUTH_KEY = Deno.env.get("KARZOUN_AUTH_KEY");
     const ADMIN_PHONE = Deno.env.get("ADMIN_PHONE");
 
     if (KARZOUN_APP_KEY && KARZOUN_AUTH_KEY && ADMIN_PHONE) {
-      const msg = `🆕 طلب جديد (تمارا)!\n\n📋 رقم الطلب: ${order.order_number}\n👤 الاسم: ${customer_name}\n📱 الجوال: ${fullPhone}\n📦 الباقة: ${plan.name}\n💰 المبلغ: ${plan.price} ر.س\n💳 طريقة الدفع: تمارا (تقسيط)\n\n⏳ بانتظار إتمام الدفع عبر تمارا`;
+      const msg = isRenewal
+        ? `🔄 طلب تجديد (تمارا)!\n\n📋 رقم الطلب: ${order.order_number}\n👤 الاسم: ${customer_name}\n📱 الجوال: ${fullPhone}\n📦 الباقة: ${plan.name}\n💰 المبلغ: ${plan.price} ر.س\n👤 اليوزر: ${renewalUsername || '-'}\n💳 طريقة الدفع: تمارا\n\n⏳ بانتظار إتمام الدفع عبر تمارا`
+        : `🆕 طلب جديد (تمارا)!\n\n📋 رقم الطلب: ${order.order_number}\n👤 الاسم: ${customer_name}\n📱 الجوال: ${fullPhone}\n📦 الباقة: ${plan.name}\n💰 المبلغ: ${plan.price} ر.س\n💳 طريقة الدفع: تمارا (تقسيط)\n\n⏳ بانتظار إتمام الدفع عبر تمارا`;
       try {
         await fetch("https://karzoun.app/api/create-message", {
           method: "POST",

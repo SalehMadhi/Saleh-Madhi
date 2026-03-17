@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { provisionOrder } from "../_shared/iptv-provision.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -13,7 +14,6 @@ Deno.serve(async (req) => {
   }
 
   const TAMARA_TOKEN = Deno.env.get("TAMARA_API_TOKEN");
-  const NOTIFICATION_KEY = Deno.env.get("TAMARA_NOTIFICATION_KEY");
 
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL")!,
@@ -27,7 +27,6 @@ Deno.serve(async (req) => {
 
     console.log(`[tamara-webhook] Event: ${event_type}, Order: ${tamara_order_id}`);
 
-    // Log webhook
     await supabase.from("webhook_logs").insert({
       source: "tamara",
       event_type,
@@ -41,10 +40,9 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Find the order by tamara_order_id
     const { data: order, error: orderErr } = await supabase
       .from("orders")
-      .select("id, order_number, customer_phone, customer_name, product_name, amount, duration_months, plan_id, status")
+      .select("*")
       .eq("tamara_order_id", tamara_order_id)
       .single();
 
@@ -55,9 +53,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    // ── ORDER APPROVED ──
     if (event_type === "order_approved") {
-      // Step 1: Authorise the order with Tamara
       console.log("[tamara-webhook] Authorising order:", tamara_order_id);
       const authoriseRes = await fetch(`${TAMARA_URL}/orders/${tamara_order_id}/authorise`, {
         method: "POST",
@@ -71,7 +67,6 @@ Deno.serve(async (req) => {
       console.log("[tamara-webhook] Authorise response:", JSON.stringify(authoriseData).slice(0, 300));
 
       if (authoriseData.status !== "authorised") {
-        console.error("[tamara-webhook] Authorise failed:", authoriseData);
         await supabase.from("orders").update({
           tamara_status: "authorise_failed",
           error_message: `Authorise failed: ${JSON.stringify(authoriseData).slice(0, 300)}`,
@@ -83,58 +78,43 @@ Deno.serve(async (req) => {
         });
       }
 
-      // Step 2: Payment confirmed — update order to completed
       await supabase.from("orders").update({
-        tamara_status: "completed",
-        status: "completed",
-        confirmed_at: new Date().toISOString(),
+        tamara_status: "payment_authorised",
+        error_message: null,
         updated_at: new Date().toISOString(),
       }).eq("id", order.id);
 
-      console.log("[tamara-webhook] Order approved and authorised:", order.order_number);
-
-      // Step 3: Notify admin
-      const KARZOUN_APP_KEY = Deno.env.get("KARZOUN_APP_KEY");
-      const KARZOUN_AUTH_KEY = Deno.env.get("KARZOUN_AUTH_KEY");
-      const ADMIN_PHONE = Deno.env.get("ADMIN_PHONE");
-
-      if (KARZOUN_APP_KEY && KARZOUN_AUTH_KEY && ADMIN_PHONE) {
-        const msg = `✅ تم الدفع عبر تمارا!\n\n📋 رقم الطلب: ${order.order_number}\n👤 ${order.customer_name}\n📱 ${order.customer_phone}\n📦 ${order.product_name}\n💰 ${order.amount} ر.س\n\n💳 الدفع مؤكد — جاهز للتفعيل`;
-        try {
-          await fetch("https://karzoun.app/api/create-message", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              appkey: KARZOUN_APP_KEY,
-              authkey: KARZOUN_AUTH_KEY,
-              to: ADMIN_PHONE,
-              message: msg,
-            }),
-          });
-        } catch (e) {
-          console.error("[tamara-webhook] WhatsApp notification failed:", e);
-        }
+      try {
+        const result = await provisionOrder(supabase, order);
+        await supabase.from("orders").update({
+          tamara_status: result.alreadyCompleted ? "completed" : "activated",
+          updated_at: new Date().toISOString(),
+        }).eq("id", order.id);
+        console.log("[tamara-webhook] Provisioned order:", order.order_number, result.username);
+      } catch (provisionError: any) {
+        console.error("[tamara-webhook] Provision failed:", provisionError);
+        await supabase.from("orders").update({
+          tamara_status: "activation_failed",
+          error_message: provisionError.message || "Provision failed",
+          updated_at: new Date().toISOString(),
+        }).eq("id", order.id);
       }
     }
 
-    // ── ORDER DECLINED ──
     if (event_type === "order_declined") {
       await supabase.from("orders").update({
         tamara_status: "declined",
         status: "cancelled",
         updated_at: new Date().toISOString(),
       }).eq("id", order.id);
-      console.log("[tamara-webhook] Order declined:", order.order_number);
     }
 
-    // ── ORDER EXPIRED ──
     if (event_type === "order_expired") {
       await supabase.from("orders").update({
         tamara_status: "expired",
         status: "cancelled",
         updated_at: new Date().toISOString(),
       }).eq("id", order.id);
-      console.log("[tamara-webhook] Order expired:", order.order_number);
     }
 
     return new Response(JSON.stringify({ received: true }), {
