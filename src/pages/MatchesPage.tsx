@@ -348,7 +348,7 @@ export default function MatchesPage() {
             <p className="text-xs text-muted-foreground">لا توجد مباريات في هذا اليوم</p>
           </div>
         ) : (
-          groups.map((group) => <LeagueBlock key={group.leagueId} group={group} />)
+          groups.map((group) => <LeagueBlock key={group.leagueId} group={group} onSelectMatch={handleSelectMatch} />)
         )}
       </main>
 
