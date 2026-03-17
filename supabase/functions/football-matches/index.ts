@@ -23,6 +23,7 @@ const LEAGUE_NAMES: Record<number, string> = {
   // Saudi & Arab
   307: "دوري روشن السعودي",
   308: "كأس خادم الحرمين الشريفين",
+  310: "كأس السوبر السعودي",
   253: "الدوري التركي الممتاز",
   233: "الدوري المصري الممتاز",
   // England lower
@@ -196,7 +197,7 @@ const TEAM_NAMES: Record<string, string> = {
 // ── Allowed league IDs (major + Arab) ──
 const ALLOWED_LEAGUES = new Set([
   // Saudi & Arab
-  307, 308, 233,
+  307, 308, 310, 233,
   // European top 5
   39, 40, 45, 48, // England
   140, // Spain
@@ -215,6 +216,7 @@ const ALLOWED_LEAGUES = new Set([
 const LEAGUE_PRIORITY: Record<number, number> = {
   307: 1,  // روشن السعودي
   308: 2,  // كأس الملك السعودي
+  310: 2,  // كأس السوبر السعودي
   2: 3,    // أبطال أوروبا
   3: 4,    // الدوري الأوروبي
   848: 5,  // دوري المؤتمر
@@ -230,6 +232,51 @@ const LEAGUE_PRIORITY: Record<number, number> = {
   1: 15,   // كأس العالم
   4: 16,   // يورو
 };
+
+// ── Round translations ──
+const ROUND_TRANSLATIONS: Record<string, string> = {
+  "Regular Season": "الجولة",
+  "Round of 16": "دور الـ 16",
+  "Quarter-finals": "ربع النهائي",
+  "Semi-finals": "نصف النهائي",
+  "Final": "النهائي",
+  "1st Round": "الدور الأول",
+  "2nd Round": "الدور الثاني",
+  "3rd Round": "الدور الثالث",
+  "4th Round": "الدور الرابع",
+  "5th Round": "الدور الخامس",
+  "6th Round": "الدور السادس",
+  "Preliminary Round": "الدور التمهيدي",
+  "Qualifying Round": "دور التأهيل",
+  "Play-offs": "الملحق",
+  "Group Stage": "دور المجموعات",
+  "Group A": "المجموعة A",
+  "Group B": "المجموعة B",
+  "Group C": "المجموعة C",
+  "Group D": "المجموعة D",
+  "Group E": "المجموعة E",
+  "Group F": "المجموعة F",
+  "Group G": "المجموعة G",
+  "Group H": "المجموعة H",
+  "1st Qualifying Round": "الدور التأهيلي الأول",
+  "2nd Qualifying Round": "الدور التأهيلي الثاني",
+  "3rd Qualifying Round": "الدور التأهيلي الثالث",
+  "League Stage": "مرحلة الدوري",
+  "Knockout Round Play-offs": "ملحق خروج المغلوب",
+};
+
+function translateRound(round: string): string {
+  // "Regular Season - 25" → "الجولة 25"
+  const regMatch = round.match(/^Regular Season - (\d+)$/);
+  if (regMatch) return `الجولة ${regMatch[1]}`;
+  // Direct match
+  if (ROUND_TRANSLATIONS[round]) return ROUND_TRANSLATIONS[round];
+  // Try partial: "Round of 16 - 1" → "دور الـ 16 - 1"
+  for (const [en, ar] of Object.entries(ROUND_TRANSLATIONS)) {
+    if (round.startsWith(en)) return round.replace(en, ar);
+  }
+  return round;
+}
 
 function translateTeam(name: string): string {
   return TEAM_NAMES[name] || name;
@@ -382,7 +429,7 @@ Deno.serve(async (req) => {
           id: leagueId,
           name: translateLeague(leagueId, f.league?.name || ""),
           logo: f.league?.logo || "",
-          round: f.league?.round ? f.league.round.replace("Regular Season - ", "الجولة ") : "",
+          round: f.league?.round ? translateRound(f.league.round) : "",
           season: f.league?.season || new Date().getFullYear(),
         },
         teams: {
