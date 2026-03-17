@@ -263,6 +263,27 @@ export type Database = {
         }
         Relationships: []
       }
+      name_translations: {
+        Row: {
+          arabic_name: string
+          created_at: string | null
+          id: string
+          original_name: string
+        }
+        Insert: {
+          arabic_name: string
+          created_at?: string | null
+          id?: string
+          original_name: string
+        }
+        Update: {
+          arabic_name?: string
+          created_at?: string | null
+          id?: string
+          original_name?: string
+        }
+        Relationships: []
+      }
       orders: {
         Row: {
           admin_note: string | null

@@ -48,15 +48,12 @@ function toRiyadhTime(dateStr: string): string {
 
 /** Get current Riyadh date, treating 1:00 AM as the day boundary */
 function getRiyadhToday(): Date {
-  // Get current time in Riyadh
   const now = new Date();
   const riyadhStr = now.toLocaleString("en-US", { timeZone: "Asia/Riyadh" });
   const riyadhNow = new Date(riyadhStr);
-  // If before 1:00 AM Riyadh, consider it still "yesterday"
   if (riyadhNow.getHours() < 1) {
     riyadhNow.setDate(riyadhNow.getDate() - 1);
   }
-  // Zero out time
   riyadhNow.setHours(0, 0, 0, 0);
   return riyadhNow;
 }
@@ -70,16 +67,18 @@ function getDateOffset(offset: number): string {
   return `${year}-${month}-${day}`;
 }
 
+const AR_MONTHS = [
+  'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+  'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+];
+
 function getDateLabel(offset: number): string {
   if (offset === 0) return "اليوم";
   if (offset === -1) return "أمس";
   if (offset === 1) return "غداً";
   const d = getRiyadhToday();
   d.setDate(d.getDate() + offset);
-  const weekday = d.toLocaleDateString("ar-SA", { weekday: "short", timeZone: "Asia/Riyadh" });
-  const dayNum = d.getDate();
-  const month = d.toLocaleDateString("ar-SA", { month: "short", timeZone: "Asia/Riyadh" });
-  return `${weekday} ${dayNum} ${month}`;
+  return `${d.getDate()} ${AR_MONTHS[d.getMonth()]}`;
 }
 
 const DATE_OFFSETS = [-3, -2, -1, 0, 1, 2, 3];
@@ -234,7 +233,6 @@ const RotatingTicker: React.FC<{ lastUpdated: string; onCycleBack: () => void }>
     const interval = setInterval(() => {
       setShowPromo(prev => {
         if (prev) {
-          // Switching back to update text → trigger refresh
           setTimeout(() => onCycleBack(), 100);
         }
         return !prev;

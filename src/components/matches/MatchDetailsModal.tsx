@@ -87,25 +87,56 @@ const TabBtn: React.FC<{
   </button>
 );
 
-/* ── Events Tab ── */
+/* ── Events Tab - Two columns under each team ── */
 const EventsTab: React.FC<{ events: MatchEvent[]; homeId: number }> = ({ events, homeId }) => {
   const goals = events.filter(e => e.type === 'Goal');
   const cards = events.filter(e => e.type === 'Card');
 
-  const EventRow = ({ ev }: { ev: MatchEvent }) => {
-    const isHome = ev.team.id === homeId;
+  const EventItem = ({ ev, isHome }: { ev: MatchEvent; isHome: boolean }) => {
     const icon = eventIcon(ev.type, ev.detail);
     const timeText = `${ev.time.elapsed}${ev.time.extra ? `+${ev.time.extra}` : ''}'`;
 
     return (
-      <div className={`flex items-center gap-2 py-1.5 px-1 ${isHome ? 'flex-row-reverse text-right' : ''}`}>
-        <span className="text-[10px] text-muted-foreground w-8 text-center shrink-0">{timeText}</span>
+      <div className={`flex items-center gap-1.5 py-1.5 ${isHome ? 'flex-row-reverse text-right' : 'flex-row text-left'}`}>
+        <span className="text-[10px] text-muted-foreground w-10 text-center shrink-0">{timeText}</span>
         <span className="text-sm shrink-0">{icon}</span>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold text-foreground truncate">{ev.player.name}</p>
           {ev.assist?.name && (
             <p className="text-[10px] text-muted-foreground truncate">↳ {ev.assist.name}</p>
           )}
+        </div>
+      </div>
+    );
+  };
+
+  const renderSection = (title: string, sectionEvents: MatchEvent[]) => {
+    if (sectionEvents.length === 0) return null;
+    const homeEvents = sectionEvents.filter(e => e.team.id === homeId);
+    const awayEvents = sectionEvents.filter(e => e.team.id !== homeId);
+
+    return (
+      <div>
+        <h4 className="text-[11px] font-bold text-primary mb-2 text-center">{title}</h4>
+        <div className="bg-card/60 rounded-lg border border-border/30 overflow-hidden">
+          <div className="grid grid-cols-2 divide-x divide-border/30" dir="rtl">
+            {/* Home team column (right side in RTL) */}
+            <div className="p-2 space-y-0.5">
+              {homeEvents.length > 0 ? (
+                homeEvents.map((ev, i) => <EventItem key={`h${i}`} ev={ev} isHome={true} />)
+              ) : (
+                <div className="py-2" />
+              )}
+            </div>
+            {/* Away team column (left side in RTL) */}
+            <div className="p-2 space-y-0.5">
+              {awayEvents.length > 0 ? (
+                awayEvents.map((ev, i) => <EventItem key={`a${i}`} ev={ev} isHome={false} />)
+              ) : (
+                <div className="py-2" />
+              )}
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -122,22 +153,8 @@ const EventsTab: React.FC<{ events: MatchEvent[]; homeId: number }> = ({ events,
 
   return (
     <div className="space-y-4">
-      {goals.length > 0 && (
-        <div>
-          <h4 className="text-[11px] font-bold text-primary mb-2">الأهداف</h4>
-          <div className="space-y-1 bg-card/60 rounded-lg p-2 border border-border/30">
-            {goals.map((ev, i) => <EventRow key={`g${i}`} ev={ev} />)}
-          </div>
-        </div>
-      )}
-      {cards.length > 0 && (
-        <div>
-          <h4 className="text-[11px] font-bold text-primary mb-2">البطاقات</h4>
-          <div className="space-y-1 bg-card/60 rounded-lg p-2 border border-border/30">
-            {cards.map((ev, i) => <EventRow key={`c${i}`} ev={ev} />)}
-          </div>
-        </div>
-      )}
+      {renderSection('الأهداف', goals)}
+      {renderSection('البطاقات', cards)}
     </div>
   );
 };
@@ -291,7 +308,6 @@ export default function MatchDetailsModal({ match, onClose }: Props) {
     }
   }, [match.fixtureId, match.leagueId, match.season]);
 
-  // Initial load
   useEffect(() => {
     fetchDetails(true);
   }, [fetchDetails]);
