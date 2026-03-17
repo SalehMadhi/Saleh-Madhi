@@ -927,6 +927,26 @@ export default function AdminPage() {
         {/* ═══ ORDERS ═══ */}
         {tab === "orders" && (
           <div className="space-y-4">
+            {/* Auto-activate switch */}
+            <div className="flex items-center justify-between p-3 rounded-lg border border-border/30 bg-card/80">
+              <div className="flex items-center gap-3">
+                <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${autoActivate ? 'bg-emerald-500/10' : 'bg-muted/30'}`}>
+                  <Activity className={`h-4 w-4 ${autoActivate ? 'text-emerald-500' : 'text-muted-foreground'}`} />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold">التفعيل التلقائي</p>
+                  <p className="text-xs text-muted-foreground">
+                    {autoActivate ? "الطلبات الجديدة تُفعّل تلقائياً" : "الطلبات تنتظر المراجعة اليدوية"}
+                  </p>
+                </div>
+              </div>
+              <Switch
+                checked={autoActivate}
+                onCheckedChange={handleToggleAutoActivate}
+                disabled={autoActivateLoading}
+              />
+            </div>
+
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex gap-2 flex-wrap">
                 {[
