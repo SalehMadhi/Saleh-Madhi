@@ -1,0 +1,436 @@
+import { useState, useEffect, useCallback } from 'react';
+import * as XLSX from 'xlsx';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { toast } from 'sonner';
+import {
+  Loader2, Search, Download, Plus, Pencil, Trash2, Activity,
+  CheckCircle, ChevronLeft, ChevronRight
+} from 'lucide-react';
+import CountryPhoneInput from '@/components/CountryPhoneInput';
+import { apiFetch, formatDate, paymentMethodLabel, statusBadge, statusOptions, CopyButton, type Order } from './shared';
+
+const PAGE_SIZE = 10;
+
+export default function AdminOrders() {
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [page, setPage] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [orderFilter, setOrderFilter] = useState('all');
+  const [autoApprove, setAutoApprove] = useState(false);
+  const [autoApproveLoading, setAutoApproveLoading] = useState(false);
+  const [approving, setApproving] = useState<string | null>(null);
+  const [editingOrder, setEditingOrder] = useState<Order | null>(null);
+  const [editOrderForm, setEditOrderForm] = useState<Record<string, any>>({});
+  const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; label: string } | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [rejectDialogOrder, setRejectDialogOrder] = useState<Order | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const [selectedOrderDetail, setSelectedOrderDetail] = useState<Order | null>(null);
+
+  // Create order
+  const [showCreateOrder, setShowCreateOrder] = useState(false);
+  const [createOrderForm, setCreateOrderForm] = useState<Record<string, any>>({
+    salla_order_id: '', customer_name: '', customer_phone: '', product_name: '', amount: '',
+    duration_months: 1, status: 'pending', username: '', password: '', country_code: '+966'
+  });
+
+  const loadOrders = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params = `orders&limit=${PAGE_SIZE}&offset=${page * PAGE_SIZE}${orderFilter !== 'all' ? `&status=${orderFilter}` : ''}${searchQuery ? `&search=${encodeURIComponent(searchQuery)}` : ''}`;
+      const data = await apiFetch(params);
+      setOrders(data.orders || []);
+      setTotalCount(data.total || data.orders?.length || 0);
+    } catch (e: any) {
+      toast.error('فشل تحميل الطلبات');
+    }
+    setLoading(false);
+  }, [page, orderFilter, searchQuery]);
+
+  useEffect(() => { loadOrders(); }, [loadOrders]);
+
+  // Load auto_approve setting
+  useEffect(() => {
+    apiFetch('get_admin_settings').then(d => setAutoApprove(!!d?.auto_approve)).catch(() => {});
+  }, []);
+
+  const handleToggleAutoApprove = async (checked: boolean) => {
+    setAutoApproveLoading(true);
+    try {
+      await apiFetch('update_admin_settings', 'POST', { auto_approve: checked });
+      setAutoApprove(checked);
+      toast.success(checked ? 'تم تفعيل التفعيل التلقائي (سيرفر) ⚡' : 'تم إيقاف التفعيل التلقائي');
+    } catch (e: any) {
+      toast.error('فشل: ' + e.message);
+    }
+    setAutoApproveLoading(false);
+  };
+
+  const handleApproveOrder = async (orderId: string) => {
+    setApproving(orderId);
+    try {
+      const result = await apiFetch('approve_order', 'POST', { order_id: orderId });
+      toast.success(`تم تفعيل الاشتراك ✅ ${result.isRenewal ? '(تجديد)' : '(جديد)'}`);
+      loadOrders();
+    } catch (e: any) { toast.error('فشل التفعيل: ' + e.message); }
+    setApproving(null);
+  };
+
+  const handleQuickStatusChange = async (orderId: string, newStatus: string) => {
+    try {
+      await apiFetch('update_order', 'POST', { order_id: orderId, status: newStatus });
+      toast.success('تم تحديث الحالة ✅');
+      loadOrders();
+    } catch (e: any) { toast.error('فشل: ' + e.message); }
+  };
+
+  const handleRejectOrder = async () => {
+    if (!rejectDialogOrder) return;
+    setSaving(true);
+    try {
+      await apiFetch('reject_order', 'POST', { order_id: rejectDialogOrder.id, reason: rejectReason || 'لم يتم التحقق من الدفع' });
+      toast.success('تم رفض الطلب ✅');
+      setRejectDialogOrder(null);
+      setRejectReason('');
+      loadOrders();
+    } catch (e: any) { toast.error('فشل: ' + e.message); }
+    setSaving(false);
+  };
+
+  const openEditOrder = (order: Order) => {
+    setEditOrderForm({
+      salla_order_id: order.salla_order_id, customer_name: order.customer_name || '',
+      customer_phone: order.customer_phone, product_name: order.product_name || '',
+      amount: order.amount, duration_months: order.duration_months, status: order.status,
+      error_message: order.error_message || '',
+    });
+    setEditingOrder(order);
+  };
+
+  const handleSaveOrder = async () => {
+    if (!editingOrder) return;
+    setSaving(true);
+    try {
+      await apiFetch('update_order', 'POST', { order_id: editingOrder.id, ...editOrderForm });
+      toast.success('تم تحديث الطلب ✅');
+      setEditingOrder(null);
+      loadOrders();
+    } catch (e: any) { toast.error('فشل: ' + e.message); }
+    setSaving(false);
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await apiFetch('delete_order', 'POST', { order_id: deleteTarget.id });
+      toast.success('تم الحذف ✅');
+      setDeleteTarget(null);
+      loadOrders();
+    } catch (e: any) { toast.error('فشل: ' + e.message); }
+    setDeleting(false);
+  };
+
+  const handleCreateOrder = async () => {
+    if (!createOrderForm.username || !createOrderForm.password) { toast.error('اليوزر والباسوورد مطلوبان'); return; }
+    if (!createOrderForm.customer_phone || !createOrderForm.salla_order_id) { toast.error('رقم الطلب ورقم الجوال مطلوبان'); return; }
+    setSaving(true);
+    try {
+      const fullPhone = createOrderForm.country_code.replace(/^\+/, '') + createOrderForm.customer_phone.replace(/^0+/, '');
+      await apiFetch('create_order', 'POST', { ...createOrderForm, customer_phone: fullPhone, amount: createOrderForm.amount === '' ? null : createOrderForm.amount });
+      toast.success('تم إنشاء الطلب ✅');
+      setShowCreateOrder(false);
+      setCreateOrderForm({ salla_order_id: '', customer_name: '', customer_phone: '', product_name: '', amount: '', duration_months: 1, status: 'pending', username: '', password: '', country_code: '+966' });
+      loadOrders();
+    } catch (e: any) { toast.error('فشل: ' + e.message); }
+    setSaving(false);
+  };
+
+  const exportOrdersToExcel = () => {
+    if (orders.length === 0) { toast.error('لا توجد طلبات للتصدير'); return; }
+    const rows = orders.map(o => ({
+      'رقم الطلب': o.order_number || o.salla_order_id, 'العميل': o.customer_name || '-',
+      'الجوال': o.customer_phone, 'الباقة': o.product_name || '-', 'المبلغ': o.amount,
+      'المدة': o.duration_months, 'الحالة': o.status, 'التاريخ': o.created_at,
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Orders');
+    XLSX.writeFile(wb, `orders-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  };
+
+  const totalPages = Math.ceil(totalCount / PAGE_SIZE);
+
+  return (
+    <div className="space-y-4">
+      {/* Auto-approve toggle */}
+      <div className="flex items-center justify-between p-3 rounded-lg border border-border/30 bg-card/80">
+        <div className="flex items-center gap-3">
+          <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${autoApprove ? 'bg-emerald-500/10' : 'bg-muted/30'}`}>
+            <Activity className={`h-4 w-4 ${autoApprove ? 'text-emerald-500' : 'text-muted-foreground'}`} />
+          </div>
+          <div>
+            <p className="text-sm font-semibold">التفعيل التلقائي (سيرفر)</p>
+            <p className="text-xs text-muted-foreground">
+              {autoApprove ? 'يعمل 24/7 — كل دقيقة يفعّل الطلبات الجديدة تلقائياً' : 'الطلبات تنتظر المراجعة اليدوية'}
+            </p>
+          </div>
+        </div>
+        <Switch checked={autoApprove} onCheckedChange={handleToggleAutoApprove} disabled={autoApproveLoading} />
+      </div>
+
+      {/* Filters & search */}
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex gap-2 flex-wrap">
+          {[{ id: 'all', label: 'الكل' }, { id: 'completed', label: 'مكتمل' }, { id: 'pending', label: 'بإنتظار' }, { id: 'cancelled', label: 'ملغي' }].map(f => (
+            <Button key={f.id} variant={orderFilter === f.id ? 'default' : 'outline'} size="sm" onClick={() => { setOrderFilter(f.id); setPage(0); }}>{f.label}</Button>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" className="gap-2" onClick={() => setShowCreateOrder(true)}><Plus className="h-4 w-4" /> إضافة</Button>
+          <Button variant="outline" size="sm" className="gap-2" onClick={exportOrdersToExcel}><Download className="h-4 w-4" /> تصدير</Button>
+        </div>
+      </div>
+
+      <div className="relative">
+        <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input placeholder="ابحث بالاسم أو الرقم أو رقم الطلب..." value={searchQuery} onChange={e => { setSearchQuery(e.target.value); setPage(0); }} className="pr-10" dir="auto" />
+      </div>
+
+      {/* Orders table */}
+      {loading ? (
+        <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
+      ) : (
+        <Card className="border-border/30 bg-card/80 overflow-hidden">
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="text-right">رقم الطلب</TableHead>
+                    <TableHead className="text-right">العميل</TableHead>
+                    <TableHead className="text-right">المبلغ</TableHead>
+                    <TableHead className="text-right">وسيلة الدفع</TableHead>
+                    <TableHead className="text-right">الحالة</TableHead>
+                    <TableHead className="text-right">التاريخ</TableHead>
+                    <TableHead></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {orders.map(order => (
+                    <TableRow key={order.id} className="cursor-pointer hover:bg-muted/30" onClick={() => setSelectedOrderDetail(order)}>
+                      <TableCell>
+                        <div className="font-mono text-xs font-bold text-primary">{order.order_number || '-'}</div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="text-sm">{order.customer_name || '-'}</div>
+                        <div className="text-xs text-muted-foreground" dir="ltr">{order.customer_phone}</div>
+                      </TableCell>
+                      <TableCell>{order.amount != null ? `${order.amount} ر.س` : '-'}</TableCell>
+                      <TableCell><span className="text-xs">{paymentMethodLabel(order.payment_method)}</span></TableCell>
+                      <TableCell>{statusBadge(order.status)}</TableCell>
+                      <TableCell className="text-xs whitespace-nowrap">{formatDate(order.created_at)}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
+                          <Select value={order.status} onValueChange={async (val) => {
+                            if (val === order.status) return;
+                            if (val === 'completed') await handleApproveOrder(order.id);
+                            else if (val === 'cancelled') setRejectDialogOrder(order);
+                            else await handleQuickStatusChange(order.id, val);
+                          }}>
+                            <SelectTrigger className="h-7 w-[120px] text-xs"><SelectValue /></SelectTrigger>
+                            <SelectContent>{statusOptions.map(opt => <SelectItem key={opt.value} value={opt.value} className="text-xs">{opt.label}</SelectItem>)}</SelectContent>
+                          </Select>
+                          {approving === order.id && <Loader2 className="h-3 w-3 animate-spin text-primary" />}
+                          <Button size="sm" variant="ghost" onClick={() => openEditOrder(order)} className="h-7 w-7 p-0"><Pencil className="h-3 w-3" /></Button>
+                          <Button size="sm" variant="ghost" onClick={() => setDeleteTarget({ id: order.id, label: order.order_number || order.salla_order_id })} className="h-7 w-7 p-0 text-destructive"><Trash2 className="h-3 w-3" /></Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  {orders.length === 0 && <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">لا توجد طلبات</TableCell></TableRow>}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-2">
+          <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(p => p - 1)}>
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+          {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
+            const p = totalPages <= 7 ? i : page <= 3 ? i : page >= totalPages - 4 ? totalPages - 7 + i : page - 3 + i;
+            return (
+              <Button key={p} variant={page === p ? 'default' : 'outline'} size="sm" className="w-8 h-8 p-0" onClick={() => setPage(p)}>
+                {p + 1}
+              </Button>
+            );
+          })}
+          <Button variant="outline" size="sm" disabled={page >= totalPages - 1} onClick={() => setPage(p => p + 1)}>
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
+
+      {/* Order Detail Dialog */}
+      <Dialog open={!!selectedOrderDetail} onOpenChange={(open) => !open && setSelectedOrderDetail(null)}>
+        <DialogContent className="max-w-lg" dir="rtl">
+          <DialogHeader><DialogTitle>طلب #{selectedOrderDetail?.order_number}</DialogTitle></DialogHeader>
+          {selectedOrderDetail && (
+            <div className="space-y-4 max-h-[65vh] overflow-y-auto">
+              <div className="space-y-2">
+                {[
+                  { l: 'العميل', v: selectedOrderDetail.customer_name },
+                  { l: 'الجوال', v: selectedOrderDetail.customer_phone },
+                  { l: 'الباقة', v: selectedOrderDetail.product_name },
+                  { l: 'المبلغ', v: selectedOrderDetail.amount != null ? `${selectedOrderDetail.amount} ﷼` : '—' },
+                  { l: 'وسيلة الدفع', v: paymentMethodLabel(selectedOrderDetail.payment_method) },
+                ].map(({ l, v }) => (
+                  <div key={l} className="flex items-center justify-between text-sm">
+                    <span className="text-muted-foreground text-xs">{l}</span>
+                    <span className="font-medium text-xs">{v || '—'}</span>
+                  </div>
+                ))}
+              </div>
+              {selectedOrderDetail.status === 'completed' && selectedOrderDetail.iptv_username && (
+                <div className="rounded-lg bg-emerald-500/5 border border-emerald-500/20 p-4 space-y-3">
+                  <p className="text-xs font-semibold text-emerald-500">بيانات الاشتراك</p>
+                  {[
+                    { label: 'Username', value: selectedOrderDetail.iptv_username },
+                    { label: 'Password', value: selectedOrderDetail.iptv_password || '' },
+                    { label: 'M3U URL', value: selectedOrderDetail.m3u_url || '' },
+                  ].filter(i => i.value).map(({ label, value }) => (
+                    <div key={label} className="space-y-1">
+                      <div className="text-[10px] text-muted-foreground">{label}</div>
+                      <div className="flex items-center gap-2">
+                        <code className="flex-1 text-xs font-mono bg-muted/30 rounded px-2 py-1 break-all" dir="ltr">{value}</code>
+                        <CopyButton text={value} label={label} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {selectedOrderDetail.receipt_url && (
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold text-muted-foreground">إيصال التحويل</p>
+                  <img src={selectedOrderDetail.receipt_url} alt="إيصال" className="w-full max-h-[200px] object-contain rounded-lg border border-border" />
+                </div>
+              )}
+              {selectedOrderDetail.status === 'pending' && (
+                <div className="grid grid-cols-2 gap-2 pt-2">
+                  <Button onClick={() => { handleApproveOrder(selectedOrderDetail.id); setSelectedOrderDetail(null); }} className="bg-emerald-600 hover:bg-emerald-700">
+                    {approving === selectedOrderDetail.id ? <Loader2 className="h-4 w-4 animate-spin" /> : '✅ تفعيل'}
+                  </Button>
+                  <Button variant="destructive" onClick={() => { setRejectDialogOrder(selectedOrderDetail); setSelectedOrderDetail(null); }}>إلغاء</Button>
+                </div>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Order Dialog */}
+      <Dialog open={!!editingOrder} onOpenChange={(open) => !open && setEditingOrder(null)}>
+        <DialogContent className="max-w-lg" dir="rtl">
+          <DialogHeader><DialogTitle>تعديل الطلب #{editingOrder?.salla_order_id}</DialogTitle></DialogHeader>
+          <div className="space-y-3 max-h-[60vh] overflow-y-auto">
+            {[
+              { key: 'salla_order_id', label: 'رقم الطلب' }, { key: 'customer_name', label: 'اسم العميل' },
+              { key: 'customer_phone', label: 'رقم الجوال' }, { key: 'product_name', label: 'اسم المنتج' },
+              { key: 'amount', label: 'المبلغ', type: 'number' }, { key: 'error_message', label: 'رسالة الخطأ' },
+            ].map(({ key, label, type }) => (
+              <div key={key} className="space-y-1">
+                <label className="text-xs text-muted-foreground">{label}</label>
+                <Input type={type || 'text'} value={editOrderForm[key] ?? ''} onChange={e => setEditOrderForm(prev => ({ ...prev, [key]: type === 'number' ? Number(e.target.value) : e.target.value }))} dir={key.includes('phone') ? 'ltr' : 'auto'} />
+              </div>
+            ))}
+            <div className="space-y-1">
+              <label className="text-xs text-muted-foreground">المدة</label>
+              <Select value={String(editOrderForm.duration_months || 1)} onValueChange={val => setEditOrderForm(prev => ({ ...prev, duration_months: Number(val) }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1">شهر</SelectItem><SelectItem value="3">3 أشهر</SelectItem>
+                  <SelectItem value="6">6 أشهر</SelectItem><SelectItem value="12">سنة</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setEditingOrder(null)}>إلغاء</Button>
+            <Button onClick={handleSaveOrder} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'حفظ'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Create Order Dialog */}
+      <Dialog open={showCreateOrder} onOpenChange={setShowCreateOrder}>
+        <DialogContent className="max-w-lg" dir="rtl">
+          <DialogHeader><DialogTitle>إنشاء طلب جديد</DialogTitle></DialogHeader>
+          <div className="space-y-3 max-h-[60vh] overflow-y-auto">
+            <div className="space-y-1"><label className="text-xs text-muted-foreground">رقم الطلب *</label><Input placeholder="MANUAL-001" value={createOrderForm.salla_order_id ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, salla_order_id: e.target.value }))} /></div>
+            <div className="space-y-1">
+              <label className="text-xs text-muted-foreground">رقم الواتساب *</label>
+              <CountryPhoneInput phone={createOrderForm.customer_phone ?? ''} onPhoneChange={val => setCreateOrderForm(p => ({ ...p, customer_phone: val }))} countryCode={createOrderForm.country_code || '+966'} onCountryCodeChange={val => setCreateOrderForm(p => ({ ...p, country_code: val }))} placeholder="رقم الواتس" />
+            </div>
+            <div className="space-y-1"><label className="text-xs text-muted-foreground">اسم العميل</label><Input value={createOrderForm.customer_name ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, customer_name: e.target.value }))} /></div>
+            <div className="space-y-1"><label className="text-xs text-muted-foreground">اليوزر *</label><Input value={createOrderForm.username ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, username: e.target.value }))} dir="ltr" /></div>
+            <div className="space-y-1"><label className="text-xs text-muted-foreground">الباسوورد *</label><Input value={createOrderForm.password ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, password: e.target.value }))} dir="ltr" /></div>
+            <div className="space-y-1"><label className="text-xs text-muted-foreground">المبلغ</label><Input type="number" value={createOrderForm.amount ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, amount: e.target.value === '' ? '' : Number(e.target.value) }))} /></div>
+            <div className="space-y-1">
+              <label className="text-xs text-muted-foreground">المدة</label>
+              <Select value={String(createOrderForm.duration_months)} onValueChange={val => setCreateOrderForm(p => ({ ...p, duration_months: Number(val) }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="1">شهر</SelectItem><SelectItem value="3">3 أشهر</SelectItem><SelectItem value="6">6 أشهر</SelectItem><SelectItem value="12">سنة</SelectItem></SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setShowCreateOrder(false)}>إلغاء</Button>
+            <Button onClick={handleCreateOrder} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'إنشاء'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirm */}
+      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <AlertDialogContent dir="rtl">
+          <AlertDialogHeader><AlertDialogTitle>تأكيد الحذف</AlertDialogTitle><AlertDialogDescription>هل أنت متأكد من حذف الطلب #{deleteTarget?.label}؟</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel>إلغاء</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} disabled={deleting} className="bg-destructive text-destructive-foreground">{deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'حذف'}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Reject Dialog */}
+      <Dialog open={!!rejectDialogOrder} onOpenChange={(open) => !open && setRejectDialogOrder(null)}>
+        <DialogContent className="max-w-sm" dir="rtl">
+          <DialogHeader><DialogTitle>رفض الطلب</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">رفض الطلب <span className="font-mono text-primary">{rejectDialogOrder?.order_number}</span></p>
+            <Input value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder="سبب الرفض (اختياري)" />
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setRejectDialogOrder(null)}>إلغاء</Button>
+            <Button variant="destructive" onClick={handleRejectOrder} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'رفض'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
