@@ -294,7 +294,7 @@ export default function AdminPage() {
         setPaymentMethodsSettings(pmData?.methods || []);
       }
     } catch (e: any) {
-      if (targetTab === "settings") setIptvSettingsLoading(false);
+      
       toast.error("فشل تحميل البيانات: " + e.message);
     }
   }, [isAdmin, apiFetch]);
