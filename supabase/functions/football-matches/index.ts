@@ -115,8 +115,9 @@ Deno.serve(async (req) => {
     // Default: fetch today's matches
     const date = url.searchParams.get("date") || new Date().toISOString().split("T")[0];
     const season = getCurrentSeason();
+    console.log(`[football] date=${date}, season=${season}`);
 
-    // Fetch all leagues in parallel
+    // Fetch all leagues in parallel with current season
     const results = await Promise.all(
       LEAGUES.map(async (league) => {
         const matches = await fetchLeagueMatches(API_KEY, league.id, season, date);
@@ -131,7 +132,48 @@ Deno.serve(async (req) => {
       })
     );
 
-    const groups = results.filter(Boolean);
+    let groups = results.filter(Boolean);
+
+    // If no results with season-specific queries, try fetching all fixtures for the date
+    if (groups.length === 0) {
+      console.log("[football] No results with season filter, trying date-only fetch...");
+      try {
+        const leagueIds = LEAGUES.map(l => l.id);
+        const res = await fetch(`${API_BASE}/fixtures?date=${date}`, {
+          headers: { "x-apisports-key": API_KEY },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const allMatches = data.response || [];
+          console.log(`[football] Date-only fetch: ${allMatches.length} total matches`);
+          
+          // Filter to our leagues and group
+          const leagueMap = new Map<number, { name: string }>();
+          LEAGUES.forEach(l => leagueMap.set(l.id, { name: l.name }));
+          
+          const groupMap = new Map<number, any>();
+          for (const match of allMatches) {
+            const lid = match.league?.id;
+            if (!leagueMap.has(lid)) continue;
+            if (!groupMap.has(lid)) {
+              groupMap.set(lid, {
+                leagueId: lid,
+                leagueName: leagueMap.get(lid)!.name,
+                leagueLogo: match.league?.logo || "",
+                round: match.league?.round || "",
+                matches: [],
+              });
+            }
+            groupMap.get(lid).matches.push(match);
+          }
+          groups = Array.from(groupMap.values());
+        }
+      } catch (e) {
+        console.error("[football] Date-only fetch failed:", e);
+      }
+    }
+
+    console.log(`[football] Final groups: ${groups.length}`);
 
     // Fetch broadcast overrides
     const { data: broadcasts } = await supabase
