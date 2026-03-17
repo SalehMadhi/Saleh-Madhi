@@ -6,6 +6,11 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+const PAYPAL_CURRENCY = "USD";
+const SAR_TO_USD_RATE = 3.75;
+
+const convertSarToUsd = (amountSar: number) => Number((amountSar / SAR_TO_USD_RATE).toFixed(2));
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -24,7 +29,6 @@ Deno.serve(async (req) => {
     const body = await req.text();
     console.log("[paypal-ipn] Received IPN body:", body.slice(0, 500));
 
-    // Step 1: Verify with PayPal
     const verifyRes = await fetch("https://ipnpb.paypal.com/cgi-bin/webscr", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -38,7 +42,6 @@ Deno.serve(async (req) => {
       return new Response("INVALID", { status: 400, headers: corsHeaders });
     }
 
-    // Step 2: Parse params
     const params = new URLSearchParams(body);
     const paymentStatus = params.get("payment_status");
     const amountPaid = params.get("mc_gross");
@@ -49,7 +52,6 @@ Deno.serve(async (req) => {
 
     console.log("[paypal-ipn] Payment:", { paymentStatus, amountPaid, currency, txnId, invoiceRef });
 
-    // Parse custom data (contains plan_id, customer name, phone)
     let customData: { plan_id?: string; name?: string; phone?: string } = {};
     try {
       if (customRaw) customData = JSON.parse(customRaw);
@@ -62,9 +64,7 @@ Deno.serve(async (req) => {
       return new Response("OK", { status: 200, headers: corsHeaders });
     }
 
-    // Step 3: Handle payment status
     if (paymentStatus === "Completed") {
-      // Fetch the plan to verify amount
       const { data: plan, error: planErr } = await supabase
         .from("subscription_plans")
         .select("*")
@@ -77,9 +77,8 @@ Deno.serve(async (req) => {
       }
 
       const paidAmount = parseFloat(amountPaid || "0");
-      const expectedAmount = parseFloat(String(plan.price));
+      const expectedAmountUsd = convertSarToUsd(parseFloat(String(plan.price)));
 
-      // Check for duplicate — don't create order twice for same invoice
       const { data: existingOrder } = await supabase
         .from("orders")
         .select("id")
@@ -91,9 +90,8 @@ Deno.serve(async (req) => {
         return new Response("OK", { status: 200, headers: corsHeaders });
       }
 
-      if (paidAmount < expectedAmount) {
-        console.warn("[paypal-ipn] Underpaid:", { paidAmount, expectedAmount });
-        // Create order marked as underpaid
+      if (currency !== PAYPAL_CURRENCY || paidAmount < expectedAmountUsd) {
+        console.warn("[paypal-ipn] Currency mismatch or underpaid:", { paidAmount, expectedAmountUsd, currency });
         await supabase.from("orders").insert({
           customer_phone: customData.phone,
           customer_name: customData.name || "",
@@ -104,13 +102,12 @@ Deno.serve(async (req) => {
           currency: "SAR",
           payment_method: "paypal",
           status: "failed",
-          paypal_status: "Underpaid",
-          admin_note: `paypal_ref:${invoiceRef} | دفع ${paidAmount} ${currency} بدلاً من ${expectedAmount}. TXN: ${txnId}`,
+          paypal_status: currency !== PAYPAL_CURRENCY ? "CurrencyMismatch" : "Underpaid",
+          admin_note: `paypal_ref:${invoiceRef} | expected ${expectedAmountUsd} ${PAYPAL_CURRENCY}, received ${paidAmount} ${currency}. TXN: ${txnId}`,
         });
         return new Response("OK", { status: 200, headers: corsHeaders });
       }
 
-      // ✅ Payment verified — NOW create the order
       const { data: newOrder, error: orderErr } = await supabase
         .from("orders")
         .insert({
@@ -125,7 +122,7 @@ Deno.serve(async (req) => {
           status: "confirmed",
           paypal_status: "Completed",
           confirmed_at: new Date().toISOString(),
-          admin_note: `paypal_ref:${invoiceRef} | TXN: ${txnId}`,
+          admin_note: `paypal_ref:${invoiceRef} | paid ${paidAmount} ${currency} | TXN: ${txnId}`,
         })
         .select()
         .single();
@@ -137,7 +134,6 @@ Deno.serve(async (req) => {
 
       console.log("[paypal-ipn] Order created:", newOrder.id, newOrder.order_number);
 
-      // Auto-provision
       try {
         const result = await provisionOrder(supabase, newOrder);
         console.log("[paypal-ipn] Provision result:", result);
@@ -145,7 +141,6 @@ Deno.serve(async (req) => {
         console.error("[paypal-ipn] Provision failed:", e);
       }
 
-      // Notify admin via WhatsApp
       const KARZOUN_APP_KEY = Deno.env.get("KARZOUN_APP_KEY");
       const KARZOUN_AUTH_KEY = Deno.env.get("KARZOUN_AUTH_KEY");
       const ADMIN_PHONE = Deno.env.get("ADMIN_PHONE");
@@ -161,9 +156,7 @@ Deno.serve(async (req) => {
           console.error("[paypal-ipn] WhatsApp notification failed:", e);
         }
       }
-
     } else if (["Failed", "Denied", "Reversed", "Refunded"].includes(paymentStatus || "")) {
-      // Log failed payment — create a failed order for tracking
       await supabase.from("orders").insert({
         customer_phone: customData.phone,
         customer_name: customData.name || "",

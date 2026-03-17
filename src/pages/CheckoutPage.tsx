@@ -17,8 +17,11 @@ import paymentVisa from '@/assets/payment-visa.png';
 import paymentApplePay from '@/assets/payment-applepay.png';
 import paymentTabby from '@/assets/payment-tabby.png';
 import paymentTamara from '@/assets/payment-tamara.png';
+import paymentPaypal from '@/assets/payment-paypal.svg';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+const PAYPAL_CURRENCY = 'USD';
+const SAR_TO_USD_RATE = 3.75;
 
 const BANK_INFO = {
   bankName: 'بنك الراجحي',
@@ -36,13 +39,14 @@ interface PaymentMethodSetting {
   sort_order: number;
 }
 
-const PM_IMG: Record<string, any> = {
+const PM_IMG: Record<string, string | null> = {
   bank_transfer: null,
   mada: paymentMada,
   visa: paymentVisa,
   apple_pay: paymentApplePay,
   tabby: paymentTabby,
   tamara: paymentTamara,
+  paypal: paymentPaypal,
 };
 
 const PM_ICON: Record<string, string> = {
@@ -64,11 +68,9 @@ const CheckoutContent: React.FC = () => {
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodSetting[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Customer data is read-only from auth context
   const customerName = customer?.name || '';
   const customerPhone = customer?.phone || '';
 
-  // Fetch plan
   useEffect(() => {
     if (!planId) { navigate('/'); return; }
     const fetchPlan = async () => {
@@ -80,19 +82,20 @@ const CheckoutContent: React.FC = () => {
         const found = (data.plans || []).find((p: any) => p.id === planId);
         if (!found) { toast.error('الباقة غير موجودة'); navigate('/'); return; }
         setPlan(found);
-      } catch { navigate('/'); }
+      } catch {
+        navigate('/');
+      }
       setLoading(false);
     };
     fetchPlan();
-  }, [planId]);
+  }, [planId, navigate]);
 
-  // Fetch ALL payment methods (including disabled)
   useEffect(() => {
     const fetchPM = async () => {
       const { data } = await supabase.from('payment_methods_settings' as any).select('*').order('sort_order');
       if (data && data.length > 0) {
         setPaymentMethods(data as unknown as PaymentMethodSetting[]);
-        const firstEnabled = (data as any[]).find(d => d.is_enabled);
+        const firstEnabled = (data as any[]).find((d) => d.is_enabled);
         if (firstEnabled) setSelectedMethod(firstEnabled.id as PaymentMethod);
       }
     };
@@ -124,7 +127,6 @@ const CheckoutContent: React.FC = () => {
     }
   };
 
-  // Bank transfer submit
   const handleBankSubmit = async () => {
     if (!receiptFile) { toast.error('يرجى رفع إيصال التحويل'); return; }
     if (!plan) return;
@@ -163,7 +165,6 @@ const CheckoutContent: React.FC = () => {
     }
   };
 
-  // Tamara checkout
   const handleTamaraCheckout = async () => {
     if (!plan) return;
 
@@ -190,33 +191,29 @@ const CheckoutContent: React.FC = () => {
     }
   };
 
-  // PayPal checkout — NO order created before payment
   const handlePayPalCheckout = async () => {
     if (!plan) return;
 
     setSubmitting(true);
     try {
-      // Generate a unique reference (not an order)
       const paypalRef = crypto.randomUUID();
-
-      // Pack customer + plan info into PayPal's custom field (max 256 chars)
+      const paypalAmount = (Number(plan.price) / SAR_TO_USD_RATE).toFixed(2);
       const customData = JSON.stringify({
         plan_id: plan.id,
         name: customerName,
         phone: customerPhone,
       });
 
-      // Build PayPal URL — order will be created by IPN only after successful payment
       const paypalUrl = new URL('https://www.paypal.com/cgi-bin/webscr');
       paypalUrl.searchParams.set('cmd', '_xclick');
       paypalUrl.searchParams.set('business', 'z0501153305@gmail.com');
-      paypalUrl.searchParams.set('amount', String(plan.price));
-      paypalUrl.searchParams.set('currency_code', 'SAR');
+      paypalUrl.searchParams.set('amount', paypalAmount);
+      paypalUrl.searchParams.set('currency_code', PAYPAL_CURRENCY);
       paypalUrl.searchParams.set('item_name', `اشتراك ${plan.name} - سوبريم`);
       paypalUrl.searchParams.set('invoice', paypalRef);
       paypalUrl.searchParams.set('custom', customData);
       paypalUrl.searchParams.set('return', `${window.location.origin}/payment/success?method=paypal&ref=${paypalRef}`);
-      paypalUrl.searchParams.set('cancel_return', `${window.location.origin}/payment/cancel`);
+      paypalUrl.searchParams.set('cancel_return', `${window.location.origin}/payment/cancel?method=paypal`);
       paypalUrl.searchParams.set('notify_url', `${SUPABASE_URL}/functions/v1/paypal-ipn`);
       paypalUrl.searchParams.set('no_shipping', '1');
       paypalUrl.searchParams.set('charset', 'utf-8');
@@ -224,7 +221,6 @@ const CheckoutContent: React.FC = () => {
       window.location.href = paypalUrl.toString();
     } catch (err: any) {
       toast.error(err.message || 'حدث خطأ');
-    } finally {
       setSubmitting(false);
     }
   };
@@ -235,7 +231,6 @@ const CheckoutContent: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background" dir="rtl">
-      {/* Header */}
       <header className="sticky top-0 z-50 bg-card/95 backdrop-blur-sm border-b border-border/50">
         <div className="flex items-center gap-3 px-4 py-3 max-w-lg mx-auto">
           <button onClick={() => navigate(-1)} className="w-9 h-9 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
@@ -249,7 +244,6 @@ const CheckoutContent: React.FC = () => {
       </header>
 
       <div className="max-w-lg mx-auto px-4 py-6 space-y-6 pb-32">
-        {/* Plan Summary */}
         <div className="rounded-2xl bg-card border border-border/50 p-5 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-base font-bold text-foreground">{plan.name}</h2>
@@ -272,7 +266,6 @@ const CheckoutContent: React.FC = () => {
           </div>
         </div>
 
-        {/* Customer Info — Read-only from auth */}
         <div className="rounded-2xl bg-card border border-border/50 p-5 space-y-4">
           <h3 className="font-display text-sm font-bold text-foreground">بيانات العميل</h3>
           <div>
@@ -286,11 +279,10 @@ const CheckoutContent: React.FC = () => {
           <p className="font-body text-[11px] text-muted-foreground/70 text-center">📲 بيانات الاشتراك سوف تصلك عن طريق الواتساب</p>
         </div>
 
-        {/* Payment Methods — compact */}
         <div className="rounded-2xl bg-card border border-border/50 p-4 space-y-2.5">
           <h3 className="font-display text-sm font-bold text-foreground">اختر وسيلة الدفع</h3>
           <div className="space-y-1.5">
-            {paymentMethods.map(pm => {
+            {paymentMethods.map((pm) => {
               const img = PM_IMG[pm.id];
               const icon = PM_ICON[pm.id];
               const isActive = pm.is_enabled && (pm.id === 'bank_transfer' || pm.id === 'tamara' || pm.id === 'paypal');
@@ -329,9 +321,13 @@ const CheckoutContent: React.FC = () => {
               );
             })}
           </div>
+          {selectedMethod === 'paypal' && (
+            <p className="font-body text-[11px] text-muted-foreground text-center">
+              سيتم تحويل مبلغ الدفع في PayPal إلى {PAYPAL_CURRENCY} تلقائياً حسب سعر الصرف الثابت.
+            </p>
+          )}
         </div>
 
-        {/* Bank Details — only for bank_transfer */}
         {selectedMethod === 'bank_transfer' && (
           <>
             <Accordion type="single" defaultValue="bank" collapsible>
@@ -349,7 +345,7 @@ const CheckoutContent: React.FC = () => {
                       { label: 'اسم الحساب', value: BANK_INFO.accountHolder, copyable: true },
                       { label: 'IBAN', value: BANK_INFO.iban, copyable: true },
                       { label: 'رقم الحساب', value: BANK_INFO.accountNumber, copyable: true },
-                    ].map(item => (
+                    ].map((item) => (
                       <div key={item.label} className="flex items-center justify-between p-3 rounded-xl bg-muted/30">
                         <div>
                           <p className="font-body text-[11px] text-muted-foreground">{item.label}</p>
@@ -370,7 +366,6 @@ const CheckoutContent: React.FC = () => {
               </AccordionItem>
             </Accordion>
 
-            {/* Receipt Upload */}
             <div className="rounded-2xl bg-card border border-border/50 p-5 space-y-3">
               <h3 className="font-display text-sm font-bold text-foreground">إيصال التحويل</h3>
               <input
@@ -416,7 +411,6 @@ const CheckoutContent: React.FC = () => {
         )}
       </div>
 
-      {/* Sticky Submit Button */}
       <div className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-sm border-t border-border/50 p-4">
         <div className="max-w-lg mx-auto">
           {selectedMethod === 'bank_transfer' ? (
@@ -438,16 +432,16 @@ const CheckoutContent: React.FC = () => {
             <button
               onClick={handlePayPalCheckout}
               disabled={submitting}
-              className="w-full py-4 rounded-xl bg-[#0070ba] text-white font-display font-bold text-lg hover:bg-[#005ea6] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full py-4 rounded-xl bg-primary text-primary-foreground font-display font-bold text-lg hover:bg-primary/90 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {submitting ? (
                 <>
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <div className="w-5 h-5 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
                   جارٍ التحويل لـ PayPal...
                 </>
               ) : (
                 <>
-                  <img src="https://www.paypalobjects.com/webstatic/mktg/logo/pp_cc_mark_37x23.jpg" alt="PayPal" className="h-5 object-contain" />
+                  <img src={paymentPaypal} alt="PayPal" className="h-6 object-contain" />
                   إتمام الدفع عبر PayPal
                 </>
               )}
@@ -477,7 +471,6 @@ const CheckoutContent: React.FC = () => {
   );
 };
 
-// Wrap entire checkout with CustomerAuthGate — must be logged in
 const CheckoutPage: React.FC = () => (
   <CustomerAuthGate
     title="تسجيل الدخول"
