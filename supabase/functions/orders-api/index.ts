@@ -246,6 +246,34 @@ Deno.serve(async (req) => {
         });
       }
 
+      // ── Get PayPal order status by ref (for polling after PayPal redirect) ──
+      case "paypal_order_status": {
+        const ref = url.searchParams.get("ref");
+        if (!ref) {
+          return new Response(
+            JSON.stringify({ error: "ref required" }),
+            { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+        const { data: ppOrder } = await supabase
+          .from("orders")
+          .select("id, order_number, status, product_name, amount, created_at")
+          .like("admin_note", `paypal_ref:${ref}%`)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (!ppOrder) {
+          return new Response(
+            JSON.stringify({ order: null, pending: true }),
+            { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+        return new Response(JSON.stringify({ order: ppOrder }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
       // ── Get my orders (customer portal) ──
       case "my_orders": {
         const phone = url.searchParams.get("phone");

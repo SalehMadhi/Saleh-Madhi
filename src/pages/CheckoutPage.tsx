@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useCustomer } from '@/contexts/CustomerContext';
-import CountryPhoneInput from '@/components/CountryPhoneInput';
+import CustomerAuthGate from '@/components/CustomerAuthGate';
 import { Input } from '@/components/ui/input';
 import {
   Accordion,
@@ -49,23 +49,24 @@ const PM_ICON: Record<string, string> = {
   bank_transfer: '🏦',
 };
 
-const CheckoutPage: React.FC = () => {
+const CheckoutContent: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const planId = searchParams.get('plan_id');
-  const { customer, isLoggedIn } = useCustomer();
+  const { customer } = useCustomer();
 
   const [plan, setPlan] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [countryCode, setCountryCode] = useState('+966');
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>('bank_transfer');
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodSetting[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Customer data is read-only from auth context
+  const customerName = customer?.name || '';
+  const customerPhone = customer?.phone || '';
 
   // Fetch plan
   useEffect(() => {
@@ -98,14 +99,6 @@ const CheckoutPage: React.FC = () => {
     fetchPM();
   }, []);
 
-  // Pre-fill for logged in customer
-  useEffect(() => {
-    if (isLoggedIn && customer) {
-      setName(customer.name);
-      setPhone(customer.phone);
-    }
-  }, [isLoggedIn, customer]);
-
   const copyToClipboard = (text: string, label: string) => {
     navigator.clipboard.writeText(text);
     toast.success(`تم نسخ ${label}`);
@@ -133,8 +126,6 @@ const CheckoutPage: React.FC = () => {
 
   // Bank transfer submit
   const handleBankSubmit = async () => {
-    if (!name.trim()) { toast.error('يرجى إدخال الاسم'); return; }
-    if (!phone.trim()) { toast.error('يرجى إدخال رقم الجوال'); return; }
     if (!receiptFile) { toast.error('يرجى رفع إيصال التحويل'); return; }
     if (!plan) return;
 
@@ -145,9 +136,8 @@ const CheckoutPage: React.FC = () => {
         headers: { 'Content-Type': 'application/json', apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
         body: JSON.stringify({
           plan_id: plan.id,
-          customer_name: name.trim(),
-          customer_phone: phone.trim(),
-          country_code: countryCode,
+          customer_name: customerName,
+          customer_phone: customerPhone,
         }),
       });
       const createData = await createRes.json();
@@ -175,8 +165,6 @@ const CheckoutPage: React.FC = () => {
 
   // Tamara checkout
   const handleTamaraCheckout = async () => {
-    if (!name.trim()) { toast.error('يرجى إدخال الاسم'); return; }
-    if (!phone.trim()) { toast.error('يرجى إدخال رقم الجوال'); return; }
     if (!plan) return;
 
     setSubmitting(true);
@@ -186,16 +174,14 @@ const CheckoutPage: React.FC = () => {
         headers: { 'Content-Type': 'application/json', apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
         body: JSON.stringify({
           plan_id: plan.id,
-          customer_name: name.trim(),
-          customer_phone: phone.trim(),
-          country_code: countryCode,
+          customer_name: customerName,
+          customer_phone: customerPhone,
         }),
       });
       const data = await res.json();
       if (!res.ok || !data.checkout_url) {
         throw new Error(data.error || 'فشل إنشاء جلسة الدفع');
       }
-      // Redirect to Tamara checkout
       window.location.href = data.checkout_url;
     } catch (err: any) {
       toast.error(err.message || 'حدث خطأ أثناء الاتصال بتمارا');
@@ -204,39 +190,33 @@ const CheckoutPage: React.FC = () => {
     }
   };
 
-  // PayPal checkout
+  // PayPal checkout — NO order created before payment
   const handlePayPalCheckout = async () => {
-    if (!name.trim()) { toast.error('يرجى إدخال الاسم'); return; }
-    if (!phone.trim()) { toast.error('يرجى إدخال رقم الجوال'); return; }
     if (!plan) return;
 
     setSubmitting(true);
     try {
-      // Create order first with paypal payment method
-      const createRes = await fetch(`${SUPABASE_URL}/functions/v1/orders-api?action=create_order`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
-        body: JSON.stringify({
-          plan_id: plan.id,
-          customer_name: name.trim(),
-          customer_phone: phone.trim(),
-          country_code: countryCode,
-          payment_method: 'paypal',
-        }),
-      });
-      const createData = await createRes.json();
-      if (!createRes.ok) throw new Error(createData.error || 'فشل إنشاء الطلب');
+      // Generate a unique reference (not an order)
+      const paypalRef = crypto.randomUUID();
 
-      // Build PayPal URL
+      // Pack customer + plan info into PayPal's custom field (max 256 chars)
+      const customData = JSON.stringify({
+        plan_id: plan.id,
+        name: customerName,
+        phone: customerPhone,
+      });
+
+      // Build PayPal URL — order will be created by IPN only after successful payment
       const paypalUrl = new URL('https://www.paypal.com/cgi-bin/webscr');
       paypalUrl.searchParams.set('cmd', '_xclick');
       paypalUrl.searchParams.set('business', 'z0501153305@gmail.com');
       paypalUrl.searchParams.set('amount', String(plan.price));
       paypalUrl.searchParams.set('currency_code', 'SAR');
       paypalUrl.searchParams.set('item_name', `اشتراك ${plan.name} - سوبريم`);
-      paypalUrl.searchParams.set('invoice', createData.order_id);
-      paypalUrl.searchParams.set('return', `${window.location.origin}/payment/success?order_id=${createData.order_id}&method=paypal`);
-      paypalUrl.searchParams.set('cancel_return', `${window.location.origin}/payment/cancel?order_id=${createData.order_id}`);
+      paypalUrl.searchParams.set('invoice', paypalRef);
+      paypalUrl.searchParams.set('custom', customData);
+      paypalUrl.searchParams.set('return', `${window.location.origin}/payment/success?method=paypal&ref=${paypalRef}`);
+      paypalUrl.searchParams.set('cancel_return', `${window.location.origin}/payment/cancel`);
       paypalUrl.searchParams.set('notify_url', `${SUPABASE_URL}/functions/v1/paypal-ipn`);
       paypalUrl.searchParams.set('no_shipping', '1');
       paypalUrl.searchParams.set('charset', 'utf-8');
@@ -292,16 +272,16 @@ const CheckoutPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Customer Info */}
+        {/* Customer Info — Read-only from auth */}
         <div className="rounded-2xl bg-card border border-border/50 p-5 space-y-4">
           <h3 className="font-display text-sm font-bold text-foreground">بيانات العميل</h3>
           <div>
             <label className="font-display text-xs text-muted-foreground mb-1.5 block">الاسم</label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="أدخل اسمك الكامل" className="text-right" />
+            <Input value={customerName} readOnly className="text-right bg-muted/30 cursor-not-allowed" />
           </div>
           <div>
             <label className="font-display text-xs text-muted-foreground mb-1.5 block">رقم الواتساب</label>
-            <CountryPhoneInput phone={phone} onPhoneChange={setPhone} countryCode={countryCode} onCountryCodeChange={setCountryCode} placeholder="رقم الواتس" />
+            <Input value={customerPhone} readOnly dir="ltr" className="text-left bg-muted/30 cursor-not-allowed font-mono" />
           </div>
           <p className="font-body text-[11px] text-muted-foreground/70 text-center">📲 بيانات الاشتراك سوف تصلك عن طريق الواتساب</p>
         </div>
@@ -496,5 +476,15 @@ const CheckoutPage: React.FC = () => {
     </div>
   );
 };
+
+// Wrap entire checkout with CustomerAuthGate — must be logged in
+const CheckoutPage: React.FC = () => (
+  <CustomerAuthGate
+    title="تسجيل الدخول"
+    description="سجّل دخولك أو أنشئ حساباً لإتمام الطلب"
+  >
+    <CheckoutContent />
+  </CustomerAuthGate>
+);
 
 export default CheckoutPage;
