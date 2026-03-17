@@ -84,8 +84,6 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     restoredRef.current = true;
 
     const rt = getRefreshToken();
-    console.log('[DEBUG] refresh_token in localStorage:', rt ? `exists (${rt.substring(0, 8)}...)` : 'NOT FOUND');
-    console.log('[DEBUG] sessionStorage customer:', sessionStorage.getItem('supreme_customer') ? 'exists' : 'NOT FOUND');
 
     if (!rt) {
       setIsRestoring(false);
@@ -93,9 +91,7 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     tryRestoreSession().then((success) => {
-      console.log('[DEBUG] tryRestoreSession result:', success);
       if (!success) {
-        // Refresh failed, clear stale display data
         setCustomer(null);
         setSubscriptionsState([]);
         sessionStorage.removeItem('supreme_customer');
