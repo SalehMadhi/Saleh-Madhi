@@ -20,6 +20,42 @@ function monthsToSub(m: number): string {
   return daysToSub(m * 30);
 }
 
+function monthsLabel(months: number): string {
+  const map: Record<number, string> = {
+    1: "شهر",
+    3: "3 أشهر",
+    6: "6 أشهر",
+    12: "سنة",
+  };
+  return map[months] || `${months} شهر`;
+}
+
+async function resolveOrderDuration(supabase: ReturnType<typeof createClient>, order: { plan_id?: string | null; duration_months?: number | null }) {
+  let duration = Number(order.duration_months) || 0;
+
+  if (order.plan_id) {
+    const { data: plan, error } = await supabase
+      .from("subscription_plans")
+      .select("duration_months")
+      .eq("id", order.plan_id)
+      .maybeSingle();
+
+    if (error) throw error;
+    if (plan?.duration_months) {
+      duration = Number(plan.duration_months);
+    }
+  }
+
+  if ([1, 3, 6, 12].includes(duration)) {
+    return duration;
+  }
+
+  if (duration <= 1) return 1;
+  if (duration <= 3) return 3;
+  if (duration <= 6) return 6;
+  return 12;
+}
+
 function parseM3uUrl(raw: string): { username: string | null; password: string | null } {
   if (!raw) return { username: null, password: null };
   try {
@@ -54,26 +90,46 @@ async function createIptvUser(apiKey: string, opts: { duration_months: number; n
   const result = await iptvCall(apiKey, { action: "new", type: "m3u", sub, pack: PACK_ID, notes: String(opts.notes || "") });
   const m3uUrl = result.url || "";
   const { username, password } = parseM3uUrl(m3uUrl);
-  if (!username) throw new Error(`Activation failed: no username. Response: ${JSON.stringify(result).slice(0, 200)}`);
+  if (!username || !password) {
+    throw new Error(`Activation failed: missing IPTV credentials. Response: ${JSON.stringify(result).slice(0, 200)}`);
+  }
   const end = new Date();
   end.setMonth(end.getMonth() + parseInt(sub));
   console.log(`[IPTV] ${username} expires ${end.toISOString().split("T")[0]}`);
   return { user_id: result.user_id || null, username, password, m3u_url: m3uUrl, start_date: new Date(), end_date: end };
 }
 
-async function renewIptvUser(apiKey: string, username: string, password: string, duration_months: number) {
-  const sub = monthsToSub(duration_months);
-  await iptvCall(apiKey, { action: "renew", type: "m3u", username, password, sub });
-  return await getIptvUserInfo(apiKey, username, password);
-}
+async function sendKarzounWhatsApp(appkey: string, authkey: string, to: string, message: string) {
+  const params = new URLSearchParams();
+  params.append("appkey", appkey);
+  params.append("authkey", authkey);
+  params.append("to", to);
+  params.append("message", message);
 
-async function getIptvUserInfo(apiKey: string, username: string, password: string) {
-  const r = await iptvCall(apiKey, { action: "info", username, password });
-  const exp = r.expire ? new Date(r.expire) : (r.exp_date ? new Date(Number(r.exp_date) * 1000) : new Date());
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const days = Math.max(0, Math.ceil((exp.getTime() - today.getTime()) / 86400000));
-  const m3u = `http://neo4kpro.me:80/get.php?username=${username}&password=${r.password || password}&type=m3u_plus`;
-  return { username, password: r.password || password, m3u_url: m3u, expiry_date: r.expire || exp.toISOString(), remaining_days: days };
+  const res = await fetch("https://karzoun.app/api/send", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: params.toString(),
+    signal: AbortSignal.timeout(20000),
+  });
+
+  const raw = await res.text();
+  console.log("[Karzoun]", res.status, raw.slice(0, 300));
+
+  if (!res.ok) {
+    throw new Error(`Karzoun failed [${res.status}]: ${raw.slice(0, 200)}`);
+  }
+
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed?.status && parsed.status !== "success") {
+      throw new Error(`Karzoun failed: ${raw.slice(0, 200)}`);
+    }
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("Karzoun failed:")) {
+      throw error;
+    }
+  }
 }
 
 Deno.serve(async (req) => {
