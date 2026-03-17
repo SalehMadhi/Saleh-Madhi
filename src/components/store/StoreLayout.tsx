@@ -215,6 +215,12 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
             active={activeSection === 'speedtest'}
             onClick={() => handleNav('speedtest')}
           />
+          <MenuItem
+            icon="⚽"
+            label="مباريات اليوم"
+            active={location.pathname === '/matches'}
+            onClick={() => { navigate('/matches'); setSidebarOpen(false); }}
+          />
 
           {/* Divider */}
           <div className="mx-5 my-2 h-px bg-border/30" />
