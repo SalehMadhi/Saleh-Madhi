@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import logoIcon from '@/assets/logo-icon-transparent.png';
 
@@ -14,10 +14,15 @@ const PaymentResultPage: React.FC<PaymentResultPageProps> = ({ type }) => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const orderId = searchParams.get('order_id');
+  const method = searchParams.get('method');
+  const paypalRef = searchParams.get('ref');
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
+  const [polling, setPolling] = useState(false);
+  const pollCount = useRef(0);
 
+  // For non-PayPal: fetch order by ID
   useEffect(() => {
-    if (orderId) {
+    if (orderId && method !== 'paypal') {
       fetch(`${SUPABASE_URL}/functions/v1/orders-api?action=order_status&order_id=${orderId}`, {
         headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
       })
@@ -27,15 +32,52 @@ const PaymentResultPage: React.FC<PaymentResultPageProps> = ({ type }) => {
         })
         .catch(() => {});
     }
-  }, [orderId]);
+  }, [orderId, method]);
+
+  // For PayPal: poll for order creation by ref (IPN creates it async)
+  useEffect(() => {
+    if (type !== 'success' || method !== 'paypal' || !paypalRef) return;
+
+    setPolling(true);
+    pollCount.current = 0;
+
+    const interval = setInterval(async () => {
+      pollCount.current++;
+      try {
+        const res = await fetch(`${SUPABASE_URL}/functions/v1/orders-api?action=paypal_order_status&ref=${encodeURIComponent(paypalRef)}`, {
+          headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+        });
+        const data = await res.json();
+        if (data.order?.order_number) {
+          setOrderNumber(data.order.order_number);
+          setPolling(false);
+          clearInterval(interval);
+        }
+      } catch {}
+
+      // Stop polling after 2 minutes (24 * 5s)
+      if (pollCount.current >= 24) {
+        setPolling(false);
+        clearInterval(interval);
+      }
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [type, method, paypalRef]);
+
+  const isPaypalPending = type === 'success' && method === 'paypal' && !orderNumber;
 
   const config = {
     success: {
-      icon: '✅',
-      title: 'تم إرسال طلبك بنجاح!',
-      subtitle: 'جارٍ تأكيد الدفع عبر تمارا، سيتم تفعيل اشتراكك خلال لحظات.',
+      icon: isPaypalPending ? '⏳' : '✅',
+      title: isPaypalPending ? 'جارٍ تأكيد الدفع...' : 'تم إرسال طلبك بنجاح!',
+      subtitle: isPaypalPending
+        ? 'يتم التحقق من الدفع عبر PayPal، يرجى الانتظار لحظات...'
+        : method === 'paypal'
+          ? 'تم تأكيد الدفع عبر PayPal وتفعيل اشتراكك بنجاح.'
+          : 'جارٍ تأكيد الدفع عبر تمارا، سيتم تفعيل اشتراكك خلال لحظات.',
       color: 'text-success',
-      bgColor: 'bg-success/15',
+      bgColor: isPaypalPending ? 'bg-warning/15' : 'bg-success/15',
     },
     failure: {
       icon: '❌',
@@ -57,7 +99,11 @@ const PaymentResultPage: React.FC<PaymentResultPageProps> = ({ type }) => {
     <div className="min-h-screen bg-background flex items-center justify-center px-4" dir="rtl">
       <div className="max-w-md w-full text-center space-y-6">
         <div className={`w-24 h-24 rounded-full ${config.bgColor} flex items-center justify-center mx-auto`}>
-          <span className="text-5xl">{config.icon}</span>
+          {isPaypalPending ? (
+            <div className="w-10 h-10 border-3 border-primary border-t-transparent rounded-full animate-spin" />
+          ) : (
+            <span className="text-5xl">{config.icon}</span>
+          )}
         </div>
 
         <h1 className="font-display text-2xl font-bold text-foreground">{config.title}</h1>
