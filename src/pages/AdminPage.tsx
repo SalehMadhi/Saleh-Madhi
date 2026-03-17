@@ -280,7 +280,7 @@ export default function AdminPage() {
     if (!force && loadedTabsRef.current.has(targetTab)) return;
     loadedTabsRef.current.add(targetTab);
     try {
-      if (targetTab === "customers" && customers.length === 0) {
+      if (targetTab === "customers") {
         const data = await apiFetch("customers");
         setCustomers(data.customers || []);
       } else if (targetTab === "alerts") {
@@ -289,16 +289,35 @@ export default function AdminPage() {
       } else if (targetTab === "logs") {
         const data = await apiFetch("webhook_logs");
         setWebhookLogs(data.logs || []);
+      } else if (targetTab === "orders") {
+        const data = await apiFetch("get_admin_settings");
+        setAutoActivate(!!data?.auto_activate);
+      } else if (targetTab === "settings") {
+        setIptvSettingsLoading(true);
+        const [pmData, iptvData] = await Promise.all([
+          apiFetch("get_payment_methods"),
+          apiFetch("get_iptv_settings"),
+        ]);
+        setPaymentMethodsSettings(pmData?.methods || []);
+        if (iptvData?.settings) {
+          setIptvSettings({
+            api_url: iptvData.settings.api_url || '',
+            pack_id: iptvData.settings.pack_id || '',
+            default_host: iptvData.settings.default_host || '',
+            use_dynamic_host: iptvData.settings.use_dynamic_host !== false,
+          });
+        }
+        setIptvSettingsLoading(false);
       }
     } catch (e: any) {
+      if (targetTab === "settings") setIptvSettingsLoading(false);
       toast.error("فشل تحميل البيانات: " + e.message);
     }
-  }, [isAdmin, apiFetch, customers.length]);
+  }, [isAdmin, apiFetch]);
 
   const loadData = useCallback(async () => {
     loadedTabsRef.current.clear();
     await loadCoreData();
-    // Reload current tab's data
     loadTabData(tab, true);
   }, [loadCoreData, loadTabData, tab]);
 
@@ -311,14 +330,6 @@ export default function AdminPage() {
     if (isAdmin) loadTabData(tab);
   }, [isAdmin, tab, loadTabData]);
 
-  // Load auto-activate setting
-  useEffect(() => {
-    if (!isAdmin) return;
-    apiFetch("get_admin_settings").then(data => {
-      setAutoActivate(!!data?.auto_activate);
-    }).catch(() => {});
-  }, [isAdmin, apiFetch]);
-
   useEffect(() => {
     autoActivateRef.current = autoActivate;
 
@@ -327,30 +338,6 @@ export default function AdminPage() {
       autoApproveTimersRef.current = {};
     }
   }, [autoActivate]);
-
-  // Load payment methods settings
-  useEffect(() => {
-    if (!isAdmin) return;
-    apiFetch("get_payment_methods").then(data => {
-      setPaymentMethodsSettings(data?.methods || []);
-    }).catch(() => {});
-  }, [isAdmin, apiFetch]);
-
-  // Load IPTV settings
-  useEffect(() => {
-    if (!isAdmin) return;
-    setIptvSettingsLoading(true);
-    apiFetch("get_iptv_settings").then(data => {
-      if (data?.settings) {
-        setIptvSettings({
-          api_url: data.settings.api_url || '',
-          pack_id: data.settings.pack_id || '',
-          default_host: data.settings.default_host || '',
-          use_dynamic_host: data.settings.use_dynamic_host !== false,
-        });
-      }
-    }).catch(() => {}).finally(() => setIptvSettingsLoading(false));
-  }, [isAdmin, apiFetch]);
 
   const scheduleAutoApproval = useCallback((order: Order, delayMs: number) => {
     if (!order?.id || order.status !== 'pending' || autoApproveTimersRef.current[order.id]) return;
