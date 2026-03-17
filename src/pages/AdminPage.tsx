@@ -652,15 +652,6 @@ export default function AdminPage() {
   };
 
   const handleSaveIptvSettings_REMOVED = async () => {
-    // removed
-  };
-  const _unused = handleSaveIptvSettings_REMOVED; void _unused; // prevent lint
-  if (false) { // dead code block
-      toast.error("فشل الحفظ: " + e.message);
-    } finally {
-      setIptvSaving(false);
-    }
-  };
 
   const paymentMethodLabel = (method: string | null) => {
     const m: Record<string, string> = { bank_transfer: "تحويل بنكي", tamara: "تمارا", tabby: "تابي", apple_pay: "Apple Pay", mada: "مدى", visa: "فيزا" };
