@@ -376,10 +376,11 @@ Deno.serve(async (req) => {
         // Get parent subscription for iptv_username
         let parentUsername = parentOrder.iptv_username;
         let parentPassword = parentOrder.iptv_password;
-        if (!parentUsername && parentOrder.subscription_id) {
-          const { data: parentSub } = await supabase.from("subscriptions").select("username, password").eq("id", parentOrder.subscription_id).single();
-          parentUsername = parentSub?.username;
-          parentPassword = parentSub?.password;
+        let parentSubscriptionId = parentOrder.subscription_id || null;
+        if ((!parentUsername || !parentPassword) && parentSubscriptionId) {
+          const { data: parentSub } = await supabase.from("subscriptions").select("username, password").eq("id", parentSubscriptionId).single();
+          parentUsername = parentUsername || parentSub?.username;
+          parentPassword = parentPassword || parentSub?.password;
         }
 
         // Get plan
@@ -412,8 +413,11 @@ Deno.serve(async (req) => {
             status: "pending",
             order_type: "renewal",
             parent_order_id,
+            subscription_id: parentSubscriptionId,
             iptv_username: parentUsername || null,
             iptv_password: parentPassword || null,
+            iptv_host: parentOrder.iptv_host || null,
+            m3u_url: parentOrder.m3u_url || null,
           })
           .select("id, order_number")
           .single();

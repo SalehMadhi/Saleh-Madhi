@@ -646,8 +646,9 @@ export default function AdminPage() {
   const handleResolveAlert = async (alertId: string) => {
     try {
       await apiFetch("resolve_alert", "POST", { alert_id: alertId });
+      setAlerts(prev => prev.map(alert => alert.id === alertId ? { ...alert, resolved: true } : alert));
+      setStats(prev => prev ? { ...prev, unresolved_alerts: Math.max(0, prev.unresolved_alerts - 1) } : prev);
       toast.success("تم حل التنبيه ✅");
-      await loadData();
     } catch {
       toast.error("فشل تحديث التنبيه");
     }

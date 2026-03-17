@@ -73,37 +73,36 @@ const RenewPage: React.FC = () => {
 
     const load = async () => {
       try {
-        // Fetch original order + subscription data
-        const orderRes = await fetch(`${SUPABASE_URL}/functions/v1/orders-api?action=get_order&order_id=${orderId}`, {
-          headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
-        });
-        const orderData = await orderRes.json();
+        const [orderRes, plansRes, pmRes] = await Promise.all([
+          fetch(`${SUPABASE_URL}/functions/v1/orders-api?action=get_order&order_id=${orderId}`, {
+            headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+          }),
+          fetch(`${SUPABASE_URL}/functions/v1/orders-api?action=plans`, {
+            headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+          }),
+          supabase.from('payment_methods_settings' as any).select('*').eq('is_enabled', true).order('sort_order'),
+        ]);
+
+        const [orderData, plansData] = await Promise.all([orderRes.json(), plansRes.json()]);
         if (!orderRes.ok || !orderData.order) { toast.error('الطلب غير موجود'); navigate('/'); return; }
+
         setOriginalOrder(orderData.order);
         setName(orderData.order.customer_name || '');
         setPhone(orderData.order.customer_phone || '');
-
-        // Fetch plans
-        const plansRes = await fetch(`${SUPABASE_URL}/functions/v1/orders-api?action=plans`, {
-          headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
-        });
-        const plansData = await plansRes.json();
         setPlans(plansData.plans || []);
 
-        // Fetch enabled payment methods
-        const { data: pmData } = await supabase.from('payment_methods_settings' as any).select('*').eq('is_enabled', true).order('sort_order');
-        setPaymentMethods((pmData || []) as unknown as PaymentMethodSetting[]);
-        if (pmData && pmData.length > 0) {
-          setSelectedMethod((pmData[0] as any).id as PaymentMethod);
-        }
+        const pmData = (pmRes.data || []) as unknown as PaymentMethodSetting[];
+        setPaymentMethods(pmData);
+        if (pmData.length > 0) setSelectedMethod(pmData[0].id as PaymentMethod);
       } catch (err: any) {
         toast.error('فشل تحميل البيانات');
         navigate('/');
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
     load();
-  }, [orderId]);
+  }, [orderId, navigate]);
 
   const selectedPlan = plans.find(p => p.id === selectedPlanId);
 

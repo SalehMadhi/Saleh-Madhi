@@ -459,92 +459,9 @@ Deno.serve(async (req) => {
 
         const { data: order } = await supabase.from("orders").select("*").eq("id", order_id).single();
         if (!order) throw new Error("Order not found");
-        if (order.status === "completed" && order.subscription_id) {
-          return new Response(JSON.stringify({ success: true, alreadyCompleted: true, isRenewal: false }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
-        }
 
-        const IPTV_API_KEY = Deno.env.get("IPTV_API_KEY")!;
-        const KARZOUN_APP_KEY = Deno.env.get("KARZOUN_APP_KEY")!;
-        const KARZOUN_AUTH_KEY = Deno.env.get("KARZOUN_AUTH_KEY")!;
-        const SITE_URL = "https://supr4k.com";
-        const duration = await resolveOrderDuration(supabase, order);
-        const isRenewal = order.order_type === "renewal";
-
-        let username: string;
-        let password: string;
-        let m3uLink: string;
-        let host: string;
-        let endDate: Date;
-        let iptvUserId: string | null = null;
-
-        if (isRenewal && order.iptv_username) {
-          // Renew existing user
-          const renewResult = await renewIptvUser(IPTV_API_KEY, {
-            username: order.iptv_username,
-            duration_months: duration,
-            notes: [order.order_number, order.customer_name].filter(Boolean).join(" — "),
-          });
-          username = order.iptv_username;
-          password = order.iptv_password || '';
-          m3uLink = renewResult.m3u_url || `http://neo4kpro.me:80/get.php?username=${username}&password=${password}&type=m3u_plus`;
-          host = renewResult.host;
-          endDate = renewResult.end_date;
-        } else {
-          // New IPTV account
-          const result = await createIptvUser(IPTV_API_KEY, {
-            duration_months: duration,
-            notes: [order.order_number, order.customer_name].filter(Boolean).join(" — "),
-          });
-          username = result.username;
-          password = result.password;
-          m3uLink = result.m3u_url || `http://neo4kpro.me:80/get.php?username=${username}&password=${password}&type=m3u_plus`;
-          host = result.host;
-          endDate = result.end_date;
-          iptvUserId = result.user_id?.toString() || null;
-        }
-
-        const { data: newSub, error: insertSubError } = await supabase.from("subscriptions").insert({
-          phone: order.customer_phone,
-          username,
-          password,
-          host,
-          m3u_link: m3uLink,
-          package_name: order.product_name || "الباقة الشاملة",
-          duration_months: duration,
-          iptv_sub_id: iptvUserId,
-          activated_at: new Date().toISOString(),
-          expires_at: endDate.toISOString(),
-          status: "active",
-        }).select("id").single();
-
-        if (insertSubError || !newSub) {
-          throw insertSubError || new Error("Failed to save subscription");
-        }
-
-        const { error: updateOrderError } = await supabase.from("orders").update({
-          status: "completed",
-          duration_months: duration,
-          subscription_id: newSub.id,
-          confirmed_at: new Date().toISOString(),
-          error_message: null,
-          updated_at: new Date().toISOString(),
-          iptv_username: username,
-          iptv_password: password,
-          iptv_host: host,
-          m3u_url: m3uLink,
-        }).eq("id", order_id);
-
-        if (updateOrderError) throw updateOrderError;
-
-        const whatsappMsg = `✅ تم تفعيل اشتراكك بنجاح!\n\n📋 بيانات الدخول:\n👤 اسم المستخدم: ${username}\n🔑 كلمة المرور: ${password}\n\n🌐 السيرفر: ${host}\n\n🔗 رابط M3U:\n${m3uLink}\n\n⏰ مدة الاشتراك: ${monthsLabel(duration)}\n\n📱 لمتابعة اشتراكك:\n${SITE_URL}/my-account\n\nشكراً لثقتك! 💜`;
-
-        try {
-          await sendKarzounWhatsApp(KARZOUN_APP_KEY, KARZOUN_AUTH_KEY, order.customer_phone, whatsappMsg);
-        } catch (e) {
-          console.error("[admin-api] WhatsApp failed:", e);
-        }
-
-        return new Response(JSON.stringify({ success: true, isRenewal, username }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        const result = await provisionOrder(supabase, order);
+        return new Response(JSON.stringify(result), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
       case "get_admin_settings": {
