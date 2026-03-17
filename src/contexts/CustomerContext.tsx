@@ -92,8 +92,6 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     tryRestoreSession().then((success) => {
       if (!success) {
-      if (!success) {
-        // Refresh failed, clear stale display data
         setCustomer(null);
         setSubscriptionsState([]);
         sessionStorage.removeItem('supreme_customer');
