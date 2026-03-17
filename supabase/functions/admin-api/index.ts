@@ -120,7 +120,7 @@ async function createIptvUser(apiKey: string, opts: { duration_months: number; n
   const end = new Date();
   end.setMonth(end.getMonth() + parseInt(sub));
   console.log(`[IPTV] ${username} expires ${end.toISOString().split("T")[0]}`);
-  return { user_id: result.user_id || null, username, password, m3u_url: m3uUrl, host: host || "http://neo4kpro.me", start_date: new Date(), end_date: end };
+  return { user_id: result.user_id || null, username, password, m3u_url: m3uUrl, host: (USE_DYNAMIC_HOST && host) ? host : DEFAULT_HOST, start_date: new Date(), end_date: end };
 }
 
 async function renewIptvUser(apiKey: string, opts: { username: string; duration_months: number; notes?: string }) {
