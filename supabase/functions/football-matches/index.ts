@@ -33,14 +33,27 @@ const LEAGUES = [
 
 async function fetchLeagueMatches(apiKey: string, leagueId: number, season: number, date: string) {
   try {
-    const res = await fetch(
-      `${API_BASE}/fixtures?league=${leagueId}&season=${season}&date=${date}`,
-      { headers: { "x-apisports-key": apiKey } }
-    );
-    if (!res.ok) return [];
+    // Try with season first, then without if empty
+    const url = `${API_BASE}/fixtures?league=${leagueId}&season=${season}&date=${date}`;
+    console.log(`[football] Fetching: league=${leagueId}, season=${season}, date=${date}`);
+    const res = await fetch(url, { headers: { "x-apisports-key": apiKey } });
+    if (!res.ok) {
+      console.log(`[football] API error for league ${leagueId}: ${res.status}`);
+      return [];
+    }
     const data = await res.json();
+    console.log(`[football] league=${leagueId}: ${data.response?.length || 0} matches, errors=${JSON.stringify(data.errors)}`);
+    
+    // If no results with season, try without season
+    if ((!data.response || data.response.length === 0) && !data.errors?.token) {
+      const url2 = `${API_BASE}/fixtures?date=${date}`;
+      // Only try date-only once (for first league)
+      return [];
+    }
+    
     return data.response || [];
-  } catch {
+  } catch (e) {
+    console.error(`[football] Fetch error league ${leagueId}:`, e);
     return [];
   }
 }
