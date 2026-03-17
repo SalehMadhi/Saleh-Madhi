@@ -99,8 +99,11 @@ const StatusBadge: React.FC<{ match: Match }> = ({ match }) => {
 };
 
 /* ── Match Row ── */
-const MatchRow: React.FC<{ match: Match; isEven: boolean }> = ({ match, isEven }) => (
-  <div className={`flex items-center gap-1.5 px-2.5 py-2 ${isEven ? 'bg-card' : 'bg-card/60'} border-b border-border/15 last:border-b-0`}>
+const MatchRow: React.FC<{ match: Match; isEven: boolean; onSelect: (m: Match) => void }> = ({ match, isEven, onSelect }) => (
+  <div
+    className={`flex items-center gap-1.5 px-2.5 py-2 ${isEven ? 'bg-card' : 'bg-card/60'} border-b border-border/15 last:border-b-0 cursor-pointer hover:bg-primary/5 active:bg-primary/10 transition-colors`}
+    onClick={() => onSelect(match)}
+  >
     <div className="flex-1 flex items-center justify-end gap-1.5 min-w-0">
       <span className="text-[12px] font-semibold text-foreground truncate text-left">{match.teams.home.name}</span>
       <img src={match.teams.home.logo} alt="" className="w-6 h-6 object-contain shrink-0" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
