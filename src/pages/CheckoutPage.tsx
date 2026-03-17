@@ -306,10 +306,10 @@ const CheckoutPage: React.FC = () => {
           <p className="font-body text-[11px] text-muted-foreground/70 text-center">📲 بيانات الاشتراك سوف تصلك عن طريق الواتساب</p>
         </div>
 
-        {/* Payment Methods — stacked vertically */}
-        <div className="rounded-2xl bg-card border border-border/50 p-5 space-y-4">
+        {/* Payment Methods — compact */}
+        <div className="rounded-2xl bg-card border border-border/50 p-4 space-y-2.5">
           <h3 className="font-display text-sm font-bold text-foreground">اختر وسيلة الدفع</h3>
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             {paymentMethods.map(pm => {
               const img = PM_IMG[pm.id];
               const icon = PM_ICON[pm.id];
@@ -319,39 +319,31 @@ const CheckoutPage: React.FC = () => {
                 <div
                   key={pm.id}
                   onClick={() => isActive && setSelectedMethod(pm.id as PaymentMethod)}
-                  className={`relative flex items-center gap-4 p-4 rounded-xl border-2 transition-all ${
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-all ${
                     isDisabled
                       ? 'border-border/20 bg-muted/10 opacity-40 cursor-not-allowed'
                       : isActive
                         ? selectedMethod === pm.id
-                          ? 'border-primary bg-primary/10 cursor-pointer ring-2 ring-primary/30'
-                          : 'border-border/50 bg-card cursor-pointer hover:border-primary/40'
-                        : 'border-border/30 bg-muted/20 opacity-50 cursor-not-allowed'
+                          ? 'border-primary bg-primary/10 cursor-pointer ring-1 ring-primary/30'
+                          : 'border-border/40 bg-card cursor-pointer hover:border-primary/40'
+                        : 'border-border/20 bg-muted/10 opacity-50 cursor-not-allowed'
                   }`}
                 >
-                  {/* Icon/Image on the right (RTL) */}
-                  <div className="w-12 h-10 flex items-center justify-center shrink-0">
+                  <div className="w-9 h-7 flex items-center justify-center shrink-0">
                     {img ? (
-                      <img src={img} alt={pm.label} className="h-8 object-contain" />
+                      <img src={img} alt={pm.label} className="h-6 object-contain" />
                     ) : (
-                      <span className="text-2xl">{icon || '💳'}</span>
+                      <span className="text-lg">{icon || '💳'}</span>
                     )}
                   </div>
-                  {/* Label */}
-                  <div className="flex-1">
-                    <span className="font-display text-sm font-medium text-foreground">{pm.label}</span>
-                    {pm.id === 'tamara' && pm.is_enabled && (
-                      <p className="font-body text-[11px] text-muted-foreground mt-0.5">قسّم المبلغ على 4 دفعات شهرية...</p>
-                    )}
-                  </div>
-                  {/* Radio indicator */}
+                  <span className="font-display text-[13px] font-medium text-foreground flex-1">{pm.label}</span>
                   {isActive && (
-                    <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${selectedMethod === pm.id ? 'border-primary bg-primary' : 'border-muted-foreground/30'}`}>
-                      {selectedMethod === pm.id && <span className="w-2 h-2 rounded-full bg-primary-foreground" />}
+                    <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${selectedMethod === pm.id ? 'border-primary bg-primary' : 'border-muted-foreground/30'}`}>
+                      {selectedMethod === pm.id && <span className="w-1.5 h-1.5 rounded-full bg-primary-foreground" />}
                     </div>
                   )}
                   {!isActive && !isDisabled && (
-                    <span className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-[10px] font-display font-bold shrink-0">قريباً</span>
+                    <span className="px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground text-[9px] font-display font-bold shrink-0">قريباً</span>
                   )}
                 </div>
               );
