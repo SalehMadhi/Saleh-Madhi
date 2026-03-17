@@ -209,7 +209,13 @@ export type Database = {
           duration_months: number
           error_message: string | null
           id: string
+          iptv_host: string | null
+          iptv_password: string | null
+          iptv_username: string | null
+          m3u_url: string | null
           order_number: string | null
+          order_type: string
+          parent_order_id: string | null
           payment_method: string | null
           plan_id: string | null
           product_name: string | null
@@ -234,7 +240,13 @@ export type Database = {
           duration_months?: number
           error_message?: string | null
           id?: string
+          iptv_host?: string | null
+          iptv_password?: string | null
+          iptv_username?: string | null
+          m3u_url?: string | null
           order_number?: string | null
+          order_type?: string
+          parent_order_id?: string | null
           payment_method?: string | null
           plan_id?: string | null
           product_name?: string | null
@@ -259,7 +271,13 @@ export type Database = {
           duration_months?: number
           error_message?: string | null
           id?: string
+          iptv_host?: string | null
+          iptv_password?: string | null
+          iptv_username?: string | null
+          m3u_url?: string | null
           order_number?: string | null
+          order_type?: string
+          parent_order_id?: string | null
           payment_method?: string | null
           plan_id?: string | null
           product_name?: string | null
@@ -274,6 +292,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "orders_parent_order_id_fkey"
+            columns: ["parent_order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "orders_plan_id_fkey"
             columns: ["plan_id"]
@@ -314,6 +339,30 @@ export type Database = {
           id?: string
           phone?: string
           verified?: boolean | null
+        }
+        Relationships: []
+      }
+      payment_methods_settings: {
+        Row: {
+          id: string
+          is_enabled: boolean
+          label: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          id: string
+          is_enabled?: boolean
+          label: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          is_enabled?: boolean
+          label?: string
+          sort_order?: number
+          updated_at?: string
         }
         Relationships: []
       }

@@ -22,6 +22,7 @@ const AdminPage = lazy(() => import("./pages/AdminPage"));
 const CheckoutPage = lazy(() => import("./pages/CheckoutPage"));
 const OrderSuccessPage = lazy(() => import("./pages/OrderSuccessPage"));
 const PaymentResultPage = lazy(() => import("./pages/PaymentResultPage"));
+const RenewPage = lazy(() => import("./pages/RenewPage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
@@ -48,6 +49,7 @@ const AnimatedRoutes = () => {
           <Route path="/payment/success" element={<PaymentResultPage type="success" />} />
           <Route path="/payment/failure" element={<PaymentResultPage type="failure" />} />
           <Route path="/payment/cancel" element={<PaymentResultPage type="cancel" />} />
+          <Route path="/renew" element={<RenewPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>

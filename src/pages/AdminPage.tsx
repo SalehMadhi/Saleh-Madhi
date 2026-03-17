@@ -108,7 +108,14 @@ interface Alert {
   details: any;
 }
 
-type Tab = "overview" | "orders" | "customers" | "reports" | "alerts" | "logs" | "chatbot";
+type Tab = "overview" | "orders" | "customers" | "reports" | "alerts" | "logs" | "chatbot" | "settings";
+
+interface PaymentMethodSetting {
+  id: string;
+  label: string;
+  is_enabled: boolean;
+  sort_order: number;
+}
 
 /* ── Simple bar chart component ── */
 const SimpleBarChart: React.FC<{ data: { label: string; value: number }[]; color?: string; maxBars?: number }> = ({ data, color = "bg-primary", maxBars = 10 }) => {
@@ -176,6 +183,8 @@ export default function AdminPage() {
   const [autoActivateLoading, setAutoActivateLoading] = useState(false);
   const autoActivateRef = useRef(false);
   const autoApproveTimersRef = useRef<Record<string, number>>({});
+  const [paymentMethodsSettings, setPaymentMethodsSettings] = useState<PaymentMethodSetting[]>([]);
+  const [pmLoading, setPmLoading] = useState<string | null>(null);
 
   // Create dialogs
   const [showCreateOrder, setShowCreateOrder] = useState(false);
@@ -286,6 +295,14 @@ export default function AdminPage() {
       autoApproveTimersRef.current = {};
     }
   }, [autoActivate]);
+
+  // Load payment methods settings
+  useEffect(() => {
+    if (!isAdmin) return;
+    apiFetch("get_payment_methods").then(data => {
+      setPaymentMethodsSettings(data?.methods || []);
+    }).catch(() => {});
+  }, [isAdmin, apiFetch]);
 
   const scheduleAutoApproval = useCallback((order: Order, delayMs: number) => {
     if (!order?.id || order.status !== 'pending' || autoApproveTimersRef.current[order.id]) return;
@@ -601,6 +618,24 @@ export default function AdminPage() {
     }
   };
 
+  const handleTogglePaymentMethod = async (methodId: string, isEnabled: boolean) => {
+    setPmLoading(methodId);
+    try {
+      await apiFetch("update_payment_method", "POST", { method_id: methodId, is_enabled: isEnabled });
+      setPaymentMethodsSettings(prev => prev.map(m => m.id === methodId ? { ...m, is_enabled: isEnabled } : m));
+      toast.success(isEnabled ? "تم تفعيل وسيلة الدفع ✅" : "تم تعطيل وسيلة الدفع");
+    } catch (e: any) {
+      toast.error("فشل التحديث: " + e.message);
+    } finally {
+      setPmLoading(null);
+    }
+  };
+
+  const paymentMethodLabel = (method: string | null) => {
+    const m: Record<string, string> = { bank_transfer: "تحويل بنكي", tamara: "تمارا", tabby: "تابي", apple_pay: "Apple Pay", mada: "مدى", visa: "فيزا" };
+    return m[method || ''] || method || "—";
+  };
+
   const formatDate = (d: string) => new Date(d).toLocaleDateString("ar-SA", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
   const statusBadge = (status: string) => {
@@ -796,12 +831,13 @@ export default function AdminPage() {
   // ─── Admin Dashboard ───
   const tabs: { id: Tab; label: string; icon: any }[] = [
     { id: "overview", label: "نظرة عامة", icon: BarChart3 },
-    { id: "orders", label: "الطلبات", icon: ShoppingCart },
+    { id: "orders", label: "طلبات العملاء", icon: ShoppingCart },
     { id: "customers", label: "العملاء", icon: Users },
     { id: "reports", label: "التقارير", icon: PieChart },
     { id: "chatbot", label: "الشاتبوت", icon: MessageSquare },
     { id: "alerts", label: "التنبيهات", icon: Bell },
     { id: "logs", label: "السجلات", icon: FileText },
+    { id: "settings", label: "الإعدادات", icon: Settings },
   ];
 
   const unresolvedAlerts = alerts.filter(a => !a.resolved);
@@ -1023,7 +1059,7 @@ export default function AdminPage() {
                         <TableHead className="text-right">العميل</TableHead>
                         <TableHead className="text-right">الباقة</TableHead>
                         <TableHead className="text-right">المبلغ</TableHead>
-                        <TableHead className="text-right">الإيصال</TableHead>
+                        <TableHead className="text-right">وسيلة الدفع</TableHead>
                         <TableHead className="text-right">الحالة</TableHead>
                         <TableHead className="text-right">التاريخ</TableHead>
                         <TableHead></TableHead>
@@ -1046,16 +1082,7 @@ export default function AdminPage() {
                           </TableCell>
                           <TableCell>{order.amount != null ? `${order.amount} ر.س` : '-'}</TableCell>
                           <TableCell>
-                            {order.receipt_url ? (
-                              <button
-                                onClick={() => setReceiptViewUrl(order.receipt_url)}
-                                className="px-2 py-1 rounded bg-primary/10 text-primary text-xs font-display hover:bg-primary/20 transition-colors"
-                              >
-                                📎 عرض
-                              </button>
-                            ) : (
-                              <span className="text-xs text-muted-foreground">—</span>
-                            )}
+                            <span className="text-xs">{paymentMethodLabel(order.payment_method)}</span>
                           </TableCell>
                           <TableCell>{statusBadge(order.status)}</TableCell>
                           <TableCell className="text-xs whitespace-nowrap">{formatDate(order.created_at)}</TableCell>
@@ -1523,6 +1550,35 @@ export default function AdminPage() {
                         </pre>
                       </CollapsibleContent>
                     </Collapsible>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* ═══ SETTINGS ═══ */}
+        {tab === "settings" && (
+          <div className="space-y-6">
+            <Card className="border-border/30 bg-card/80">
+              <CardHeader>
+                <CardTitle className="text-base flex items-center gap-2">
+                  <CreditCard className="h-4 w-4 text-primary" /> وسائل الدفع
+                </CardTitle>
+                <p className="text-xs text-muted-foreground">تحكم بوسائل الدفع المتاحة للعملاء في صفحة الشراء</p>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {paymentMethodsSettings.map(pm => (
+                  <div key={pm.id} className="flex items-center justify-between p-3 rounded-lg border border-border/20 bg-muted/10">
+                    <div className="flex items-center gap-3">
+                      <span className="text-sm font-medium">{pm.label}</span>
+                      <span className="text-[10px] font-mono text-muted-foreground">{pm.id}</span>
+                    </div>
+                    <Switch
+                      checked={pm.is_enabled}
+                      onCheckedChange={(checked) => handleTogglePaymentMethod(pm.id, checked)}
+                      disabled={pmLoading === pm.id}
+                    />
                   </div>
                 ))}
               </CardContent>

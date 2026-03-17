@@ -56,15 +56,23 @@ async function resolveOrderDuration(supabase: ReturnType<typeof createClient>, o
   return 12;
 }
 
-function parseM3uUrl(raw: string): { username: string | null; password: string | null } {
-  if (!raw) return { username: null, password: null };
+function parseM3uUrl(raw: string): { username: string | null; password: string | null; host: string | null } {
+  if (!raw) return { username: null, password: null, host: null };
   try {
     const u = new URL(raw.startsWith("http") ? raw : `http:${raw}`);
-    return { username: u.searchParams.get("username"), password: u.searchParams.get("password") };
+    return {
+      username: u.searchParams.get("username"),
+      password: u.searchParams.get("password"),
+      host: `${u.protocol}//${u.hostname}${u.port ? ':' + u.port : ''}`,
+    };
   } catch {
     const um = raw.match(/[?&]username=([^&]+)/);
     const pm = raw.match(/[?&]password=([^&]+)/);
-    return { username: um ? decodeURIComponent(um[1]) : null, password: pm ? decodeURIComponent(pm[1]) : null };
+    return {
+      username: um ? decodeURIComponent(um[1]) : null,
+      password: pm ? decodeURIComponent(pm[1]) : null,
+      host: null,
+    };
   }
 }
 
@@ -89,14 +97,25 @@ async function createIptvUser(apiKey: string, opts: { duration_months: number; n
   console.log(`[IPTV] Create: ${opts.duration_months}m → sub=${sub} pack=${PACK_ID}`);
   const result = await iptvCall(apiKey, { action: "new", type: "m3u", sub, pack: PACK_ID, notes: String(opts.notes || "") });
   const m3uUrl = result.url || "";
-  const { username, password } = parseM3uUrl(m3uUrl);
+  const { username, password, host } = parseM3uUrl(m3uUrl);
   if (!username || !password) {
     throw new Error(`Activation failed: missing IPTV credentials. Response: ${JSON.stringify(result).slice(0, 200)}`);
   }
   const end = new Date();
   end.setMonth(end.getMonth() + parseInt(sub));
   console.log(`[IPTV] ${username} expires ${end.toISOString().split("T")[0]}`);
-  return { user_id: result.user_id || null, username, password, m3u_url: m3uUrl, start_date: new Date(), end_date: end };
+  return { user_id: result.user_id || null, username, password, m3u_url: m3uUrl, host: host || "http://neo4kpro.me", start_date: new Date(), end_date: end };
+}
+
+async function renewIptvUser(apiKey: string, opts: { username: string; duration_months: number; notes?: string }) {
+  const sub = monthsToSub(opts.duration_months);
+  console.log(`[IPTV] Renew: ${opts.username} ${opts.duration_months}m → sub=${sub}`);
+  const result = await iptvCall(apiKey, { action: "renew", user: opts.username, sub, notes: String(opts.notes || "") });
+  const m3uUrl = result.url || "";
+  const { host } = parseM3uUrl(m3uUrl);
+  const end = new Date();
+  end.setMonth(end.getMonth() + parseInt(sub));
+  return { m3u_url: m3uUrl, host: host || "http://neo4kpro.me", end_date: end };
 }
 
 async function sendKarzounWhatsApp(appkey: string, authkey: string, to: string, message: string) {
@@ -211,9 +230,10 @@ Deno.serve(async (req) => {
           const sub = o.subscription_id ? subsMap[o.subscription_id] : null;
           return {
             ...o,
-            iptv_username: sub?.username || null,
-            iptv_password: sub?.password || null,
-            m3u_url: sub?.m3u_link || null,
+            iptv_username: o.iptv_username || sub?.username || null,
+            iptv_password: o.iptv_password || sub?.password || null,
+            m3u_url: o.m3u_url || sub?.m3u_link || null,
+            iptv_host: o.iptv_host || sub?.host || null,
             subscription_start: sub?.activated_at || null,
             subscription_end: sub?.expires_at || null,
           };
@@ -456,7 +476,6 @@ Deno.serve(async (req) => {
         if (!customer_phone || !salla_order_id) throw new Error("customer_phone and salla_order_id required");
         if (!username || !orderPassword) throw new Error("username and password required");
 
-        // Create the order
         const { error: orderError } = await supabase.from("orders").insert({
           salla_order_id,
           customer_name: customer_name || null,
@@ -469,7 +488,6 @@ Deno.serve(async (req) => {
         });
         if (orderError) throw orderError;
 
-        // Also create a subscription with the username/password
         const { error: subError } = await supabase.from("subscriptions").insert({
           phone: customer_phone,
           username,
@@ -481,10 +499,8 @@ Deno.serve(async (req) => {
         });
         if (subError) {
           console.error("[admin-api] create subscription error:", subError);
-          // Don't fail the whole request if subscription creation fails
         }
 
-        // If the customer doesn't exist, create them
         const { data: existingCustomer } = await supabase
           .from("customers")
           .select("id")
@@ -530,7 +546,6 @@ Deno.serve(async (req) => {
           if (error) throw error;
           return new Response(JSON.stringify({ success: true, settings: data }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
         }
-        // PUT/POST - update settings
         const body = await req.json();
         const allowedFields = [
           "model", "system_prompt", "temperature", "max_tokens",
@@ -542,7 +557,6 @@ Deno.serve(async (req) => {
         for (const key of allowedFields) {
           if (key in body) safeUpdates[key] = body[key];
         }
-        // Validate
         if (safeUpdates.temperature !== undefined) {
           const t = Number(safeUpdates.temperature);
           if (t < 0 || t > 1) throw new Error("temperature must be between 0 and 1");
@@ -557,7 +571,6 @@ Deno.serve(async (req) => {
       }
 
       case "chatbot_stats": {
-        // Get chat stats
         const { data: logsData } = await supabase.from("chat_logs").select("rating, response_time_ms, created_at");
         const logs = logsData || [];
         const total = logs.length;
@@ -565,13 +578,12 @@ Deno.serve(async (req) => {
         const negative = logs.filter((l: any) => l.rating === 0).length;
         const avgResponseTime = total > 0 ? Math.round(logs.reduce((s: number, l: any) => s + (l.response_time_ms || 0), 0) / total) : 0;
 
-        // Get settings for limits
         const { data: settings } = await supabase.from("chatbot_settings").select("daily_token_limit").eq("id", 1).single();
 
         return new Response(JSON.stringify({
           success: true,
           stats: {
-            tokens_today: 0, // Token tracking not yet implemented
+            tokens_today: 0,
             daily_token_limit: settings?.daily_token_limit || 100000,
             token_usage_percent: 0,
             total_messages: total,
@@ -596,30 +608,54 @@ Deno.serve(async (req) => {
         const IPTV_API_KEY = Deno.env.get("IPTV_API_KEY")!;
         const KARZOUN_APP_KEY = Deno.env.get("KARZOUN_APP_KEY")!;
         const KARZOUN_AUTH_KEY = Deno.env.get("KARZOUN_AUTH_KEY")!;
-        const SITE_URL = "https://supreme-stream-hub.lovable.app";
+        const SITE_URL = "https://supr4k.com";
         const duration = await resolveOrderDuration(supabase, order);
+        const isRenewal = order.order_type === "renewal";
 
-        // Always provision a NEW IPTV account for each order completion.
-        const result = await createIptvUser(IPTV_API_KEY, {
-          duration_months: duration,
-          notes: [order.order_number, order.customer_name].filter(Boolean).join(" — "),
-        });
+        let username: string;
+        let password: string;
+        let m3uLink: string;
+        let host: string;
+        let endDate: Date;
+        let iptvUserId: string | null = null;
 
-        const username = result.username;
-        const password = result.password;
-        const m3uLink = result.m3u_url || `http://neo4kpro.me:80/get.php?username=${username}&password=${password}&type=m3u_plus`;
+        if (isRenewal && order.iptv_username) {
+          // Renew existing user
+          const renewResult = await renewIptvUser(IPTV_API_KEY, {
+            username: order.iptv_username,
+            duration_months: duration,
+            notes: [order.order_number, order.customer_name].filter(Boolean).join(" — "),
+          });
+          username = order.iptv_username;
+          password = order.iptv_password || '';
+          m3uLink = renewResult.m3u_url || `http://neo4kpro.me:80/get.php?username=${username}&password=${password}&type=m3u_plus`;
+          host = renewResult.host;
+          endDate = renewResult.end_date;
+        } else {
+          // New IPTV account
+          const result = await createIptvUser(IPTV_API_KEY, {
+            duration_months: duration,
+            notes: [order.order_number, order.customer_name].filter(Boolean).join(" — "),
+          });
+          username = result.username;
+          password = result.password;
+          m3uLink = result.m3u_url || `http://neo4kpro.me:80/get.php?username=${username}&password=${password}&type=m3u_plus`;
+          host = result.host;
+          endDate = result.end_date;
+          iptvUserId = result.user_id?.toString() || null;
+        }
 
         const { data: newSub, error: insertSubError } = await supabase.from("subscriptions").insert({
           phone: order.customer_phone,
           username,
           password,
-          host: "http://neo4kpro.me",
+          host,
           m3u_link: m3uLink,
           package_name: order.product_name || "الباقة الشاملة",
           duration_months: duration,
-          iptv_sub_id: result.user_id?.toString(),
+          iptv_sub_id: iptvUserId,
           activated_at: new Date().toISOString(),
-          expires_at: result.end_date.toISOString(),
+          expires_at: endDate.toISOString(),
           status: "active",
         }).select("id").single();
 
@@ -634,11 +670,15 @@ Deno.serve(async (req) => {
           confirmed_at: new Date().toISOString(),
           error_message: null,
           updated_at: new Date().toISOString(),
+          iptv_username: username,
+          iptv_password: password,
+          iptv_host: host,
+          m3u_url: m3uLink,
         }).eq("id", order_id);
 
         if (updateOrderError) throw updateOrderError;
 
-        const whatsappMsg = `✅ تم تفعيل اشتراكك بنجاح!\n\n📋 بيانات الدخول:\n👤 اسم المستخدم: ${username}\n🔑 كلمة المرور: ${password}\n🌐 السيرفر: http://neo4kpro.me\n🔗 رابط M3U:\n${m3uLink}\n\n⏰ مدة الاشتراك: ${monthsLabel(duration)}\n\n📱 لمتابعة اشتراكك:\n${SITE_URL}/my-account\n\nشكراً لثقتك! 💜`;
+        const whatsappMsg = `✅ تم تفعيل اشتراكك بنجاح!\n\n📋 بيانات الدخول:\n👤 اسم المستخدم: ${username}\n🔑 كلمة المرور: ${password}\n\n🌐 السيرفر: ${host}\n\n🔗 رابط M3U:\n${m3uLink}\n\n⏰ مدة الاشتراك: ${monthsLabel(duration)}\n\n📱 لمتابعة اشتراكك:\n${SITE_URL}/my-account\n\nشكراً لثقتك! 💜`;
 
         try {
           await sendKarzounWhatsApp(KARZOUN_APP_KEY, KARZOUN_AUTH_KEY, order.customer_phone, whatsappMsg);
@@ -646,7 +686,7 @@ Deno.serve(async (req) => {
           console.error("[admin-api] WhatsApp failed:", e);
         }
 
-        return new Response(JSON.stringify({ success: true, isRenewal: false, username }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        return new Response(JSON.stringify({ success: true, isRenewal, username }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
       case "get_admin_settings": {
@@ -680,22 +720,35 @@ Deno.serve(async (req) => {
           updated_at: new Date().toISOString(),
         }).eq("id", order_id);
 
-        // Notify customer via WhatsApp
         const KARZOUN_APP_KEY = Deno.env.get("KARZOUN_APP_KEY");
         const KARZOUN_AUTH_KEY = Deno.env.get("KARZOUN_AUTH_KEY");
         if (KARZOUN_APP_KEY && KARZOUN_AUTH_KEY) {
           const msg = `❌ عذراً، تم رفض طلبك رقم ${order.order_number || order_id}.\n\nالسبب: ${reason || "لم يتم التحقق من الدفع"}\n\nللمساعدة تواصل معنا عبر الواتساب.`;
           try {
-            await fetch("https://karzoun.app/api/create-message", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ appkey: KARZOUN_APP_KEY, authkey: KARZOUN_AUTH_KEY, to: order.customer_phone, message: msg }),
-            });
+            await sendKarzounWhatsApp(KARZOUN_APP_KEY, KARZOUN_AUTH_KEY, order.customer_phone, msg);
           } catch (e) {
             console.error("[admin-api] WhatsApp reject notification failed:", e);
           }
         }
 
+        return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      case "get_payment_methods": {
+        const { data, error } = await supabase.from("payment_methods_settings").select("*").order("sort_order");
+        if (error) throw error;
+        return new Response(JSON.stringify({ methods: data }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      case "update_payment_method": {
+        const body = await req.json();
+        const { method_id, is_enabled } = body;
+        if (!method_id) throw new Error("method_id required");
+        const { error } = await supabase.from("payment_methods_settings").update({
+          is_enabled: !!is_enabled,
+          updated_at: new Date().toISOString(),
+        }).eq("id", method_id);
+        if (error) throw error;
         return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
