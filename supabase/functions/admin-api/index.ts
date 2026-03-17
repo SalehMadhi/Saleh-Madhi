@@ -259,7 +259,8 @@ Deno.serve(async (req) => {
         const { data: subs, error: subsError } = await supabase
           .from("subscriptions")
           .select("*")
-          .order("created_at", { ascending: false });
+          .order("created_at", { ascending: false })
+          .limit(1000);
         if (subsError) throw subsError;
 
         const subsByPhone: Record<string, any[]> = {};
