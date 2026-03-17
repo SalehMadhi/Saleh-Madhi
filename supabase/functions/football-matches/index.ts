@@ -193,12 +193,54 @@ const TEAM_NAMES: Record<string, string> = {
   "Porto": "بورتو",
 };
 
+// ── Allowed league IDs (major + Arab) ──
+const ALLOWED_LEAGUES = new Set([
+  // Saudi & Arab
+  307, 308, 233,
+  // European top 5
+  39, 40, 45, 48, // England
+  140, // Spain
+  135, // Italy
+  78,  // Germany
+  61,  // France
+  // European cups
+  2, 3, 848,
+  // Other notable
+  94, 88, 144, 203, 253, 179,
+  // International
+  1, 4, 9, 29, 15,
+]);
+
+// ── League sort priority (lower = first) ──
+const LEAGUE_PRIORITY: Record<number, number> = {
+  307: 1,  // روشن السعودي
+  308: 2,  // كأس الملك السعودي
+  2: 3,    // أبطال أوروبا
+  3: 4,    // الدوري الأوروبي
+  848: 5,  // دوري المؤتمر
+  39: 6,   // إنجليزي
+  140: 7,  // إسباني
+  135: 8,  // إيطالي
+  78: 9,   // ألماني
+  61: 10,  // فرنسي
+  233: 11, // مصري
+  253: 12, // تركي
+  94: 13,  // برتغالي
+  88: 14,  // هولندي
+  1: 15,   // كأس العالم
+  4: 16,   // يورو
+};
+
 function translateTeam(name: string): string {
   return TEAM_NAMES[name] || name;
 }
 
 function translateLeague(id: number, name: string): string {
   return LEAGUE_NAMES[id] || name;
+}
+
+function getLeaguePriority(id: number): number {
+  return LEAGUE_PRIORITY[id] || 99;
 }
 
 Deno.serve(async (req) => {
