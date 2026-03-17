@@ -1059,7 +1059,7 @@ export default function AdminPage() {
                         <TableHead className="text-right">العميل</TableHead>
                         <TableHead className="text-right">الباقة</TableHead>
                         <TableHead className="text-right">المبلغ</TableHead>
-                        <TableHead className="text-right">الإيصال</TableHead>
+                        <TableHead className="text-right">وسيلة الدفع</TableHead>
                         <TableHead className="text-right">الحالة</TableHead>
                         <TableHead className="text-right">التاريخ</TableHead>
                         <TableHead></TableHead>
