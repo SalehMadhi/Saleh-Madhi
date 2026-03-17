@@ -327,6 +327,10 @@ Deno.serve(async (req) => {
     const groupMap = new Map<number, any>();
     for (const f of fixtures) {
       const leagueId = f.league?.id || 0;
+
+      // Filter: only allowed leagues
+      if (!ALLOWED_LEAGUES.has(leagueId)) continue;
+
       const statusShort = f.fixture?.status?.short || "NS";
       const elapsed = f.fixture?.status?.elapsed || null;
 
@@ -373,7 +377,9 @@ Deno.serve(async (req) => {
       groupMap.get(leagueId).matches.push(match);
     }
 
-    const groups = Array.from(groupMap.values());
+    // Sort groups by priority (Saudi first, then European)
+    const groups = Array.from(groupMap.values())
+      .sort((a, b) => getLeaguePriority(a.leagueId) - getLeaguePriority(b.leagueId));
 
     // Merge broadcast overrides from DB
     const { data: broadcasts } = await supabase
