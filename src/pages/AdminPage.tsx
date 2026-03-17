@@ -250,30 +250,54 @@ export default function AdminPage() {
     return res.json();
   }, []);
 
-  const loadData = useCallback(async () => {
+  // Progressive loading: core data first, tab-specific data on demand
+  const loadedTabsRef = useRef<Set<string>>(new Set());
+
+  const loadCoreData = useCallback(async () => {
     if (!isAdmin) return;
     setLoading(true);
     try {
-      const [statsData, creditData, ordersData, customersData, alertsData, logsData] = await Promise.all([
+      const [statsData, ordersData] = await Promise.all([
         apiFetch("stats"),
-        apiFetch("credit"),
         apiFetch("orders"),
-        apiFetch("customers"),
-        apiFetch("alerts"),
-        apiFetch("webhook_logs"),
       ]);
       setStats(statsData);
-      setCredit(creditData.credit);
       setOrders(ordersData.orders || []);
-      setCustomers(customersData.customers || []);
-      setAlerts(alertsData.alerts || []);
-      setWebhookLogs(logsData.logs || []);
     } catch (e: any) {
       toast.error("فشل تحميل البيانات: " + e.message);
     } finally {
       setLoading(false);
     }
+    // Load credit in background (external API, can be slow)
+    apiFetch("credit").then(d => setCredit(d.credit)).catch(() => setCredit("—"));
   }, [isAdmin, apiFetch]);
+
+  const loadTabData = useCallback(async (targetTab: string, force = false) => {
+    if (!isAdmin) return;
+    if (!force && loadedTabsRef.current.has(targetTab)) return;
+    loadedTabsRef.current.add(targetTab);
+    try {
+      if (targetTab === "customers" && customers.length === 0) {
+        const data = await apiFetch("customers");
+        setCustomers(data.customers || []);
+      } else if (targetTab === "alerts") {
+        const data = await apiFetch("alerts");
+        setAlerts(data.alerts || []);
+      } else if (targetTab === "logs") {
+        const data = await apiFetch("webhook_logs");
+        setWebhookLogs(data.logs || []);
+      }
+    } catch (e: any) {
+      toast.error("فشل تحميل البيانات: " + e.message);
+    }
+  }, [isAdmin, apiFetch, customers.length]);
+
+  const loadData = useCallback(async () => {
+    loadedTabsRef.current.clear();
+    await loadCoreData();
+    // Reload current tab's data
+    loadTabData(tab, true);
+  }, [loadCoreData, loadTabData, tab]);
 
   useEffect(() => {
     if (isAdmin) loadData();
