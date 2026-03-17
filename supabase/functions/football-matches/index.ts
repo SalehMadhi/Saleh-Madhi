@@ -34,7 +34,7 @@ const LEAGUES = [
 async function fetchLeagueMatches(apiKey: string, leagueId: number, season: number, date: string) {
   try {
     // Try with season first, then without if empty
-    const url = `${API_BASE}/fixtures?league=${leagueId}&season=${season}&date=${date}`;
+    const url = `${API_BASE}/fixtures?league=${leagueId}&season=${season}&date=${date}&timezone=Asia/Riyadh`;
     console.log(`[football] Fetching: league=${leagueId}, season=${season}, date=${date}`);
     const res = await fetch(url, { headers: { "x-apisports-key": apiKey } });
     if (!res.ok) {
