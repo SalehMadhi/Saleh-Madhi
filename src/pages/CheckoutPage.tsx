@@ -85,6 +85,18 @@ const CheckoutPage: React.FC = () => {
     fetchPlan();
   }, [planId]);
 
+  // Fetch enabled payment methods
+  useEffect(() => {
+    const fetchPM = async () => {
+      const { data } = await supabase.from('payment_methods_settings' as any).select('*').eq('is_enabled', true).order('sort_order');
+      if (data && data.length > 0) {
+        setPaymentMethods(data as unknown as PaymentMethodSetting[]);
+        setSelectedMethod((data[0] as any).id as PaymentMethod);
+      }
+    };
+    fetchPM();
+  }, []);
+
   // Pre-fill for logged in customer
   useEffect(() => {
     if (isLoggedIn && customer) {
