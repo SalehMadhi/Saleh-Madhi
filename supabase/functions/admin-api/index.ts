@@ -131,7 +131,7 @@ async function renewIptvUser(apiKey: string, opts: { username: string; duration_
   const { host } = parseM3uUrl(m3uUrl);
   const end = new Date();
   end.setMonth(end.getMonth() + parseInt(sub));
-  return { m3u_url: m3uUrl, host: host || "http://neo4kpro.me", end_date: end };
+  return { m3u_url: m3uUrl, host: (USE_DYNAMIC_HOST && host) ? host : DEFAULT_HOST, end_date: end };
 }
 
 async function sendKarzounWhatsApp(appkey: string, authkey: string, to: string, message: string) {
