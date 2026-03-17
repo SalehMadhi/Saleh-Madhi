@@ -621,6 +621,23 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ success: true, isRenewal, username }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
+      case "get_admin_settings": {
+        const { data, error } = await supabase.from("admin_settings").select("*").eq("id", 1).single();
+        if (error) throw error;
+        return new Response(JSON.stringify(data), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      case "update_admin_settings": {
+        const body = await req.json();
+        const { auto_activate } = body;
+        const { error } = await supabase.from("admin_settings").update({
+          auto_activate: !!auto_activate,
+          updated_at: new Date().toISOString(),
+        }).eq("id", 1);
+        if (error) throw error;
+        return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
       case "reject_order": {
         const body = await req.json();
         const { order_id, reason } = body;

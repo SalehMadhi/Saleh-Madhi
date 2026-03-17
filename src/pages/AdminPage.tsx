@@ -16,6 +16,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Switch } from "@/components/ui/switch";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
@@ -171,6 +172,8 @@ export default function AdminPage() {
   const [rejectReason, setRejectReason] = useState('');
   const [receiptViewUrl, setReceiptViewUrl] = useState<string | null>(null);
   const [selectedOrderDetail, setSelectedOrderDetail] = useState<Order | null>(null);
+  const [autoActivate, setAutoActivate] = useState(false);
+  const [autoActivateLoading, setAutoActivateLoading] = useState(false);
 
   // Create dialogs
   const [showCreateOrder, setShowCreateOrder] = useState(false);
@@ -264,6 +267,52 @@ export default function AdminPage() {
   useEffect(() => {
     if (isAdmin) loadData();
   }, [isAdmin, loadData]);
+
+  // Load auto-activate setting
+  useEffect(() => {
+    if (!isAdmin) return;
+    apiFetch("get_admin_settings").then(data => {
+      setAutoActivate(!!data?.auto_activate);
+    }).catch(() => {});
+  }, [isAdmin, apiFetch]);
+
+  // Realtime: auto-approve new pending orders when autoActivate is ON
+  useEffect(() => {
+    if (!isAdmin || !autoActivate) return;
+    const channel = supabase
+      .channel('orders-auto-activate')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'orders', filter: 'status=eq.pending' },
+        async (payload) => {
+          const newOrder = payload.new as any;
+          if (newOrder?.id && newOrder.status === 'pending') {
+            try {
+              await apiFetch("approve_order", "POST", { order_id: newOrder.id });
+              toast.success(`تم التفعيل التلقائي للطلب ${newOrder.order_number || ''} ✅`);
+              await loadData();
+            } catch (e: any) {
+              toast.error(`فشل التفعيل التلقائي: ${e.message}`);
+            }
+          }
+        }
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [isAdmin, autoActivate, apiFetch, loadData]);
+
+  const handleToggleAutoActivate = async (checked: boolean) => {
+    setAutoActivateLoading(true);
+    try {
+      await apiFetch("update_admin_settings", "POST", { auto_activate: checked });
+      setAutoActivate(checked);
+      toast.success(checked ? "تم تفعيل التفعيل التلقائي ⚡" : "تم إيقاف التفعيل التلقائي");
+    } catch (e: any) {
+      toast.error("فشل تحديث الإعداد: " + e.message);
+    } finally {
+      setAutoActivateLoading(false);
+    }
+  };
 
   const handleLogin = async () => {
     setAuthLoading(true);
@@ -878,6 +927,26 @@ export default function AdminPage() {
         {/* ═══ ORDERS ═══ */}
         {tab === "orders" && (
           <div className="space-y-4">
+            {/* Auto-activate switch */}
+            <div className="flex items-center justify-between p-3 rounded-lg border border-border/30 bg-card/80">
+              <div className="flex items-center gap-3">
+                <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${autoActivate ? 'bg-emerald-500/10' : 'bg-muted/30'}`}>
+                  <Activity className={`h-4 w-4 ${autoActivate ? 'text-emerald-500' : 'text-muted-foreground'}`} />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold">التفعيل التلقائي</p>
+                  <p className="text-xs text-muted-foreground">
+                    {autoActivate ? "الطلبات الجديدة تُفعّل تلقائياً" : "الطلبات تنتظر المراجعة اليدوية"}
+                  </p>
+                </div>
+              </div>
+              <Switch
+                checked={autoActivate}
+                onCheckedChange={handleToggleAutoActivate}
+                disabled={autoActivateLoading}
+              />
+            </div>
+
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex gap-2 flex-wrap">
                 {[
@@ -1722,6 +1791,10 @@ export default function AdminPage() {
                     { l: "الجوال", v: selectedOrderDetail.customer_phone },
                     { l: "الباقة", v: selectedOrderDetail.product_name },
                     { l: "المبلغ", v: selectedOrderDetail.amount != null ? `${selectedOrderDetail.amount} ﷼` : "—" },
+                    { l: "وسيلة الدفع", v: (() => {
+                      const m: Record<string, string> = { bank_transfer: "تحويل بنكي", tamara: "تمارا", tabby: "تابي", apple_pay: "Apple Pay", mada: "مدى", visa: "فيزا" };
+                      return m[selectedOrderDetail.payment_method || ''] || selectedOrderDetail.payment_method || "—";
+                    })() },
                   ].map(({ l, v }) => (
                     <div key={l} className="flex items-center justify-between text-sm">
                       <span className="text-muted-foreground text-xs">{l}</span>
