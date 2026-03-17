@@ -137,7 +137,7 @@ const BroadcastInfo: React.FC<{ match: Match }> = ({ match }) => {
 };
 
 /* ── League Block (Collapsible) ── */
-const LeagueBlock: React.FC<{ group: LeagueGroup }> = ({ group }) => {
+const LeagueBlock: React.FC<{ group: LeagueGroup; onSelectMatch: (m: Match) => void }> = ({ group, onSelectMatch }) => {
   const [open, setOpen] = useState(true);
 
   return (
@@ -158,7 +158,7 @@ const LeagueBlock: React.FC<{ group: LeagueGroup }> = ({ group }) => {
       >
         {group.matches.map((match, i) => (
           <React.Fragment key={match.fixture.id}>
-            <MatchRow match={match} isEven={i % 2 === 0} />
+            <MatchRow match={match} isEven={i % 2 === 0} onSelect={onSelectMatch} />
             <BroadcastInfo match={match} />
           </React.Fragment>
         ))}
