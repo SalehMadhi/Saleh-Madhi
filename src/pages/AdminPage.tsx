@@ -651,12 +651,11 @@ export default function AdminPage() {
     }
   };
 
-  const handleSaveIptvSettings = async () => {
-    setIptvSaving(true);
-    try {
-      await apiFetch("update_iptv_settings", "POST", iptvSettings);
-      toast.success("تم حفظ إعدادات IPTV ✅");
-    } catch (e: any) {
+  const handleSaveIptvSettings_REMOVED = async () => {
+    // removed
+  };
+  const _unused = handleSaveIptvSettings_REMOVED; void _unused; // prevent lint
+  if (false) { // dead code block
       toast.error("فشل الحفظ: " + e.message);
     } finally {
       setIptvSaving(false);
