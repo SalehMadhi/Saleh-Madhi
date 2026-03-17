@@ -73,23 +73,22 @@ const RenewPage: React.FC = () => {
 
     const load = async () => {
       try {
+        // Fetch all 3 sources in parallel — plans & payment methods directly from DB (no edge function overhead)
         const [orderRes, plansRes, pmRes] = await Promise.all([
           fetch(`${SUPABASE_URL}/functions/v1/orders-api?action=get_order&order_id=${orderId}`, {
             headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
           }),
-          fetch(`${SUPABASE_URL}/functions/v1/orders-api?action=plans`, {
-            headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
-          }),
+          supabase.from('subscription_plans').select('*').eq('is_active', true).order('sort_order'),
           supabase.from('payment_methods_settings' as any).select('*').eq('is_enabled', true).order('sort_order'),
         ]);
 
-        const [orderData, plansData] = await Promise.all([orderRes.json(), plansRes.json()]);
+        const orderData = await orderRes.json();
         if (!orderRes.ok || !orderData.order) { toast.error('الطلب غير موجود'); navigate('/'); return; }
 
         setOriginalOrder(orderData.order);
         setName(orderData.order.customer_name || '');
         setPhone(orderData.order.customer_phone || '');
-        setPlans(plansData.plans || []);
+        setPlans(plansRes.data || []);
 
         const pmData = (pmRes.data || []) as unknown as PaymentMethodSetting[];
         setPaymentMethods(pmData);
