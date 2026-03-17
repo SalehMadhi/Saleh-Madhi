@@ -384,7 +384,7 @@ Deno.serve(async (req) => {
           id: leagueId,
           name: translateLeague(leagueId, f.league?.name || ""),
           logo: f.league?.logo || "",
-          round: f.league?.round ? f.league.round.replace("Regular Season - ", "الجولة ") : "",
+          round: f.league?.round ? translateRound(f.league.round) : "",
           season: f.league?.season || new Date().getFullYear(),
         },
         teams: {
