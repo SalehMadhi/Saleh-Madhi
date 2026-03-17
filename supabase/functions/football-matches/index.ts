@@ -6,7 +6,7 @@ const corsHeaders = {
 };
 
 // TheSportsDB free API (key=3 for dev, 123 is listed in docs)
-const API_BASE = "https://www.thesportsdb.com/api/v1/json/3";
+const API_BASE = "https://www.thesportsdb.com/api/v1/json/123";
 
 // League IDs in TheSportsDB for our target leagues
 const LEAGUES: { tsdbId: string; name: string }[] = [
