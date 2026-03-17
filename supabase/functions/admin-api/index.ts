@@ -6,8 +6,24 @@ const corsHeaders = {
 };
 
 /* ═══ Neo4K Pro IPTV Helpers ═══ */
-const IPTV_BASE = "https://neo4kpro.me/api/api.php";
-const PACK_ID = "42931";
+let IPTV_BASE = "https://neo4kpro.me/api/api.php";
+let PACK_ID = "42931";
+let DEFAULT_HOST = "http://neo4kpro.me";
+let USE_DYNAMIC_HOST = true;
+
+async function loadIptvSettings(supabase: ReturnType<typeof createClient>) {
+  try {
+    const { data } = await supabase.from("iptv_settings").select("*").eq("id", 1).single();
+    if (data) {
+      IPTV_BASE = data.api_url || IPTV_BASE;
+      PACK_ID = data.pack_id || PACK_ID;
+      DEFAULT_HOST = data.default_host || DEFAULT_HOST;
+      USE_DYNAMIC_HOST = data.use_dynamic_host !== false;
+    }
+  } catch (e) {
+    console.error("[admin-api] Failed to load IPTV settings:", e);
+  }
+}
 
 function daysToSub(d: number): string {
   if (d <= 31) return "1";
