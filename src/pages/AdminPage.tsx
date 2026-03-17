@@ -174,6 +174,8 @@ export default function AdminPage() {
   const [selectedOrderDetail, setSelectedOrderDetail] = useState<Order | null>(null);
   const [autoActivate, setAutoActivate] = useState(false);
   const [autoActivateLoading, setAutoActivateLoading] = useState(false);
+  const autoActivateRef = useRef(false);
+  const autoApproveTimersRef = useRef<Record<string, number>>({});
 
   // Create dialogs
   const [showCreateOrder, setShowCreateOrder] = useState(false);
