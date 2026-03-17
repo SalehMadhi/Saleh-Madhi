@@ -1082,16 +1082,7 @@ export default function AdminPage() {
                           </TableCell>
                           <TableCell>{order.amount != null ? `${order.amount} ر.س` : '-'}</TableCell>
                           <TableCell>
-                            {order.receipt_url ? (
-                              <button
-                                onClick={() => setReceiptViewUrl(order.receipt_url)}
-                                className="px-2 py-1 rounded bg-primary/10 text-primary text-xs font-display hover:bg-primary/20 transition-colors"
-                              >
-                                📎 عرض
-                              </button>
-                            ) : (
-                              <span className="text-xs text-muted-foreground">—</span>
-                            )}
+                            <span className="text-xs">{paymentMethodLabel(order.payment_method)}</span>
                           </TableCell>
                           <TableCell>{statusBadge(order.status)}</TableCell>
                           <TableCell className="text-xs whitespace-nowrap">{formatDate(order.created_at)}</TableCell>
