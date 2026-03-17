@@ -101,6 +101,8 @@ Deno.serve(async (req) => {
     const notificationUrl = `${supabaseUrl}/functions/v1/tamara-webhook`;
 
     // Create Tamara checkout session
+    console.log("[tamara-create-session] Using API URL:", TAMARA_URL);
+    console.log("[tamara-create-session] Token prefix:", TAMARA_TOKEN?.slice(0, 30) + "...");
     const tamaraRes = await fetch(`${TAMARA_URL}/checkout`, {
       method: "POST",
       headers: {
