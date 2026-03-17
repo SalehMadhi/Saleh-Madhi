@@ -365,6 +365,79 @@ Deno.serve(async (req) => {
         standings = results[2].response[0].league.standings[0];
       }
 
+      // Translate player/coach names using AI
+      const allNames = new Set<string>();
+      for (const ev of events) {
+        if (ev.player?.name) allNames.add(ev.player.name);
+        if (ev.assist?.name) allNames.add(ev.assist.name);
+      }
+      for (const lineup of lineups) {
+        if (lineup.coach?.name) allNames.add(lineup.coach.name);
+        for (const p of (lineup.startXI || [])) {
+          if (p.player?.name) allNames.add(p.player.name);
+        }
+        for (const p of (lineup.substitutes || [])) {
+          if (p.player?.name) allNames.add(p.player.name);
+        }
+      }
+      for (const row of standings) {
+        if (row.team?.name) allNames.add(row.team.name);
+      }
+
+      // Transliterate names to Arabic via AI
+      let nameMap: Record<string, string> = {};
+      const namesList = Array.from(allNames).filter(n => n && !/[\u0600-\u06FF]/.test(n));
+      if (namesList.length > 0) {
+        try {
+          const lovableKey = Deno.env.get("LOVABLE_API_KEY");
+          if (lovableKey) {
+            const aiRes = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "Authorization": `Bearer ${lovableKey}` },
+              body: JSON.stringify({
+                model: "google/gemini-2.5-flash-lite",
+                messages: [{
+                  role: "user",
+                  content: `Transliterate these football player/coach names to Arabic. Return ONLY valid JSON object mapping English name to Arabic transliteration. No explanation.\n\n${JSON.stringify(namesList)}`
+                }],
+              }),
+            });
+            if (aiRes.ok) {
+              const aiData = await aiRes.json();
+              const content = aiData.choices?.[0]?.message?.content || "";
+              const jsonMatch = content.match(/\{[\s\S]*\}/);
+              if (jsonMatch) {
+                nameMap = JSON.parse(jsonMatch[0]);
+              }
+            }
+          }
+        } catch (e) {
+          console.error("[football] AI transliteration error:", e);
+        }
+      }
+
+      // Apply translations
+      const tn = (name: string) => nameMap[name] || translateTeam(name) || name;
+
+      for (const ev of events) {
+        if (ev.player?.name) ev.player.name = tn(ev.player.name);
+        if (ev.assist?.name) ev.assist.name = tn(ev.assist.name);
+        if (ev.team?.name) ev.team.name = translateTeam(ev.team.name) || ev.team.name;
+      }
+      for (const lineup of lineups) {
+        if (lineup.coach?.name) lineup.coach.name = tn(lineup.coach.name);
+        if (lineup.team?.name) lineup.team.name = translateTeam(lineup.team.name) || lineup.team.name;
+        for (const p of (lineup.startXI || [])) {
+          if (p.player?.name) p.player.name = tn(p.player.name);
+        }
+        for (const p of (lineup.substitutes || [])) {
+          if (p.player?.name) p.player.name = tn(p.player.name);
+        }
+      }
+      for (const row of standings) {
+        if (row.team?.name) row.team.name = translateTeam(row.team.name) || tn(row.team.name);
+      }
+
       return new Response(JSON.stringify({ events, lineups, standings }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

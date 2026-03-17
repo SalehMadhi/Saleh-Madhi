@@ -46,22 +46,40 @@ function toRiyadhTime(dateStr: string): string {
   });
 }
 
+/** Get current Riyadh date, treating 1:00 AM as the day boundary */
+function getRiyadhToday(): Date {
+  // Get current time in Riyadh
+  const now = new Date();
+  const riyadhStr = now.toLocaleString("en-US", { timeZone: "Asia/Riyadh" });
+  const riyadhNow = new Date(riyadhStr);
+  // If before 1:00 AM Riyadh, consider it still "yesterday"
+  if (riyadhNow.getHours() < 1) {
+    riyadhNow.setDate(riyadhNow.getDate() - 1);
+  }
+  // Zero out time
+  riyadhNow.setHours(0, 0, 0, 0);
+  return riyadhNow;
+}
+
 function getDateOffset(offset: number): string {
-  const d = new Date();
+  const d = getRiyadhToday();
   d.setDate(d.getDate() + offset);
-  return d.toISOString().split("T")[0];
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
 function getDateLabel(offset: number): string {
   if (offset === 0) return "اليوم";
   if (offset === -1) return "أمس";
   if (offset === 1) return "غداً";
-  const d = new Date();
+  const d = getRiyadhToday();
   d.setDate(d.getDate() + offset);
   const weekday = d.toLocaleDateString("ar-SA", { weekday: "short", timeZone: "Asia/Riyadh" });
-  const day = d.getDate();
+  const dayNum = d.getDate();
   const month = d.toLocaleDateString("ar-SA", { month: "short", timeZone: "Asia/Riyadh" });
-  return `${weekday} ${day} ${month}`;
+  return `${weekday} ${dayNum} ${month}`;
 }
 
 const DATE_OFFSETS = [-3, -2, -1, 0, 1, 2, 3];
