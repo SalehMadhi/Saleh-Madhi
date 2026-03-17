@@ -99,7 +99,7 @@ const TEAM_NAMES: Record<string, string> = {
 };
 
 const ALLOWED_LEAGUES = new Set([
-  307, 308, 310, 233,
+  307, 308, 233,
   39, 40, 45, 48, 140, 135, 78, 61,
   2, 3, 848,
   94, 88, 144, 203, 253, 179,
