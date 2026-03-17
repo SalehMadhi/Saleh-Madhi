@@ -91,7 +91,7 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     tryRestoreSession().then((success) => {
-      console.log('[DEBUG] tryRestoreSession result:', success);
+      if (!success) {
       if (!success) {
         // Refresh failed, clear stale display data
         setCustomer(null);
