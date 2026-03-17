@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
       // ── Create order ──
       case "create_order": {
         const body = await req.json();
-        const { plan_id, customer_name, customer_phone, country_code } = body;
+        const { plan_id, customer_name, customer_phone, country_code, payment_method } = body;
 
         if (!plan_id || !customer_name || !customer_phone) {
           return new Response(
