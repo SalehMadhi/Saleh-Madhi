@@ -7,17 +7,27 @@ const corsHeaders = {
 
 const API_BASE = "https://www.thesportsdb.com/api/v1/json/123";
 
-// TheSportsDB league IDs mapped to Arabic names
-const LEAGUES = [
-  { id: "4480", name: "دوري أبطال أوروبا" },
-  { id: "4481", name: "الدوري الأوروبي" },
-  { id: "4328", name: "الدوري الإنجليزي" },
-  { id: "4335", name: "الدوري الإسباني" },
-  { id: "4332", name: "الدوري الإيطالي" },
-  { id: "4331", name: "الدوري الألماني" },
-  { id: "4334", name: "الدوري الفرنسي" },
-  { id: "4570", name: "دوري روشن السعودي" },
-];
+// Arabic names for known leagues
+const LEAGUE_NAMES: Record<string, string> = {
+  "4480": "دوري أبطال أوروبا",
+  "4481": "الدوري الأوروبي",
+  "4328": "الدوري الإنجليزي",
+  "4335": "الدوري الإسباني",
+  "4332": "الدوري الإيطالي",
+  "4331": "الدوري الألماني",
+  "4334": "الدوري الفرنسي",
+  "4570": "دوري روشن السعودي",
+  "4396": "الدوري الإنجليزي الأول",
+  "4397": "الدوري الإنجليزي الثاني",
+  "4482": "دوري المؤتمر الأوروبي",
+  "4344": "الدوري البرتغالي",
+  "4337": "الدوري الهولندي",
+  "4336": "الدوري البلجيكي",
+  "4338": "الدوري التركي",
+  "4339": "الدوري اليوناني",
+  "4346": "الدوري الاسكتلندي",
+  "4356": "الدوري الأسترالي",
+};
 
 function mapStatus(strStatus: string | null): { short: string; elapsed: number | null } {
   if (!strStatus) return { short: "NS", elapsed: null };
@@ -29,29 +39,29 @@ function mapStatus(strStatus: string | null): { short: string; elapsed: number |
   if (s.includes("penalties") || s === "pen") return { short: "PEN", elapsed: null };
   if (s.includes("postponed")) return { short: "PST", elapsed: null };
   if (s.includes("cancelled")) return { short: "CANC", elapsed: null };
-  // Live: try extract minute
   const m = s.match(/(\d+)/);
   if (m) return { short: s.includes("1h") ? "1H" : "2H", elapsed: parseInt(m[1]) };
   return { short: "NS", elapsed: null };
 }
 
-function transformEvent(event: any, arabicName: string): any {
+function transformEvent(event: any): any {
   const homeScore = event.intHomeScore != null && event.intHomeScore !== "" ? parseInt(event.intHomeScore) : null;
   const awayScore = event.intAwayScore != null && event.intAwayScore !== "" ? parseInt(event.intAwayScore) : null;
-  const status = mapStatus(event.strStatus);
+  const leagueId = event.idLeague || "0";
+  const arabicName = LEAGUE_NAMES[leagueId] || event.strLeague || "";
 
   return {
     fixture: {
       id: parseInt(event.idEvent) || 0,
       date: event.strTimestamp || `${event.dateEvent}T${event.strTime || "00:00:00"}+00:00`,
-      status,
+      status: mapStatus(event.strStatus),
       venue: event.strVenue ? { name: event.strVenue } : undefined,
     },
     league: {
-      id: parseInt(event.idLeague) || 0,
+      id: parseInt(leagueId),
       name: arabicName,
       logo: event.strLeagueBadge || "",
-      round: event.intRound ? `الجولة ${event.intRound}` : (event.strSeason || ""),
+      round: event.intRound ? `الجولة ${event.intRound}` : "",
     },
     teams: {
       home: {
@@ -69,22 +79,6 @@ function transformEvent(event: any, arabicName: string): any {
   };
 }
 
-async function fetchLeagueEvents(leagueId: string, date: string): Promise<any[]> {
-  try {
-    const url = `${API_BASE}/eventsday.php?d=${date}&l=${leagueId}`;
-    const res = await fetch(url);
-    if (!res.ok) {
-      console.error(`[football] Error fetching league ${leagueId}: ${res.status}`);
-      return [];
-    }
-    const data = await res.json();
-    return data.events || [];
-  } catch (e) {
-    console.error(`[football] Fetch error league ${leagueId}:`, e);
-    return [];
-  }
-}
-
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -99,7 +93,6 @@ Deno.serve(async (req) => {
     const url = new URL(req.url);
     const action = url.searchParams.get("action");
 
-    // Admin: save broadcast info
     if (req.method === "POST" && action === "save_broadcast") {
       const body = await req.json();
       const { fixture_id, league_id, broadcaster, broadcaster_logo, commentator, match_date } = body;
@@ -115,7 +108,6 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Admin: get broadcasts
     if (action === "get_broadcasts") {
       const date = url.searchParams.get("date") || new Date().toISOString().split("T")[0];
       const { data, error } = await supabase
@@ -128,27 +120,43 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Default: fetch matches
+    // Fetch matches for a date using generic Soccer filter
     const date = url.searchParams.get("date") || new Date().toISOString().split("T")[0];
     console.log(`[football] Fetching matches for date=${date}`);
 
-    // Fetch each league in parallel
-    const results = await Promise.all(
-      LEAGUES.map(async (league) => {
-        const events = await fetchLeagueEvents(league.id, date);
-        if (events.length === 0) return null;
-        const matches = events.map(e => transformEvent(e, league.name));
-        return {
-          leagueId: parseInt(league.id),
-          leagueName: league.name,
-          leagueLogo: events[0]?.strLeagueBadge || "",
-          round: matches[0]?.league?.round || "",
-          matches,
-        };
-      })
-    );
+    const apiUrl = `${API_BASE}/eventsday.php?d=${date}&s=Soccer`;
+    const res = await fetch(apiUrl);
+    
+    if (!res.ok) {
+      console.error(`[football] API error ${res.status}`);
+      return new Response(JSON.stringify({ groups: [], date }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
-    const groups = results.filter(Boolean);
+    const data2 = await res.json();
+    const events = data2.events || [];
+    console.log(`[football] Total events: ${events.length}`);
+
+    // Group by league
+    const groupMap = new Map<string, any>();
+    for (const event of events) {
+      const leagueId = event.idLeague || "0";
+      const transformed = transformEvent(event);
+
+      if (!groupMap.has(leagueId)) {
+        groupMap.set(leagueId, {
+          leagueId: parseInt(leagueId),
+          leagueName: transformed.league.name,
+          leagueLogo: event.strLeagueBadge || "",
+          round: transformed.league.round,
+          matches: [],
+        });
+      }
+      groupMap.get(leagueId).matches.push(transformed);
+    }
+
+    const groups = Array.from(groupMap.values());
     console.log(`[football] Final groups: ${groups.length}`);
 
     // Merge broadcast overrides
@@ -160,7 +168,7 @@ Deno.serve(async (req) => {
     const broadcastMap: Record<number, any> = {};
     (broadcasts || []).forEach((b: any) => { broadcastMap[b.fixture_id] = b; });
 
-    for (const group of groups as any[]) {
+    for (const group of groups) {
       for (const match of group.matches) {
         const bc = broadcastMap[match.fixture.id];
         if (bc) {
