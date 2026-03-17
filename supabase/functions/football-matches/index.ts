@@ -391,7 +391,7 @@ Deno.serve(async (req) => {
         try {
           const lovableKey = Deno.env.get("LOVABLE_API_KEY");
           if (lovableKey) {
-            const aiRes = await fetch("https://ai.lovable.dev/api/chat", {
+            const aiRes = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
               method: "POST",
               headers: { "Content-Type": "application/json", "Authorization": `Bearer ${lovableKey}` },
               body: JSON.stringify({
