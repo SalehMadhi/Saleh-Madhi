@@ -47,14 +47,73 @@ const CTAButton = ({
 /* ══════════════════════════════════════════
    COMPONENT 1: MatchPromo
    نص تسويقي أنيق داخل صفحة تفاصيل المباراة
-   يظهر بين شعارات الأندية والتابات
+   يتغير حسب الدوري أو حالة المباراة
    ══════════════════════════════════════════ */
-export function MatchPromo() {
+interface MatchPromoProps {
+  leagueId?: number;
+  homeTeam?: string;
+  awayTeam?: string;
+  status?: string;
+}
+
+const promoVariants: Record<string, { title: string; subtitle: string }> = {
+  // الدوري السعودي
+  'saudi': {
+    title: '🏟️ لا تفوّت أجواء الدوري السعودي بجودة <span class="text-primary">4K</span>',
+    subtitle: 'تابع فريقك المفضل مباشرة بدون تقطيع',
+  },
+  // دوري أبطال أوروبا
+  'ucl': {
+    title: '🌟 ليالي الأبطال تستحق جودة <span class="text-primary">4K</span>',
+    subtitle: 'كل مباريات دوري أبطال أوروبا على فليكس برو',
+  },
+  // الدوري الإنجليزي
+  'epl': {
+    title: '⚡ البريميرليغ بأعلى جودة <span class="text-primary">4K</span>',
+    subtitle: 'شاهد أقوى دوري في العالم بدون انقطاع',
+  },
+  // الدوري الإسباني
+  'laliga': {
+    title: '🔥 الليغا الإسبانية بجودة <span class="text-primary">4K</span> خرافية',
+    subtitle: 'إل كلاسيكو وكل المباريات الكبرى على فليكس برو',
+  },
+  // مباراة مباشرة
+  'live': {
+    title: '🔴 المباراة بدأت! شاهدها الآن بجودة <span class="text-primary">4K</span>',
+    subtitle: 'اشترك وتابع اللحظات الحاسمة بدون تأخير',
+  },
+  // افتراضي
+  'default': {
+    title: '📺 شاهد هذه المباراة بجودة <span class="text-primary">4K</span> بدون تقطيع',
+    subtitle: 'فليكس برو — أكثر من 14,000 قناة',
+  },
+};
+
+// Saudi league IDs in API-Football
+const SAUDI_LEAGUES = [307, 308, 309, 310, 311, 553];
+const UCL_LEAGUES = [2, 3, 848];
+const EPL_LEAGUES = [39];
+const LALIGA_LEAGUES = [140];
+
+function getPromoVariant(leagueId?: number, status?: string): { title: string; subtitle: string } {
+  if (status && ['1H', '2H', 'ET', 'P', 'HT'].includes(status)) return promoVariants['live'];
+  if (leagueId) {
+    if (SAUDI_LEAGUES.includes(leagueId)) return promoVariants['saudi'];
+    if (UCL_LEAGUES.includes(leagueId)) return promoVariants['ucl'];
+    if (EPL_LEAGUES.includes(leagueId)) return promoVariants['epl'];
+    if (LALIGA_LEAGUES.includes(leagueId)) return promoVariants['laliga'];
+  }
+  return promoVariants['default'];
+}
+
+export function MatchPromo({ leagueId, homeTeam, awayTeam, status }: MatchPromoProps) {
   const navigate = useNavigate();
   const { subscriptions } = useCustomer();
   const isSubscribed = subscriptions.length > 0;
 
   if (isSubscribed) return null;
+
+  const variant = getPromoVariant(leagueId, status);
 
   return (
     <div
@@ -75,11 +134,12 @@ export function MatchPromo() {
             background: 'radial-gradient(circle at center, hsl(var(--primary) / 0.08) 0%, transparent 70%)',
           }}
         />
-        <p className="relative font-display text-[12px] font-bold text-foreground leading-relaxed">
-          📺 شاهد هذه المباراة بجودة <span className="text-primary">4K</span> بدون تقطيع
-        </p>
+        <p
+          className="relative font-display text-[12px] font-bold text-foreground leading-relaxed"
+          dangerouslySetInnerHTML={{ __html: variant.title }}
+        />
         <p className="relative font-body text-[10px] text-muted-foreground mt-0.5">
-          فليكس برو — أكثر من 14,000 قناة • اشترك بـ <span className="font-bold text-primary">39 ر.س</span>
+          {variant.subtitle} • اشترك بـ <span className="font-bold text-primary">39 ر.س</span>
         </p>
       </div>
     </div>
