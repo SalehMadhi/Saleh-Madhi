@@ -1,6 +1,22 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { provisionOrder } from "../_shared/iptv-provision.ts";
 
+const IPTV_BASE = "https://neo4kpro.me/api/api.php";
+
+async function iptvCall(apiKey: string, params: Record<string, string>): Promise<any> {
+  const url = new URL(IPTV_BASE);
+  url.searchParams.set("api_key", apiKey);
+  Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, String(v)));
+  const res = await fetch(url.toString(), { signal: AbortSignal.timeout(20000) });
+  const text = await res.text();
+  let data: any;
+  try { data = JSON.parse(text); } catch { throw new Error(`IPTV bad JSON: ${text.slice(0, 100)}`); }
+  const result = Array.isArray(data) ? data[0] : data;
+  if (!result) throw new Error("IPTV empty response");
+  if (result.status === "false" || result.status === false) throw new Error(`IPTV: ${result.message || result.error}`);
+  return result;
+}
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
