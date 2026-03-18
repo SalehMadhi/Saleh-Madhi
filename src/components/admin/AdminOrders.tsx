@@ -195,19 +195,41 @@ export default function AdminOrders() {
   return (
     <div className="space-y-4">
       {/* Auto-approve toggle */}
-      <div className="flex items-center justify-between p-3 rounded-lg border border-border/30 bg-card/80">
-        <div className="flex items-center gap-3">
-          <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${autoApprove ? 'bg-emerald-500/10' : 'bg-muted/30'}`}>
-            <Activity className={`h-4 w-4 ${autoApprove ? 'text-emerald-500' : 'text-muted-foreground'}`} />
+      <div className="space-y-2">
+        <div className="flex items-center justify-between p-3 rounded-lg border border-border/30 bg-card/80">
+          <div className="flex items-center gap-3">
+            <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${autoApprove ? 'bg-emerald-500/10' : 'bg-muted/30'}`}>
+              <Activity className={`h-4 w-4 ${autoApprove ? 'text-emerald-500' : 'text-muted-foreground'}`} />
+            </div>
+            <div>
+              <p className="text-sm font-semibold">التفعيل التلقائي (سيرفر)</p>
+              <p className="text-xs text-muted-foreground">
+                {autoApprove ? 'يعمل 24/7 — كل دقيقة يفعّل الطلبات الجديدة تلقائياً' : 'الطلبات تنتظر المراجعة اليدوية'}
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="text-sm font-semibold">التفعيل التلقائي (سيرفر)</p>
-            <p className="text-xs text-muted-foreground">
-              {autoApprove ? 'يعمل 24/7 — كل دقيقة يفعّل الطلبات الجديدة تلقائياً' : 'الطلبات تنتظر المراجعة اليدوية'}
-            </p>
-          </div>
+          <Switch checked={autoApprove} onCheckedChange={handleToggleAutoApprove} disabled={autoApproveLoading} />
         </div>
-        <Switch checked={autoApprove} onCheckedChange={handleToggleAutoApprove} disabled={autoApproveLoading} />
+
+        {/* Per-method auto-approve toggles */}
+        {autoApprove && (
+          <div className="rounded-lg border border-border/20 bg-muted/5 p-3 space-y-2">
+            <p className="text-[11px] font-semibold text-muted-foreground mb-2">التفعيل التلقائي حسب وسيلة الدفع</p>
+            {[
+              { id: 'tamara', label: 'تمارا' },
+              { id: 'paypal', label: 'PayPal' },
+              { id: 'bank_transfer', label: 'تحويل بنكي' },
+            ].map(pm => (
+              <div key={pm.id} className="flex items-center justify-between py-1">
+                <span className="text-xs font-medium">{pm.label}</span>
+                <Switch
+                  checked={autoApproveMethods[pm.id] ?? false}
+                  onCheckedChange={(v) => handleToggleMethodAutoApprove(pm.id, v)}
+                />
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Filters & search */}
