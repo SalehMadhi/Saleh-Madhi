@@ -431,7 +431,9 @@ export default function MatchesPage() {
             ))}
 
             {/* EndOfPageCard — بعد آخر دورية */}
-            <EndOfPageCard />
+            {adSettings?.ads_enabled !== false && adSettings?.end_card_enabled !== false && (
+              <EndOfPageCard adSettings={adSettings} />
+            )}
           </>
         )}
       </main>
