@@ -204,6 +204,7 @@ export default function AdminPage() {
             {tab === 'alerts' && <AdminAlerts />}
             {tab === 'settings' && <AdminSettings />}
             {tab === 'matches' && <AdminMatches />}
+            {tab === 'twitter' && <AdminTwitter />}
           </Suspense>
         </main>
       </div>
