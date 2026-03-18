@@ -168,26 +168,27 @@ export default function AdminMatches() {
                     </div>
 
                     {/* Broadcast fields */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <BroadcasterSelect
+                        value={edit.broadcaster}
+                        logoValue={edit.broadcasterLogo}
+                        onSelect={(name, logo) => {
+                          setEdits(prev => ({
+                            ...prev,
+                            [match.fixture.id]: { ...prev[match.fixture.id], broadcaster: name, broadcasterLogo: logo },
+                          }));
+                        }}
+                      />
                       <div>
-                        <label className="text-[11px] text-muted-foreground mb-1 block">الناقل</label>
+                        <label className="text-[11px] text-muted-foreground mb-1 block">المعلق</label>
                         <Input
-                          value={edit.broadcaster}
-                          onChange={(e) => updateEdit(match.fixture.id, "broadcaster", e.target.value)}
-                          placeholder="مثال: SSC"
+                          value={edit.commentator}
+                          onChange={(e) => updateEdit(match.fixture.id, "commentator", e.target.value)}
+                          placeholder="مثال: عصام الشوالي"
                           className="h-8 text-xs"
                         />
                       </div>
-                      <div>
-                        <label className="text-[11px] text-muted-foreground mb-1 block">شعار الناقل (URL)</label>
-                        <Input
-                          value={edit.broadcasterLogo}
-                          onChange={(e) => updateEdit(match.fixture.id, "broadcasterLogo", e.target.value)}
-                          placeholder="https://..."
-                          className="h-8 text-xs"
-                          dir="ltr"
-                        />
-                      </div>
+                    </div>
                       <div>
                         <label className="text-[11px] text-muted-foreground mb-1 block">المعلق</label>
                         <Input
