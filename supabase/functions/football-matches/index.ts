@@ -252,30 +252,7 @@ Deno.serve(async (req) => {
     const url = new URL(req.url);
     const action = url.searchParams.get("action");
 
-    // Debug: lookup leagues by country
-    if (action === "lookup_leagues") {
-      const country = url.searchParams.get("country");
-      const search = url.searchParams.get("search");
-      const apiKey = Deno.env.get("FOOTBALL_API_KEY");
-      let apiUrl = `${API_BASE}/leagues`;
-      if (country) apiUrl += `?country=${encodeURIComponent(country)}`;
-      else if (search) apiUrl += `?search=${encodeURIComponent(search)}`;
-      const res = await fetch(apiUrl, {
-        headers: { "x-apisports-key": apiKey! },
-      });
-      const data = await res.json();
-      // Return only id + name for brevity
-      const summary = (data.response || []).map((r: any) => ({
-        id: r.league?.id,
-        name: r.league?.name,
-        type: r.league?.type,
-        country: r.country?.name,
-        currentSeason: r.seasons?.find((s: any) => s.current)?.year,
-      }));
-      return new Response(JSON.stringify({ results: summary }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+
 
     // Admin broadcast save
     if (req.method === "POST" && action === "save_broadcast") {
