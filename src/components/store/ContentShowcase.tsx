@@ -208,7 +208,7 @@ const ContentShowcase: React.FC = () => {
             return;
           }
 
-          const selectedCats = shuffle(cats).slice(0, 5);
+          const selectedCats = shuffle(cats).slice(0, section.key === 'live' ? 8 : 6);
 
           const streamGroups = await Promise.all(
             selectedCats.map((c: any) =>
@@ -220,11 +220,13 @@ const ContentShowcase: React.FC = () => {
           for (const group of streamGroups) {
             const arr = Array.isArray(group) ? group : [];
             const withImg = arr.filter((s: any) => s.stream_icon || s.cover);
-            const picked = shuffle(withImg.length > 0 ? withImg : arr).slice(0, 10);
+            const picked = section.key === 'live'
+              ? (withImg.length > 0 ? withImg : arr).slice(0, 15)
+              : shuffle(withImg.length > 0 ? withImg : arr).slice(0, 12);
             allStreams.push(...picked);
           }
 
-          results[section.key] = shuffle(allStreams).slice(0, 50);
+          results[section.key] = allStreams.slice(0, 60);
           totalSuccess++;
           console.log(`[ContentShowcase] ${section.key} items loaded: ${results[section.key].length}`);
         } catch (err) {
