@@ -197,58 +197,25 @@ export default function AdminPage() {
           </Suspense>
         </main>
 
-        {/* Backdrop for more menu */}
-        {moreOpen && (
-          <div className="md:hidden fixed inset-0 z-[60] bg-background/50" onClick={() => setMoreOpen(false)} />
-        )}
-
         {/* Mobile Bottom Tab Bar */}
         <nav className="md:hidden fixed bottom-0 inset-x-0 z-[70] bg-card border-t border-border/50">
-          {/* More menu popup */}
-          {moreOpen && (
-            <div className="absolute bottom-full left-2 right-2 mb-1 bg-card border border-border/50 rounded-xl shadow-2xl overflow-hidden">
-              {moreTabs.map(t => (
-                <button
-                  key={t.id}
-                  onClick={() => { setTab(t.id); setMoreOpen(false); }}
-                  className={`w-full flex items-center gap-3 px-4 py-3 text-sm transition-all ${
-                    tab === t.id ? 'bg-primary/10 text-primary font-semibold' : 'text-muted-foreground hover:bg-muted/50'
-                  }`}
-                >
-                  <t.icon className="h-4 w-4" />
-                  {t.label}
-                </button>
-              ))}
-            </div>
-          )}
-
           <div className="flex items-stretch pb-[env(safe-area-inset-bottom)]">
             {MOBILE_BOTTOM_TABS.map(tabId => {
               const t = tabs.find(x => x.id === tabId)!;
-              const isActive = tab === tabId && !moreOpen;
+              const isActive = tab === tabId;
               return (
                 <button
                   key={t.id}
-                  onClick={() => { setTab(t.id); setMoreOpen(false); }}
+                  onClick={() => setTab(t.id)}
                   className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 transition-colors ${
                     isActive ? 'text-primary' : 'text-muted-foreground'
                   }`}
                 >
                   <t.icon className="h-5 w-5" />
-                  <span className="text-[10px] font-medium">{t.shortLabel}</span>
+                  <span className="text-[10px] font-medium leading-tight">{t.shortLabel}</span>
                 </button>
               );
             })}
-            {/* More button */}
-            <button
-              onClick={() => setMoreOpen(!moreOpen)}
-              className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 transition-colors ${
-                moreOpen || (!MOBILE_BOTTOM_TABS.includes(tab)) ? 'text-primary' : 'text-muted-foreground'
-              }`}
-            >
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><circle cx="4" cy="10" r="2"/><circle cx="10" cy="10" r="2"/><circle cx="16" cy="10" r="2"/></svg>
-              <span className="text-[10px] font-medium">المزيد</span>
-            </button>
           </div>
         </nav>
       </div>
