@@ -91,10 +91,11 @@ const sortByPopularity = (items: any[]): any[] => {
 
 // ── Poster row (static, horizontally scrollable) ──
 
-const PosterMarquee: React.FC<{ items: any[]; reverse?: boolean }> = ({ items }) => {
+const PosterMarquee: React.FC<{ items: any[]; reverse?: boolean; sortFn?: (items: any[]) => any[] }> = ({ items, sortFn }) => {
   if (!items.length) return null;
 
-  const visibleItems = shuffle(items).slice(0, 60);
+  const sortedItems = sortFn ? sortFn(items) : shuffle(items);
+  const visibleItems = sortedItems.slice(0, 60);
 
   return (
     <div className="overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
