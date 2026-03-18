@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    if (event_type === "order_approved") {
+    if (event_type === "order_approved" || order_status === "approved") {
       console.log("[tamara-webhook] Authorising order:", tamara_order_id);
       const authoriseRes = await fetch(`${TAMARA_URL}/orders/${tamara_order_id}/authorise`, {
         method: "POST",
