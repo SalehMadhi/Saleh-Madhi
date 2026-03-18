@@ -328,6 +328,7 @@ export default function MyAccountContent() {
         <nav className="flex-1 overflow-y-auto py-2">
           {[
             { icon: "📦", label: "الشاشة الرئيسية", path: "/" },
+            { icon: "📺", label: "المشغّل", path: "/player" },
             { icon: "🎁", label: "تجربة مجانية", path: "/free-trial" },
             { icon: "🚀", label: "اختبار السرعة", path: "/speed" },
             { icon: "📺", label: "القنوات", path: "/channels" },
