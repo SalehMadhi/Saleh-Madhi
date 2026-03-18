@@ -139,8 +139,6 @@ export default function AdminPage() {
     );
   }
 
-  // Extra tabs not in bottom bar
-  const moreTabs = tabs.filter(t => !MOBILE_BOTTOM_TABS.includes(t.id));
 
   return (
     <div className="min-h-screen bg-background text-foreground flex" dir="rtl">
