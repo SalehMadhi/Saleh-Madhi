@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { X, Loader2 } from 'lucide-react';
+import { MatchPromo } from '@/components/matches/MatchesUpsell';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -431,6 +432,9 @@ export default function MatchDetailsModal({ match, onClose }: Props) {
             </div>
           </div>
         </div>
+
+        {/* Promo Banner */}
+        <MatchPromo />
 
         {/* Tabs */}
         <div className="flex border-b border-border/30 px-3">

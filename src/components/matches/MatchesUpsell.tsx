@@ -45,11 +45,11 @@ const CTAButton = ({
 );
 
 /* ══════════════════════════════════════════
-   COMPONENT 1: WatchBadge
-   شارة صغيرة "📺 4K" بجانب كل مباراة
-   يظهر فقط لغير المشتركين
+   COMPONENT 1: MatchPromo
+   نص تسويقي أنيق داخل صفحة تفاصيل المباراة
+   يظهر بين شعارات الأندية والتابات
    ══════════════════════════════════════════ */
-export function WatchBadge() {
+export function MatchPromo() {
   const navigate = useNavigate();
   const { subscriptions } = useCustomer();
   const isSubscribed = subscriptions.length > 0;
@@ -59,15 +59,29 @@ export function WatchBadge() {
   return (
     <div
       onClick={() => navigate('/pricing')}
-      title="شاهد بجودة 4K على فليكس برو"
-      className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 cursor-pointer transition-all duration-200 shrink-0 hover:bg-primary/15 hover:border-primary/40"
-      style={{
-        background: 'hsl(var(--primary) / 0.1)',
-        border: '1px solid hsl(var(--primary) / 0.2)',
-      }}
+      className="mx-4 -mt-1 mb-1 cursor-pointer group"
     >
-      <span className="text-[11px]">📺</span>
-      <span className="text-[11px] font-bold text-primary">4K</span>
+      <div
+        className="relative overflow-hidden rounded-xl px-4 py-3 text-center transition-all duration-300 group-hover:scale-[1.01]"
+        style={{
+          background: 'linear-gradient(135deg, hsl(var(--primary) / 0.08) 0%, hsl(var(--accent) / 0.12) 100%)',
+          border: '1px solid hsl(var(--primary) / 0.15)',
+        }}
+      >
+        {/* Decorative glow */}
+        <div
+          className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+          style={{
+            background: 'radial-gradient(circle at center, hsl(var(--primary) / 0.08) 0%, transparent 70%)',
+          }}
+        />
+        <p className="relative font-display text-[12px] font-bold text-foreground leading-relaxed">
+          📺 شاهد هذه المباراة بجودة <span className="text-primary">4K</span> بدون تقطيع
+        </p>
+        <p className="relative font-body text-[10px] text-muted-foreground mt-0.5">
+          فليكس برو — أكثر من 14,000 قناة • اشترك من <span className="font-bold text-primary">39 ر.س</span>
+        </p>
+      </div>
     </div>
   );
 }
