@@ -105,7 +105,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    if (event_type === "order_declined" || event_type === "order_expired") {
+    if (event_type === "order_declined" || event_type === "order_expired" || order_status === "declined" || order_status === "expired") {
       console.log(`[tamara-webhook] Deleting awaiting_payment order: ${order.id} (${event_type})`);
       await supabase.from("orders").delete().eq("id", order.id);
     }
