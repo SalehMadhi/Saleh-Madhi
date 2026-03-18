@@ -4,7 +4,7 @@
  * Independent from the main subscription system.
  */
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import VideoPlayer from '@/components/VideoPlayer';
 import { supabase } from '@/integrations/supabase/client';
 import { Loader2, Search, ArrowRight, LogOut, Tv, Film, Clapperboard, ChevronDown } from 'lucide-react';
@@ -204,10 +204,18 @@ export default function PlayerPage() {
 
   const [activeStream, setActiveStream] = useState<{ url: string; title: string } | null>(null);
 
-  // ── Load saved credentials on mount ──
+  // ── Load from URL params or saved credentials on mount ──
+  const [searchParams] = useSearchParams();
   useEffect(() => {
-    const saved = loadCredentials();
-    if (saved) verifyAndLoad(saved);
+    const server = searchParams.get('server');
+    const username = searchParams.get('username');
+    const password = searchParams.get('password');
+    if (server && username && password) {
+      verifyAndLoad({ server, username, password });
+    } else {
+      const saved = loadCredentials();
+      if (saved) verifyAndLoad(saved);
+    }
   }, []);
 
   // ── Verify & load ──
