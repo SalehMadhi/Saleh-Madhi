@@ -119,10 +119,10 @@ const TRUST_BADGES: TrustBadge[] = [
 
 function StatItem({ value, label }: Stat) {
   return (
-    <div className="text-center">
-      <div className="font-display text-2xl md:text-3xl font-black text-foreground">{value}</div>
-      <div className="font-body text-xs text-muted-foreground mt-0.5">{label}</div>
-    </div>
+    <>
+      <span className="font-display text-xs font-bold text-primary">{value}</span>
+      <span className="font-body text-[10px] text-muted-foreground">{label}</span>
+    </>
   );
 }
 
