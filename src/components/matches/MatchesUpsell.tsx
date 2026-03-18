@@ -118,7 +118,7 @@ export function LeagueBanner() {
             فليكس برو — أكثر من 14,000 قناة بدعم عربي 100%
           </p>
           <p className="font-display text-[12px] text-primary font-bold mt-1">
-            اشترك من 39 ر.س
+            اشترك بـ 39 ر.س
           </p>
         </div>
 
