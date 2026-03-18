@@ -63,7 +63,7 @@ export default function BroadcasterSelect({ value, logoValue, onSelect }: Broadc
     setUploading(true);
     try {
       const ext = file.name.split('.').pop() || 'png';
-      const fileName = `${broadcasterName.replace(/\s+/g, '-').toLowerCase()}-${Date.now()}.${ext}`;
+      const fileName = `broadcaster-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
       const { error: uploadErr } = await supabase.storage
         .from('broadcaster-logos')
