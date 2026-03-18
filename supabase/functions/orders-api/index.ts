@@ -317,6 +317,7 @@ Deno.serve(async (req) => {
           .from("orders")
           .select("id, order_number, product_name, amount, duration_months, status, created_at, plan_id, subscription_id, customer_name")
           .eq("customer_phone", normalizedPhone)
+          .neq("status", "awaiting_payment")
           .order("created_at", { ascending: false });
 
         if (ordersErr) throw ordersErr;
