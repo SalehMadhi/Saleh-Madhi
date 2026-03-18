@@ -396,13 +396,32 @@ export default function MatchesPage() {
           <>
             {/* MatchCountdown — أقرب مباراة قادمة */}
             {(adSettings?.ads_enabled !== false && adSettings?.countdown_enabled !== false) && (() => {
-              const nextMatch = groups.flatMap(g => g.matches)
-                .filter(m => ["NS", "TBD", ""].includes(m.fixture.status.short))
-                .sort((a, b) => new Date(a.fixture.date).getTime() - new Date(b.fixture.date).getTime())[0];
+              const allUpcoming = groups.flatMap(g => g.matches)
+                .filter(m => ["NS", "TBD", ""].includes(m.fixture.status.short));
+              
+              // If admin selected a specific match, use it; otherwise auto-detect nearest within 2h
+              const countdownFixtureId = (adSettings as any)?.countdown_fixture_id;
+              let nextMatch = countdownFixtureId
+                ? allUpcoming.find(m => m.fixture.id === countdownFixtureId)
+                : null;
+              
+              if (!nextMatch) {
+                // Auto mode: nearest match within 2 hours
+                const sorted = allUpcoming.sort((a, b) => new Date(a.fixture.date).getTime() - new Date(b.fixture.date).getTime());
+                const autoMatch = sorted[0];
+                if (autoMatch && !countdownFixtureId) {
+                  const diffMs = new Date(autoMatch.fixture.date).getTime() - Date.now();
+                  if (diffMs > 0 && diffMs <= 2 * 60 * 60 * 1000) {
+                    nextMatch = autoMatch;
+                  }
+                }
+              }
+              
               if (!nextMatch) return null;
               const matchDate = new Date(nextMatch.fixture.date);
               const diffMs = matchDate.getTime() - Date.now();
-              if (diffMs > 2 * 60 * 60 * 1000 || diffMs <= 0) return null;
+              if (diffMs <= 0) return null;
+              
               const riyadhTime = matchDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Riyadh' });
               return (
                 <MatchCountdown

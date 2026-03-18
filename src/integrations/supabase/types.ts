@@ -45,18 +45,21 @@ export type Database = {
         Row: {
           auto_activate: boolean
           auto_approve: boolean
+          auto_approve_methods: Json | null
           id: number
           updated_at: string
         }
         Insert: {
           auto_activate?: boolean
           auto_approve?: boolean
+          auto_approve_methods?: Json | null
           id?: number
           updated_at?: string
         }
         Update: {
           auto_activate?: boolean
           auto_approve?: boolean
+          auto_approve_methods?: Json | null
           id?: number
           updated_at?: string
         }
@@ -253,6 +256,8 @@ export type Database = {
           ads_enabled: boolean
           countdown_cta_text: string
           countdown_enabled: boolean
+          countdown_fixture_id: number | null
+          countdown_match_label: string | null
           cta_link: string
           cta_text: string
           end_card_cta: string
@@ -271,6 +276,8 @@ export type Database = {
           ads_enabled?: boolean
           countdown_cta_text?: string
           countdown_enabled?: boolean
+          countdown_fixture_id?: number | null
+          countdown_match_label?: string | null
           cta_link?: string
           cta_text?: string
           end_card_cta?: string
@@ -289,6 +296,8 @@ export type Database = {
           ads_enabled?: boolean
           countdown_cta_text?: string
           countdown_enabled?: boolean
+          countdown_fixture_id?: number | null
+          countdown_match_label?: string | null
           cta_link?: string
           cta_text?: string
           end_card_cta?: string

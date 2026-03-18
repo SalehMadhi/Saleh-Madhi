@@ -5,8 +5,11 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
-import { Loader2, Save, Megaphone, Eye, EyeOff, Timer, LayoutList, CreditCard } from 'lucide-react';
+import { Loader2, Save, Megaphone, Eye, Timer, LayoutList, CreditCard, Target } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+const ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
 interface AdSettings {
   ads_enabled: boolean;
@@ -23,6 +26,14 @@ interface AdSettings {
   end_card_cta: string;
   ticker_promo_text: string;
   price_display: string;
+  countdown_fixture_id: number | null;
+  countdown_match_label: string | null;
+}
+
+interface MatchOption {
+  fixtureId: number;
+  label: string;
+  time: string;
 }
 
 const PROMO_TITLE_OPTIONS = [
@@ -88,9 +99,12 @@ export default function AdminMatchAds() {
   const [settings, setSettings] = useState<AdSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [matchOptions, setMatchOptions] = useState<MatchOption[]>([]);
+  const [loadingMatches, setLoadingMatches] = useState(false);
 
   useEffect(() => {
     loadSettings();
+    loadTodayMatches();
   }, []);
 
   const loadSettings = async () => {
@@ -110,13 +124,45 @@ export default function AdminMatchAds() {
     }
   };
 
+  const loadTodayMatches = async () => {
+    setLoadingMatches(true);
+    try {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/football-matches`, {
+        headers: { apikey: ANON_KEY },
+      });
+      const data = await res.json();
+      if (data.groups) {
+        const options: MatchOption[] = [];
+        for (const group of data.groups) {
+          for (const match of group.matches) {
+            if (['NS', 'TBD', ''].includes(match.fixture.status.short)) {
+              const time = new Date(match.fixture.date).toLocaleTimeString('ar-SA', {
+                hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Riyadh', hour12: false,
+              });
+              options.push({
+                fixtureId: match.fixture.id,
+                label: `${match.teams.home.name} vs ${match.teams.away.name}`,
+                time,
+              });
+            }
+          }
+        }
+        setMatchOptions(options);
+      }
+    } catch {
+      console.error('Failed to load matches for countdown selector');
+    } finally {
+      setLoadingMatches(false);
+    }
+  };
+
   const handleSave = async () => {
     if (!settings) return;
     setSaving(true);
     try {
       const { error } = await supabase
         .from('match_ad_settings')
-        .update({ ...settings, updated_at: new Date().toISOString() })
+        .update({ ...settings, updated_at: new Date().toISOString() } as any)
         .eq('id', 1);
       if (error) throw error;
       toast.success('تم حفظ إعدادات الإعلانات ✅');
@@ -167,11 +213,71 @@ export default function AdminMatchAds() {
               </CardTitle>
             </CardHeader>
             <CardContent className="px-4 pb-4 space-y-3">
-              <ToggleRow label="العداد التنازلي" desc="يظهر عند اقتراب موعد مباراة" icon={<Timer className="h-4 w-4" />} checked={settings.countdown_enabled} onChange={v => update('countdown_enabled', v)} />
+              <ToggleRow label="العداد التنازلي" desc="عداد تنازلي لمباراة مختارة" icon={<Timer className="h-4 w-4" />} checked={settings.countdown_enabled} onChange={v => update('countdown_enabled', v)} />
               <ToggleRow label="شريط الدوريات" desc="يظهر بين كل 3 دوريات" icon={<LayoutList className="h-4 w-4" />} checked={settings.league_banner_enabled} onChange={v => update('league_banner_enabled', v)} />
               <ToggleRow label="بطاقة نهاية الصفحة" desc="تظهر بعد آخر دوري" icon={<CreditCard className="h-4 w-4" />} checked={settings.end_card_enabled} onChange={v => update('end_card_enabled', v)} />
             </CardContent>
           </Card>
+
+          {/* Countdown match selector */}
+          {settings.countdown_enabled && (
+            <Card>
+              <CardHeader className="py-3 px-4">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <Target className="h-4 w-4" /> اختيار مباراة العداد التنازلي
+                </CardTitle>
+                <p className="text-[10px] text-muted-foreground mt-1">
+                  اختر المباراة التي تريد عرض العداد التنازلي لها (بغض النظر عن الوقت المتبقي)
+                </p>
+              </CardHeader>
+              <CardContent className="px-4 pb-4 space-y-3">
+                {loadingMatches ? (
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Loader2 className="h-3 w-3 animate-spin" /> جاري تحميل المباريات...
+                  </div>
+                ) : matchOptions.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">لا توجد مباريات قادمة اليوم</p>
+                ) : (
+                  <>
+                    <Select
+                      value={settings.countdown_fixture_id ? String(settings.countdown_fixture_id) : 'auto'}
+                      onValueChange={(v) => {
+                        if (v === 'auto') {
+                          update('countdown_fixture_id', null);
+                          update('countdown_match_label', null);
+                        } else {
+                          const id = parseInt(v);
+                          const match = matchOptions.find(m => m.fixtureId === id);
+                          update('countdown_fixture_id', id);
+                          update('countdown_match_label', match?.label || null);
+                        }
+                      }}
+                    >
+                      <SelectTrigger className="h-9 text-xs">
+                        <SelectValue placeholder="اختر مباراة" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="auto" className="text-xs">
+                          🔄 تلقائي (أقرب مباراة خلال ساعتين)
+                        </SelectItem>
+                        {matchOptions.map(m => (
+                          <SelectItem key={m.fixtureId} value={String(m.fixtureId)} className="text-xs">
+                            {m.label} — {m.time}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {settings.countdown_fixture_id && (
+                      <div className="text-[10px] text-primary bg-primary/5 rounded-lg px-3 py-2">
+                        ✅ المباراة المختارة: {settings.countdown_match_label || 'غير معروف'}
+                      </div>
+                    )}
+                  </>
+                )}
+                <SelectField label="نص زر العداد" value={settings.countdown_cta_text} options={CTA_OPTIONS} onChange={v => update('countdown_cta_text', v)} />
+              </CardContent>
+            </Card>
+          )}
 
           {/* Text customization */}
           <Card>
@@ -186,20 +292,6 @@ export default function AdminMatchAds() {
               <SelectField label="السعر المعروض" value={settings.price_display} options={PRICE_OPTIONS} onChange={v => update('price_display', v)} />
             </CardContent>
           </Card>
-
-          {/* Countdown settings */}
-          {settings.countdown_enabled && (
-            <Card>
-              <CardHeader className="py-3 px-4">
-                <CardTitle className="text-sm flex items-center gap-2">
-                  <Timer className="h-4 w-4" /> العداد التنازلي
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="px-4 pb-4 space-y-4">
-                <SelectField label="نص زر العداد" value={settings.countdown_cta_text} options={CTA_OPTIONS} onChange={v => update('countdown_cta_text', v)} />
-              </CardContent>
-            </Card>
-          )}
 
           {/* End card settings */}
           {settings.end_card_enabled && (
@@ -255,7 +347,6 @@ function ToggleRow({ label, desc, icon, checked, onChange }: { label: string; de
 }
 
 function SelectField({ label, value, options, labels, onChange }: { label: string; value: string; options: string[]; labels?: string[]; onChange: (v: string) => void }) {
-  // If current value not in options, add it
   const allOptions = options.includes(value) ? options : [value, ...options];
   const allLabels = labels ? (options.includes(value) ? labels : [value, ...labels]) : undefined;
 
