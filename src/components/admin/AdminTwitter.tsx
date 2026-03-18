@@ -417,7 +417,7 @@ export default function AdminTwitter() {
       {/* Header */}
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 rounded-xl bg-[#1d9bf0]/10 flex items-center justify-center">
-          <Twitter className="h-5 w-5 text-[#1d9bf0]" />
+          <span className="text-[#1d9bf0] text-lg font-bold">𝕏</span>
         </div>
         <div>
           <h1 className="text-xl font-bold text-foreground">إدارة X / تويتر</h1>
