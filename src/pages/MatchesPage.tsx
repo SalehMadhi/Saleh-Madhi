@@ -374,7 +374,7 @@ export default function MatchesPage() {
 
         {lastUpdated && (
           <div className="max-w-2xl mx-auto">
-            <RotatingTicker lastUpdated={lastUpdated} onCycleBack={handleTickerCycle} />
+            <RotatingTicker lastUpdated={lastUpdated} onCycleBack={handleTickerCycle} promoText={adSettings?.ticker_promo_text} />
           </div>
         )}
       </header>
