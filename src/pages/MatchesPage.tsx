@@ -4,9 +4,27 @@ import { Loader2, RefreshCw, ArrowRight, Trophy, ChevronDown } from 'lucide-reac
 import logoIcon from '@/assets/logo-icon-transparent.png';
 import MatchDetailsModal, { type MatchForModal } from '@/components/matches/MatchDetailsModal';
 import { LeagueBanner, MatchCountdown, EndOfPageCard } from '@/components/matches/MatchesUpsell';
+import { supabase } from '@/integrations/supabase/client';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+export interface AdSettings {
+  ads_enabled: boolean;
+  countdown_enabled: boolean;
+  league_banner_enabled: boolean;
+  end_card_enabled: boolean;
+  promo_title: string;
+  promo_subtitle: string;
+  cta_text: string;
+  cta_link: string;
+  countdown_cta_text: string;
+  end_card_title: string;
+  end_card_subtitle: string;
+  end_card_cta: string;
+  ticker_promo_text: string;
+  price_display: string;
+}
 
 interface Team {
   id: number;
