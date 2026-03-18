@@ -3,8 +3,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
-import { Loader2, Save, Trophy, RefreshCw } from 'lucide-react';
+import { Loader2, Save, Trophy, RefreshCw, Megaphone } from 'lucide-react';
 import BroadcasterSelect from './BroadcasterSelect';
+import AdminMatchAds from './AdminMatchAds';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -39,7 +40,10 @@ function toRiyadhTime(dateStr: string): string {
   });
 }
 
+type SubTab = 'broadcasts' | 'ads';
+
 export default function AdminMatches() {
+  const [subTab, setSubTab] = useState<SubTab>('broadcasts');
   const [groups, setGroups] = useState<LeagueGroup[]>([]);
   const [loading, setLoading] = useState(true);
   const [edits, setEdits] = useState<Record<number, BroadcastEdit>>({});
@@ -54,7 +58,6 @@ export default function AdminMatches() {
       const data = await res.json();
       if (data.groups) {
         setGroups(data.groups);
-        // Initialize edits from existing data
         const initialEdits: Record<number, BroadcastEdit> = {};
         for (const group of data.groups) {
           for (const match of group.matches) {
@@ -115,98 +118,115 @@ export default function AdminMatches() {
     }));
   };
 
-  if (loading) {
-    return (
-      <div className="flex justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Trophy className="h-5 w-5 text-primary" />
-          <h2 className="font-bold text-lg">مباريات اليوم — الناقل والمعلق</h2>
-        </div>
-        <Button variant="outline" size="sm" onClick={loadMatches}>
-          <RefreshCw className="h-4 w-4 ml-2" /> تحديث
-        </Button>
+    <div className="space-y-4">
+      {/* Sub-tabs */}
+      <div className="flex items-center gap-2 border-b border-border/50 pb-2">
+        <button
+          onClick={() => setSubTab('broadcasts')}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold transition-all ${
+            subTab === 'broadcasts' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted/50'
+          }`}
+        >
+          <Trophy className="h-4 w-4" />
+          الناقل والمعلق
+        </button>
+        <button
+          onClick={() => setSubTab('ads')}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold transition-all ${
+            subTab === 'ads' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted/50'
+          }`}
+        >
+          <Megaphone className="h-4 w-4" />
+          الإعلانات
+        </button>
       </div>
 
-      {groups.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center">
-            <Trophy className="h-12 w-12 mx-auto text-muted-foreground/30 mb-3" />
-            <p className="text-muted-foreground">لا توجد مباريات اليوم</p>
-          </CardContent>
-        </Card>
+      {subTab === 'ads' ? (
+        <AdminMatchAds />
       ) : (
-        groups.map((group) => (
-          <Card key={group.leagueId} className="overflow-hidden">
-            <CardHeader className="py-3 px-4 bg-primary/5 border-b border-border/30">
-              <div className="flex items-center gap-3">
-                <img src={group.leagueLogo} alt="" className="w-6 h-6 object-contain" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
-                <CardTitle className="text-sm">{group.leagueName}</CardTitle>
-                <span className="text-[11px] text-muted-foreground mr-auto">{group.round}</span>
-              </div>
-            </CardHeader>
-            <CardContent className="p-0 divide-y divide-border/30">
-              {group.matches.map((match) => {
-                const edit = edits[match.fixture.id] || { broadcaster: "", broadcasterLogo: "", commentator: "" };
-                return (
-                  <div key={match.fixture.id} className="p-3 space-y-2">
-                    {/* Match info */}
-                    <div className="flex items-center gap-2 text-sm">
-                      <img src={match.teams.home.logo} alt="" className="w-5 h-5" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
-                      <span className="font-semibold">{match.teams.home.name}</span>
-                      <span className="text-muted-foreground mx-1">vs</span>
-                      <img src={match.teams.away.logo} alt="" className="w-5 h-5" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
-                      <span className="font-semibold">{match.teams.away.name}</span>
-                      <span className="text-primary text-xs mr-auto font-mono">{toRiyadhTime(match.fixture.date)}</span>
-                    </div>
+        <>
+          <div className="flex items-center justify-between">
+            <h2 className="font-bold text-sm">مباريات اليوم</h2>
+            <Button variant="outline" size="sm" onClick={loadMatches} className="h-8 text-xs gap-1">
+              <RefreshCw className="h-3.5 w-3.5" /> تحديث
+            </Button>
+          </div>
 
-                    {/* Broadcast fields */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <BroadcasterSelect
-                        value={edit.broadcaster}
-                        logoValue={edit.broadcasterLogo}
-                        onSelect={(name, logo) => {
-                          setEdits(prev => ({
-                            ...prev,
-                            [match.fixture.id]: { ...prev[match.fixture.id], broadcaster: name, broadcasterLogo: logo },
-                          }));
-                        }}
-                      />
-                      <div>
-                        <label className="text-[11px] text-muted-foreground mb-1 block">المعلق</label>
-                        <Input
-                          value={edit.commentator}
-                          onChange={(e) => updateEdit(match.fixture.id, "commentator", e.target.value)}
-                          placeholder="مثال: عصام الشوالي"
-                          className="h-8 text-xs"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex justify-end">
-                      <Button
-                        size="sm"
-                        onClick={() => handleSave(match)}
-                        disabled={saving === match.fixture.id}
-                        className="h-7 text-xs gap-1"
-                      >
-                        {saving === match.fixture.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
-                        حفظ
-                      </Button>
-                    </div>
+          {loading ? (
+            <div className="flex justify-center py-16">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : groups.length === 0 ? (
+            <Card>
+              <CardContent className="py-12 text-center">
+                <Trophy className="h-12 w-12 mx-auto text-muted-foreground/30 mb-3" />
+                <p className="text-muted-foreground">لا توجد مباريات اليوم</p>
+              </CardContent>
+            </Card>
+          ) : (
+            groups.map((group) => (
+              <Card key={group.leagueId} className="overflow-hidden">
+                <CardHeader className="py-2.5 px-3 bg-primary/5 border-b border-border/30">
+                  <div className="flex items-center gap-2">
+                    <img src={group.leagueLogo} alt="" className="w-5 h-5 object-contain" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
+                    <CardTitle className="text-xs">{group.leagueName}</CardTitle>
+                    <span className="text-[10px] text-muted-foreground mr-auto">{group.round}</span>
                   </div>
-                );
-              })}
-            </CardContent>
-          </Card>
-        ))
+                </CardHeader>
+                <CardContent className="p-0 divide-y divide-border/30">
+                  {group.matches.map((match) => {
+                    const edit = edits[match.fixture.id] || { broadcaster: "", broadcasterLogo: "", commentator: "" };
+                    return (
+                      <div key={match.fixture.id} className="p-2.5 space-y-2">
+                        <div className="flex items-center gap-1.5 text-xs">
+                          <img src={match.teams.home.logo} alt="" className="w-4 h-4" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
+                          <span className="font-semibold truncate">{match.teams.home.name}</span>
+                          <span className="text-muted-foreground mx-0.5">vs</span>
+                          <img src={match.teams.away.logo} alt="" className="w-4 h-4" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
+                          <span className="font-semibold truncate">{match.teams.away.name}</span>
+                          <span className="text-primary text-[10px] mr-auto font-mono">{toRiyadhTime(match.fixture.date)}</span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <BroadcasterSelect
+                            value={edit.broadcaster}
+                            logoValue={edit.broadcasterLogo}
+                            onSelect={(name, logo) => {
+                              setEdits(prev => ({
+                                ...prev,
+                                [match.fixture.id]: { ...prev[match.fixture.id], broadcaster: name, broadcasterLogo: logo },
+                              }));
+                            }}
+                          />
+                          <div>
+                            <label className="text-[10px] text-muted-foreground mb-0.5 block">المعلق</label>
+                            <Input
+                              value={edit.commentator}
+                              onChange={(e) => updateEdit(match.fixture.id, "commentator", e.target.value)}
+                              placeholder="مثال: عصام الشوالي"
+                              className="h-8 text-xs"
+                            />
+                          </div>
+                        </div>
+                        <div className="flex justify-end">
+                          <Button
+                            size="sm"
+                            onClick={() => handleSave(match)}
+                            disabled={saving === match.fixture.id}
+                            className="h-7 text-xs gap-1"
+                          >
+                            {saving === match.fixture.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
+                            حفظ
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </CardContent>
+              </Card>
+            ))
+          )}
+        </>
       )}
     </div>
   );

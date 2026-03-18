@@ -4,9 +4,27 @@ import { Loader2, RefreshCw, ArrowRight, Trophy, ChevronDown } from 'lucide-reac
 import logoIcon from '@/assets/logo-icon-transparent.png';
 import MatchDetailsModal, { type MatchForModal } from '@/components/matches/MatchDetailsModal';
 import { LeagueBanner, MatchCountdown, EndOfPageCard } from '@/components/matches/MatchesUpsell';
+import { supabase } from '@/integrations/supabase/client';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+export interface AdSettings {
+  ads_enabled: boolean;
+  countdown_enabled: boolean;
+  league_banner_enabled: boolean;
+  end_card_enabled: boolean;
+  promo_title: string;
+  promo_subtitle: string;
+  cta_text: string;
+  cta_link: string;
+  countdown_cta_text: string;
+  end_card_title: string;
+  end_card_subtitle: string;
+  end_card_cta: string;
+  ticker_promo_text: string;
+  price_display: string;
+}
 
 interface Team {
   id: number;
@@ -229,7 +247,7 @@ const DateTabs: React.FC<{ activeOffset: number; onChange: (offset: number) => v
 };
 
 /* ── Rotating Ticker ── */
-const RotatingTicker: React.FC<{ lastUpdated: string; onCycleBack: () => void }> = ({ lastUpdated, onCycleBack }) => {
+const RotatingTicker: React.FC<{ lastUpdated: string; onCycleBack: () => void; promoText?: string }> = ({ lastUpdated, onCycleBack, promoText }) => {
   const [showPromo, setShowPromo] = useState(false);
 
   useEffect(() => {
@@ -258,7 +276,7 @@ const RotatingTicker: React.FC<{ lastUpdated: string; onCycleBack: () => void }>
           showPromo ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'
         }`}
       >
-        <span className="text-[10px] text-muted-foreground/60">تستطيع مشاهدة جميع المباريات على اشتراك فليكس برو ⚽</span>
+        <span className="text-[10px] text-muted-foreground/60">{promoText || 'تستطيع مشاهدة جميع المباريات على اشتراك فليكس برو ⚽'}</span>
       </div>
     </div>
   );
@@ -273,6 +291,13 @@ export default function MatchesPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [dateOffset, setDateOffset] = useState(0);
   const [selectedMatch, setSelectedMatch] = useState<MatchForModal | null>(null);
+  const [adSettings, setAdSettings] = useState<AdSettings | null>(null);
+
+  // Load ad settings once
+  useEffect(() => {
+    supabase.from('match_ad_settings').select('*').eq('id', 1).single()
+      .then(({ data }) => { if (data) setAdSettings(data as any); });
+  }, []);
 
   const handleSelectMatch = useCallback((m: Match) => {
     setSelectedMatch({
@@ -349,7 +374,7 @@ export default function MatchesPage() {
 
         {lastUpdated && (
           <div className="max-w-2xl mx-auto">
-            <RotatingTicker lastUpdated={lastUpdated} onCycleBack={handleTickerCycle} />
+            <RotatingTicker lastUpdated={lastUpdated} onCycleBack={handleTickerCycle} promoText={adSettings?.ticker_promo_text} />
           </div>
         )}
       </header>
@@ -370,7 +395,7 @@ export default function MatchesPage() {
         ) : (
           <>
             {/* MatchCountdown — أقرب مباراة قادمة */}
-            {(() => {
+            {(adSettings?.ads_enabled !== false && adSettings?.countdown_enabled !== false) && (() => {
               const nextMatch = groups.flatMap(g => g.matches)
                 .filter(m => ["NS", "TBD", ""].includes(m.fixture.status.short))
                 .sort((a, b) => new Date(a.fixture.date).getTime() - new Date(b.fixture.date).getTime())[0];
@@ -389,6 +414,8 @@ export default function MatchesPage() {
                     time: riyadhTime,
                     league: nextMatch.league.name,
                   }}
+                  ctaText={adSettings?.countdown_cta_text}
+                  ctaLink={adSettings?.cta_link}
                 />
               );
             })()}
@@ -397,12 +424,16 @@ export default function MatchesPage() {
             {groups.map((group, index) => (
               <React.Fragment key={group.leagueId}>
                 <LeagueBlock group={group} onSelectMatch={handleSelectMatch} />
-                {(index + 1) % 3 === 0 && <LeagueBanner />}
+                {(index + 1) % 3 === 0 && adSettings?.ads_enabled !== false && adSettings?.league_banner_enabled !== false && (
+                  <LeagueBanner adSettings={adSettings} />
+                )}
               </React.Fragment>
             ))}
 
             {/* EndOfPageCard — بعد آخر دورية */}
-            <EndOfPageCard />
+            {adSettings?.ads_enabled !== false && adSettings?.end_card_enabled !== false && (
+              <EndOfPageCard adSettings={adSettings} />
+            )}
           </>
         )}
       </main>

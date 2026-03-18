@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
+import { useIsMobile } from '@/hooks/use-mobile';
 import {
   Shield, LogOut, Loader2, XCircle, UserCircle, Mail, Lock,
   BarChart3, ShoppingCart, Users, PieChart, MessageSquare, Bell, Settings, Trophy, Megaphone
@@ -21,17 +22,20 @@ const AdminTwitter = lazy(() => import('@/components/admin/AdminTwitter'));
 
 type Tab = 'overview' | 'orders' | 'customers' | 'reports' | 'chatbot' | 'alerts' | 'settings' | 'matches' | 'twitter';
 
-const tabs: { id: Tab; label: string; icon: any }[] = [
-  { id: 'overview', label: 'نظرة عامة', icon: BarChart3 },
-  { id: 'orders', label: 'طلبات العملاء', icon: ShoppingCart },
-  { id: 'customers', label: 'العملاء', icon: Users },
-  { id: 'matches', label: 'المباريات', icon: Trophy },
-  { id: 'twitter', label: 'تويتر / X', icon: Megaphone },
-  { id: 'reports', label: 'التقارير', icon: PieChart },
-  { id: 'chatbot', label: 'الشاتبوت', icon: MessageSquare },
-  { id: 'alerts', label: 'التنبيهات', icon: Bell },
-  { id: 'settings', label: 'الإعدادات', icon: Settings },
+const tabs: { id: Tab; label: string; shortLabel: string; icon: any }[] = [
+  { id: 'orders', label: 'طلبات العملاء', shortLabel: 'الطلبات', icon: ShoppingCart },
+  { id: 'overview', label: 'نظرة عامة', shortLabel: 'الرئيسية', icon: BarChart3 },
+  { id: 'customers', label: 'العملاء', shortLabel: 'العملاء', icon: Users },
+  { id: 'matches', label: 'المباريات', shortLabel: 'المباريات', icon: Trophy },
+  { id: 'twitter', label: 'تويتر / X', shortLabel: 'تويتر', icon: Megaphone },
+  { id: 'reports', label: 'التقارير', shortLabel: 'التقارير', icon: PieChart },
+  { id: 'chatbot', label: 'الشاتبوت', shortLabel: 'الشاتبوت', icon: MessageSquare },
+  { id: 'alerts', label: 'التنبيهات', shortLabel: 'التنبيهات', icon: Bell },
+  { id: 'settings', label: 'الإعدادات', shortLabel: 'الإعدادات', icon: Settings },
 ];
+
+// Mobile bottom bar shows these priority tabs
+const MOBILE_BOTTOM_TABS: Tab[] = ['orders', 'overview', 'matches', 'customers', 'settings'];
 
 export default function AdminPage() {
   const [authState, setAuthState] = useState<'loading' | 'login' | 'signup' | 'authenticated'>('loading');
@@ -40,8 +44,10 @@ export default function AdminPage() {
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
-  const [tab, setTab] = useState<Tab>('overview');
+  const [tab, setTab] = useState<Tab>('orders');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
@@ -137,6 +143,9 @@ export default function AdminPage() {
     );
   }
 
+  // Extra tabs not in bottom bar
+  const moreTabs = tabs.filter(t => !MOBILE_BOTTOM_TABS.includes(t.id));
+
   return (
     <div className="min-h-screen bg-background text-foreground flex" dir="rtl">
       {/* Desktop Sidebar */}
@@ -160,41 +169,21 @@ export default function AdminPage() {
         </div>
       </aside>
 
-      {/* Mobile header + overlay sidebar */}
+      {/* Main content area */}
       <div className="flex-1 flex flex-col min-h-screen">
-        <header className="md:hidden sticky top-0 z-50 bg-card/80 backdrop-blur-sm border-b border-border/50">
-          <div className="flex items-center gap-3 px-4 py-3">
-            <button onClick={() => setSidebarOpen(true)} className="w-9 h-9 rounded-lg flex items-center justify-center text-foreground/80 hover:bg-muted transition-colors">
-              <svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 5H17M3 10H17M3 15H17" /></svg>
-            </button>
-            <div className="flex items-center gap-2 flex-1">
-              <Shield className="h-5 w-5 text-primary" />
-              <h1 className="font-bold text-sm">{tabs.find(t => t.id === tab)?.label || 'لوحة التحكم'}</h1>
-            </div>
+        {/* Mobile top header - minimal */}
+        <header className="md:hidden sticky top-0 z-50 bg-card/90 backdrop-blur-sm border-b border-border/50">
+          <div className="flex items-center gap-2 px-3 py-2.5">
+            <Shield className="h-4 w-4 text-primary shrink-0" />
+            <h1 className="font-bold text-sm flex-1 truncate">{tabs.find(t => t.id === tab)?.label}</h1>
+            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" onClick={handleLogout}>
+              <LogOut className="h-4 w-4" />
+            </Button>
           </div>
         </header>
 
-        {/* Mobile sidebar overlay */}
-        {sidebarOpen && <div className="fixed inset-0 bg-background/60 backdrop-blur-sm z-[110] md:hidden" onClick={() => setSidebarOpen(false)} />}
-        <aside className={`fixed top-0 right-0 h-full z-[120] bg-card border-l border-border/50 flex flex-col w-64 transition-transform duration-300 md:hidden ${sidebarOpen ? 'translate-x-0' : 'translate-x-full'}`}>
-          <div className="p-4 border-b border-border/50 flex items-center justify-between">
-            <div className="flex items-center gap-2"><Shield className="h-5 w-5 text-primary" /><span className="font-bold">لوحة التحكم</span></div>
-            <button onClick={() => setSidebarOpen(false)} className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">✕</button>
-          </div>
-          <nav className="flex-1 py-2 overflow-y-auto">
-            {tabs.map(t => (
-              <button key={t.id} onClick={() => { setTab(t.id); setSidebarOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 text-sm transition-all ${tab === t.id ? 'bg-primary/10 text-primary font-semibold' : 'text-muted-foreground hover:bg-muted/50'}`}>
-                <t.icon className="h-4 w-4" /> {t.label}
-              </button>
-            ))}
-          </nav>
-          <div className="p-3 border-t border-border/50">
-            <Button variant="ghost" size="sm" className="w-full justify-start gap-2 text-muted-foreground" onClick={handleLogout}><LogOut className="h-4 w-4" /> خروج</Button>
-          </div>
-        </aside>
-
         {/* Content */}
-        <main className="flex-1 p-4 md:p-6">
+        <main className="flex-1 p-3 md:p-6 pb-20 md:pb-6">
           <Suspense fallback={<div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
             {tab === 'overview' && <AdminOverview />}
             {tab === 'orders' && <AdminOrders />}
@@ -207,6 +196,59 @@ export default function AdminPage() {
             {tab === 'twitter' && <AdminTwitter />}
           </Suspense>
         </main>
+
+        {/* Mobile Bottom Tab Bar */}
+        <nav className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-card/95 backdrop-blur-xl border-t border-border/50 safe-area-bottom">
+          <div className="flex items-stretch">
+            {MOBILE_BOTTOM_TABS.map(tabId => {
+              const t = tabs.find(x => x.id === tabId)!;
+              const isActive = tab === tabId && !moreOpen;
+              return (
+                <button
+                  key={t.id}
+                  onClick={() => { setTab(t.id); setMoreOpen(false); }}
+                  className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-2 transition-colors ${
+                    isActive ? 'text-primary' : 'text-muted-foreground'
+                  }`}
+                >
+                  <t.icon className="h-5 w-5" />
+                  <span className="text-[10px] font-medium">{t.shortLabel}</span>
+                </button>
+              );
+            })}
+            {/* More button */}
+            <button
+              onClick={() => setMoreOpen(!moreOpen)}
+              className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-2 transition-colors ${
+                moreOpen || (!MOBILE_BOTTOM_TABS.includes(tab)) ? 'text-primary' : 'text-muted-foreground'
+              }`}
+            >
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><circle cx="4" cy="10" r="2"/><circle cx="10" cy="10" r="2"/><circle cx="16" cy="10" r="2"/></svg>
+              <span className="text-[10px] font-medium">المزيد</span>
+            </button>
+          </div>
+
+          {/* More menu popup */}
+          {moreOpen && (
+            <>
+              <div className="fixed inset-0 z-[-1]" onClick={() => setMoreOpen(false)} />
+              <div className="absolute bottom-full left-2 right-2 mb-1 bg-card border border-border/50 rounded-xl shadow-2xl overflow-hidden">
+                {moreTabs.map(t => (
+                  <button
+                    key={t.id}
+                    onClick={() => { setTab(t.id); setMoreOpen(false); }}
+                    className={`w-full flex items-center gap-3 px-4 py-3 text-sm transition-all ${
+                      tab === t.id ? 'bg-primary/10 text-primary font-semibold' : 'text-muted-foreground hover:bg-muted/50'
+                    }`}
+                  >
+                    <t.icon className="h-4 w-4" />
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </nav>
       </div>
     </div>
   );

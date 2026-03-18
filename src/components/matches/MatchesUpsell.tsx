@@ -1,8 +1,6 @@
 /**
  * MatchesUpsell.tsx
  * عناصر تسويقية أنيقة في صفحة مباريات اليوم
- * المبدأ: لا إزعاج — العميل يتصفح المباريات براحة
- * والعروض تظهر بشكل طبيعي كجزء من الصفحة
  */
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -16,6 +14,17 @@ interface MatchInfo {
   awayLogo: string;
   time: string;
   league: string;
+}
+
+interface AdSettingsProps {
+  promo_title?: string;
+  promo_subtitle?: string;
+  cta_text?: string;
+  cta_link?: string;
+  price_display?: string;
+  end_card_title?: string;
+  end_card_subtitle?: string;
+  end_card_cta?: string;
 }
 
 /* ── Shared CTA Button ── */
@@ -46,8 +55,6 @@ const CTAButton = ({
 
 /* ══════════════════════════════════════════
    COMPONENT 1: MatchPromo
-   نص تسويقي أنيق داخل صفحة تفاصيل المباراة
-   يتغير حسب الدوري أو حالة المباراة
    ══════════════════════════════════════════ */
 interface MatchPromoProps {
   leagueId?: number;
@@ -57,39 +64,32 @@ interface MatchPromoProps {
 }
 
 const promoVariants: Record<string, { title: string; subtitle: string }> = {
-  // الدوري السعودي
   'saudi': {
     title: '🏟️ لا تفوّت أجواء الدوري السعودي بجودة <span class="text-primary">4K</span>',
     subtitle: 'تابع فريقك المفضل مباشرة بدون تقطيع',
   },
-  // دوري أبطال أوروبا
   'ucl': {
     title: '🌟 ليالي الأبطال تستحق جودة <span class="text-primary">4K</span>',
     subtitle: 'كل مباريات دوري أبطال أوروبا على فليكس برو',
   },
-  // الدوري الإنجليزي
   'epl': {
     title: '⚡ البريميرليغ بأعلى جودة <span class="text-primary">4K</span>',
     subtitle: 'شاهد أقوى دوري في العالم بدون انقطاع',
   },
-  // الدوري الإسباني
   'laliga': {
     title: '🔥 الليغا الإسبانية بجودة <span class="text-primary">4K</span> خرافية',
     subtitle: 'إل كلاسيكو وكل المباريات الكبرى على فليكس برو',
   },
-  // مباراة مباشرة
   'live': {
     title: '🔴 المباراة بدأت! شاهدها الآن بجودة <span class="text-primary">4K</span>',
     subtitle: 'اشترك وتابع اللحظات الحاسمة بدون تأخير',
   },
-  // افتراضي
   'default': {
     title: '📺 شاهد هذه المباراة بجودة <span class="text-primary">4K</span> بدون تقطيع',
     subtitle: 'فليكس برو — أكثر من 14,000 قناة',
   },
 };
 
-// Saudi league IDs in API-Football
 const SAUDI_LEAGUES = [307, 308, 309, 310, 311, 553];
 const UCL_LEAGUES = [2, 3, 848];
 const EPL_LEAGUES = [39];
@@ -127,7 +127,6 @@ export function MatchPromo({ leagueId, homeTeam, awayTeam, status }: MatchPromoP
           border: '1px solid hsl(var(--primary) / 0.15)',
         }}
       >
-        {/* Decorative glow */}
         <div
           className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
           style={{
@@ -148,15 +147,16 @@ export function MatchPromo({ leagueId, homeTeam, awayTeam, status }: MatchPromoP
 
 /* ══════════════════════════════════════════
    COMPONENT 2: LeagueBanner
-   شريط رفيع بين الدوريات — يظهر مرة كل 3 دوريات
    ══════════════════════════════════════════ */
-export function LeagueBanner() {
+export function LeagueBanner({ adSettings }: { adSettings?: AdSettingsProps | null }) {
   const navigate = useNavigate();
   const { subscriptions } = useCustomer();
   const isSubscribed = subscriptions.length > 0;
   const [dismissed, setDismissed] = useState(false);
 
   if (isSubscribed || dismissed) return null;
+
+  const ctaLink = adSettings?.cta_link || '/pricing';
 
   return (
     <div
@@ -169,24 +169,21 @@ export function LeagueBanner() {
       }}
     >
       <div className="flex items-center justify-between flex-wrap gap-3">
-        {/* النص */}
         <div className="flex-1 min-w-0">
           <p className="font-display text-[13px] font-bold text-foreground mb-0.5">
-            شاهد كل المباريات بجودة 4K
+            {adSettings?.promo_title || 'شاهد كل المباريات بجودة 4K'}
           </p>
           <p className="font-body text-[11px] text-muted-foreground">
-            فليكس برو — أكثر من 14,000 قناة بدعم عربي 100%
+            {adSettings?.promo_subtitle || 'فليكس برو — أكثر من 14,000 قناة بدعم عربي 100%'}
           </p>
           <p className="font-display text-[12px] text-primary font-bold mt-1">
-            اشترك بـ 39 ر.س
+            اشترك بـ {adSettings?.price_display || '39 ر.س'}
           </p>
         </div>
-
-        {/* الأزرار */}
         <div className="flex items-center gap-2 shrink-0">
           <CTAButton
-            label="اشترك الآن"
-            onClick={() => navigate('/pricing')}
+            label={adSettings?.cta_text || 'اشترك الآن'}
+            onClick={() => navigate(ctaLink)}
             size="sm"
           />
           <button
@@ -204,10 +201,8 @@ export function LeagueBanner() {
 
 /* ══════════════════════════════════════════
    COMPONENT 3: MatchCountdown
-   عداد تنازلي للمباراة القادمة + CTA
-   يظهر فقط إذا كانت هناك مباراة خلال أقل من ساعتين
    ══════════════════════════════════════════ */
-export function MatchCountdown({ match }: { match: MatchInfo }) {
+export function MatchCountdown({ match, ctaText, ctaLink }: { match: MatchInfo; ctaText?: string; ctaLink?: string }) {
   const navigate = useNavigate();
   const { subscriptions } = useCustomer();
   const isSubscribed = subscriptions.length > 0;
@@ -256,30 +251,17 @@ export function MatchCountdown({ match }: { match: MatchInfo }) {
       }}
     >
       <div className="flex items-center justify-between flex-wrap gap-3">
-        {/* معلومات المباراة */}
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5">
-            <img
-              src={match.homeLogo}
-              alt={match.homeTeam}
-              className="w-7 h-7 object-contain"
-              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-            />
+            <img src={match.homeLogo} alt={match.homeTeam} className="w-7 h-7 object-contain" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
             <span className="text-[13px] text-muted-foreground font-semibold">{match.homeTeam}</span>
           </div>
           <span className="text-[11px] text-muted-foreground font-bold">VS</span>
           <div className="flex items-center gap-1.5">
             <span className="text-[13px] text-muted-foreground font-semibold">{match.awayTeam}</span>
-            <img
-              src={match.awayLogo}
-              alt={match.awayTeam}
-              className="w-7 h-7 object-contain"
-              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-            />
+            <img src={match.awayLogo} alt={match.awayTeam} className="w-7 h-7 object-contain" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
           </div>
         </div>
-
-        {/* العداد التنازلي */}
         <div className="flex items-center gap-1.5">
           <span className="text-[11px] text-muted-foreground">تبدأ بعد</span>
           <div className="flex items-center gap-1">
@@ -296,8 +278,8 @@ export function MatchCountdown({ match }: { match: MatchInfo }) {
             ))}
           </div>
           <CTAButton
-            label="شاهد بـ 4K"
-            onClick={() => navigate('/pricing')}
+            label={ctaText || 'شاهد بـ 4K'}
+            onClick={() => navigate(ctaLink || '/pricing')}
             size="sm"
           />
         </div>
@@ -308,16 +290,15 @@ export function MatchCountdown({ match }: { match: MatchInfo }) {
 
 /* ══════════════════════════════════════════
    COMPONENT 4: EndOfPageCard
-   بطاقة في نهاية الصفحة — بعد آخر LeagueBlock
-   تظهر عندما يصل العميل لنهاية الصفحة
    ══════════════════════════════════════════ */
-export function EndOfPageCard() {
+export function EndOfPageCard({ adSettings }: { adSettings?: AdSettingsProps | null }) {
   const navigate = useNavigate();
   const { subscriptions } = useCustomer();
   const isSubscribed = subscriptions.length > 0;
 
   if (isSubscribed) return null;
 
+  const ctaLink = adSettings?.cta_link || '/pricing';
   const plans = [
     { label: 'شهر', price: '39' },
     { label: '3 أشهر', price: '69' },
@@ -335,22 +316,20 @@ export function EndOfPageCard() {
         direction: 'rtl',
       }}
     >
-      {/* العنوان */}
       <p className="font-display text-[15px] font-bold text-center text-foreground mb-1">
-        لا تكتفِ بمتابعة النتائج
+        {adSettings?.end_card_title || 'لا تكتفِ بمتابعة النتائج'}
       </p>
       <p className="font-body text-[12px] text-center text-muted-foreground mb-4">
-        شاهد كل هذه المباريات بجودة 4K بدون تقطيع
+        {adSettings?.end_card_subtitle || 'شاهد كل هذه المباريات بجودة 4K بدون تقطيع'}
         <br />
-        فليكس برو — أكثر من 14,000 قناة بدعم عربي 100%
+        {adSettings?.promo_subtitle || 'فليكس برو — أكثر من 14,000 قناة بدعم عربي 100%'}
       </p>
 
-      {/* الباقات المختصرة */}
       <div className="flex justify-center gap-2.5 flex-wrap mb-5">
         {plans.map((p) => (
           <div
             key={p.label}
-            onClick={() => navigate('/pricing')}
+            onClick={() => navigate(ctaLink)}
             className="rounded-[10px] px-4 py-2 cursor-pointer transition-all duration-200 text-center hover:border-primary/30 hover:bg-primary/10"
             style={{
               background: 'hsl(var(--foreground) / 0.04)',
@@ -363,11 +342,10 @@ export function EndOfPageCard() {
         ))}
       </div>
 
-      {/* زر CTA رئيسي */}
       <div className="flex justify-center">
         <CTAButton
-          label="🚀 اختر باقتك — ابدأ المشاهدة فوراً"
-          onClick={() => navigate('/pricing')}
+          label={adSettings?.end_card_cta || '🚀 اختر باقتك — ابدأ المشاهدة فوراً'}
+          onClick={() => navigate(ctaLink)}
         />
       </div>
 
