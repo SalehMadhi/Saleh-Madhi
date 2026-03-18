@@ -197,9 +197,32 @@ export default function AdminPage() {
           </Suspense>
         </main>
 
+        {/* Backdrop for more menu */}
+        {moreOpen && (
+          <div className="md:hidden fixed inset-0 z-[60] bg-background/50" onClick={() => setMoreOpen(false)} />
+        )}
+
         {/* Mobile Bottom Tab Bar */}
-        <nav className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-card/95 backdrop-blur-xl border-t border-border/50 safe-area-bottom">
-          <div className="flex items-stretch">
+        <nav className="md:hidden fixed bottom-0 inset-x-0 z-[70] bg-card border-t border-border/50">
+          {/* More menu popup */}
+          {moreOpen && (
+            <div className="absolute bottom-full left-2 right-2 mb-1 bg-card border border-border/50 rounded-xl shadow-2xl overflow-hidden">
+              {moreTabs.map(t => (
+                <button
+                  key={t.id}
+                  onClick={() => { setTab(t.id); setMoreOpen(false); }}
+                  className={`w-full flex items-center gap-3 px-4 py-3 text-sm transition-all ${
+                    tab === t.id ? 'bg-primary/10 text-primary font-semibold' : 'text-muted-foreground hover:bg-muted/50'
+                  }`}
+                >
+                  <t.icon className="h-4 w-4" />
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="flex items-stretch pb-[env(safe-area-inset-bottom)]">
             {MOBILE_BOTTOM_TABS.map(tabId => {
               const t = tabs.find(x => x.id === tabId)!;
               const isActive = tab === tabId && !moreOpen;
@@ -207,7 +230,7 @@ export default function AdminPage() {
                 <button
                   key={t.id}
                   onClick={() => { setTab(t.id); setMoreOpen(false); }}
-                  className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-2 transition-colors ${
+                  className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 transition-colors ${
                     isActive ? 'text-primary' : 'text-muted-foreground'
                   }`}
                 >
@@ -219,7 +242,7 @@ export default function AdminPage() {
             {/* More button */}
             <button
               onClick={() => setMoreOpen(!moreOpen)}
-              className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-2 transition-colors ${
+              className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 transition-colors ${
                 moreOpen || (!MOBILE_BOTTOM_TABS.includes(tab)) ? 'text-primary' : 'text-muted-foreground'
               }`}
             >
@@ -227,27 +250,6 @@ export default function AdminPage() {
               <span className="text-[10px] font-medium">المزيد</span>
             </button>
           </div>
-
-          {/* More menu popup */}
-          {moreOpen && (
-            <>
-              <div className="fixed inset-0 z-[-1]" onClick={() => setMoreOpen(false)} />
-              <div className="absolute bottom-full left-2 right-2 mb-1 bg-card border border-border/50 rounded-xl shadow-2xl overflow-hidden">
-                {moreTabs.map(t => (
-                  <button
-                    key={t.id}
-                    onClick={() => { setTab(t.id); setMoreOpen(false); }}
-                    className={`w-full flex items-center gap-3 px-4 py-3 text-sm transition-all ${
-                      tab === t.id ? 'bg-primary/10 text-primary font-semibold' : 'text-muted-foreground hover:bg-muted/50'
-                    }`}
-                  >
-                    <t.icon className="h-4 w-4" />
-                    {t.label}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
         </nav>
       </div>
     </div>
