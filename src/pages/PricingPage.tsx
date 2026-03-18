@@ -318,7 +318,7 @@ function PricingContent() {
       />
 
       {/* HEADER */}
-      <header className="text-center pt-14 pb-4 px-5 relative z-10" style={{ animation: 'fadeIn 0.55s ease both' }}>
+      <header className="text-center pt-28 pb-4 px-5 relative z-10" style={{ animation: 'fadeIn 0.55s ease both' }}>
         <h1
           className="font-display font-black leading-snug mb-2"
           style={{ fontSize: 'clamp(22px, 5vw, 36px)' }}
