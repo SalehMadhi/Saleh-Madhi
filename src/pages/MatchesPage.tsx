@@ -1,8 +1,9 @@
-import React, { useEffect, useState, useCallback, useRef } from 'react';
+import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader2, RefreshCw, ArrowRight, Trophy, ChevronDown } from 'lucide-react';
 import logoIcon from '@/assets/logo-icon-transparent.png';
 import MatchDetailsModal, { type MatchForModal } from '@/components/matches/MatchDetailsModal';
+import { WatchBadge, LeagueBanner, MatchCountdown, EndOfPageCard } from '@/components/matches/MatchesUpsell';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
