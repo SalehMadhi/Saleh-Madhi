@@ -363,7 +363,7 @@ export default function MatchDetailsModal({ match, onClose }: Props) {
               <p className="text-xs font-bold text-foreground mt-1.5 truncate">{match.homeTeam.name}</p>
             </div>
 
-            {/* Score */}
+            {/* Score / VS + Countdown */}
             <div className="text-center">
               {match.homeGoals !== null ? (
                 <div className="text-3xl font-black text-foreground tracking-wider">
@@ -371,6 +371,9 @@ export default function MatchDetailsModal({ match, onClose }: Props) {
                 </div>
               ) : (
                 <div className="text-xl font-bold text-muted-foreground">VS</div>
+              )}
+              {match.status === 'NS' && match.matchDate && (
+                <CountdownTimer matchDate={match.matchDate} />
               )}
               <div className="mt-1.5 text-[10px] text-muted-foreground bg-muted/30 rounded-full px-2.5 py-0.5 inline-block">
                 {statusLabel(match.status)}
