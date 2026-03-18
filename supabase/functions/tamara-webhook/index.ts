@@ -79,8 +79,10 @@ Deno.serve(async (req) => {
       }
 
       await supabase.from("orders").update({
+        status: "pending",
         tamara_status: "payment_authorised",
         error_message: null,
+        confirmed_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       }).eq("id", order.id);
 
