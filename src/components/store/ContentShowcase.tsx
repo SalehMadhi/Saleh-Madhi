@@ -423,7 +423,11 @@ const ContentShowcase: React.FC = () => {
 
               {/* Poster marquee */}
               {data[section.key]?.length > 0 && !searchOpen[section.key] && (
-                <PosterMarquee items={data[section.key]} reverse={idx % 2 === 1} />
+                <PosterMarquee
+                  items={data[section.key]}
+                  reverse={idx % 2 === 1}
+                  sortFn={section.key === 'live' ? sortChannels : sortByPopularity}
+                />
               )}
 
               {/* Loading skeleton */}
