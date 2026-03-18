@@ -301,6 +301,7 @@ function PricingContent() {
     <div
       className="min-h-screen relative overflow-hidden"
       dir="rtl"
+      onClick={() => setSelectedPlanId(null)}
       style={{ background: 'hsl(var(--background))' }}
     >
       {/* Decorative BG orbs */}
