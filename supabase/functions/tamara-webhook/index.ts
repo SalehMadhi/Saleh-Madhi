@@ -23,9 +23,11 @@ Deno.serve(async (req) => {
   try {
     const event = await req.json();
     const tamara_order_id = event.order_id;
-    const event_type = event.event_type;
+    // Tamara sends order_status (approved/declined/expired), not event_type
+    const order_status = event.order_status;
+    const event_type = event.event_type || order_status;
 
-    console.log(`[tamara-webhook] Event: ${event_type}, Order: ${tamara_order_id}`);
+    console.log(`[tamara-webhook] order_status: ${order_status}, event_type: ${event_type}, Order: ${tamara_order_id}`);
 
     await supabase.from("webhook_logs").insert({
       source: "tamara",
