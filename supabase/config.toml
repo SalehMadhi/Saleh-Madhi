@@ -46,3 +46,6 @@ verify_jwt = false
 
 [functions.football-matches]
 verify_jwt = false
+
+[functions.x-daily-matches]
+verify_jwt = false
