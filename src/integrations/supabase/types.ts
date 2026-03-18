@@ -627,6 +627,27 @@ export type Database = {
         }
         Relationships: []
       }
+      tweet_templates: {
+        Row: {
+          id: string
+          label: string
+          template: string
+          updated_at: string
+        }
+        Insert: {
+          id: string
+          label: string
+          template: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          label?: string
+          template?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string | null
