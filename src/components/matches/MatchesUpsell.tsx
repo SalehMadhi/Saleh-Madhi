@@ -79,7 +79,7 @@ export function MatchPromo() {
           📺 شاهد هذه المباراة بجودة <span className="text-primary">4K</span> بدون تقطيع
         </p>
         <p className="relative font-body text-[10px] text-muted-foreground mt-0.5">
-          فليكس برو — أكثر من 14,000 قناة • اشترك من <span className="font-bold text-primary">39 ر.س</span>
+          فليكس برو — أكثر من 14,000 قناة • اشترك بـ <span className="font-bold text-primary">39 ر.س</span>
         </p>
       </div>
     </div>
