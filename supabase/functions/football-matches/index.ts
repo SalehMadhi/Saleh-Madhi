@@ -10,9 +10,9 @@ const API_BASE = "https://v3.football.api-sports.io";
 // ── Arabic league names ──
 const LEAGUE_NAMES: Record<number, string> = {
   307: "دوري روشن السعودي",
-  682: "كأس الملك السعودي",
-  435: "دوري ADNOC الإماراتي",
-  98: "دوري نجوم قطر",
+  504: "كأس الملك السعودي",
+  301: "دوري ADNOC الإماراتي",
+  305: "دوري نجوم قطر",
   17: "دوري أبطال آسيا للنخبة",
   2: "دوري أبطال أوروبا",
   3: "الدوري الأوروبي",
@@ -89,19 +89,27 @@ const TEAM_NAMES: Record<string, string> = {
   "Benfica": "بنفيكا", "FC Porto": "بورتو", "Sporting CP": "سبورتينغ لشبونة",
   "SC Braga": "سبورتينغ براغا",
   "Ajax": "أياكس", "Feyenoord": "فينورد", "PSV Eindhoven": "آيندهوفن",
-  "Al Hilal": "الهلال", "Al Ahli": "الأهلي", "Al Nassr": "النصر",
-  "Al Ittihad": "الاتحاد", "Al Shabab": "الشباب", "Al Fateh": "الفتح",
+  "Al Hilal": "الهلال", "Al-Hilal Saudi FC": "الهلال", "Al Ahli": "الأهلي", "Al-Ahli Jeddah": "الأهلي",
+  "Al Nassr": "النصر", "Al-Nassr FC": "النصر",
+  "Al Ittihad": "الاتحاد", "Al-Ittihad FC": "الاتحاد", "Al Shabab": "الشباب", "Al Fateh": "الفتح",
   "Al Taawoun": "التعاون", "Al Raed": "الرائد", "Al Khaleej": "الخليج",
   "Damac FC": "ضمك", "Al Fayha": "الفيحاء", "Al Riyadh": "الرياض",
   "Al Ettifaq": "الاتفاق", "Al Akhdoud": "الأخدود", "Al Wehda": "الوحدة",
-  "Al Qadisiya": "القادسية", "Al Orobah": "العروبة",
+  "Al Qadisiya": "القادسية", "Al Orobah": "العروبة", "Al Kholood": "الخلود",
+  "Al Duhail": "الدحيل", "Al Sadd": "السد", "Al Rayyan": "الريان", "Al Gharafa": "الغرافة",
+  "Al Arabi": "العربي", "Al Wakrah": "الوكرة", "Al Sailiya": "السيلية", "Qatar SC": "نادي قطر",
+  "Al Shamal": "الشمال", "Umm Salal": "أم صلال", "Al Ahli Doha": "الأهلي الدوحة",
+  "Al Ain": "العين", "Al Wahda": "الوحدة", "Shabab Al Ahli": "شباب الأهلي",
+  "Al Jazira": "الجزيرة", "Sharjah FC": "الشارقة", "Bani Yas": "بني ياس",
+  "Ajman Club": "عجمان", "Al Wasl": "الوصل", "Emirates Club": "الإمارات",
+  "Hatta": "حتا", "Khor Fakkan": "خورفكان", "Al Dhafra": "الظفرة",
   "Galatasaray": "غلطة سراي", "Fenerbahce": "فنربخشة", "Besiktas": "بشيكتاش",
   "Trabzonspor": "طرابزون سبور",
   "Celtic": "سيلتك", "Rangers": "رينجرز", "Porto": "بورتو",
 };
 
 const ALLOWED_LEAGUES = new Set([
-  307, 682, 435, 98, 17,
+  307, 504, 301, 305, 17,
   39, 40, 45, 48, 140, 135, 78, 61,
   2, 3, 848,
   94, 88, 144, 203, 253, 179, 233,
@@ -109,7 +117,7 @@ const ALLOWED_LEAGUES = new Set([
 ]);
 
 const LEAGUE_PRIORITY: Record<number, number> = {
-  307: 1, 682: 2, 435: 3, 98: 4, 17: 5,
+  307: 1, 504: 2, 301: 3, 305: 4, 17: 5,
   2: 6, 3: 7, 848: 8,
   39: 9, 140: 10, 135: 11, 78: 12, 61: 13,
   233: 14, 253: 15, 94: 16, 88: 17, 1: 18, 4: 19,
@@ -243,6 +251,8 @@ Deno.serve(async (req) => {
   try {
     const url = new URL(req.url);
     const action = url.searchParams.get("action");
+
+
 
     // Admin broadcast save
     if (req.method === "POST" && action === "save_broadcast") {
