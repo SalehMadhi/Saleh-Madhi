@@ -23,9 +23,11 @@ Deno.serve(async (req) => {
   try {
     const event = await req.json();
     const tamara_order_id = event.order_id;
-    const event_type = event.event_type;
+    // Tamara sends order_status (approved/declined/expired), not event_type
+    const order_status = event.order_status;
+    const event_type = event.event_type || order_status;
 
-    console.log(`[tamara-webhook] Event: ${event_type}, Order: ${tamara_order_id}`);
+    console.log(`[tamara-webhook] order_status: ${order_status}, event_type: ${event_type}, Order: ${tamara_order_id}`);
 
     await supabase.from("webhook_logs").insert({
       source: "tamara",
@@ -53,7 +55,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    if (event_type === "order_approved") {
+    if (event_type === "order_approved" || order_status === "approved") {
       console.log("[tamara-webhook] Authorising order:", tamara_order_id);
       const authoriseRes = await fetch(`${TAMARA_URL}/orders/${tamara_order_id}/authorise`, {
         method: "POST",
@@ -103,7 +105,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    if (event_type === "order_declined" || event_type === "order_expired") {
+    if (event_type === "order_declined" || event_type === "order_expired" || order_status === "declined" || order_status === "expired") {
       console.log(`[tamara-webhook] Deleting awaiting_payment order: ${order.id} (${event_type})`);
       await supabase.from("orders").delete().eq("id", order.id);
     }
