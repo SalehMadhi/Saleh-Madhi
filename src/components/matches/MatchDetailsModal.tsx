@@ -64,6 +64,45 @@ function eventIcon(type: string, detail: string) {
   return '•';
 }
 
+/* ── Countdown Timer ── */
+const CountdownTimer: React.FC<{ matchDate: string }> = ({ matchDate }) => {
+  const [remaining, setRemaining] = useState<{ h: number; m: number; s: number } | null>(null);
+
+  useEffect(() => {
+    const calc = () => {
+      const diff = new Date(matchDate).getTime() - Date.now();
+      if (diff <= 0 || diff > 24 * 60 * 60 * 1000) return null;
+      const h = Math.floor(diff / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      return { h, m, s };
+    };
+    setRemaining(calc());
+    const interval = setInterval(() => setRemaining(calc()), 1000);
+    return () => clearInterval(interval);
+  }, [matchDate]);
+
+  if (!remaining) return null;
+
+  const pad = (n: number) => String(n).padStart(2, '0');
+
+  return (
+    <div className="mt-1.5 flex items-center justify-center gap-1" dir="ltr">
+      <div className="bg-primary/10 rounded px-1.5 py-0.5 text-[11px] font-mono font-bold text-primary">
+        {pad(remaining.h)}
+      </div>
+      <span className="text-[10px] text-primary font-bold">:</span>
+      <div className="bg-primary/10 rounded px-1.5 py-0.5 text-[11px] font-mono font-bold text-primary">
+        {pad(remaining.m)}
+      </div>
+      <span className="text-[10px] text-primary font-bold">:</span>
+      <div className="bg-primary/10 rounded px-1.5 py-0.5 text-[11px] font-mono font-bold text-primary">
+        {pad(remaining.s)}
+      </div>
+    </div>
+  );
+};
+
 function statusLabel(short: string) {
   if (short === 'HT') return 'استراحة';
   if (['FT', 'AET', 'PEN'].includes(short)) return 'انتهت';
