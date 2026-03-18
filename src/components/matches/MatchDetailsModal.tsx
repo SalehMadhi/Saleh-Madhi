@@ -434,7 +434,7 @@ export default function MatchDetailsModal({ match, onClose }: Props) {
         </div>
 
         {/* Promo Banner */}
-        <MatchPromo />
+        <MatchPromo leagueId={match.leagueId} homeTeam={match.homeTeam.name} awayTeam={match.awayTeam.name} status={match.status} />
 
         {/* Tabs */}
         <div className="flex border-b border-border/30 px-3">
