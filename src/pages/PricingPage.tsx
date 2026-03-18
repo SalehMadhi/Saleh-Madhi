@@ -318,21 +318,22 @@ function PricingContent() {
       />
 
       {/* HEADER */}
-      <header className="text-center pt-7 pb-2 px-5 relative z-10" style={{ animation: 'fadeIn 0.55s ease both' }}>
+      <header className="text-center pt-14 pb-4 px-5 relative z-10" style={{ animation: 'fadeIn 0.55s ease both' }}>
         <h1
-          className="font-display font-black text-foreground leading-snug mb-1"
-          style={{ fontSize: 'clamp(19px, 4.2vw, 32px)' }}
+          className="font-display font-black leading-snug mb-2"
+          style={{ fontSize: 'clamp(22px, 5vw, 36px)' }}
         >
-          اختر باقتك وابدأ المشاهدة
+          <span className="text-foreground">اختر باقتك </span>
+          <span className="bg-gradient-to-l from-primary to-accent bg-clip-text text-transparent">وابدأ المشاهدة</span>
         </h1>
-        <p className="font-body text-[11px] text-muted-foreground max-w-[360px] mx-auto">
+        <p className="font-body text-xs text-muted-foreground max-w-[360px] mx-auto">
           سيرفر أجنبي بدعم عربي 100% — جودة تصل لـ 4K
         </p>
       </header>
 
       {/* STATS — compact pills */}
       <div
-        className="flex justify-center gap-1.5 flex-wrap px-4 pb-4 relative z-10"
+        className="flex justify-center gap-1.5 flex-wrap px-4 pb-5 pt-1 relative z-10"
         style={{ animation: 'fadeIn 0.55s ease 0.1s both' }}
       >
         {STATS.map((s) => (
