@@ -55,3 +55,6 @@ verify_jwt = false
 
 [functions.x-lineup-tweet]
 verify_jwt = false
+
+[functions.x-ai-assistant]
+verify_jwt = false
