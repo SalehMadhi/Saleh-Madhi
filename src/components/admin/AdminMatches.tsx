@@ -189,16 +189,6 @@ export default function AdminMatches() {
                         />
                       </div>
                     </div>
-                      <div>
-                        <label className="text-[11px] text-muted-foreground mb-1 block">المعلق</label>
-                        <Input
-                          value={edit.commentator}
-                          onChange={(e) => updateEdit(match.fixture.id, "commentator", e.target.value)}
-                          placeholder="مثال: عصام الشوالي"
-                          className="h-8 text-xs"
-                        />
-                      </div>
-                    </div>
 
                     <div className="flex justify-end">
                       <Button
