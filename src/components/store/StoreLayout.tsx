@@ -203,6 +203,12 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
             onClick={() => handleNav('store')}
           />
           <MenuItem
+            icon="💎"
+            label="الباقات"
+            active={location.pathname === '/pricing'}
+            onClick={() => { navigate('/pricing'); setSidebarOpen(false); }}
+          />
+          <MenuItem
             icon="🎁"
             label="تجربة مجانية"
             badge="جديد"
