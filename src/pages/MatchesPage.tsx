@@ -247,7 +247,7 @@ const DateTabs: React.FC<{ activeOffset: number; onChange: (offset: number) => v
 };
 
 /* ── Rotating Ticker ── */
-const RotatingTicker: React.FC<{ lastUpdated: string; onCycleBack: () => void }> = ({ lastUpdated, onCycleBack }) => {
+const RotatingTicker: React.FC<{ lastUpdated: string; onCycleBack: () => void; promoText?: string }> = ({ lastUpdated, onCycleBack, promoText }) => {
   const [showPromo, setShowPromo] = useState(false);
 
   useEffect(() => {
@@ -276,7 +276,7 @@ const RotatingTicker: React.FC<{ lastUpdated: string; onCycleBack: () => void }>
           showPromo ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'
         }`}
       >
-        <span className="text-[10px] text-muted-foreground/60">تستطيع مشاهدة جميع المباريات على اشتراك فليكس برو ⚽</span>
+        <span className="text-[10px] text-muted-foreground/60">{promoText || 'تستطيع مشاهدة جميع المباريات على اشتراك فليكس برو ⚽'}</span>
       </div>
     </div>
   );
@@ -291,6 +291,13 @@ export default function MatchesPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [dateOffset, setDateOffset] = useState(0);
   const [selectedMatch, setSelectedMatch] = useState<MatchForModal | null>(null);
+  const [adSettings, setAdSettings] = useState<AdSettings | null>(null);
+
+  // Load ad settings once
+  useEffect(() => {
+    supabase.from('match_ad_settings').select('*').eq('id', 1).single()
+      .then(({ data }) => { if (data) setAdSettings(data as any); });
+  }, []);
 
   const handleSelectMatch = useCallback((m: Match) => {
     setSelectedMatch({
