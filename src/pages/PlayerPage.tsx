@@ -4,7 +4,7 @@
  * Independent from the main subscription system.
  */
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import VideoPlayer from '@/components/VideoPlayer';
 import { supabase } from '@/integrations/supabase/client';
 import { Loader2, Search, ArrowRight, LogOut, Tv, Film, Clapperboard, ChevronDown } from 'lucide-react';
