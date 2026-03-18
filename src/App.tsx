@@ -25,6 +25,7 @@ const PaymentResultPage = lazy(() => import("./pages/PaymentResultPage"));
 const RenewPage = lazy(() => import("./pages/RenewPage"));
 const PricingPage = lazy(() => import("./pages/PricingPage"));
 const MatchesPage = lazy(() => import("./pages/MatchesPage"));
+const PlayerPage = lazy(() => import("./pages/PlayerPage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
@@ -54,6 +55,7 @@ const AnimatedRoutes = () => {
           <Route path="/renew" element={<RenewPage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/matches" element={<MatchesPage />} />
+          <Route path="/player" element={<PlayerPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
