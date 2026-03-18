@@ -7,7 +7,8 @@ import { toast } from 'sonner';
 import { useIsMobile } from '@/hooks/use-mobile';
 import {
   Shield, LogOut, Loader2, XCircle, UserCircle, Mail, Lock,
-  BarChart3, ShoppingCart, Users, PieChart, MessageSquare, Bell, Settings, Trophy, Megaphone
+  BarChart3, ShoppingCart, Users, PieChart, MessageSquare, Bell, Settings, Trophy, Megaphone,
+  Menu, X
 } from 'lucide-react';
 
 const AdminOverview = lazy(() => import('@/components/admin/AdminOverview'));
@@ -43,6 +44,7 @@ export default function AdminPage() {
   const [fullName, setFullName] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
   const [tab, setTab] = useState<Tab>('orders');
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const isMobile = useIsMobile();
 
   useEffect(() => {
@@ -165,19 +167,54 @@ export default function AdminPage() {
 
       {/* Main content area */}
       <div className="flex-1 flex flex-col min-h-screen">
-        {/* Mobile top header - minimal */}
+        {/* Mobile top header with hamburger */}
         <header className="md:hidden sticky top-0 z-50 bg-card/90 backdrop-blur-sm border-b border-border/50">
           <div className="flex items-center gap-2 px-3 py-2.5">
+            <button onClick={() => setDrawerOpen(true)} className="h-9 w-9 flex items-center justify-center rounded-lg hover:bg-muted/50 transition-colors">
+              <Menu className="h-5 w-5 text-foreground" />
+            </button>
             <Shield className="h-4 w-4 text-primary shrink-0" />
             <h1 className="font-bold text-sm flex-1 truncate">{tabs.find(t => t.id === tab)?.label}</h1>
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" onClick={handleLogout}>
-              <LogOut className="h-4 w-4" />
-            </Button>
           </div>
         </header>
 
+        {/* Mobile Drawer Overlay */}
+        {drawerOpen && (
+          <div className="md:hidden fixed inset-0 z-[80]">
+            <div className="absolute inset-0 bg-black/50" onClick={() => setDrawerOpen(false)} />
+            <aside className="absolute top-0 right-0 h-full w-64 bg-card border-l border-border/50 shadow-2xl flex flex-col animate-in slide-in-from-right duration-200">
+              <div className="p-4 border-b border-border/50 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center"><Shield className="h-4 w-4 text-primary" /></div>
+                  <h2 className="font-bold text-sm">لوحة التحكم</h2>
+                </div>
+                <button onClick={() => setDrawerOpen(false)} className="h-8 w-8 flex items-center justify-center rounded-lg hover:bg-muted/50">
+                  <X className="h-4 w-4 text-muted-foreground" />
+                </button>
+              </div>
+              <nav className="flex-1 py-2 overflow-y-auto">
+                {tabs.map(t => (
+                  <button
+                    key={t.id}
+                    onClick={() => { setTab(t.id); setDrawerOpen(false); }}
+                    className={`w-full flex items-center gap-3 px-4 py-3 text-sm transition-all ${tab === t.id ? 'bg-primary/10 text-primary font-semibold border-l-2 border-primary' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'}`}
+                  >
+                    <t.icon className="h-4 w-4" />
+                    {t.label}
+                  </button>
+                ))}
+              </nav>
+              <div className="p-3 border-t border-border/50">
+                <Button variant="ghost" size="sm" className="w-full justify-start gap-2 text-muted-foreground" onClick={handleLogout}>
+                  <LogOut className="h-4 w-4" /> تسجيل الخروج
+                </Button>
+              </div>
+            </aside>
+          </div>
+        )}
+
         {/* Content */}
-        <main className="flex-1 p-3 md:p-6 pb-20 md:pb-6">
+        <main className="flex-1 p-3 md:p-6">
           <Suspense fallback={<div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
             {tab === 'overview' && <AdminOverview />}
             {tab === 'orders' && <AdminOrders />}
@@ -190,30 +227,6 @@ export default function AdminPage() {
             {tab === 'twitter' && <AdminTwitter />}
           </Suspense>
         </main>
-
-        {/* Mobile Bottom Tab Bar - scrollable */}
-        <nav className="md:hidden fixed bottom-0 inset-x-0 z-[70] bg-card border-t border-border/50">
-          <div
-            className="flex items-stretch overflow-x-auto pb-[env(safe-area-inset-bottom)]"
-            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-          >
-            {tabs.map(t => {
-              const isActive = tab === t.id;
-              return (
-                <button
-                  key={t.id}
-                  onClick={() => setTab(t.id)}
-                  className={`shrink-0 flex flex-col items-center justify-center gap-0.5 py-2.5 px-3 min-w-[60px] transition-colors ${
-                    isActive ? 'text-primary' : 'text-muted-foreground'
-                  }`}
-                >
-                  <t.icon className="h-5 w-5" />
-                  <span className="text-[9px] font-medium leading-tight whitespace-nowrap">{t.shortLabel}</span>
-                </button>
-              );
-            })}
-          </div>
-        </nav>
       </div>
     </div>
   );
