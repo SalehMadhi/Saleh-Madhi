@@ -244,6 +244,19 @@ Deno.serve(async (req) => {
     const url = new URL(req.url);
     const action = url.searchParams.get("action");
 
+    // Debug: lookup leagues by country
+    if (action === "lookup_leagues") {
+      const country = url.searchParams.get("country") || "Qatar";
+      const apiKey = Deno.env.get("FOOTBALL_API_KEY");
+      const res = await fetch(`${API_BASE}/leagues?country=${encodeURIComponent(country)}`, {
+        headers: { "x-apisports-key": apiKey! },
+      });
+      const data = await res.json();
+      return new Response(JSON.stringify(data), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // Admin broadcast save
     if (req.method === "POST" && action === "save_broadcast") {
       const body = await req.json();
