@@ -46,6 +46,3 @@ verify_jwt = false
 
 [functions.football-matches]
 verify_jwt = false
-
-[functions.telegram-daily-matches]
-verify_jwt = false
