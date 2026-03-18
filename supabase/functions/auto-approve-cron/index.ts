@@ -17,10 +17,10 @@ Deno.serve(async (req) => {
   );
 
   try {
-    // Check if auto_approve is enabled
+    // Check settings
     const { data: settings } = await supabase
       .from("admin_settings")
-      .select("auto_approve")
+      .select("auto_approve, auto_approve_methods")
       .eq("id", 1)
       .single();
 
@@ -29,6 +29,13 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    // Per-method auto-approve config (default: all enabled except bank_transfer)
+    const methodConfig: Record<string, boolean> = settings.auto_approve_methods || {
+      tamara: true,
+      paypal: true,
+      bank_transfer: false,
+    };
 
     // Fetch all pending orders
     const { data: pendingOrders, error } = await supabase
@@ -44,18 +51,35 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Filter orders by payment method auto-approve setting
+    const eligibleOrders = pendingOrders.filter((order: any) => {
+      const pm = order.payment_method || "bank_transfer";
+      // If the method is explicitly configured, use that; otherwise default to false
+      return methodConfig[pm] === true;
+    });
+
+    if (eligibleOrders.length === 0) {
+      return new Response(JSON.stringify({ 
+        skipped: true, 
+        reason: "no eligible orders (filtered by payment method)",
+        total_pending: pendingOrders.length,
+      }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const results: any[] = [];
-    for (const order of pendingOrders) {
+    for (const order of eligibleOrders) {
       try {
         const result = await provisionOrder(supabase, order);
-        results.push({ order_id: order.id, order_number: order.order_number, success: true, ...result });
+        results.push({ order_id: order.id, order_number: order.order_number, payment_method: order.payment_method, success: true, ...result });
       } catch (e: any) {
         console.error(`[auto-approve-cron] Failed for order ${order.id}:`, e.message);
-        results.push({ order_id: order.id, order_number: order.order_number, success: false, error: e.message });
+        results.push({ order_id: order.id, order_number: order.order_number, payment_method: order.payment_method, success: false, error: e.message });
       }
     }
 
-    return new Response(JSON.stringify({ processed: results.length, results }), {
+    return new Response(JSON.stringify({ processed: results.length, skipped_by_method: pendingOrders.length - eligibleOrders.length, results }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e: any) {
