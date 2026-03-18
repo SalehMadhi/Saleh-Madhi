@@ -318,33 +318,27 @@ function PricingContent() {
       />
 
       {/* HEADER */}
-      <header className="text-center pt-12 pb-6 px-5 relative z-10" style={{ animation: 'fadeIn 0.55s ease both' }}>
+      <header className="text-center pt-7 pb-2 px-5 relative z-10" style={{ animation: 'fadeIn 0.55s ease both' }}>
         <h1
-          className="font-display font-black text-foreground leading-tight mb-3"
-          style={{ fontSize: 'clamp(26px, 5vw, 46px)' }}
+          className="font-display font-black text-foreground leading-snug mb-1"
+          style={{ fontSize: 'clamp(19px, 4.2vw, 32px)' }}
         >
           اختر باقتك وابدأ المشاهدة
-          <br />
-          <span
-            className="bg-clip-text text-transparent"
-            style={{ backgroundImage: 'linear-gradient(135deg, #f4a522, #ff6b35)' }}
-          >
-            فوراً بجودة 4K
-          </span>
         </h1>
-
-        <p className="font-body text-sm text-muted-foreground max-w-[460px] mx-auto">
-          سيرفر أجنبي بدعم عربي 100% — آلاف القنوات والأفلام والمسلسلات
+        <p className="font-body text-[11px] text-muted-foreground max-w-[360px] mx-auto">
+          سيرفر أجنبي بدعم عربي 100% — جودة تصل لـ 4K
         </p>
       </header>
 
-      {/* STATS */}
+      {/* STATS — compact pills */}
       <div
-        className="flex justify-center gap-5 md:gap-12 flex-wrap px-5 pb-8 relative z-10"
+        className="flex justify-center gap-1.5 flex-wrap px-4 pb-4 relative z-10"
         style={{ animation: 'fadeIn 0.55s ease 0.1s both' }}
       >
         {STATS.map((s) => (
-          <StatItem key={s.label} {...s} />
+          <div key={s.label} className="flex items-center gap-1 bg-muted/40 border border-border/20 rounded-full px-2 py-0.5">
+            <StatItem {...s} />
+          </div>
         ))}
       </div>
 
