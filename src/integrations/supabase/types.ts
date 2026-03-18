@@ -248,6 +248,63 @@ export type Database = {
         }
         Relationships: []
       }
+      match_ad_settings: {
+        Row: {
+          ads_enabled: boolean
+          countdown_cta_text: string
+          countdown_enabled: boolean
+          cta_link: string
+          cta_text: string
+          end_card_cta: string
+          end_card_enabled: boolean
+          end_card_subtitle: string
+          end_card_title: string
+          id: number
+          league_banner_enabled: boolean
+          price_display: string
+          promo_subtitle: string
+          promo_title: string
+          ticker_promo_text: string
+          updated_at: string
+        }
+        Insert: {
+          ads_enabled?: boolean
+          countdown_cta_text?: string
+          countdown_enabled?: boolean
+          cta_link?: string
+          cta_text?: string
+          end_card_cta?: string
+          end_card_enabled?: boolean
+          end_card_subtitle?: string
+          end_card_title?: string
+          id?: number
+          league_banner_enabled?: boolean
+          price_display?: string
+          promo_subtitle?: string
+          promo_title?: string
+          ticker_promo_text?: string
+          updated_at?: string
+        }
+        Update: {
+          ads_enabled?: boolean
+          countdown_cta_text?: string
+          countdown_enabled?: boolean
+          cta_link?: string
+          cta_text?: string
+          end_card_cta?: string
+          end_card_enabled?: boolean
+          end_card_subtitle?: string
+          end_card_title?: string
+          id?: number
+          league_banner_enabled?: boolean
+          price_display?: string
+          promo_subtitle?: string
+          promo_title?: string
+          ticker_promo_text?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       match_broadcasts: {
         Row: {
           broadcaster: string | null
