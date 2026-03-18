@@ -281,6 +281,7 @@ export default function MatchesPage() {
       homeGoals: m.goals.home,
       awayGoals: m.goals.away,
       status: m.fixture.status.short,
+      matchDate: m.fixture.date,
     });
   }, []);
 

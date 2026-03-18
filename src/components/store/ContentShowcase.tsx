@@ -51,12 +51,51 @@ const shuffle = <T,>(arr: T[]): T[] => {
   return a;
 };
 
+// ── Pinned channel names (in display order) ──
+const PINNED_CHANNELS = [
+  'beIN SP⚽RTS 1 ᴿᴬᵂ',
+  'MBC 1 ᴴᴰ',
+  'THMANYAH 1 ᴴᴰ',
+  'AL-KASS 7 ᴴᴰ',
+];
+
+/** Sort channels: pinned first in order, then random rest */
+const sortChannels = (items: any[]): any[] => {
+  const pinned: any[] = [];
+  const rest: any[] = [];
+
+  for (const name of PINNED_CHANNELS) {
+    const found = items.find(
+      (it) => it.name?.trim().toLowerCase() === name.toLowerCase()
+    );
+    if (found) pinned.push(found);
+  }
+
+  const pinnedIds = new Set(pinned.map((p) => p.stream_id || p.series_id));
+  for (const it of items) {
+    const id = it.stream_id || it.series_id;
+    if (!pinnedIds.has(id)) rest.push(it);
+  }
+
+  return [...pinned, ...shuffle(rest)];
+};
+
+/** Sort movies/series by rating (descending) to show popular ones */
+const sortByPopularity = (items: any[]): any[] => {
+  return [...items].sort((a, b) => {
+    const rA = parseFloat(a.rating || a.rating_5based || '0');
+    const rB = parseFloat(b.rating || b.rating_5based || '0');
+    return rB - rA;
+  });
+};
+
 // ── Poster row (static, horizontally scrollable) ──
 
-const PosterMarquee: React.FC<{ items: any[]; reverse?: boolean }> = ({ items }) => {
+const PosterMarquee: React.FC<{ items: any[]; reverse?: boolean; sortFn?: (items: any[]) => any[] }> = ({ items, sortFn }) => {
   if (!items.length) return null;
 
-  const visibleItems = shuffle(items).slice(0, 60);
+  const sortedItems = sortFn ? sortFn(items) : shuffle(items);
+  const visibleItems = sortedItems.slice(0, 60);
 
   return (
     <div className="overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
@@ -169,7 +208,7 @@ const ContentShowcase: React.FC = () => {
             return;
           }
 
-          const selectedCats = shuffle(cats).slice(0, 5);
+          const selectedCats = shuffle(cats).slice(0, section.key === 'live' ? 8 : 6);
 
           const streamGroups = await Promise.all(
             selectedCats.map((c: any) =>
@@ -181,11 +220,13 @@ const ContentShowcase: React.FC = () => {
           for (const group of streamGroups) {
             const arr = Array.isArray(group) ? group : [];
             const withImg = arr.filter((s: any) => s.stream_icon || s.cover);
-            const picked = shuffle(withImg.length > 0 ? withImg : arr).slice(0, 10);
+            const picked = section.key === 'live'
+              ? (withImg.length > 0 ? withImg : arr).slice(0, 15)
+              : shuffle(withImg.length > 0 ? withImg : arr).slice(0, 12);
             allStreams.push(...picked);
           }
 
-          results[section.key] = shuffle(allStreams).slice(0, 50);
+          results[section.key] = allStreams.slice(0, 60);
           totalSuccess++;
           console.log(`[ContentShowcase] ${section.key} items loaded: ${results[section.key].length}`);
         } catch (err) {
@@ -384,7 +425,11 @@ const ContentShowcase: React.FC = () => {
 
               {/* Poster marquee */}
               {data[section.key]?.length > 0 && !searchOpen[section.key] && (
-                <PosterMarquee items={data[section.key]} reverse={idx % 2 === 1} />
+                <PosterMarquee
+                  items={data[section.key]}
+                  reverse={idx % 2 === 1}
+                  sortFn={section.key === 'live' ? sortChannels : sortByPopularity}
+                />
               )}
 
               {/* Loading skeleton */}
