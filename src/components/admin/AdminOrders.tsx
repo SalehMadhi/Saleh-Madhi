@@ -28,6 +28,9 @@ export default function AdminOrders() {
   const [orderFilter, setOrderFilter] = useState('all');
   const [autoApprove, setAutoApprove] = useState(false);
   const [autoApproveLoading, setAutoApproveLoading] = useState(false);
+  const [autoApproveMethods, setAutoApproveMethods] = useState<Record<string, boolean>>({
+    tamara: true, paypal: true, bank_transfer: false,
+  });
   const [approving, setApproving] = useState<string | null>(null);
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
   const [editOrderForm, setEditOrderForm] = useState<Record<string, any>>({});
@@ -62,7 +65,12 @@ export default function AdminOrders() {
 
   // Load auto_approve setting
   useEffect(() => {
-    apiFetch('get_admin_settings').then(d => setAutoApprove(!!d?.auto_approve)).catch(() => {});
+    apiFetch('get_admin_settings').then(d => {
+      setAutoApprove(!!d?.auto_approve);
+      if (d?.auto_approve_methods) {
+        setAutoApproveMethods(d.auto_approve_methods);
+      }
+    }).catch(() => {});
   }, []);
 
   const handleToggleAutoApprove = async (checked: boolean) => {
@@ -75,6 +83,18 @@ export default function AdminOrders() {
       toast.error('فشل: ' + e.message);
     }
     setAutoApproveLoading(false);
+  };
+
+  const handleToggleMethodAutoApprove = async (method: string, enabled: boolean) => {
+    const updated = { ...autoApproveMethods, [method]: enabled };
+    setAutoApproveMethods(updated);
+    try {
+      await apiFetch('update_admin_settings', 'POST', { auto_approve_methods: updated });
+      toast.success(enabled ? `تم تفعيل التفعيل التلقائي لـ ${paymentMethodLabel(method)} ✅` : `تم إيقاف التفعيل التلقائي لـ ${paymentMethodLabel(method)}`);
+    } catch (e: any) {
+      toast.error('فشل: ' + e.message);
+      setAutoApproveMethods(prev => ({ ...prev, [method]: !enabled }));
+    }
   };
 
   const handleApproveOrder = async (orderId: string) => {
