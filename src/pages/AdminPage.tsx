@@ -35,8 +35,6 @@ const tabs: { id: Tab; label: string; shortLabel: string; icon: any }[] = [
 ];
 
 // Mobile bottom bar shows these priority tabs
-const MOBILE_BOTTOM_TABS: Tab[] = ['orders', 'overview', 'matches', 'customers', 'settings'];
-
 export default function AdminPage() {
   const [authState, setAuthState] = useState<'loading' | 'login' | 'signup' | 'authenticated'>('loading');
   const [isAdmin, setIsAdmin] = useState(false);
@@ -45,8 +43,6 @@ export default function AdminPage() {
   const [fullName, setFullName] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
   const [tab, setTab] = useState<Tab>('orders');
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
   const isMobile = useIsMobile();
 
   useEffect(() => {
