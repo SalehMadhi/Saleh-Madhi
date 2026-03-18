@@ -55,6 +55,7 @@ const AnimatedRoutes = () => {
           <Route path="/renew" element={<RenewPage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/matches" element={<MatchesPage />} />
+          <Route path="/player" element={<PlayerPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
