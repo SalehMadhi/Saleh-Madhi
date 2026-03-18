@@ -286,15 +286,19 @@ export default function PlayerPage() {
 
   const [activeStream, setActiveStream] = useState<{ url: string; title: string } | null>(null);
 
-  // ── Load from URL params or saved credentials on mount ──
+  // ── URL params for prefilled credentials ──
   const [searchParams] = useSearchParams();
-  useEffect(() => {
+  const prefilledCreds = useMemo(() => {
     const server = searchParams.get('server');
     const username = searchParams.get('username');
     const password = searchParams.get('password');
-    if (server && username && password) {
-      verifyAndLoad({ server, username, password });
-    } else {
+    if (server && username && password) return { server, username, password };
+    return null;
+  }, [searchParams]);
+
+  // ── Load saved credentials on mount (only if no URL params) ──
+  useEffect(() => {
+    if (!prefilledCreds) {
       const saved = loadCredentials();
       if (saved) verifyAndLoad(saved);
     }
