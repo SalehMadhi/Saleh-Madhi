@@ -47,6 +47,7 @@ export interface MatchForModal {
   homeGoals: number | null;
   awayGoals: number | null;
   status: string;
+  matchDate?: string;
 }
 
 interface Props {
