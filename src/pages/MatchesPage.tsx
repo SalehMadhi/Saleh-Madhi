@@ -395,7 +395,7 @@ export default function MatchesPage() {
         ) : (
           <>
             {/* MatchCountdown — أقرب مباراة قادمة */}
-            {(() => {
+            {(adSettings?.ads_enabled !== false && adSettings?.countdown_enabled !== false) && (() => {
               const nextMatch = groups.flatMap(g => g.matches)
                 .filter(m => ["NS", "TBD", ""].includes(m.fixture.status.short))
                 .sort((a, b) => new Date(a.fixture.date).getTime() - new Date(b.fixture.date).getTime())[0];
@@ -414,6 +414,8 @@ export default function MatchesPage() {
                     time: riyadhTime,
                     league: nextMatch.league.name,
                   }}
+                  ctaText={adSettings?.countdown_cta_text}
+                  ctaLink={adSettings?.cta_link}
                 />
               );
             })()}
@@ -422,7 +424,9 @@ export default function MatchesPage() {
             {groups.map((group, index) => (
               <React.Fragment key={group.leagueId}>
                 <LeagueBlock group={group} onSelectMatch={handleSelectMatch} />
-                {(index + 1) % 3 === 0 && <LeagueBanner />}
+                {(index + 1) % 3 === 0 && adSettings?.ads_enabled !== false && adSettings?.league_banner_enabled !== false && (
+                  <LeagueBanner adSettings={adSettings} />
+                )}
               </React.Fragment>
             ))}
 
