@@ -372,7 +372,42 @@ export default function MatchesPage() {
             <p className="text-xs text-muted-foreground">لا توجد مباريات في هذا اليوم</p>
           </div>
         ) : (
-          groups.map((group) => <LeagueBlock key={group.leagueId} group={group} onSelectMatch={handleSelectMatch} />)
+          <>
+            {/* MatchCountdown — أقرب مباراة قادمة */}
+            {(() => {
+              const nextMatch = groups.flatMap(g => g.matches)
+                .filter(m => ["NS", "TBD", ""].includes(m.fixture.status.short))
+                .sort((a, b) => new Date(a.fixture.date).getTime() - new Date(b.fixture.date).getTime())[0];
+              if (!nextMatch) return null;
+              const matchDate = new Date(nextMatch.fixture.date);
+              const diffMs = matchDate.getTime() - Date.now();
+              if (diffMs > 2 * 60 * 60 * 1000 || diffMs <= 0) return null;
+              const riyadhTime = matchDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Riyadh' });
+              return (
+                <MatchCountdown
+                  match={{
+                    homeTeam: nextMatch.teams.home.name,
+                    awayTeam: nextMatch.teams.away.name,
+                    homeLogo: nextMatch.teams.home.logo,
+                    awayLogo: nextMatch.teams.away.logo,
+                    time: riyadhTime,
+                    league: nextMatch.league.name,
+                  }}
+                />
+              );
+            })()}
+
+            {/* League blocks + LeagueBanner every 3rd */}
+            {groups.map((group, index) => (
+              <React.Fragment key={group.leagueId}>
+                <LeagueBlock group={group} onSelectMatch={handleSelectMatch} />
+                {(index + 1) % 3 === 0 && <LeagueBanner />}
+              </React.Fragment>
+            ))}
+
+            {/* EndOfPageCard — بعد آخر دورية */}
+            <EndOfPageCard />
+          </>
         )}
       </main>
 
