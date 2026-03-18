@@ -147,11 +147,13 @@ async function fetchAllMatches(filterLeagueId?: number): Promise<LeagueGroup[]> 
 
 // ━━━━━━━━━━ TWEET BUILDER ━━━━━━━━━━
 
-function buildTweets(groups: LeagueGroup[]): string[] {
+function buildTweets(groups: LeagueGroup[], filterLeagueId?: number): string[] {
   const tweets: string[] = [];
   const header = [`⚽ مباريات اليوم`, `📅 ${getTodayArabic()}`, `━━━━━━━━━━━━━━`].join("\n");
 
   if (groups.length === 0) {
+    // If filtering by league, don't post "no matches" to avoid duplicate tweets
+    if (filterLeagueId) return [];
     tweets.push([header, "", "لا توجد مباريات مجدولة اليوم 😔", "", `📺 فليكس برو — أكثر من 14,000 قناة بجودة 4K`, SITE_PRICING_URL].join("\n"));
     return tweets;
   }
