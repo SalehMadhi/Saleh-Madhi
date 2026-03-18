@@ -79,8 +79,10 @@ Deno.serve(async (req) => {
       }
 
       await supabase.from("orders").update({
+        status: "pending",
         tamara_status: "payment_authorised",
         error_message: null,
+        confirmed_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       }).eq("id", order.id);
 
@@ -101,20 +103,9 @@ Deno.serve(async (req) => {
       }
     }
 
-    if (event_type === "order_declined") {
-      await supabase.from("orders").update({
-        tamara_status: "declined",
-        status: "cancelled",
-        updated_at: new Date().toISOString(),
-      }).eq("id", order.id);
-    }
-
-    if (event_type === "order_expired") {
-      await supabase.from("orders").update({
-        tamara_status: "expired",
-        status: "cancelled",
-        updated_at: new Date().toISOString(),
-      }).eq("id", order.id);
+    if (event_type === "order_declined" || event_type === "order_expired") {
+      console.log(`[tamara-webhook] Deleting awaiting_payment order: ${order.id} (${event_type})`);
+      await supabase.from("orders").delete().eq("id", order.id);
     }
 
     return new Response(JSON.stringify({ received: true }), {

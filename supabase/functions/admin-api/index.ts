@@ -85,13 +85,21 @@ Deno.serve(async (req) => {
         const offset = parseInt(url.searchParams.get("offset") || "0");
         const search = url.searchParams.get("search") || "";
 
-        // Get total count
+        // Get total count (exclude awaiting_payment unless explicitly filtered)
         let countQuery = supabase.from("orders").select("id", { count: "exact", head: true });
-        if (status) countQuery = countQuery.eq("status", status);
+        if (status) {
+          countQuery = countQuery.eq("status", status);
+        } else {
+          countQuery = countQuery.neq("status", "awaiting_payment");
+        }
         const { count: totalCount } = await countQuery;
 
         let query = supabase.from("orders").select("*").order("created_at", { ascending: false }).range(offset, offset + limit - 1);
-        if (status) query = query.eq("status", status);
+        if (status) {
+          query = query.eq("status", status);
+        } else {
+          query = query.neq("status", "awaiting_payment");
+        }
         if (search) {
           query = query.or(`customer_name.ilike.%${search}%,customer_phone.ilike.%${search}%,order_number.ilike.%${search}%,salla_order_id.ilike.%${search}%`);
         }

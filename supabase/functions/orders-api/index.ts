@@ -274,6 +274,33 @@ Deno.serve(async (req) => {
         });
       }
 
+      // ── Cancel awaiting_payment order (from cancel/failure redirect) ──
+      case "cancel_awaiting_order": {
+        const cancelOrderId = url.searchParams.get("order_id");
+        if (!cancelOrderId) {
+          return new Response(
+            JSON.stringify({ error: "order_id required" }),
+            { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+        // Only delete if still awaiting_payment (safety check)
+        const { data: awaitingOrder } = await supabase
+          .from("orders")
+          .select("id, status")
+          .eq("id", cancelOrderId)
+          .eq("status", "awaiting_payment")
+          .maybeSingle();
+
+        if (awaitingOrder) {
+          await supabase.from("orders").delete().eq("id", awaitingOrder.id);
+          console.log(`[orders-api] Deleted awaiting_payment order: ${cancelOrderId}`);
+        }
+
+        return new Response(JSON.stringify({ success: true }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
       // ── Get my orders (customer portal) ──
       case "my_orders": {
         const phone = url.searchParams.get("phone");
@@ -290,6 +317,7 @@ Deno.serve(async (req) => {
           .from("orders")
           .select("id, order_number, product_name, amount, duration_months, status, created_at, plan_id, subscription_id, customer_name")
           .eq("customer_phone", normalizedPhone)
+          .neq("status", "awaiting_payment")
           .order("created_at", { ascending: false });
 
         if (ordersErr) throw ordersErr;

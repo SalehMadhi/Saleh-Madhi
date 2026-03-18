@@ -103,7 +103,7 @@ Deno.serve(async (req) => {
         duration_months: plan.duration_months,
         plan_id: plan.id,
         payment_method: "tamara",
-        status: "pending",
+        status: "awaiting_payment",
         tamara_status: "checkout_created",
         order_type: isRenewal ? "renewal" : "new",
         parent_order_id: isRenewal ? parent_order_id : null,
