@@ -210,12 +210,23 @@ function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => 
             </button>
           )}
           {order.status === "completed" && !order.is_expired && (
-            <button
-              onClick={() => onExtend(order)}
-              className="w-full rounded-xl border border-primary/30 text-primary py-3.5 text-[15px] font-bold transition-colors hover:bg-primary/10"
-            >
-              تمديد الاشتراك
-            </button>
+            <div className="space-y-2">
+              {order.iptv_username && host && (
+                <button
+                  onClick={() => navigate(`/player?server=${encodeURIComponent(host)}&username=${encodeURIComponent(order.iptv_username!)}&password=${encodeURIComponent(order.iptv_password || '')}`)}
+                  className="w-full rounded-xl bg-primary/10 border border-primary/30 text-primary py-3.5 text-[15px] font-bold transition-colors hover:bg-primary/20 flex items-center justify-center gap-2"
+                >
+                  <Tv className="h-5 w-5" />
+                  تشغيل الاشتراك
+                </button>
+              )}
+              <button
+                onClick={() => onExtend(order)}
+                className="w-full rounded-xl border border-primary/30 text-primary py-3.5 text-[15px] font-bold transition-colors hover:bg-primary/10"
+              >
+                تمديد الاشتراك
+              </button>
+            </div>
           )}
 
           {/* Devices */}
