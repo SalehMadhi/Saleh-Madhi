@@ -35,8 +35,6 @@ const tabs: { id: Tab; label: string; shortLabel: string; icon: any }[] = [
 ];
 
 // Mobile bottom bar shows these priority tabs
-const MOBILE_BOTTOM_TABS: Tab[] = ['orders', 'overview', 'matches', 'customers', 'settings'];
-
 export default function AdminPage() {
   const [authState, setAuthState] = useState<'loading' | 'login' | 'signup' | 'authenticated'>('loading');
   const [isAdmin, setIsAdmin] = useState(false);
@@ -45,8 +43,6 @@ export default function AdminPage() {
   const [fullName, setFullName] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
   const [tab, setTab] = useState<Tab>('orders');
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
   const isMobile = useIsMobile();
 
   useEffect(() => {
@@ -143,8 +139,6 @@ export default function AdminPage() {
     );
   }
 
-  // Extra tabs not in bottom bar
-  const moreTabs = tabs.filter(t => !MOBILE_BOTTOM_TABS.includes(t.id));
 
   return (
     <div className="min-h-screen bg-background text-foreground flex" dir="rtl">
@@ -197,57 +191,28 @@ export default function AdminPage() {
           </Suspense>
         </main>
 
-        {/* Mobile Bottom Tab Bar */}
-        <nav className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-card/95 backdrop-blur-xl border-t border-border/50 safe-area-bottom">
-          <div className="flex items-stretch">
-            {MOBILE_BOTTOM_TABS.map(tabId => {
-              const t = tabs.find(x => x.id === tabId)!;
-              const isActive = tab === tabId && !moreOpen;
+        {/* Mobile Bottom Tab Bar - scrollable */}
+        <nav className="md:hidden fixed bottom-0 inset-x-0 z-[70] bg-card border-t border-border/50">
+          <div
+            className="flex items-stretch overflow-x-auto pb-[env(safe-area-inset-bottom)]"
+            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+          >
+            {tabs.map(t => {
+              const isActive = tab === t.id;
               return (
                 <button
                   key={t.id}
-                  onClick={() => { setTab(t.id); setMoreOpen(false); }}
-                  className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-2 transition-colors ${
+                  onClick={() => setTab(t.id)}
+                  className={`shrink-0 flex flex-col items-center justify-center gap-0.5 py-2.5 px-3 min-w-[60px] transition-colors ${
                     isActive ? 'text-primary' : 'text-muted-foreground'
                   }`}
                 >
                   <t.icon className="h-5 w-5" />
-                  <span className="text-[10px] font-medium">{t.shortLabel}</span>
+                  <span className="text-[9px] font-medium leading-tight whitespace-nowrap">{t.shortLabel}</span>
                 </button>
               );
             })}
-            {/* More button */}
-            <button
-              onClick={() => setMoreOpen(!moreOpen)}
-              className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-2 transition-colors ${
-                moreOpen || (!MOBILE_BOTTOM_TABS.includes(tab)) ? 'text-primary' : 'text-muted-foreground'
-              }`}
-            >
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><circle cx="4" cy="10" r="2"/><circle cx="10" cy="10" r="2"/><circle cx="16" cy="10" r="2"/></svg>
-              <span className="text-[10px] font-medium">المزيد</span>
-            </button>
           </div>
-
-          {/* More menu popup */}
-          {moreOpen && (
-            <>
-              <div className="fixed inset-0 z-[-1]" onClick={() => setMoreOpen(false)} />
-              <div className="absolute bottom-full left-2 right-2 mb-1 bg-card border border-border/50 rounded-xl shadow-2xl overflow-hidden">
-                {moreTabs.map(t => (
-                  <button
-                    key={t.id}
-                    onClick={() => { setTab(t.id); setMoreOpen(false); }}
-                    className={`w-full flex items-center gap-3 px-4 py-3 text-sm transition-all ${
-                      tab === t.id ? 'bg-primary/10 text-primary font-semibold' : 'text-muted-foreground hover:bg-muted/50'
-                    }`}
-                  >
-                    <t.icon className="h-4 w-4" />
-                    {t.label}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
         </nav>
       </div>
     </div>
