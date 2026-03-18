@@ -134,6 +134,7 @@ export const statusBadge = (status: string) => {
     completed: { cls: 'bg-emerald-600 hover:bg-emerald-700', label: 'مكتمل' },
     active: { cls: 'bg-emerald-600 hover:bg-emerald-700', label: 'نشط' },
     pending: { cls: 'bg-yellow-600 hover:bg-yellow-700', label: 'بإنتظار المراجعة' },
+    awaiting_payment: { cls: 'bg-blue-600 hover:bg-blue-700', label: 'بإنتظار الدفع' },
     failed: { cls: 'bg-red-600 hover:bg-red-700', label: 'فشل' },
     cancelled: { cls: 'bg-muted text-muted-foreground', label: 'ملغي' },
     expired: { cls: 'bg-muted text-muted-foreground', label: 'منتهي' },

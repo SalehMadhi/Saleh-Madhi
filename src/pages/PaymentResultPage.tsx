@@ -20,9 +20,22 @@ const PaymentResultPage: React.FC<PaymentResultPageProps> = ({ type }) => {
   const [polling, setPolling] = useState(false);
   const pollCount = useRef(0);
 
-  // For non-PayPal: fetch order by ID
+  // Cancel/cleanup awaiting_payment orders on cancel or failure
   useEffect(() => {
-    if (orderId && method !== 'paypal') {
+    if ((type === 'cancel' || type === 'failure') && orderId && method !== 'paypal') {
+      fetch(`${SUPABASE_URL}/functions/v1/orders-api?action=cancel_awaiting_order&order_id=${orderId}`, {
+        method: 'POST',
+        headers: {
+          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+          'Content-Type': 'application/json',
+        },
+      }).catch(() => {});
+    }
+  }, [type, orderId, method]);
+
+  // For non-PayPal success: fetch order by ID
+  useEffect(() => {
+    if (type === 'success' && orderId && method !== 'paypal') {
       fetch(`${SUPABASE_URL}/functions/v1/orders-api?action=order_status&order_id=${orderId}`, {
         headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
       })
@@ -32,7 +45,7 @@ const PaymentResultPage: React.FC<PaymentResultPageProps> = ({ type }) => {
         })
         .catch(() => {});
     }
-  }, [orderId, method]);
+  }, [type, orderId, method]);
 
   // For PayPal: poll for order creation by ref (IPN creates it async)
   useEffect(() => {
