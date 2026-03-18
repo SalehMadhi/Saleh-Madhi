@@ -197,22 +197,24 @@ export default function AdminPage() {
           </Suspense>
         </main>
 
-        {/* Mobile Bottom Tab Bar */}
+        {/* Mobile Bottom Tab Bar - scrollable */}
         <nav className="md:hidden fixed bottom-0 inset-x-0 z-[70] bg-card border-t border-border/50">
-          <div className="flex items-stretch pb-[env(safe-area-inset-bottom)]">
-            {MOBILE_BOTTOM_TABS.map(tabId => {
-              const t = tabs.find(x => x.id === tabId)!;
-              const isActive = tab === tabId;
+          <div
+            className="flex items-stretch overflow-x-auto pb-[env(safe-area-inset-bottom)]"
+            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+          >
+            {tabs.map(t => {
+              const isActive = tab === t.id;
               return (
                 <button
                   key={t.id}
                   onClick={() => setTab(t.id)}
-                  className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 transition-colors ${
+                  className={`shrink-0 flex flex-col items-center justify-center gap-0.5 py-2.5 px-3 min-w-[60px] transition-colors ${
                     isActive ? 'text-primary' : 'text-muted-foreground'
                   }`}
                 >
                   <t.icon className="h-5 w-5" />
-                  <span className="text-[10px] font-medium leading-tight">{t.shortLabel}</span>
+                  <span className="text-[9px] font-medium leading-tight whitespace-nowrap">{t.shortLabel}</span>
                 </button>
               );
             })}
