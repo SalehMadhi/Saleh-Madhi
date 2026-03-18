@@ -101,11 +101,87 @@ function clearCredentials() { localStorage.removeItem(STORAGE_KEY); }
 const FALLBACK_IMG = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="280" fill="%231A1D23"><rect width="200" height="280"/><text x="100" y="140" text-anchor="middle" fill="%23888B94" font-size="14" font-family="sans-serif">لا صورة</text></svg>';
 
 // ── Setup Screen ──
-function SetupScreen({ onSubmit, loading, error }: { onSubmit: (c: XtreamCredentials) => void; loading: boolean; error: string | null }) {
+function SetupScreen({ onSubmit, loading, error, prefilled }: { onSubmit: (c: XtreamCredentials) => void; loading: boolean; error: string | null; prefilled?: XtreamCredentials | null }) {
+  const [mode, setMode] = useState<'choose' | 'manual'>(prefilled ? 'choose' : 'manual');
   const [server, setServer] = useState('http://');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const navigate = useNavigate();
+
+  // If prefilled and user chose "choose", show choice screen
+  if (mode === 'choose' && prefilled && !loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4" dir="rtl">
+        <div className="w-full max-w-md space-y-6">
+          <div className="text-center space-y-3">
+            <div className="mx-auto w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center border border-primary/20">
+              <Tv className="h-8 w-8 text-primary" />
+            </div>
+            <h1 className="text-2xl font-bold text-foreground">بـرو فليكس</h1>
+            <p className="text-muted-foreground text-sm">اختر طريقة الدخول</p>
+          </div>
+
+          <div className="space-y-3">
+            <button
+              onClick={() => onSubmit(prefilled)}
+              className="w-full p-5 rounded-2xl bg-primary/10 border border-primary/30 hover:bg-primary/20 transition-all text-right space-y-2"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center shrink-0">
+                  <Tv className="h-5 w-5 text-primary" />
+                </div>
+                <div className="flex-1">
+                  <p className="font-bold text-foreground">استخدام اشتراكك الحالي</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">دخول مباشر بنفس بيانات اشتراكك</p>
+                </div>
+                <ArrowRight className="h-5 w-5 text-primary rotate-180" />
+              </div>
+            </button>
+
+            <button
+              onClick={() => setMode('manual')}
+              className="w-full p-5 rounded-2xl bg-card/80 border border-border/50 hover:bg-muted/50 transition-all text-right space-y-2"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-muted/50 flex items-center justify-center shrink-0">
+                  <LogOut className="h-5 w-5 text-muted-foreground" />
+                </div>
+                <div className="flex-1">
+                  <p className="font-bold text-foreground">تسجيل بحساب جديد</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">إدخال بيانات سيرفر واشتراك مختلف</p>
+                </div>
+                <ArrowRight className="h-5 w-5 text-muted-foreground rotate-180" />
+              </div>
+            </button>
+          </div>
+
+          {error && (
+            <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm text-center">
+              {error}
+            </div>
+          )}
+
+          <div className="text-center">
+            <Button variant="ghost" size="sm" onClick={() => navigate('/')} className="text-muted-foreground">
+              <ArrowRight className="h-4 w-4 ml-1" /> العودة للمتجر
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Loading state while verifying prefilled credentials
+  if (loading && mode === 'choose') {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4" dir="rtl">
+        <div className="text-center space-y-4">
+          <Loader2 className="h-10 w-10 animate-spin text-primary mx-auto" />
+          <p className="text-muted-foreground">جاري التحقق من اشتراكك...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4" dir="rtl">
@@ -150,9 +226,15 @@ function SetupScreen({ onSubmit, loading, error }: { onSubmit: (c: XtreamCredent
         <p className="text-center text-xs text-muted-foreground">بياناتك تحفظ على جهازك فقط</p>
 
         <div className="text-center">
-          <Button variant="ghost" size="sm" onClick={() => navigate('/')} className="text-muted-foreground">
-            <ArrowRight className="h-4 w-4 ml-1" /> العودة للمتجر
-          </Button>
+          {prefilled ? (
+            <Button variant="ghost" size="sm" onClick={() => setMode('choose')} className="text-muted-foreground">
+              <ArrowRight className="h-4 w-4 ml-1" /> رجوع
+            </Button>
+          ) : (
+            <Button variant="ghost" size="sm" onClick={() => navigate('/')} className="text-muted-foreground">
+              <ArrowRight className="h-4 w-4 ml-1" /> العودة للمتجر
+            </Button>
+          )}
         </div>
       </div>
     </div>
