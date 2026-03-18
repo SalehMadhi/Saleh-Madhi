@@ -385,7 +385,7 @@ function TabSettings() {
           <p className="text-sm text-muted-foreground mb-2">معلومات الحساب المرتبط</p>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-[#1d9bf0]/10 flex items-center justify-center">
-              <Twitter className="h-5 w-5 text-[#1d9bf0]" />
+              <span className="text-[#1d9bf0] text-lg font-bold">𝕏</span>
             </div>
             <div>
               <p className="text-sm font-medium text-foreground">@WCArabia</p>
