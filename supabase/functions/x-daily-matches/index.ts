@@ -147,11 +147,13 @@ async function fetchAllMatches(filterLeagueId?: number): Promise<LeagueGroup[]> 
 
 // ━━━━━━━━━━ TWEET BUILDER ━━━━━━━━━━
 
-function buildTweets(groups: LeagueGroup[]): string[] {
+function buildTweets(groups: LeagueGroup[], filterLeagueId?: number): string[] {
   const tweets: string[] = [];
   const header = [`⚽ مباريات اليوم`, `📅 ${getTodayArabic()}`, `━━━━━━━━━━━━━━`].join("\n");
 
   if (groups.length === 0) {
+    // If filtering by league, don't post "no matches" to avoid duplicate tweets
+    if (filterLeagueId) return [];
     tweets.push([header, "", "لا توجد مباريات مجدولة اليوم 😔", "", `📺 فليكس برو — أكثر من 14,000 قناة بجودة 4K`, SITE_PRICING_URL].join("\n"));
     return tweets;
   }
@@ -213,8 +215,12 @@ async function runDailyMatchesJob(filterLeagueId?: number) {
   const matchCount = groups.reduce((sum, g) => sum + g.matches.length, 0);
   console.log(`📊 Found ${matchCount} matches`);
 
-  const tweets = buildTweets(groups);
+  const tweets = buildTweets(groups, filterLeagueId);
   console.log(`📝 Built ${tweets.length} tweets`);
+
+  if (tweets.length === 0) {
+    return { success: true, tweetsPosted: 0, matchCount: 0, message: "لا توجد مباريات لهذا الدوري اليوم" };
+  }
 
   let lastTweetId: string | undefined;
   let tweetsPosted = 0;
