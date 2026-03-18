@@ -17,14 +17,16 @@ const AdminChatbot = lazy(() => import('@/components/admin/AdminChatbot'));
 const AdminAlerts = lazy(() => import('@/components/admin/AdminAlerts'));
 const AdminSettings = lazy(() => import('@/components/admin/AdminSettings'));
 const AdminMatches = lazy(() => import('@/components/admin/AdminMatches'));
+const AdminTwitter = lazy(() => import('@/components/admin/AdminTwitter'));
 
-type Tab = 'overview' | 'orders' | 'customers' | 'reports' | 'chatbot' | 'alerts' | 'settings' | 'matches';
+type Tab = 'overview' | 'orders' | 'customers' | 'reports' | 'chatbot' | 'alerts' | 'settings' | 'matches' | 'twitter';
 
 const tabs: { id: Tab; label: string; icon: any }[] = [
   { id: 'overview', label: 'نظرة عامة', icon: BarChart3 },
   { id: 'orders', label: 'طلبات العملاء', icon: ShoppingCart },
   { id: 'customers', label: 'العملاء', icon: Users },
   { id: 'matches', label: 'المباريات', icon: Trophy },
+  { id: 'twitter', label: 'تويتر / X', icon: Trophy },
   { id: 'reports', label: 'التقارير', icon: PieChart },
   { id: 'chatbot', label: 'الشاتبوت', icon: MessageSquare },
   { id: 'alerts', label: 'التنبيهات', icon: Bell },
@@ -202,6 +204,7 @@ export default function AdminPage() {
             {tab === 'alerts' && <AdminAlerts />}
             {tab === 'settings' && <AdminSettings />}
             {tab === 'matches' && <AdminMatches />}
+            {tab === 'twitter' && <AdminTwitter />}
           </Suspense>
         </main>
       </div>

@@ -49,3 +49,9 @@ verify_jwt = false
 
 [functions.x-daily-matches]
 verify_jwt = false
+
+[functions.x-custom-tweet]
+verify_jwt = false
+
+[functions.x-lineup-tweet]
+verify_jwt = false
