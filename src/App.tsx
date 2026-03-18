@@ -25,6 +25,7 @@ const PaymentResultPage = lazy(() => import("./pages/PaymentResultPage"));
 const RenewPage = lazy(() => import("./pages/RenewPage"));
 const PricingPage = lazy(() => import("./pages/PricingPage"));
 const MatchesPage = lazy(() => import("./pages/MatchesPage"));
+const PlayerPage = lazy(() => import("./pages/PlayerPage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
