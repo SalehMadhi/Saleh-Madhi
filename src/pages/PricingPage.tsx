@@ -139,18 +139,21 @@ function PlanCard({
 
   return (
     <div
-      onClick={() => onSelect(plan.id)}
+      onClick={(e) => { e.stopPropagation(); onSelect(plan.id); }}
       role="button"
       aria-pressed={isSelected}
       tabIndex={0}
       onKeyDown={(e) => e.key === 'Enter' && onSelect(plan.id)}
-      className="relative rounded-2xl p-6 cursor-pointer transition-all duration-200 border-2 group"
+      className="relative rounded-3xl p-6 cursor-pointer transition-all duration-300 border group"
       style={{
         background: isSelected
-          ? `linear-gradient(160deg, ${plan.accentColor}20, ${plan.accentColor}0a)`
+          ? `linear-gradient(160deg, ${plan.accentColor}18, ${plan.accentColor}08)`
           : 'hsl(var(--card))',
-        borderColor: isSelected ? plan.accentColor : 'hsl(var(--border) / 0.3)',
-        boxShadow: isSelected ? `0 0 24px ${plan.accentColor}25` : 'none',
+        borderColor: isSelected ? plan.accentColor : 'hsl(var(--border) / 0.15)',
+        boxShadow: isSelected
+          ? `0 8px 32px ${plan.accentColor}20, 0 2px 8px hsl(var(--foreground) / 0.05)`
+          : '0 2px 12px hsl(var(--foreground) / 0.04), 0 1px 4px hsl(var(--foreground) / 0.03)',
+        transform: isSelected ? 'scale(1.02)' : 'scale(1)',
       }}
     >
       {/* Badge */}
@@ -298,6 +301,7 @@ function PricingContent() {
     <div
       className="min-h-screen relative overflow-hidden"
       dir="rtl"
+      onClick={() => setSelectedPlanId(null)}
       style={{ background: 'hsl(var(--background))' }}
     >
       {/* Decorative BG orbs */}
