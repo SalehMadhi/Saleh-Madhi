@@ -426,7 +426,7 @@ export default function AdminTwitter() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide">
+      <div className="flex gap-1.5 flex-wrap pb-1">
         {TABS.map((tab) => (
           <button
             key={tab.key}
