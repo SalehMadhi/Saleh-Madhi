@@ -17,6 +17,7 @@ const ROUTE_MAP: Record<string, string> = {
   '/free-trial': 'trial',
   '/faq': 'store',
   '/privacy': 'store',
+  '/pricing': 'store',
 };
 
 const SECTION_ROUTE: Record<string, string> = {
@@ -201,6 +202,12 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
             label="الشاشة الرئيسية"
             active={activeSection === 'store'}
             onClick={() => handleNav('store')}
+          />
+          <MenuItem
+            icon="💎"
+            label="الباقات"
+            active={location.pathname === '/pricing'}
+            onClick={() => { navigate('/pricing'); setSidebarOpen(false); }}
           />
           <MenuItem
             icon="🎁"
