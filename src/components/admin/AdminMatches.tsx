@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { Loader2, Save, Trophy, RefreshCw } from 'lucide-react';
+import BroadcasterSelect from './BroadcasterSelect';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -167,26 +168,17 @@ export default function AdminMatches() {
                     </div>
 
                     {/* Broadcast fields */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      <div>
-                        <label className="text-[11px] text-muted-foreground mb-1 block">الناقل</label>
-                        <Input
-                          value={edit.broadcaster}
-                          onChange={(e) => updateEdit(match.fixture.id, "broadcaster", e.target.value)}
-                          placeholder="مثال: SSC"
-                          className="h-8 text-xs"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[11px] text-muted-foreground mb-1 block">شعار الناقل (URL)</label>
-                        <Input
-                          value={edit.broadcasterLogo}
-                          onChange={(e) => updateEdit(match.fixture.id, "broadcasterLogo", e.target.value)}
-                          placeholder="https://..."
-                          className="h-8 text-xs"
-                          dir="ltr"
-                        />
-                      </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <BroadcasterSelect
+                        value={edit.broadcaster}
+                        logoValue={edit.broadcasterLogo}
+                        onSelect={(name, logo) => {
+                          setEdits(prev => ({
+                            ...prev,
+                            [match.fixture.id]: { ...prev[match.fixture.id], broadcaster: name, broadcasterLogo: logo },
+                          }));
+                        }}
+                      />
                       <div>
                         <label className="text-[11px] text-muted-foreground mb-1 block">المعلق</label>
                         <Input
