@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
 import {
   Shield, LogOut, Loader2, XCircle, UserCircle, Mail, Lock,
-  BarChart3, ShoppingCart, Users, PieChart, MessageSquare, Bell, Settings, Trophy
+  BarChart3, ShoppingCart, Users, PieChart, MessageSquare, Bell, Settings, Trophy, Megaphone
 } from 'lucide-react';
 
 const AdminOverview = lazy(() => import('@/components/admin/AdminOverview'));
@@ -26,7 +26,7 @@ const tabs: { id: Tab; label: string; icon: any }[] = [
   { id: 'orders', label: 'طلبات العملاء', icon: ShoppingCart },
   { id: 'customers', label: 'العملاء', icon: Users },
   { id: 'matches', label: 'المباريات', icon: Trophy },
-  { id: 'twitter', label: 'تويتر / X', icon: Trophy },
+  { id: 'twitter', label: 'تويتر / X', icon: Megaphone },
   { id: 'reports', label: 'التقارير', icon: PieChart },
   { id: 'chatbot', label: 'الشاتبوت', icon: MessageSquare },
   { id: 'alerts', label: 'التنبيهات', icon: Bell },

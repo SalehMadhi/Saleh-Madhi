@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { Loader2, Send, Eye, Trophy, Zap, FileText, Settings2, Twitter } from "lucide-react";
+import { Loader2, Send, Eye, Trophy, Zap, FileText, Settings2 } from "lucide-react";
 
 const PROJECT_ID = import.meta.env.VITE_SUPABASE_PROJECT_ID;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -385,7 +385,7 @@ function TabSettings() {
           <p className="text-sm text-muted-foreground mb-2">معلومات الحساب المرتبط</p>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-[#1d9bf0]/10 flex items-center justify-center">
-              <Twitter className="h-5 w-5 text-[#1d9bf0]" />
+              <span className="text-[#1d9bf0] text-lg font-bold">𝕏</span>
             </div>
             <div>
               <p className="text-sm font-medium text-foreground">@WCArabia</p>
@@ -417,7 +417,7 @@ export default function AdminTwitter() {
       {/* Header */}
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 rounded-xl bg-[#1d9bf0]/10 flex items-center justify-center">
-          <Twitter className="h-5 w-5 text-[#1d9bf0]" />
+          <span className="text-[#1d9bf0] text-lg font-bold">𝕏</span>
         </div>
         <div>
           <h1 className="text-xl font-bold text-foreground">إدارة X / تويتر</h1>
@@ -426,7 +426,7 @@ export default function AdminTwitter() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide">
+      <div className="flex gap-1.5 flex-wrap pb-1">
         {TABS.map((tab) => (
           <button
             key={tab.key}
