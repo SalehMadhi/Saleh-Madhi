@@ -433,6 +433,9 @@ export default function MatchDetailsModal({ match, onClose }: Props) {
           </div>
         </div>
 
+        {/* Promo Banner */}
+        <MatchPromo />
+
         {/* Tabs */}
         <div className="flex border-b border-border/30 px-3">
           {tabs.map(tab => (

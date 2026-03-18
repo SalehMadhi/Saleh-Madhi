@@ -137,11 +137,7 @@ const MatchRow: React.FC<{ match: Match; isEven: boolean; onSelect: (m: Match) =
 /* ── Broadcast Info ── */
 const BroadcastInfo: React.FC<{ match: Match }> = ({ match }) => {
   if (!match.broadcaster && !match.commentator) {
-    return (
-      <div className="flex items-center justify-center px-2.5 py-1 bg-muted/30 border-b border-border/15 last:border-b-0">
-        <WatchBadge />
-      </div>
-    );
+    return null;
   }
   return (
     <div className="flex items-center justify-center gap-3 px-2.5 py-1 bg-muted/30 border-b border-border/15 last:border-b-0">
