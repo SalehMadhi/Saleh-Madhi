@@ -410,7 +410,7 @@ export default function PlayerPage() {
 
   // ── Setup screen ──
   if (playerState === 'setup' || playerState === 'error') {
-    return <SetupScreen onSubmit={verifyAndLoad} loading={verifying} error={setupError} />;
+    return <SetupScreen onSubmit={verifyAndLoad} loading={verifying} error={setupError} prefilled={prefilledCreds} />;
   }
 
   // ── Active stream ──
