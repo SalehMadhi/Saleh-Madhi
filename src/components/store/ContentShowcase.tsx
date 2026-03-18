@@ -51,6 +51,44 @@ const shuffle = <T,>(arr: T[]): T[] => {
   return a;
 };
 
+// ── Pinned channel names (in display order) ──
+const PINNED_CHANNELS = [
+  'beIN SP⚽RTS 1 ᴿᴬᵂ',
+  'MBC 1 ᴴᴰ',
+  'THMANYAH 1 ᴴᴰ',
+  'AL-KASS 7 ᴴᴰ',
+];
+
+/** Sort channels: pinned first in order, then random rest */
+const sortChannels = (items: any[]): any[] => {
+  const pinned: any[] = [];
+  const rest: any[] = [];
+
+  for (const name of PINNED_CHANNELS) {
+    const found = items.find(
+      (it) => it.name?.trim().toLowerCase() === name.toLowerCase()
+    );
+    if (found) pinned.push(found);
+  }
+
+  const pinnedIds = new Set(pinned.map((p) => p.stream_id || p.series_id));
+  for (const it of items) {
+    const id = it.stream_id || it.series_id;
+    if (!pinnedIds.has(id)) rest.push(it);
+  }
+
+  return [...pinned, ...shuffle(rest)];
+};
+
+/** Sort movies/series by rating (descending) to show popular ones */
+const sortByPopularity = (items: any[]): any[] => {
+  return [...items].sort((a, b) => {
+    const rA = parseFloat(a.rating || a.rating_5based || '0');
+    const rB = parseFloat(b.rating || b.rating_5based || '0');
+    return rB - rA;
+  });
+};
+
 // ── Poster row (static, horizontally scrollable) ──
 
 const PosterMarquee: React.FC<{ items: any[]; reverse?: boolean }> = ({ items }) => {
