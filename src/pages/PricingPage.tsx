@@ -319,14 +319,6 @@ function PricingContent() {
 
       {/* HEADER */}
       <header className="text-center pt-12 pb-6 px-5 relative z-10" style={{ animation: 'fadeIn 0.55s ease both' }}>
-        {/* Product badge */}
-        <div className="inline-flex items-center gap-2 bg-primary/10 border border-primary/25 rounded-full px-4 py-1.5 mb-4">
-          <span>🎬</span>
-          <span className="font-display text-[13px] font-bold text-primary">
-            فليكس برو — بث احترافي بدون تقطيع
-          </span>
-        </div>
-
         <h1
           className="font-display font-black text-foreground leading-tight mb-3"
           style={{ fontSize: 'clamp(26px, 5vw, 46px)' }}
