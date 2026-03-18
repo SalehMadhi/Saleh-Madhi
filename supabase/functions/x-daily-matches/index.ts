@@ -215,8 +215,12 @@ async function runDailyMatchesJob(filterLeagueId?: number) {
   const matchCount = groups.reduce((sum, g) => sum + g.matches.length, 0);
   console.log(`📊 Found ${matchCount} matches`);
 
-  const tweets = buildTweets(groups);
+  const tweets = buildTweets(groups, filterLeagueId);
   console.log(`📝 Built ${tweets.length} tweets`);
+
+  if (tweets.length === 0) {
+    return { success: true, tweetsPosted: 0, matchCount: 0, message: "لا توجد مباريات لهذا الدوري اليوم" };
+  }
 
   let lastTweetId: string | undefined;
   let tweetsPosted = 0;
