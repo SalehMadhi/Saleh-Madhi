@@ -63,10 +63,17 @@ Deno.serve(async (req) => {
   }
 
   try {
+    const target = new URL(targetUrl);
+
     // Build headers for upstream request
     const upstreamHeaders: Record<string, string> = {
-      'User-Agent': 'IPTVSmarters/1.0',
-      'Accept': '*/*',
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      'Accept': 'application/vnd.apple.mpegurl, application/x-mpegURL, video/mp2t, video/mp4, application/octet-stream, */*',
+      'Accept-Language': 'ar,en-US;q=0.9,en;q=0.8',
+      'Cache-Control': 'no-cache',
+      'Pragma': 'no-cache',
+      'Origin': target.origin,
+      'Referer': `${target.origin}/`,
     };
 
     // Forward Range header for MP4 seeking (critical for Safari)
@@ -79,11 +86,24 @@ Deno.serve(async (req) => {
     // Longer timeout for video streams
     const timeout = setTimeout(() => controller.abort(), 60000);
 
-    const response = await fetch(targetUrl, {
+    let response = await fetch(targetUrl, {
       headers: upstreamHeaders,
       signal: controller.signal,
       redirect: 'follow',
     });
+
+    if ([403, 451, 456].includes(response.status)) {
+      response = await fetch(targetUrl, {
+        headers: {
+          'User-Agent': upstreamHeaders['User-Agent'],
+          'Accept': upstreamHeaders['Accept'],
+          'Accept-Language': upstreamHeaders['Accept-Language'],
+          ...(rangeHeader ? { 'Range': rangeHeader } : {}),
+        },
+        signal: controller.signal,
+        redirect: 'follow',
+      });
+    }
 
     clearTimeout(timeout);
 
