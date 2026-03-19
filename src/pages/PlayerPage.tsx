@@ -373,9 +373,15 @@ export default function PlayerPage() {
   // ── Play ──
   const handlePlay = useCallback((id: number, title: string) => {
     if (!credentials) return;
+    if (contentType === 'live') {
+      // Save channels to localStorage for ChannelPage
+      localStorage.setItem(CHANNELS_KEY, JSON.stringify(channels));
+      navigate(`/channel/${id}`, { state: { channel: channels.find(c => c.stream_id === id), credentials } });
+      return;
+    }
     const url = buildStreamUrl(credentials, contentType, id);
     setActiveStream({ url, title });
-  }, [credentials, contentType]);
+  }, [credentials, contentType, channels, navigate]);
 
   // ── Filter content ──
   const filteredContent = useMemo(() => {
