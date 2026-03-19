@@ -151,7 +151,7 @@ function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => 
         className={`w-full p-4 flex items-center gap-3 text-right transition-colors ${expanded ? "bg-muted/30" : ""}`}
       >
         <div className="w-11 h-11 rounded-xl flex items-center justify-center text-lg" style={{
-          background: order.status === "completed" ? "#0a2a0a" : order.status === "cancelled" ? "#2a0a0a" : "#2a1e0a",
+          background: (order.status === "completed" || order.status === "completed_manual") ? "#0a2a0a" : order.status === "cancelled" ? "#2a0a0a" : "#2a1e0a",
         }}>
           {st.icon}
         </div>
