@@ -539,22 +539,26 @@ export default function AdminOrders() {
               </Select>
             </div>
 
-            {/* Username & Password - required for completed_manual, optional for others */}
+            {/* Username & Password - required for completed_manual */}
             {createOrderForm.status === 'completed_manual' && (
               <>
                 <div className="space-y-1"><label className="text-xs text-muted-foreground">اليوزر *</label><Input value={createOrderForm.username ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, username: e.target.value }))} dir="ltr" /></div>
                 <div className="space-y-1"><label className="text-xs text-muted-foreground">الباسوورد *</label><Input value={createOrderForm.password ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, password: e.target.value }))} dir="ltr" /></div>
+                <Button type="button" variant="outline" size="sm" onClick={handleFetchIptvInfo} disabled={fetchingIptv} className="w-full gap-2">
+                  {fetchingIptv ? <Loader2 className="h-4 w-4 animate-spin" /> : <Activity className="h-4 w-4" />}
+                  جلب تاريخ الانتهاء والهوست تلقائياً
+                </Button>
+                {createOrderForm.iptv_expires_at && (
+                  <div className="rounded-lg bg-emerald-500/5 border border-emerald-500/20 p-3 space-y-1">
+                    <div className="flex justify-between text-xs"><span className="text-muted-foreground">تاريخ الانتهاء</span><span className="font-semibold text-emerald-500">{new Date(createOrderForm.iptv_expires_at).toLocaleDateString('ar-SA')}</span></div>
+                    <div className="flex justify-between text-xs"><span className="text-muted-foreground">الهوست</span><span className="font-mono text-[11px]" dir="ltr">{createOrderForm.iptv_host}</span></div>
+                    {createOrderForm.iptv_status && <div className="flex justify-between text-xs"><span className="text-muted-foreground">الحالة</span><span>{createOrderForm.iptv_status}</span></div>}
+                  </div>
+                )}
               </>
             )}
 
             <div className="space-y-1"><label className="text-xs text-muted-foreground">المبلغ</label><Input type="number" value={createOrderForm.amount ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, amount: e.target.value === '' ? '' : Number(e.target.value) }))} /></div>
-            <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">المدة</label>
-              <Select value={String(createOrderForm.duration_months)} onValueChange={val => setCreateOrderForm(p => ({ ...p, duration_months: Number(val) }))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value="1">شهر</SelectItem><SelectItem value="3">3 أشهر</SelectItem><SelectItem value="6">6 أشهر</SelectItem><SelectItem value="12">سنة</SelectItem></SelectContent>
-              </Select>
-            </div>
           </div>
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setShowCreateOrder(false)}>إلغاء</Button>
