@@ -3,13 +3,14 @@
  * Users enter Xtream credentials (server, username, password) to browse and play content.
  * Independent from the main subscription system.
  */
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, memo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import VideoPlayer from '@/components/VideoPlayer';
 import { supabase } from '@/integrations/supabase/client';
 import { Loader2, Search, ArrowRight, LogOut, Tv, Film, Clapperboard, ChevronDown } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 import { useDebounce } from '@/hooks/useDebounce';
 
@@ -61,6 +62,7 @@ type PlayerState = 'setup' | 'verifying' | 'ready' | 'error';
 // ── Constants ──
 const STORAGE_KEY = 'supr4k_player_credentials';
 const CHANNELS_KEY = 'supr4k_iptv_channels';
+const PAGE_SIZE = 10;
 
 // ── Helpers ──
 async function proxyFetch<T>(url: string): Promise<T | null> {
@@ -99,14 +101,52 @@ function loadCredentials(): XtreamCredentials | null {
 }
 function clearCredentials() { localStorage.removeItem(STORAGE_KEY); }
 
+// ── Supabase credentials helpers ──
+async function saveCredsToSupabase(creds: XtreamCredentials): Promise<void> {
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const { error } = await supabase.from('user_iptv_credentials' as any).upsert({
+      user_id: user.id,
+      server_url: creds.server,
+      username: creds.username,
+      password: creds.password,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'user_id' });
+    if (error) console.warn('[IPTV] Failed to save creds to cloud:', error.message);
+  } catch { /* silent */ }
+}
+
+async function loadCredsFromSupabase(): Promise<XtreamCredentials | null> {
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return null;
+    const { data, error } = await supabase
+      .from('user_iptv_credentials' as any)
+      .select('server_url, username, password')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (error || !data) return null;
+    return { server: (data as any).server_url, username: (data as any).username, password: (data as any).password };
+  } catch { return null; }
+}
+
+async function deleteCredsFromSupabase(): Promise<void> {
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    await supabase.from('user_iptv_credentials' as any).delete().eq('user_id', user.id);
+  } catch { /* silent */ }
+}
+
 const FALLBACK_IMG = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="280" fill="%231A1D23"><rect width="200" height="280"/><text x="100" y="140" text-anchor="middle" fill="%23888B94" font-size="14" font-family="sans-serif">لا صورة</text></svg>';
 
 // ── Setup Screen ──
 function SetupScreen({ onSubmit, loading, error, prefilled }: { onSubmit: (c: XtreamCredentials) => void; loading: boolean; error: string | null; prefilled?: XtreamCredentials | null }) {
   const [mode, setMode] = useState<'choose' | 'manual'>(prefilled ? 'choose' : 'manual');
-  const [server, setServer] = useState('http://');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [server, setServer] = useState(prefilled?.server || 'http://');
+  const [username, setUsername] = useState(prefilled?.username || '');
+  const [password, setPassword] = useState(prefilled?.password || '');
   const navigate = useNavigate();
 
   // If prefilled and user chose "choose", show choice screen
@@ -224,7 +264,7 @@ function SetupScreen({ onSubmit, loading, error, prefilled }: { onSubmit: (c: Xt
           </Button>
         </div>
 
-        <p className="text-center text-xs text-muted-foreground">بياناتك تحفظ على جهازك فقط</p>
+        <p className="text-center text-xs text-muted-foreground">بياناتك محفوظة بأمان في حسابك</p>
 
         <div className="text-center">
           {prefilled ? (
@@ -242,8 +282,8 @@ function SetupScreen({ onSubmit, loading, error, prefilled }: { onSubmit: (c: Xt
   );
 }
 
-// ── Content Card ──
-function ContentCard({ image, title, subtitle, onClick }: { image?: string; title: string; subtitle?: string; onClick: () => void }) {
+// ── Content Card (memoized) ──
+const ContentCard = memo(function ContentCard({ image, title, subtitle, onClick }: { image?: string; title: string; subtitle?: string; onClick: () => void }) {
   const [imgError, setImgError] = useState(false);
   const proxyImage = image && !imgError
     ? `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/image-proxy?url=${encodeURIComponent(image)}`
@@ -264,6 +304,20 @@ function ContentCard({ image, title, subtitle, onClick }: { image?: string; titl
       {subtitle && <p className="text-xs text-muted-foreground truncate">{subtitle}</p>}
     </button>
   );
+});
+
+// ── Loading Skeleton ──
+function ContentSkeleton() {
+  return (
+    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
+      {Array.from({ length: 12 }).map((_, i) => (
+        <div key={i} className="space-y-2">
+          <Skeleton className="aspect-[2/3] rounded-xl w-full" />
+          <Skeleton className="h-4 w-3/4 rounded" />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 // ── Main Player Component ──
@@ -280,6 +334,7 @@ export default function PlayerPage() {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const debouncedSearch = useDebounce(searchQuery, 300);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const [channels, setChannels] = useState<Channel[]>([]);
   const [movies, setMovies] = useState<VodStream[]>([]);
@@ -298,13 +353,27 @@ export default function PlayerPage() {
     return null;
   }, [searchParams]);
 
-  // ── Load saved credentials on mount (only if no URL params) ──
+  // ── Load saved credentials on mount ──
   useEffect(() => {
-    if (!prefilledCreds) {
+    if (prefilledCreds) return;
+    (async () => {
+      // Try Supabase first, localStorage as fallback
+      const cloudCreds = await loadCredsFromSupabase();
+      if (cloudCreds) {
+        // Also update localStorage as fallback
+        saveCredentials(cloudCreds);
+        verifyAndLoad(cloudCreds);
+        return;
+      }
       const saved = loadCredentials();
       if (saved) verifyAndLoad(saved);
-    }
+    })();
   }, []);
+
+  // ── Reset visibleCount on category/search/type change ──
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [selectedCategory, debouncedSearch, contentType]);
 
   // ── Verify & load ──
   const verifyAndLoad = useCallback(async (creds: XtreamCredentials) => {
@@ -329,6 +398,8 @@ export default function PlayerPage() {
     setCredentials(creds);
     setUserInfo(authData.user_info);
     saveCredentials(creds);
+    // Save to Supabase in background
+    saveCredsToSupabase(creds);
     setPlayerState('ready');
     setVerifying(false);
 
@@ -374,7 +445,6 @@ export default function PlayerPage() {
   const handlePlay = useCallback((id: number, title: string) => {
     if (!credentials) return;
     if (contentType === 'live') {
-      // Save channels to localStorage for ChannelPage
       localStorage.setItem(CHANNELS_KEY, JSON.stringify(channels));
       navigate(`/channel/${id}`, { state: { channel: channels.find(c => c.stream_id === id), credentials } });
       return;
@@ -397,6 +467,13 @@ export default function PlayerPage() {
     return series.filter(filterItem);
   }, [contentType, channels, movies, series, selectedCategory, debouncedSearch]);
 
+  // ── Visible slice ──
+  const visibleContent = useMemo(() => {
+    return filteredContent.slice(0, visibleCount);
+  }, [filteredContent, visibleCount]);
+
+  const hasMore = visibleCount < filteredContent.length;
+
   // ── Expiry date ──
   const expDate = useMemo(() => {
     if (!userInfo?.exp_date) return null;
@@ -408,6 +485,7 @@ export default function PlayerPage() {
   // ── Logout ──
   const handleLogout = () => {
     clearCredentials();
+    deleteCredsFromSupabase();
     setPlayerState('setup');
     setCredentials(null);
     setUserInfo(null);
@@ -418,7 +496,7 @@ export default function PlayerPage() {
 
   // ── Setup screen ──
   if (playerState === 'setup' || playerState === 'error') {
-    return <SetupScreen onSubmit={verifyAndLoad} loading={verifying} error={setupError} prefilled={prefilledCreds} />;
+    return <SetupScreen onSubmit={verifyAndLoad} loading={verifying} error={setupError} prefilled={prefilledCreds || loadCredentials()} />;
   }
 
   // ── Active stream ──
@@ -516,37 +594,51 @@ export default function PlayerPage() {
           ))}
         </div>
 
-        <p className="text-xs text-muted-foreground">{filteredContent.length.toLocaleString()} نتيجة</p>
+        <p className="text-xs text-muted-foreground">
+          {visibleContent.length} من {filteredContent.length.toLocaleString()} نتيجة
+        </p>
       </div>
 
       {/* Content Grid */}
       <div className="px-4 pb-8">
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20">
-            <Loader2 className="h-8 w-8 animate-spin text-primary mb-3" />
-            <p className="text-sm text-muted-foreground">جاري تحميل المحتوى...</p>
-          </div>
+          <ContentSkeleton />
         ) : filteredContent.length === 0 ? (
           <div className="text-center py-20">
             <p className="text-muted-foreground">لا توجد نتائج</p>
           </div>
         ) : (
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
-            {(filteredContent as (Channel | VodStream | Series)[]).map(item => {
-              const id = 'stream_id' in item ? item.stream_id : (item as Series).series_id;
-              const image = 'stream_icon' in item ? (item as Channel | VodStream).stream_icon : (item as Series).cover;
-              const rating = 'rating' in item ? (item as VodStream | Series).rating : undefined;
-              return (
-                <ContentCard
-                  key={id}
-                  image={image}
-                  title={item.name}
-                  subtitle={rating ? `⭐ ${rating}` : undefined}
-                  onClick={() => handlePlay(id, item.name)}
-                />
-              );
-            })}
-          </div>
+          <>
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
+              {(visibleContent as (Channel | VodStream | Series)[]).map(item => {
+                const id = 'stream_id' in item ? item.stream_id : (item as Series).series_id;
+                const image = 'stream_icon' in item ? (item as Channel | VodStream).stream_icon : (item as Series).cover;
+                const rating = 'rating' in item ? (item as VodStream | Series).rating : undefined;
+                return (
+                  <ContentCard
+                    key={id}
+                    image={image}
+                    title={item.name}
+                    subtitle={rating ? `⭐ ${rating}` : undefined}
+                    onClick={() => handlePlay(id, item.name)}
+                  />
+                );
+              })}
+            </div>
+
+            {hasMore && (
+              <div className="flex justify-center mt-6">
+                <Button
+                  variant="outline"
+                  onClick={() => setVisibleCount(prev => prev + PAGE_SIZE)}
+                  className="gap-2"
+                >
+                  <ChevronDown className="h-4 w-4" />
+                  تحميل المزيد ({filteredContent.length - visibleCount} متبقي)
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>
