@@ -355,7 +355,7 @@ export default function PlayerPage() {
 
     if (catsData) setCategories(catsData);
     if (streamsData) {
-      if (type === 'live') setChannels(streamsData as Channel[]);
+      if (type === 'live') { setChannels(streamsData as Channel[]); localStorage.setItem(CHANNELS_KEY, JSON.stringify(streamsData)); }
       if (type === 'movies') setMovies(streamsData as VodStream[]);
       if (type === 'series') setSeries(streamsData as Series[]);
     }
