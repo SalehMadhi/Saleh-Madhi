@@ -147,6 +147,7 @@ export const statusBadge = (status: string) => {
 export const statusOptions = [
   { value: 'pending', label: 'بإنتظار المراجعة' },
   { value: 'completed', label: 'مكتمل' },
+  { value: 'completed_manual', label: 'مكتمل يدوياً' },
   { value: 'cancelled', label: 'ملغي' },
 ];
 
