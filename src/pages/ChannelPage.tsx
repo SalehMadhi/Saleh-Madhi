@@ -104,13 +104,10 @@ function useVideoPlayer(
         return;
       }
 
-      const player = mpegts.default.createPlayer({
-        type: 'mse',
-        url: tsUrl,
-        isLive: true,
-        enableWorker: true,
-        enableStashBuffer: false,
-      });
+      const player = mpegts.default.createPlayer(
+        { type: 'mse', url: tsUrl, isLive: true },
+        { enableWorker: true, enableStashBuffer: false }
+      );
 
       mpegtsRef.current = player;
       player.attachMediaElement(video);
