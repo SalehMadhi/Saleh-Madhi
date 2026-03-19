@@ -43,7 +43,7 @@ function toRiyadhTime(dateStr: string): string {
   });
 }
 
-type SubTab = 'broadcasts' | 'ads';
+type SubTab = 'broadcasts' | 'ads' | 'streaming';
 
 export default function AdminMatches() {
   const [subTab, setSubTab] = useState<SubTab>('broadcasts');
