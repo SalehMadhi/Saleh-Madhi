@@ -38,8 +38,8 @@ Deno.serve(async (req) => {
     return new Response('ok', { headers: corsHeaders });
   }
 
-  // Validate apikey header — Supabase gateway validates the key value
-  const apikey = req.headers.get('apikey');
+  // Validate apikey — accept from header or query parameter (needed for native <video> elements)
+  const apikey = req.headers.get('apikey') || new URL(req.url).searchParams.get('apikey');
   if (!apikey) {
     return new Response(JSON.stringify({ error: 'Unauthorized' }), {
       status: 401,
@@ -106,6 +106,10 @@ Deno.serve(async (req) => {
       const lastSlash = targetUrl.lastIndexOf('/');
       const baseUrl = targetUrl.substring(0, lastSlash + 1);
 
+      // Include apikey in rewritten URLs so segment requests are authorized
+      const anonKey = Deno.env.get('SUPABASE_ANON_KEY') || apikey;
+      const proxyPrefix = `${FUNCTION_BASE}?apikey=${encodeURIComponent(anonKey)}&url=`;
+
       // Rewrite each line
       const lines = text.split('\n');
       const rewritten = lines.map(line => {
@@ -118,7 +122,7 @@ Deno.serve(async (req) => {
           if (trimmed.includes('URI="')) {
             return trimmed.replace(/URI="([^"]+)"/g, (_match: string, uri: string) => {
               const absoluteUri = uri.startsWith('http') ? uri : baseUrl + uri;
-              return `URI="${FUNCTION_BASE}?url=${encodeURIComponent(absoluteUri)}"`;
+              return `URI="${proxyPrefix}${encodeURIComponent(absoluteUri)}"`;
             });
           }
           return line;
@@ -126,7 +130,7 @@ Deno.serve(async (req) => {
         
         // This is a URL line (segment or sub-playlist)
         const absoluteUrl = trimmed.startsWith('http') ? trimmed : baseUrl + trimmed;
-        return `${FUNCTION_BASE}?url=${encodeURIComponent(absoluteUrl)}`;
+        return `${proxyPrefix}${encodeURIComponent(absoluteUrl)}`;
       });
 
       return new Response(rewritten.join('\n'), {

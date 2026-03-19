@@ -48,14 +48,22 @@ function loadChannels(): Channel[] {
   }
 }
 
+function buildProxyUrl(directUrl: string): string {
+  const proxyBase = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/video-proxy`;
+  const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  return `${proxyBase}?apikey=${encodeURIComponent(anonKey)}&url=${encodeURIComponent(directUrl)}`;
+}
+
 function buildStreamUrl(creds: XtreamCredentials, streamId: number): string {
   const server = creds.server.replace(/\/$/, '');
-  return `${server}/live/${creds.username}/${creds.password}/${streamId}.m3u8`;
+  const directUrl = `${server}/live/${creds.username}/${creds.password}/${streamId}.m3u8`;
+  return buildProxyUrl(directUrl);
 }
 
 function buildTsUrl(creds: XtreamCredentials, streamId: number): string {
   const server = creds.server.replace(/\/$/, '');
-  return `${server}/live/${creds.username}/${creds.password}/${streamId}.ts`;
+  const directUrl = `${server}/live/${creds.username}/${creds.password}/${streamId}.ts`;
+  return buildProxyUrl(directUrl);
 }
 
 // ── Hook: useVideoPlayer ──
@@ -106,7 +114,11 @@ function useVideoPlayer(
 
       const player = mpegts.default.createPlayer(
         { type: 'mse', url: tsUrl, isLive: true },
-        { enableWorker: true, enableStashBuffer: false }
+        {
+          enableWorker: true,
+          enableStashBuffer: false,
+          headers: { 'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+        }
       );
 
       mpegtsRef.current = player;
@@ -164,15 +176,19 @@ function useVideoPlayer(
         hlsRef.current.destroy();
       }
 
+      const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
       const hls = new Hls({
         enableWorker: true,
         lowLatencyMode: true,
         maxBufferLength: 10,
         maxMaxBufferLength: 30,
-        manifestLoadingTimeOut: 10000,
-        manifestLoadingMaxRetry: 2,
-        levelLoadingTimeOut: 10000,
-        fragLoadingTimeOut: 20000,
+        manifestLoadingTimeOut: 15000,
+        manifestLoadingMaxRetry: 3,
+        levelLoadingTimeOut: 15000,
+        fragLoadingTimeOut: 30000,
+        xhrSetup: (xhr: XMLHttpRequest) => {
+          xhr.setRequestHeader('apikey', anonKey);
+        },
       });
 
       hlsRef.current = hls;
