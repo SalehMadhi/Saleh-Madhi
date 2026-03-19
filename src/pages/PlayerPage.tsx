@@ -60,6 +60,7 @@ type PlayerState = 'setup' | 'verifying' | 'ready' | 'error';
 
 // ── Constants ──
 const STORAGE_KEY = 'supr4k_player_credentials';
+const CHANNELS_KEY = 'supr4k_iptv_channels';
 
 // ── Helpers ──
 async function proxyFetch<T>(url: string): Promise<T | null> {
@@ -267,6 +268,7 @@ function ContentCard({ image, title, subtitle, onClick }: { image?: string; titl
 
 // ── Main Player Component ──
 export default function PlayerPage() {
+  const navigate = useNavigate();
   const [playerState, setPlayerState] = useState<PlayerState>('setup');
   const [credentials, setCredentials] = useState<XtreamCredentials | null>(null);
   const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
@@ -371,9 +373,15 @@ export default function PlayerPage() {
   // ── Play ──
   const handlePlay = useCallback((id: number, title: string) => {
     if (!credentials) return;
+    if (contentType === 'live') {
+      // Save channels to localStorage for ChannelPage
+      localStorage.setItem(CHANNELS_KEY, JSON.stringify(channels));
+      navigate(`/channel/${id}`, { state: { channel: channels.find(c => c.stream_id === id), credentials } });
+      return;
+    }
     const url = buildStreamUrl(credentials, contentType, id);
     setActiveStream({ url, title });
-  }, [credentials, contentType]);
+  }, [credentials, contentType, channels, navigate]);
 
   // ── Filter content ──
   const filteredContent = useMemo(() => {
