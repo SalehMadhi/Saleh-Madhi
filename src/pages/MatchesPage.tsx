@@ -45,6 +45,7 @@ interface Match {
   broadcaster?: string;
   broadcasterLogo?: string;
   commentator?: string;
+  streamId?: string;
 }
 
 interface LeagueGroup {
