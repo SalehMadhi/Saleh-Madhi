@@ -130,7 +130,7 @@ function CopyField({ label, value }: { label: string; value: string }) {
 
 /* ── Order Card ── */
 function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => void }) {
-  const [expanded, setExpanded] = useState(order.status === "completed");
+  const [expanded, setExpanded] = useState(order.status === "completed" || order.status === "completed_manual");
   const navigate = useNavigate();
   const host = extractHost(order.m3u_url);
 
