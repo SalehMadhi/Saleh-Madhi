@@ -204,7 +204,7 @@ function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => 
           )}
 
           {/* Extend/Renew button - always show for active completed orders */}
-          {order.status === "completed" && order.is_expired && (
+          {(order.status === "completed" || order.status === "completed_manual") && order.is_expired && (
             <button
               onClick={() => onExtend(order)}
               className="w-full rounded-xl bg-gradient-to-l from-primary to-primary/80 text-primary-foreground py-3.5 text-[15px] font-bold transition-opacity hover:opacity-90"
