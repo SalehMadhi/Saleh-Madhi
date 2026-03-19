@@ -150,7 +150,7 @@ export default function AdminStreaming() {
       if (error) throw error;
 
       // Use the URL returned from VPS, fallback to constructed one
-      const streamUrl = data?.url || data?.stream_url || `http://204.168.165.147/hls/${slug}/stream.m3u8`;
+      const streamUrl = data?.url || data?.stream_url || `http://204.168.165.147/hls/stream.m3u8`;
 
       const newChannel: StreamChannel = {
         id: slug,
