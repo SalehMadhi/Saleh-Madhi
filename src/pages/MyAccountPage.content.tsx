@@ -24,7 +24,7 @@ interface Order {
   id: string;
   order_number: string;
   plan_name: string;
-  status: "pending" | "completed" | "cancelled";
+  status: "pending" | "completed" | "completed_manual" | "cancelled";
   iptv_username: string | null;
   iptv_password: string | null;
   m3u_url: string | null;
@@ -130,12 +130,13 @@ function CopyField({ label, value }: { label: string; value: string }) {
 
 /* ── Order Card ── */
 function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => void }) {
-  const [expanded, setExpanded] = useState(order.status === "completed");
+  const [expanded, setExpanded] = useState(order.status === "completed" || order.status === "completed_manual");
   const navigate = useNavigate();
   const host = extractHost(order.m3u_url);
 
   const statusConfig: Record<string, { label: string; icon: string; colorClass: string }> = {
     completed: { label: "مفعّل", icon: "✅", colorClass: "text-emerald-500" },
+    completed_manual: { label: "مفعّل", icon: "✅", colorClass: "text-emerald-500" },
     cancelled: { label: "ملغي", icon: "❌", colorClass: "text-destructive" },
     pending: { label: "قيد المراجعة", icon: "⏳", colorClass: "text-amber-500" },
   };
@@ -150,7 +151,7 @@ function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => 
         className={`w-full p-4 flex items-center gap-3 text-right transition-colors ${expanded ? "bg-muted/30" : ""}`}
       >
         <div className="w-11 h-11 rounded-xl flex items-center justify-center text-lg" style={{
-          background: order.status === "completed" ? "#0a2a0a" : order.status === "cancelled" ? "#2a0a0a" : "#2a1e0a",
+          background: (order.status === "completed" || order.status === "completed_manual") ? "#0a2a0a" : order.status === "cancelled" ? "#2a0a0a" : "#2a1e0a",
         }}>
           {st.icon}
         </div>
@@ -174,11 +175,12 @@ function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => 
       {expanded && (
         <div className="p-4 border-t border-border/20 space-y-3">
           {/* Subscription credentials: User → Password → Host → M3U */}
-          {order.status === "completed" && order.iptv_username && (
+          {(order.status === "completed" || order.status === "completed_manual") && order.iptv_username && (
             <div className="space-y-2">
               <CopyField label="اسم المستخدم (Username)" value={order.iptv_username} />
               <CopyField label="كلمة المرور (Password)" value={order.iptv_password || ""} />
               {host && <CopyField label="الخادم (Host)" value={host} />}
+              <CopyField label="الهوست الرسمي فليكس" value="http://supr4k.org" />
               {order.m3u_url && <CopyField label="رابط M3U" value={order.m3u_url} />}
             </div>
           )}
@@ -197,12 +199,12 @@ function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => 
           </div>
 
           {/* Live countdown */}
-          {order.subscription_end && order.status === "completed" && (
+          {order.subscription_end && (order.status === "completed" || order.status === "completed_manual") && (
             <LiveCountdown endDate={order.subscription_end} isExpired={order.is_expired} />
           )}
 
           {/* Extend/Renew button - always show for active completed orders */}
-          {order.status === "completed" && order.is_expired && (
+          {(order.status === "completed" || order.status === "completed_manual") && order.is_expired && (
             <button
               onClick={() => onExtend(order)}
               className="w-full rounded-xl bg-gradient-to-l from-primary to-primary/80 text-primary-foreground py-3.5 text-[15px] font-bold transition-opacity hover:opacity-90"
@@ -210,7 +212,7 @@ function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => 
               تجديد الاشتراك
             </button>
           )}
-          {order.status === "completed" && !order.is_expired && (
+          {(order.status === "completed" || order.status === "completed_manual") && !order.is_expired && (
             <div className="space-y-2">
               {order.iptv_username && host && (
                 <button
@@ -294,7 +296,7 @@ export default function MyAccountContent() {
     navigate(`/renew?order_id=${order.id}`);
   };
 
-  const activeOrder = orders.find(o => o.status === "completed" && !o.is_expired);
+  const activeOrder = orders.find(o => (o.status === "completed" || o.status === "completed_manual") && !o.is_expired);
   const pendingOrders = orders.filter(o => o.status === "pending");
   const hasActive = !!activeOrder;
 

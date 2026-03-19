@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import * as XLSX from 'xlsx';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,15 +9,20 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { toast } from 'sonner';
 import {
   Loader2, Search, Download, Plus, Pencil, Trash2, Activity,
-  CheckCircle, ChevronLeft, ChevronRight
+  CheckCircle, ChevronLeft, ChevronRight, ChevronsUpDown, Check
 } from 'lucide-react';
-import CountryPhoneInput from '@/components/CountryPhoneInput';
 import { apiFetch, formatDate, paymentMethodLabel, statusBadge, statusOptions, CopyButton, type Order } from './shared';
 
 const PAGE_SIZE = 10;
+
+interface SimpleCustomer {
+  name: string;
+  phone: string;
+}
 
 export default function AdminOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -41,12 +46,18 @@ export default function AdminOrders() {
   const [rejectReason, setRejectReason] = useState('');
   const [selectedOrderDetail, setSelectedOrderDetail] = useState<Order | null>(null);
 
+  // Customer list for dropdown
+  const [customersList, setCustomersList] = useState<SimpleCustomer[]>([]);
+  const [customersLoaded, setCustomersLoaded] = useState(false);
+
   // Create order
   const [showCreateOrder, setShowCreateOrder] = useState(false);
   const [createOrderForm, setCreateOrderForm] = useState<Record<string, any>>({
-    salla_order_id: '', customer_name: '', customer_phone: '', product_name: '', amount: '',
-    duration_months: 1, status: 'pending', username: '', password: '', country_code: '+966'
+    customer_name: '', customer_phone: '', product_name: '', amount: '',
+    duration_months: 1, status: 'completed_manual', username: '', password: '',
   });
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [customerPopoverOpen, setCustomerPopoverOpen] = useState(false);
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -62,8 +73,19 @@ export default function AdminOrders() {
   }, [page, orderFilter, searchQuery]);
 
   useEffect(() => { loadOrders(); }, [loadOrders]);
+  // Load customers list for dropdown
+  useEffect(() => {
+    if (customersLoaded) return;
+    apiFetch('customers').then(data => {
+      const custs: SimpleCustomer[] = (data.customers || [])
+        .filter((c: any) => c.name && c.phone)
+        .map((c: any) => ({ name: c.name, phone: c.phone }));
+      setCustomersList(custs);
+      setCustomersLoaded(true);
+    }).catch(() => {});
+  }, [customersLoaded]);
 
-  // Load auto_approve setting
+
   useEffect(() => {
     apiFetch('get_admin_settings').then(d => {
       setAutoApprove(!!d?.auto_approve);
@@ -162,16 +184,27 @@ export default function AdminOrders() {
     setDeleting(false);
   };
 
+  const filteredCustomers = useMemo(() => {
+    if (!customerSearch.trim()) return customersList;
+    const q = customerSearch.toLowerCase();
+    return customersList.filter(c => c.name.toLowerCase().includes(q) || c.phone.includes(q));
+  }, [customersList, customerSearch]);
+
   const handleCreateOrder = async () => {
-    if (!createOrderForm.username || !createOrderForm.password) { toast.error('اليوزر والباسوورد مطلوبان'); return; }
-    if (!createOrderForm.customer_phone || !createOrderForm.salla_order_id) { toast.error('رقم الطلب ورقم الجوال مطلوبان'); return; }
+    if (!createOrderForm.customer_phone) { toast.error('يرجى اختيار عميل'); return; }
+    if (createOrderForm.status === 'completed_manual' && (!createOrderForm.username || !createOrderForm.password)) {
+      toast.error('اليوزر والباسوورد مطلوبان للحالة "مكتمل يدوياً"'); return;
+    }
     setSaving(true);
     try {
-      const fullPhone = createOrderForm.country_code.replace(/^\+/, '') + createOrderForm.customer_phone.replace(/^0+/, '');
-      await apiFetch('create_order', 'POST', { ...createOrderForm, customer_phone: fullPhone, amount: createOrderForm.amount === '' ? null : createOrderForm.amount });
+      await apiFetch('create_order', 'POST', {
+        ...createOrderForm,
+        amount: createOrderForm.amount === '' ? null : createOrderForm.amount,
+      });
       toast.success('تم إنشاء الطلب ✅');
       setShowCreateOrder(false);
-      setCreateOrderForm({ salla_order_id: '', customer_name: '', customer_phone: '', product_name: '', amount: '', duration_months: 1, status: 'pending', username: '', password: '', country_code: '+966' });
+      setCreateOrderForm({ customer_name: '', customer_phone: '', product_name: '', amount: '', duration_months: 1, status: 'completed_manual', username: '', password: '' });
+      setCustomerSearch('');
       loadOrders();
     } catch (e: any) { toast.error('فشل: ' + e.message); }
     setSaving(false);
@@ -235,7 +268,7 @@ export default function AdminOrders() {
       {/* Filters & search */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex gap-2 flex-wrap">
-          {[{ id: 'all', label: 'الكل' }, { id: 'completed', label: 'مكتمل' }, { id: 'pending', label: 'بإنتظار' }, { id: 'cancelled', label: 'ملغي' }].map(f => (
+          {[{ id: 'all', label: 'الكل' }, { id: 'completed', label: 'مكتمل' }, { id: 'completed_manual', label: 'مكتمل يدوياً' }, { id: 'pending', label: 'بإنتظار' }, { id: 'cancelled', label: 'ملغي' }].map(f => (
             <Button key={f.id} variant={orderFilter === f.id ? 'default' : 'outline'} size="sm" onClick={() => { setOrderFilter(f.id); setPage(0); }}>{f.label}</Button>
           ))}
         </div>
@@ -349,7 +382,7 @@ export default function AdminOrders() {
                   </div>
                 ))}
               </div>
-              {selectedOrderDetail.status === 'completed' && selectedOrderDetail.iptv_username && (
+              {(selectedOrderDetail.status === 'completed' || selectedOrderDetail.status === 'completed_manual') && selectedOrderDetail.iptv_username && (
                 <div className="rounded-lg bg-emerald-500/5 border border-emerald-500/20 p-4 space-y-3">
                   <p className="text-xs font-semibold text-emerald-500">بيانات الاشتراك</p>
                   {[
@@ -422,16 +455,76 @@ export default function AdminOrders() {
       {/* Create Order Dialog */}
       <Dialog open={showCreateOrder} onOpenChange={setShowCreateOrder}>
         <DialogContent className="max-w-lg" dir="rtl">
-          <DialogHeader><DialogTitle>إنشاء طلب جديد</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>إنشاء طلب يدوي</DialogTitle></DialogHeader>
           <div className="space-y-3 max-h-[60vh] overflow-y-auto">
-            <div className="space-y-1"><label className="text-xs text-muted-foreground">رقم الطلب *</label><Input placeholder="MANUAL-001" value={createOrderForm.salla_order_id ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, salla_order_id: e.target.value }))} /></div>
+            {/* Customer searchable dropdown */}
             <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">رقم الواتساب *</label>
-              <CountryPhoneInput phone={createOrderForm.customer_phone ?? ''} onPhoneChange={val => setCreateOrderForm(p => ({ ...p, customer_phone: val }))} countryCode={createOrderForm.country_code || '+966'} onCountryCodeChange={val => setCreateOrderForm(p => ({ ...p, country_code: val }))} placeholder="رقم الواتس" />
+              <label className="text-xs text-muted-foreground">العميل *</label>
+              <Popover open={customerPopoverOpen} onOpenChange={setCustomerPopoverOpen}>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" role="combobox" className="w-full justify-between text-right font-normal">
+                    {createOrderForm.customer_phone
+                      ? `${createOrderForm.customer_name} — ${createOrderForm.customer_phone}`
+                      : 'اختر العميل...'}
+                    <ChevronsUpDown className="mr-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-full min-w-[340px] p-0" align="start">
+                  <div className="p-2 border-b border-border">
+                    <Input
+                      placeholder="ابحث بالاسم أو رقم الهاتف..."
+                      value={customerSearch}
+                      onChange={e => setCustomerSearch(e.target.value)}
+                      className="h-9"
+                      dir="auto"
+                    />
+                  </div>
+                  <div className="max-h-[200px] overflow-y-auto">
+                    {filteredCustomers.length === 0 ? (
+                      <p className="text-xs text-muted-foreground text-center py-4">لا يوجد عملاء</p>
+                    ) : filteredCustomers.map((c, i) => (
+                      <button
+                        key={`${c.phone}-${i}`}
+                        onClick={() => {
+                          setCreateOrderForm(p => ({ ...p, customer_name: c.name, customer_phone: c.phone }));
+                          setCustomerPopoverOpen(false);
+                          setCustomerSearch('');
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2.5 text-right hover:bg-muted/50 transition-colors"
+                      >
+                        {createOrderForm.customer_phone === c.phone && <Check className="h-4 w-4 text-primary shrink-0" />}
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-medium truncate">{c.name}</div>
+                          <div className="text-xs text-muted-foreground" dir="ltr">{c.phone}</div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </PopoverContent>
+              </Popover>
             </div>
-            <div className="space-y-1"><label className="text-xs text-muted-foreground">اسم العميل</label><Input value={createOrderForm.customer_name ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, customer_name: e.target.value }))} /></div>
-            <div className="space-y-1"><label className="text-xs text-muted-foreground">اليوزر *</label><Input value={createOrderForm.username ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, username: e.target.value }))} dir="ltr" /></div>
-            <div className="space-y-1"><label className="text-xs text-muted-foreground">الباسوورد *</label><Input value={createOrderForm.password ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, password: e.target.value }))} dir="ltr" /></div>
+
+            {/* Status select */}
+            <div className="space-y-1">
+              <label className="text-xs text-muted-foreground">حالة الطلب</label>
+              <Select value={createOrderForm.status} onValueChange={val => setCreateOrderForm(p => ({ ...p, status: val }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="completed_manual">مكتمل يدوياً (بيانات يدوية)</SelectItem>
+                  <SelectItem value="completed">مكتمل (تفعيل تلقائي)</SelectItem>
+                  <SelectItem value="pending">بإنتظار المراجعة</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Username & Password - required for completed_manual, optional for others */}
+            {createOrderForm.status === 'completed_manual' && (
+              <>
+                <div className="space-y-1"><label className="text-xs text-muted-foreground">اليوزر *</label><Input value={createOrderForm.username ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, username: e.target.value }))} dir="ltr" /></div>
+                <div className="space-y-1"><label className="text-xs text-muted-foreground">الباسوورد *</label><Input value={createOrderForm.password ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, password: e.target.value }))} dir="ltr" /></div>
+              </>
+            )}
+
             <div className="space-y-1"><label className="text-xs text-muted-foreground">المبلغ</label><Input type="number" value={createOrderForm.amount ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, amount: e.target.value === '' ? '' : Number(e.target.value) }))} /></div>
             <div className="space-y-1">
               <label className="text-xs text-muted-foreground">المدة</label>
