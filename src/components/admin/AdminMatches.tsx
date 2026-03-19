@@ -1,11 +1,13 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
-import { Loader2, Save, Trophy, RefreshCw, Megaphone } from 'lucide-react';
+import { Loader2, Save, Trophy, RefreshCw, Megaphone, Radio } from 'lucide-react';
 import BroadcasterSelect from './BroadcasterSelect';
 import AdminMatchAds from './AdminMatchAds';
+
+const AdminStreaming = lazy(() => import('./AdminStreaming'));
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -41,7 +43,7 @@ function toRiyadhTime(dateStr: string): string {
   });
 }
 
-type SubTab = 'broadcasts' | 'ads';
+type SubTab = 'broadcasts' | 'ads' | 'streaming';
 
 export default function AdminMatches() {
   const [subTab, setSubTab] = useState<SubTab>('broadcasts');
@@ -143,10 +145,23 @@ export default function AdminMatches() {
           <Megaphone className="h-4 w-4" />
           الإعلانات
         </button>
+        <button
+          onClick={() => setSubTab('streaming')}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold transition-all ${
+            subTab === 'streaming' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted/50'
+          }`}
+        >
+          <Radio className="h-4 w-4" />
+          البث المباشر
+        </button>
       </div>
 
       {subTab === 'ads' ? (
         <AdminMatchAds />
+      ) : subTab === 'streaming' ? (
+        <Suspense fallback={<div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
+          <AdminStreaming />
+        </Suspense>
       ) : (
         <>
           <div className="flex items-center justify-between">
