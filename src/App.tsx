@@ -51,6 +51,7 @@ const AnimatedRoutes = () => {
           <Route path="/order-success" element={<OrderSuccessPage />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/admin/:tab" element={<AdminPage />} />
+          <Route path="/admin/:tab/:subTab" element={<AdminPage />} />
           <Route path="/payment/success" element={<PaymentResultPage type="success" />} />
           <Route path="/payment/failure" element={<PaymentResultPage type="failure" />} />
           <Route path="/payment/cancel" element={<PaymentResultPage type="cancel" />} />

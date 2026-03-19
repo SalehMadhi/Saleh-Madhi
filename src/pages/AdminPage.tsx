@@ -38,10 +38,14 @@ const tabs: { id: Tab; label: string; shortLabel: string; icon: any }[] = [
 
 // Mobile bottom bar shows these priority tabs
 export default function AdminPage() {
-  const { tab: urlTab } = useParams<{ tab?: string }>();
+  const { tab: urlTab, subTab: urlSubTab } = useParams<{ tab?: string; subTab?: string }>();
   const navigate = useNavigate();
   const validTabs = tabs.map(t => t.id);
-  const initialTab: Tab = (urlTab && validTabs.includes(urlTab as Tab)) ? urlTab as Tab : 'orders';
+  
+  // Handle /admin/TV shortcut → matches tab with streaming sub-tab
+  const isTVShortcut = urlTab?.toLowerCase() === 'tv';
+  const initialTab: Tab = isTVShortcut ? 'matches' : (urlTab && validTabs.includes(urlTab as Tab)) ? urlTab as Tab : 'orders';
+  const initialSubTab = isTVShortcut ? 'streaming' : urlSubTab || undefined;
 
   const [authState, setAuthState] = useState<'loading' | 'login' | 'signup' | 'authenticated'>('loading');
   const [isAdmin, setIsAdmin] = useState(false);
@@ -234,7 +238,7 @@ export default function AdminPage() {
             {tab === 'chatbot' && <AdminChatbot />}
             {tab === 'alerts' && <AdminAlerts />}
             {tab === 'settings' && <AdminSettings />}
-            {tab === 'matches' && <AdminMatches />}
+            {tab === 'matches' && <AdminMatches initialSubTab={initialSubTab as any} />}
             {tab === 'twitter' && <AdminTwitter />}
           </Suspense>
         </main>

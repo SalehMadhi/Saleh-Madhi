@@ -45,8 +45,8 @@ function toRiyadhTime(dateStr: string): string {
 
 type SubTab = 'broadcasts' | 'ads' | 'streaming';
 
-export default function AdminMatches() {
-  const [subTab, setSubTab] = useState<SubTab>('broadcasts');
+export default function AdminMatches({ initialSubTab }: { initialSubTab?: SubTab }) {
+  const [subTab, setSubTab] = useState<SubTab>(initialSubTab || 'broadcasts');
   const [groups, setGroups] = useState<LeagueGroup[]>([]);
   const [loading, setLoading] = useState(true);
   const [edits, setEdits] = useState<Record<number, BroadcastEdit>>({});
