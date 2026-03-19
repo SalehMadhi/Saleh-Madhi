@@ -38,15 +38,25 @@ const tabs: { id: Tab; label: string; shortLabel: string; icon: any }[] = [
 
 // Mobile bottom bar shows these priority tabs
 export default function AdminPage() {
+  const { tab: urlTab } = useParams<{ tab?: string }>();
+  const navigate = useNavigate();
+  const validTabs = tabs.map(t => t.id);
+  const initialTab: Tab = (urlTab && validTabs.includes(urlTab as Tab)) ? urlTab as Tab : 'orders';
+
   const [authState, setAuthState] = useState<'loading' | 'login' | 'signup' | 'authenticated'>('loading');
   const [isAdmin, setIsAdmin] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
-  const [tab, setTab] = useState<Tab>('orders');
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const isMobile = useIsMobile();
+
+  const changeTab = (newTab: Tab) => {
+    setTab(newTab);
+    navigate(`/admin/${newTab}`, { replace: true });
+  };
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
