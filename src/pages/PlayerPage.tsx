@@ -46,6 +46,7 @@ interface VodStream {
   stream_icon: string;
   category_id: string;
   rating: string;
+  container_extension?: string;
 }
 
 interface Series {
@@ -54,6 +55,19 @@ interface Series {
   cover: string;
   category_id: string;
   rating: string;
+}
+
+interface SeriesEpisode {
+  id?: number;
+  title?: string;
+  container_extension?: string;
+  info?: {
+    container_extension?: string;
+  };
+}
+
+interface SeriesInfoResponse {
+  episodes?: Record<string, SeriesEpisode[]>;
 }
 
 type ContentType = 'live' | 'movies' | 'series';
