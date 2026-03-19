@@ -1,4 +1,5 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -37,15 +38,25 @@ const tabs: { id: Tab; label: string; shortLabel: string; icon: any }[] = [
 
 // Mobile bottom bar shows these priority tabs
 export default function AdminPage() {
+  const { tab: urlTab } = useParams<{ tab?: string }>();
+  const navigate = useNavigate();
+  const validTabs = tabs.map(t => t.id);
+  const initialTab: Tab = (urlTab && validTabs.includes(urlTab as Tab)) ? urlTab as Tab : 'orders';
+
   const [authState, setAuthState] = useState<'loading' | 'login' | 'signup' | 'authenticated'>('loading');
   const [isAdmin, setIsAdmin] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
-  const [tab, setTab] = useState<Tab>('orders');
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const isMobile = useIsMobile();
+
+  const changeTab = (newTab: Tab) => {
+    setTab(newTab);
+    navigate(`/admin/${newTab}`, { replace: true });
+  };
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
@@ -152,7 +163,7 @@ export default function AdminPage() {
         </div>
         <nav className="flex-1 py-2 overflow-y-auto">
           {tabs.map(t => (
-            <button key={t.id} onClick={() => setTab(t.id)} className={`w-full flex items-center gap-3 px-4 py-3 text-sm transition-all ${tab === t.id ? 'bg-primary/10 text-primary font-semibold border-l-2 border-primary' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'}`}>
+            <button key={t.id} onClick={() => changeTab(t.id)} className={`w-full flex items-center gap-3 px-4 py-3 text-sm transition-all ${tab === t.id ? 'bg-primary/10 text-primary font-semibold border-l-2 border-primary' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'}`}>
               <t.icon className="h-4 w-4" />
               {t.label}
             </button>
@@ -196,7 +207,7 @@ export default function AdminPage() {
                 {tabs.map(t => (
                   <button
                     key={t.id}
-                    onClick={() => { setTab(t.id); setDrawerOpen(false); }}
+                    onClick={() => { changeTab(t.id); setDrawerOpen(false); }}
                     className={`w-full flex items-center gap-3 px-4 py-3 text-sm transition-all ${tab === t.id ? 'bg-primary/10 text-primary font-semibold border-l-2 border-primary' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'}`}
                   >
                     <t.icon className="h-4 w-4" />
