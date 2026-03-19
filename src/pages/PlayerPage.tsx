@@ -60,6 +60,7 @@ type PlayerState = 'setup' | 'verifying' | 'ready' | 'error';
 
 // ── Constants ──
 const STORAGE_KEY = 'supr4k_player_credentials';
+const CHANNELS_KEY = 'supr4k_iptv_channels';
 
 // ── Helpers ──
 async function proxyFetch<T>(url: string): Promise<T | null> {
