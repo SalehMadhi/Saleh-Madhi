@@ -551,7 +551,7 @@ export default function PlayerPage() {
         url={activeStream.url}
         title={activeStream.title}
         onClose={() => setActiveStream(null)}
-        streamType={contentType === 'live' ? 'live' : 'vod'}
+        streamType={contentType === 'live' ? 'live' : contentType === 'series' ? 'series' : 'vod'}
       />
     );
   }
