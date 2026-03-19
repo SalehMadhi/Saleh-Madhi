@@ -46,6 +46,7 @@ interface VodStream {
   stream_icon: string;
   category_id: string;
   rating: string;
+  container_extension?: string;
 }
 
 interface Series {
@@ -54,6 +55,19 @@ interface Series {
   cover: string;
   category_id: string;
   rating: string;
+}
+
+interface SeriesEpisode {
+  id?: number;
+  title?: string;
+  container_extension?: string;
+  info?: {
+    container_extension?: string;
+  };
+}
+
+interface SeriesInfoResponse {
+  episodes?: Record<string, SeriesEpisode[]>;
 }
 
 type ContentType = 'live' | 'movies' | 'series';
@@ -86,11 +100,20 @@ function buildApiUrl(creds: XtreamCredentials, action: string, extra?: Record<st
   return `${server}/player_api.php?${params}`;
 }
 
-function buildStreamUrl(creds: XtreamCredentials, type: ContentType, streamId: number): string {
+function buildStreamUrl(
+  creds: XtreamCredentials,
+  type: ContentType,
+  streamId: number,
+  extension?: string,
+): string {
   const server = creds.server.replace(/\/$/, '');
-  const ext = type === 'live' ? 'm3u8' : 'mp4';
+  const ext = type === 'live' ? 'm3u8' : (extension || 'mp4');
   const path = type === 'live' ? 'live' : type === 'movies' ? 'movie' : 'series';
   return `${server}/${path}/${creds.username}/${creds.password}/${streamId}.${ext}`;
+}
+
+async function fetchSeriesInfo(creds: XtreamCredentials, seriesId: number): Promise<SeriesInfoResponse | null> {
+  return proxyFetch<SeriesInfoResponse>(buildApiUrl(creds, 'get_series_info', { series_id: String(seriesId) }));
 }
 
 function saveCredentials(creds: XtreamCredentials) {
@@ -442,15 +465,33 @@ export default function PlayerPage() {
   }, [credentials, loadContent]);
 
   // ── Play ──
-  const handlePlay = useCallback((id: number, title: string) => {
+  const handlePlay = useCallback(async (id: number, title: string, extension?: string) => {
     if (!credentials) return;
+
     if (contentType === 'live') {
       try { localStorage.setItem(CHANNELS_KEY, JSON.stringify(channels)); } catch { /* quota */ }
       navigate(`/channel/${id}`, { state: { channel: channels.find(c => c.stream_id === id), credentials } });
       return;
     }
-    // Proxy VOD/series through video-proxy to avoid Mixed Content / CORS
-    const directUrl = buildStreamUrl(credentials, contentType, id);
+
+    let streamId = id;
+    let streamExtension = extension;
+
+    if (contentType === 'series') {
+      const seriesInfo = await fetchSeriesInfo(credentials, id);
+      const firstSeason = Object.keys(seriesInfo?.episodes || {})[0];
+      const firstEpisode = firstSeason ? seriesInfo?.episodes?.[firstSeason]?.[0] : undefined;
+
+      if (!firstEpisode?.id) {
+        toast.error('تعذر العثور على حلقة قابلة للتشغيل لهذا المسلسل');
+        return;
+      }
+
+      streamId = firstEpisode.id;
+      streamExtension = firstEpisode.container_extension || firstEpisode.info?.container_extension || 'mp4';
+    }
+
+    const directUrl = buildStreamUrl(credentials, contentType, streamId, streamExtension);
     const proxyBase = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/video-proxy`;
     const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
     const proxiedUrl = `${proxyBase}?apikey=${encodeURIComponent(anonKey)}&url=${encodeURIComponent(directUrl)}`;
@@ -510,7 +551,7 @@ export default function PlayerPage() {
         url={activeStream.url}
         title={activeStream.title}
         onClose={() => setActiveStream(null)}
-        streamType={contentType === 'live' ? 'live' : 'vod'}
+        streamType={contentType === 'live' ? 'live' : contentType === 'series' ? 'series' : 'vod'}
       />
     );
   }
@@ -618,13 +659,14 @@ export default function PlayerPage() {
                 const id = 'stream_id' in item ? item.stream_id : (item as Series).series_id;
                 const image = 'stream_icon' in item ? (item as Channel | VodStream).stream_icon : (item as Series).cover;
                 const rating = 'rating' in item ? (item as VodStream | Series).rating : undefined;
+                const extension = 'container_extension' in item ? (item as VodStream).container_extension : undefined;
                 return (
                   <ContentCard
                     key={id}
                     image={image}
                     title={item.name}
                     subtitle={rating ? `⭐ ${rating}` : undefined}
-                    onClick={() => handlePlay(id, item.name)}
+                    onClick={() => handlePlay(id, item.name, extension)}
                   />
                 );
               })}
