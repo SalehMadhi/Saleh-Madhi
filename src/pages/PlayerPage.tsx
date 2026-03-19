@@ -462,9 +462,9 @@ export default function PlayerPage() {
       return matchCat && matchQuery;
     };
 
-    if (contentType === 'live') return channels.filter(filterItem);
-    if (contentType === 'movies') return movies.filter(filterItem);
-    return series.filter(filterItem);
+    if (contentType === 'live') return (channels || []).filter(filterItem);
+    if (contentType === 'movies') return (movies || []).filter(filterItem);
+    return (series || []).filter(filterItem);
   }, [contentType, channels, movies, series, selectedCategory, debouncedSearch]);
 
   // ── Visible slice ──
