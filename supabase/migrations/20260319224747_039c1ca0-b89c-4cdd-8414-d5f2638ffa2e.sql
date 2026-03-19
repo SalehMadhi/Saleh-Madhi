@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "Service role full access on stream_channels" ON public.stream_channels;
