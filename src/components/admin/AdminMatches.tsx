@@ -32,6 +32,7 @@ interface BroadcastEdit {
   broadcaster: string;
   broadcasterLogo: string;
   commentator: string;
+  streamId: string;
 }
 
 function toRiyadhTime(dateStr: string): string {
