@@ -179,7 +179,7 @@ export default function AdminMatches() {
                 </CardHeader>
                 <CardContent className="p-0 divide-y divide-border/30">
                   {group.matches.map((match) => {
-                    const edit = edits[match.fixture.id] || { broadcaster: "", broadcasterLogo: "", commentator: "" };
+                    const edit = edits[match.fixture.id] || { broadcaster: "", broadcasterLogo: "", commentator: "", streamId: "" };
                     return (
                       <div key={match.fixture.id} className="p-2.5 space-y-2">
                         <div className="flex items-center gap-1.5 text-xs">
@@ -211,7 +211,17 @@ export default function AdminMatches() {
                             />
                           </div>
                         </div>
-                        <div className="flex justify-end">
+                        <div>
+                          <label className="text-[10px] text-muted-foreground mb-0.5 block">رقم القناة (Stream ID)</label>
+                          <Input
+                            value={edit.streamId}
+                            onChange={(e) => updateEdit(match.fixture.id, "streamId", e.target.value)}
+                            placeholder="مثال: 285695"
+                            className="h-8 text-xs font-mono"
+                            dir="ltr"
+                          />
+                        </div>
+                        <div className="flex justify-end">{/* same save button */}
                           <Button
                             size="sm"
                             onClick={() => handleSave(match)}
