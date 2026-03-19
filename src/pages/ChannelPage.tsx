@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
-import { Loader2, ArrowRight, Maximize, Minimize, Radio, MonitorPlay } from 'lucide-react';
+import { Loader2, ArrowRight, Maximize, Minimize, Radio, MonitorPlay, Copy, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
 import Hls from 'hls.js';
 
 interface XtreamCredentials {
@@ -45,14 +46,11 @@ function buildCandidateUrls(creds: XtreamCredentials, streamId: number): string[
   const directUrl = `${server}/live/${creds.username}/${creds.password}/${streamId}.m3u8`;
   const candidates: string[] = [];
 
-  // 1. Try HTTPS direct
   if (directUrl.startsWith('http://')) {
     candidates.push(directUrl.replace('http://', 'https://'));
   }
-  // 2. Original direct URL
   candidates.push(directUrl);
 
-  // 3. Proxy fallback
   const proxyBase = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/video-proxy`;
   const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
   candidates.push(`${proxyBase}?apikey=${encodeURIComponent(anonKey)}&url=${encodeURIComponent(directUrl)}`);
@@ -114,7 +112,12 @@ export default function ChannelPage() {
     return allChannels.find((c) => c.stream_id === id);
   }, [streamId, location.state, allChannels]);
 
-  // Build candidate URLs when streamId changes
+  const directChannelUrl = useMemo(() => {
+    if (!creds || !streamId) return '';
+    const server = creds.server.replace(/\/$/, '');
+    return `${server}/live/${creds.username}/${creds.password}/${streamId}.m3u8`;
+  }, [creds, streamId]);
+
   useEffect(() => {
     if (!creds || !streamId) return;
     candidateUrlsRef.current = buildCandidateUrls(creds, parseInt(streamId));
@@ -122,7 +125,6 @@ export default function ChannelPage() {
     setStatus('loading');
   }, [creds, streamId]);
 
-  // Load stream for current attempt
   useEffect(() => {
     const candidates = candidateUrlsRef.current;
     if (candidates.length === 0) return;
@@ -132,7 +134,6 @@ export default function ChannelPage() {
     const video = videoRef.current;
     if (!video) return;
 
-    // Cleanup previous
     if (hlsRef.current) {
       hlsRef.current.destroy();
       hlsRef.current = null;
@@ -182,9 +183,8 @@ export default function ChannelPage() {
         }
       });
 
-      // Timeout fallback
       const timeout = setTimeout(() => {
-        if (hlsRef.current === hls && status === 'loading') {
+        if (hlsRef.current === hls) {
           hls.destroy();
           hlsRef.current = null;
           tryNext();
@@ -197,7 +197,6 @@ export default function ChannelPage() {
         hlsRef.current = null;
       };
     } else if (video.canPlayType('application/vnd.apple.mpegurl') !== '') {
-      // Safari native HLS
       video.src = streamUrl;
       video.addEventListener('canplay', () => setStatus('playing'), { once: true });
       video.addEventListener('error', () => tryNext(), { once: true });
@@ -238,15 +237,28 @@ export default function ChannelPage() {
   };
 
   const openInVLC = () => {
-    if (!creds || !streamId) return;
-    const server = creds.server.replace(/\/$/, '');
-    const directUrl = `${server}/live/${creds.username}/${creds.password}/${streamId}.m3u8`;
+    if (!directChannelUrl) return;
     const isAndroid = /android/i.test(navigator.userAgent);
     if (isAndroid) {
-      window.location.href = `intent:${directUrl}#Intent;package=org.videolan.vlc;end`;
+      window.location.href = `intent:${directChannelUrl}#Intent;package=org.videolan.vlc;end`;
     } else {
-      window.location.href = `vlc://${directUrl}`;
+      window.location.href = `vlc://${directChannelUrl}`;
     }
+  };
+
+  const copyChannelLink = async () => {
+    if (!directChannelUrl) return;
+    try {
+      await navigator.clipboard.writeText(directChannelUrl);
+      toast.success('تم نسخ رابط القناة');
+    } catch {
+      toast.error('تعذر نسخ الرابط');
+    }
+  };
+
+  const openStandaloneWindow = () => {
+    if (!directChannelUrl) return;
+    window.open(directChannelUrl, '_blank', 'noopener,noreferrer');
   };
 
   if (!creds) {
@@ -312,11 +324,17 @@ export default function ChannelPage() {
             {status === 'error' && (
               <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/90 px-4 text-center">
                 <p className="text-white font-bold mb-2">تعذر تشغيل القناة</p>
-                <p className="text-white/60 text-sm mb-4">جرب إعادة المحاولة أو الفتح في VLC</p>
-                <div className="flex gap-2">
+                <p className="text-white/60 text-sm mb-4">جرب إعادة المحاولة أو الخيارات البديلة</p>
+                <div className="flex flex-wrap justify-center gap-2">
                   <Button size="sm" onClick={handleRetry}>إعادة المحاولة</Button>
                   <Button size="sm" variant="outline" onClick={openInVLC} className="text-white border-white/20">
                     فتح في VLC
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={copyChannelLink} className="text-white border-white/20">
+                    نسخ رابط القناة
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={openStandaloneWindow} className="text-white border-white/20">
+                    فتح بنافذة مستقلة
                   </Button>
                 </div>
               </div>
@@ -329,6 +347,17 @@ export default function ChannelPage() {
               controls
               autoPlay
             />
+          </div>
+
+          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <Button variant="outline" onClick={copyChannelLink} className="justify-center gap-2">
+              <Copy className="h-4 w-4" />
+              نسخ رابط القناة
+            </Button>
+            <Button variant="outline" onClick={openStandaloneWindow} className="justify-center gap-2">
+              <ExternalLink className="h-4 w-4" />
+              فتح القناة بنافذة مستقلة
+            </Button>
           </div>
         </div>
 
