@@ -356,9 +356,14 @@ export default function AdminStreaming() {
                               size="sm"
                               className="h-6 text-[10px] gap-1 shrink-0 mr-2"
                               onClick={() => handleAddChannel(ch)}
+                              disabled={addingChannel === ch.stream_id}
                             >
-                              <Radio className="h-3 w-3" />
-                              إضافة
+                              {addingChannel === ch.stream_id ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <Radio className="h-3 w-3" />
+                              )}
+                              {addingChannel === ch.stream_id ? 'جاري...' : 'إضافة'}
                             </Button>
                           )}
                         </div>
