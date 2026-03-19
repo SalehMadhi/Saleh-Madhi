@@ -659,13 +659,14 @@ export default function PlayerPage() {
                 const id = 'stream_id' in item ? item.stream_id : (item as Series).series_id;
                 const image = 'stream_icon' in item ? (item as Channel | VodStream).stream_icon : (item as Series).cover;
                 const rating = 'rating' in item ? (item as VodStream | Series).rating : undefined;
+                const extension = 'container_extension' in item ? (item as VodStream).container_extension : undefined;
                 return (
                   <ContentCard
                     key={id}
                     image={image}
                     title={item.name}
                     subtitle={rating ? `⭐ ${rating}` : undefined}
-                    onClick={() => handlePlay(id, item.name)}
+                    onClick={() => handlePlay(id, item.name, extension)}
                   />
                 );
               })}
