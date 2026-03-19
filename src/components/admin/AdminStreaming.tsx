@@ -4,27 +4,27 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import {
-  Loader2, RefreshCw, Play, Square, Copy, Plus, Radio, Tv, Search, ChevronRight, ArrowRight, FolderOpen
+  Loader2, RefreshCw, Copy, Plus, Radio, Tv, Search, ChevronRight, ArrowRight, FolderOpen, Trash2
 } from 'lucide-react';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
 
-const VPS_API = 'http://204.168.165.147:3001';
 const VPS_HLS = 'http://204.168.165.147/hls';
-const API_KEY = 'SUPR4K_API_SECRET_2026';
 
 // IPTV credentials (hardcoded)
 const IPTV_SERVER = 'http://cf.supr4k.org';
 const IPTV_USER = '9048d6d744';
 const IPTV_PASS = '1b9138e391';
 
-interface Channel {
+const CHANNELS_STORAGE_KEY = 'supr4k_stream_channels';
+
+interface StreamChannel {
   id: string;
   name: string;
   streamUrl: string;
-  status: 'running' | 'stopped' | 'loading';
+  iptvStreamId: number;
   addedAt: string;
 }
 
@@ -42,13 +42,15 @@ interface IPTVChannel {
   category_id: string;
 }
 
-async function vpsApi(path: string, body?: object) {
-  const res = await fetch(`${VPS_API}${path}`, {
-    method: body ? 'POST' : 'GET',
-    headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  return res.json();
+function loadSavedChannels(): StreamChannel[] {
+  try {
+    const raw = localStorage.getItem(CHANNELS_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch { return []; }
+}
+
+function saveChannelsToStorage(channels: StreamChannel[]) {
+  localStorage.setItem(CHANNELS_STORAGE_KEY, JSON.stringify(channels));
 }
 
 async function iptvApi(action: string, params: string = '') {
@@ -61,28 +63,9 @@ async function iptvApi(action: string, params: string = '') {
   return body;
 }
 
-function StatusBadge({ status }: { status: Channel['status'] }) {
-  const map = {
-    running: { label: 'يبث الآن', cls: 'text-green-400 bg-green-400/10' },
-    stopped: { label: 'موقوف', cls: 'text-red-400 bg-red-400/10' },
-    loading: { label: 'جارٍ...', cls: 'text-yellow-400 bg-yellow-400/10' },
-  };
-  const { label, cls } = map[status];
-  return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${cls}`}>
-      {status === 'running' && <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />}
-      {status === 'loading' && <Loader2 className="h-2.5 w-2.5 animate-spin" />}
-      {status === 'stopped' && <span className="w-1.5 h-1.5 rounded-full bg-red-400" />}
-      {label}
-    </span>
-  );
-}
-
 export default function AdminStreaming() {
-  // Active channels on VPS
-  const [channels, setChannels] = useState<Channel[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [actionLoading, setActionLoading] = useState<string | null>(null);
+  // Saved stream channels
+  const [channels, setChannels] = useState<StreamChannel[]>(() => loadSavedChannels());
 
   // Add channel modal
   const [showAdd, setShowAdd] = useState(false);
@@ -93,30 +76,11 @@ export default function AdminStreaming() {
   const [loadingChannels, setLoadingChannels] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [categorySearch, setCategorySearch] = useState('');
-  const [addingChannel, setAddingChannel] = useState<number | null>(null);
 
-  // Load VPS status
-  const loadStatus = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await vpsApi('/status');
-      if (data.channels) {
-        setChannels(data.channels.map((ch: any) => ({
-          id: ch.id || ch.name,
-          name: ch.name,
-          streamUrl: `${VPS_HLS}/${ch.id || ch.name}/stream.m3u8`,
-          status: ch.status || 'stopped',
-          addedAt: ch.addedAt || new Date().toISOString(),
-        })));
-      }
-    } catch {
-      toast.error('فشل الاتصال بالسيرفر');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { loadStatus(); }, [loadStatus]);
+  // Persist channels to localStorage
+  useEffect(() => {
+    saveChannelsToStorage(channels);
+  }, [channels]);
 
   // Fetch IPTV categories when modal opens
   const fetchCategories = useCallback(async () => {
@@ -154,59 +118,45 @@ export default function AdminStreaming() {
     }
   };
 
-  const handleStart = async (channel: Channel) => {
-    setActionLoading(channel.id);
-    try {
-      const res = await vpsApi(`/start/${channel.id}`);
-      if (res.success) {
-        toast.success(`تم تشغيل ${channel.name} ✅`);
-        loadStatus();
-      } else throw new Error(res.error);
-    } catch (e: any) {
-      toast.error(e.message || 'فشل التشغيل');
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  const handleStop = async (channel: Channel) => {
-    setActionLoading(channel.id);
-    try {
-      const res = await vpsApi(`/stop/${channel.id}`);
-      if (res.success) {
-        toast.success(`تم إيقاف ${channel.name}`);
-        loadStatus();
-      } else throw new Error(res.error);
-    } catch (e: any) {
-      toast.error(e.message || 'فشل الإيقاف');
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
   const copyUrl = (url: string) => {
     navigator.clipboard.writeText(url);
     toast.success('تم نسخ الرابط');
   };
 
-  // Add channel from IPTV list → send to VPS
-  const handleAddChannel = async (ch: IPTVChannel) => {
-    setAddingChannel(ch.stream_id);
-    const slug = ch.name.replace(/[^a-zA-Z0-9\u0600-\u06FF]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').toLowerCase() || `stream-${ch.stream_id}`;
-    const url = `${IPTV_SERVER}/live/${IPTV_USER}/${IPTV_PASS}/${ch.stream_id}.ts`;
-    try {
-      const res = await vpsApi('/add', { name: slug, url });
-      if (res.success) {
-        toast.success(`تم إضافة "${ch.name}" وبدأ البث ✅`);
-        setShowAdd(false);
-        resetModal();
-        loadStatus();
-      } else throw new Error(res.error);
-    } catch (e: any) {
-      toast.error(e.message || 'فشل الإضافة');
-    } finally {
-      setAddingChannel(null);
+  // Add channel from IPTV list → add to local list with VPS HLS URL
+  const handleAddChannel = (ch: IPTVChannel) => {
+    const slug = ch.name
+      .replace(/[^a-zA-Z0-9\u0600-\u06FF\s]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '')
+      .toLowerCase() || `stream-${ch.stream_id}`;
+
+    // Check if already added
+    if (channels.some(c => c.iptvStreamId === ch.stream_id)) {
+      toast.error('هذه القناة مضافة مسبقاً');
+      return;
     }
+
+    const streamUrl = `${VPS_HLS}/${slug}/stream.m3u8`;
+
+    const newChannel: StreamChannel = {
+      id: slug,
+      name: ch.name,
+      streamUrl,
+      iptvStreamId: ch.stream_id,
+      addedAt: new Date().toISOString(),
+    };
+
+    setChannels(prev => [newChannel, ...prev]);
+    toast.success(`تمت إضافة "${ch.name}" ✅`);
+    setShowAdd(false);
+    resetModal();
+  };
+
+  const handleRemoveChannel = (id: string) => {
+    setChannels(prev => prev.filter(c => c.id !== id));
+    toast.success('تم حذف القناة');
   };
 
   const resetModal = () => {
@@ -214,7 +164,6 @@ export default function AdminStreaming() {
     setIptvChannels([]);
     setSearchQuery('');
     setCategorySearch('');
-    setAddingChannel(null);
   };
 
   const openAddModal = () => {
@@ -240,23 +189,17 @@ export default function AdminStreaming() {
         <h2 className="font-bold text-sm flex items-center gap-1.5">
           <Radio className="h-4 w-4 text-destructive" />
           البث المباشر
+          {channels.length > 0 && (
+            <span className="text-[10px] text-muted-foreground font-normal">({channels.length})</span>
+          )}
         </h2>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={loadStatus} className="h-8 text-xs gap-1">
-            <RefreshCw className="h-3.5 w-3.5" /> تحديث
-          </Button>
-          <Button size="sm" onClick={openAddModal} className="h-8 text-xs gap-1">
-            <Plus className="h-3.5 w-3.5" /> إضافة قناة
-          </Button>
-        </div>
+        <Button size="sm" onClick={openAddModal} className="h-8 text-xs gap-1">
+          <Plus className="h-3.5 w-3.5" /> إضافة قناة
+        </Button>
       </div>
 
-      {/* Active Channels on VPS */}
-      {loading ? (
-        <div className="flex justify-center py-16">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
-      ) : channels.length === 0 ? (
+      {/* Channel List */}
+      {channels.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center">
             <Tv className="h-12 w-12 mx-auto text-muted-foreground/30 mb-3" />
@@ -272,10 +215,7 @@ export default function AdminStreaming() {
             <Card key={ch.id} className="overflow-hidden">
               <CardContent className="p-3 space-y-2">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-sm">{ch.name}</span>
-                    <StatusBadge status={ch.status} />
-                  </div>
+                  <span className="font-semibold text-sm">{ch.name}</span>
                   <span className="text-[10px] text-muted-foreground">
                     {new Date(ch.addedAt).toLocaleDateString('ar-SA')}
                   </span>
@@ -288,18 +228,16 @@ export default function AdminStreaming() {
                     <Copy className="h-3 w-3" />
                   </Button>
                 </div>
-                <div className="flex gap-2 justify-end">
-                  {ch.status === 'running' ? (
-                    <Button variant="destructive" size="sm" className="h-7 text-xs gap-1" disabled={actionLoading === ch.id} onClick={() => handleStop(ch)}>
-                      {actionLoading === ch.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Square className="h-3 w-3" />}
-                      إيقاف
-                    </Button>
-                  ) : (
-                    <Button size="sm" className="h-7 text-xs gap-1" disabled={actionLoading === ch.id} onClick={() => handleStart(ch)}>
-                      {actionLoading === ch.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />}
-                      تشغيل
-                    </Button>
-                  )}
+                <div className="flex justify-end">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 text-xs gap-1 text-destructive hover:text-destructive"
+                    onClick={() => handleRemoveChannel(ch.id)}
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    حذف
+                  </Button>
                 </div>
               </CardContent>
             </Card>
@@ -317,7 +255,7 @@ export default function AdminStreaming() {
                 <span className="flex items-center gap-1">
                   <button onClick={() => { setSelectedCategory(null); setIptvChannels([]); setSearchQuery(''); }} className="text-primary hover:underline">الفئات</button>
                   <ChevronRight className="h-3 w-3 text-muted-foreground rotate-180" />
-                  <span>{selectedCategory.category_name}</span>
+                  <span className="truncate">{selectedCategory.category_name}</span>
                 </span>
               ) : (
                 'اختر فئة القنوات'
@@ -326,7 +264,6 @@ export default function AdminStreaming() {
           </DialogHeader>
 
           {!selectedCategory ? (
-            /* Step 1: Categories */
             <div className="space-y-3 flex-1 min-h-0 flex flex-col">
               <Input
                 value={categorySearch}
@@ -361,7 +298,6 @@ export default function AdminStreaming() {
               )}
             </div>
           ) : (
-            /* Step 2: Channels in selected category */
             <div className="space-y-3 flex-1 min-h-0 flex flex-col">
               <Input
                 value={searchQuery}
@@ -378,37 +314,39 @@ export default function AdminStreaming() {
                   {filteredChannels.length === 0 ? (
                     <p className="text-xs text-muted-foreground text-center py-4">لا توجد قنوات</p>
                   ) : (
-                    filteredChannels.map((ch) => (
-                      <div
-                        key={ch.stream_id}
-                        className="flex items-center justify-between p-2 rounded-md border border-border/40 hover:bg-muted/30 transition-colors"
-                      >
-                        <div className="flex items-center gap-2 flex-1 min-w-0">
-                          {ch.stream_icon && (
-                            <img
-                              src={ch.stream_icon}
-                              alt=""
-                              className="w-6 h-6 rounded object-contain shrink-0"
-                              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                            />
-                          )}
-                          <span className="text-xs font-semibold truncate">{ch.name}</span>
-                        </div>
-                        <Button
-                          size="sm"
-                          className="h-6 text-[10px] gap-1 shrink-0 mr-2"
-                          disabled={addingChannel === ch.stream_id}
-                          onClick={() => handleAddChannel(ch)}
+                    filteredChannels.map((ch) => {
+                      const alreadyAdded = channels.some(c => c.iptvStreamId === ch.stream_id);
+                      return (
+                        <div
+                          key={ch.stream_id}
+                          className={`flex items-center justify-between p-2 rounded-md border border-border/40 transition-colors ${alreadyAdded ? 'opacity-50 bg-muted/20' : 'hover:bg-muted/30'}`}
                         >
-                          {addingChannel === ch.stream_id ? (
-                            <Loader2 className="h-3 w-3 animate-spin" />
+                          <div className="flex items-center gap-2 flex-1 min-w-0">
+                            {ch.stream_icon && (
+                              <img
+                                src={ch.stream_icon}
+                                alt=""
+                                className="w-6 h-6 rounded object-contain shrink-0"
+                                onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                              />
+                            )}
+                            <span className="text-xs font-semibold truncate">{ch.name}</span>
+                          </div>
+                          {alreadyAdded ? (
+                            <span className="text-[10px] text-muted-foreground shrink-0 mr-2">مضافة ✓</span>
                           ) : (
-                            <Radio className="h-3 w-3" />
+                            <Button
+                              size="sm"
+                              className="h-6 text-[10px] gap-1 shrink-0 mr-2"
+                              onClick={() => handleAddChannel(ch)}
+                            >
+                              <Radio className="h-3 w-3" />
+                              إضافة
+                            </Button>
                           )}
-                          بث
-                        </Button>
-                      </div>
-                    ))
+                        </div>
+                      );
+                    })
                   )}
                 </div>
               )}
