@@ -58,3 +58,6 @@ verify_jwt = false
 
 [functions.x-ai-assistant]
 verify_jwt = false
+
+[functions.telegram-daily-matches]
+verify_jwt = false
