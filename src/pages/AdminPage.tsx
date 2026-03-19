@@ -163,7 +163,7 @@ export default function AdminPage() {
         </div>
         <nav className="flex-1 py-2 overflow-y-auto">
           {tabs.map(t => (
-            <button key={t.id} onClick={() => setTab(t.id)} className={`w-full flex items-center gap-3 px-4 py-3 text-sm transition-all ${tab === t.id ? 'bg-primary/10 text-primary font-semibold border-l-2 border-primary' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'}`}>
+            <button key={t.id} onClick={() => changeTab(t.id)} className={`w-full flex items-center gap-3 px-4 py-3 text-sm transition-all ${tab === t.id ? 'bg-primary/10 text-primary font-semibold border-l-2 border-primary' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'}`}>
               <t.icon className="h-4 w-4" />
               {t.label}
             </button>
@@ -207,7 +207,7 @@ export default function AdminPage() {
                 {tabs.map(t => (
                   <button
                     key={t.id}
-                    onClick={() => { setTab(t.id); setDrawerOpen(false); }}
+                    onClick={() => { changeTab(t.id); setDrawerOpen(false); }}
                     className={`w-full flex items-center gap-3 px-4 py-3 text-sm transition-all ${tab === t.id ? 'bg-primary/10 text-primary font-semibold border-l-2 border-primary' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'}`}
                   >
                     <t.icon className="h-4 w-4" />
