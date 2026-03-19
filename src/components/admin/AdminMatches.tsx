@@ -145,6 +145,15 @@ export default function AdminMatches() {
           <Megaphone className="h-4 w-4" />
           الإعلانات
         </button>
+        <button
+          onClick={() => setSubTab('streaming')}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold transition-all ${
+            subTab === 'streaming' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted/50'
+          }`}
+        >
+          <Radio className="h-4 w-4" />
+          البث المباشر
+        </button>
       </div>
 
       {subTab === 'ads' ? (
