@@ -11,8 +11,6 @@ import {
 } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
 
-const VPS_HLS = 'http://204.168.165.147/hls';
-
 // IPTV credentials (hardcoded)
 const IPTV_SERVER = 'http://cf.supr4k.org';
 const IPTV_USER = '9048d6d744';
@@ -124,7 +122,15 @@ export default function AdminStreaming() {
   };
 
   // Add channel from IPTV list → add to local list with VPS HLS URL
-  const handleAddChannel = (ch: IPTVChannel) => {
+  const [addingChannel, setAddingChannel] = useState<number | null>(null);
+
+  const handleAddChannel = async (ch: IPTVChannel) => {
+    // Check if already added
+    if (channels.some(c => c.iptvStreamId === ch.stream_id)) {
+      toast.error('هذه القناة مضافة مسبقاً');
+      return;
+    }
+
     const slug = ch.name
       .replace(/[^a-zA-Z0-9\u0600-\u06FF\s]/g, '')
       .replace(/\s+/g, '-')
@@ -132,26 +138,37 @@ export default function AdminStreaming() {
       .replace(/^-|-$/g, '')
       .toLowerCase() || `stream-${ch.stream_id}`;
 
-    // Check if already added
-    if (channels.some(c => c.iptvStreamId === ch.stream_id)) {
-      toast.error('هذه القناة مضافة مسبقاً');
-      return;
+    // Build the IPTV source URL
+    const sourceUrl = `${IPTV_SERVER}/${IPTV_USER}/${IPTV_PASS}/${ch.stream_id}`;
+
+    setAddingChannel(ch.stream_id);
+    try {
+      const { data, error } = await supabase.functions.invoke('stream-control', {
+        body: { action: 'add', body: { name: slug, url: sourceUrl } },
+      });
+
+      if (error) throw error;
+
+      // Use the URL returned from VPS, fallback to constructed one
+      const streamUrl = data?.url || data?.stream_url || `http://204.168.165.147/hls/${slug}/stream.m3u8`;
+
+      const newChannel: StreamChannel = {
+        id: slug,
+        name: ch.name,
+        streamUrl,
+        iptvStreamId: ch.stream_id,
+        addedAt: new Date().toISOString(),
+      };
+
+      setChannels(prev => [newChannel, ...prev]);
+      toast.success(`تمت إضافة "${ch.name}" ✅`);
+      setShowAdd(false);
+      resetModal();
+    } catch (err: any) {
+      toast.error(`فشل إضافة القناة: ${err.message || 'خطأ غير معروف'}`);
+    } finally {
+      setAddingChannel(null);
     }
-
-    const streamUrl = `${VPS_HLS}/${slug}/stream.m3u8`;
-
-    const newChannel: StreamChannel = {
-      id: slug,
-      name: ch.name,
-      streamUrl,
-      iptvStreamId: ch.stream_id,
-      addedAt: new Date().toISOString(),
-    };
-
-    setChannels(prev => [newChannel, ...prev]);
-    toast.success(`تمت إضافة "${ch.name}" ✅`);
-    setShowAdd(false);
-    resetModal();
   };
 
   const handleRemoveChannel = (id: string) => {
@@ -339,9 +356,14 @@ export default function AdminStreaming() {
                               size="sm"
                               className="h-6 text-[10px] gap-1 shrink-0 mr-2"
                               onClick={() => handleAddChannel(ch)}
+                              disabled={addingChannel === ch.stream_id}
                             >
-                              <Radio className="h-3 w-3" />
-                              إضافة
+                              {addingChannel === ch.stream_id ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <Radio className="h-3 w-3" />
+                              )}
+                              {addingChannel === ch.stream_id ? 'جاري...' : 'إضافة'}
                             </Button>
                           )}
                         </div>
