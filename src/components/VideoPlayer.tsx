@@ -262,19 +262,8 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, title, onClose, streamTy
               <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" strokeWidth="3"/>
               <path d="M16 16L32 32M32 16L16 32" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/>
             </svg>
-            <h2 className="text-lg font-bold text-white mb-2">تعذر تشغيل المحتوى</h2>
-            <p className="text-sm text-white/60 mb-6">{errorMsg}</p>
-            <div className="flex gap-3">
-              <button onClick={handleRetry} className="px-6 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-medium">
-                إعادة المحاولة
-              </button>
-              <button onClick={openInVLC} className="px-6 py-2.5 rounded-xl bg-white/10 text-white text-sm font-medium border border-white/20">
-                فتح في VLC
-              </button>
-              <button onClick={onClose} className="px-6 py-2.5 rounded-xl bg-white/10 text-white text-sm font-medium border border-white/20">
-                إغلاق
-              </button>
-            </div>
+            <h2 className="text-lg font-bold text-white mb-2">تعذر تشغيل القناة</h2>
+            <p className="text-sm text-white/60 mb-6">افتح القناة بنافذة مستقلة لتشغيلها</p>
           </div>
         )}
 
