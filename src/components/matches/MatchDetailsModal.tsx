@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { X, Loader2 } from 'lucide-react';
+import { X, Loader2, Tv } from 'lucide-react';
 import { MatchPromo } from '@/components/matches/MatchesUpsell';
+import { useCustomer } from '@/contexts/CustomerContext';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
