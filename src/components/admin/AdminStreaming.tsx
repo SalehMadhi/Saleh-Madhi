@@ -11,8 +11,6 @@ import {
 } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
 
-const VPS_HLS = 'http://204.168.165.147/hls';
-
 // IPTV credentials (hardcoded)
 const IPTV_SERVER = 'http://cf.supr4k.org';
 const IPTV_USER = '9048d6d744';
