@@ -184,16 +184,27 @@ export default function AdminOrders() {
     setDeleting(false);
   };
 
+  const filteredCustomers = useMemo(() => {
+    if (!customerSearch.trim()) return customersList;
+    const q = customerSearch.toLowerCase();
+    return customersList.filter(c => c.name.toLowerCase().includes(q) || c.phone.includes(q));
+  }, [customersList, customerSearch]);
+
   const handleCreateOrder = async () => {
-    if (!createOrderForm.username || !createOrderForm.password) { toast.error('اليوزر والباسوورد مطلوبان'); return; }
-    if (!createOrderForm.customer_phone || !createOrderForm.salla_order_id) { toast.error('رقم الطلب ورقم الجوال مطلوبان'); return; }
+    if (!createOrderForm.customer_phone) { toast.error('يرجى اختيار عميل'); return; }
+    if (createOrderForm.status === 'completed_manual' && (!createOrderForm.username || !createOrderForm.password)) {
+      toast.error('اليوزر والباسوورد مطلوبان للحالة "مكتمل يدوياً"'); return;
+    }
     setSaving(true);
     try {
-      const fullPhone = createOrderForm.country_code.replace(/^\+/, '') + createOrderForm.customer_phone.replace(/^0+/, '');
-      await apiFetch('create_order', 'POST', { ...createOrderForm, customer_phone: fullPhone, amount: createOrderForm.amount === '' ? null : createOrderForm.amount });
+      await apiFetch('create_order', 'POST', {
+        ...createOrderForm,
+        amount: createOrderForm.amount === '' ? null : createOrderForm.amount,
+      });
       toast.success('تم إنشاء الطلب ✅');
       setShowCreateOrder(false);
-      setCreateOrderForm({ salla_order_id: '', customer_name: '', customer_phone: '', product_name: '', amount: '', duration_months: 1, status: 'pending', username: '', password: '', country_code: '+966' });
+      setCreateOrderForm({ customer_name: '', customer_phone: '', product_name: '', amount: '', duration_months: 1, status: 'completed_manual', username: '', password: '' });
+      setCustomerSearch('');
       loadOrders();
     } catch (e: any) { toast.error('فشل: ' + e.message); }
     setSaving(false);
