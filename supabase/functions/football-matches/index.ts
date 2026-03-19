@@ -448,6 +448,7 @@ Deno.serve(async (req) => {
           match.broadcaster = bc.broadcaster;
           match.broadcasterLogo = bc.broadcaster_logo;
           match.commentator = bc.commentator;
+          match.streamId = bc.stream_id || null;
         }
       }
     }
