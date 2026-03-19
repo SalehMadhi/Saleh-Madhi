@@ -100,11 +100,20 @@ function buildApiUrl(creds: XtreamCredentials, action: string, extra?: Record<st
   return `${server}/player_api.php?${params}`;
 }
 
-function buildStreamUrl(creds: XtreamCredentials, type: ContentType, streamId: number): string {
+function buildStreamUrl(
+  creds: XtreamCredentials,
+  type: ContentType,
+  streamId: number,
+  extension?: string,
+): string {
   const server = creds.server.replace(/\/$/, '');
-  const ext = type === 'live' ? 'm3u8' : 'mp4';
+  const ext = type === 'live' ? 'm3u8' : (extension || 'mp4');
   const path = type === 'live' ? 'live' : type === 'movies' ? 'movie' : 'series';
   return `${server}/${path}/${creds.username}/${creds.password}/${streamId}.${ext}`;
+}
+
+async function fetchSeriesInfo(creds: XtreamCredentials, seriesId: number): Promise<SeriesInfoResponse | null> {
+  return proxyFetch<SeriesInfoResponse>(buildApiUrl(creds, 'get_series_info', { series_id: String(seriesId) }));
 }
 
 function saveCredentials(creds: XtreamCredentials) {
