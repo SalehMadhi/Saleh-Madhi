@@ -158,6 +158,10 @@ export default function AdminMatches() {
 
       {subTab === 'ads' ? (
         <AdminMatchAds />
+      ) : subTab === 'streaming' ? (
+        <Suspense fallback={<div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
+          <AdminStreaming />
+        </Suspense>
       ) : (
         <>
           <div className="flex items-center justify-between">
