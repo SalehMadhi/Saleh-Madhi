@@ -50,6 +50,7 @@ export interface MatchForModal {
   awayGoals: number | null;
   status: string;
   matchDate?: string;
+  streamId?: string;
 }
 
 interface Props {
