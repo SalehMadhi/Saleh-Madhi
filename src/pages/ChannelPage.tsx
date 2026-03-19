@@ -112,7 +112,11 @@ function useVideoPlayer(
 
       const player = mpegts.default.createPlayer(
         { type: 'mse', url: tsUrl, isLive: true },
-        { enableWorker: true, enableStashBuffer: false }
+        {
+          enableWorker: true,
+          enableStashBuffer: false,
+          headers: { 'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+        }
       );
 
       mpegtsRef.current = player;
