@@ -38,8 +38,8 @@ Deno.serve(async (req) => {
     return new Response('ok', { headers: corsHeaders });
   }
 
-  // Validate apikey header — Supabase gateway validates the key value
-  const apikey = req.headers.get('apikey');
+  // Validate apikey — accept from header or query parameter (needed for native <video> elements)
+  const apikey = req.headers.get('apikey') || new URL(req.url).searchParams.get('apikey');
   if (!apikey) {
     return new Response(JSON.stringify({ error: 'Unauthorized' }), {
       status: 401,
