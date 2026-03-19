@@ -73,8 +73,19 @@ export default function AdminOrders() {
   }, [page, orderFilter, searchQuery]);
 
   useEffect(() => { loadOrders(); }, [loadOrders]);
+  // Load customers list for dropdown
+  useEffect(() => {
+    if (customersLoaded) return;
+    apiFetch('customers').then(data => {
+      const custs: SimpleCustomer[] = (data.customers || [])
+        .filter((c: any) => c.name && c.phone)
+        .map((c: any) => ({ name: c.name, phone: c.phone }));
+      setCustomersList(custs);
+      setCustomersLoaded(true);
+    }).catch(() => {});
+  }, [customersLoaded]);
 
-  // Load auto_approve setting
+
   useEffect(() => {
     apiFetch('get_admin_settings').then(d => {
       setAutoApprove(!!d?.auto_approve);
