@@ -455,16 +455,76 @@ export default function AdminOrders() {
       {/* Create Order Dialog */}
       <Dialog open={showCreateOrder} onOpenChange={setShowCreateOrder}>
         <DialogContent className="max-w-lg" dir="rtl">
-          <DialogHeader><DialogTitle>إنشاء طلب جديد</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>إنشاء طلب يدوي</DialogTitle></DialogHeader>
           <div className="space-y-3 max-h-[60vh] overflow-y-auto">
-            <div className="space-y-1"><label className="text-xs text-muted-foreground">رقم الطلب *</label><Input placeholder="MANUAL-001" value={createOrderForm.salla_order_id ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, salla_order_id: e.target.value }))} /></div>
+            {/* Customer searchable dropdown */}
             <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">رقم الواتساب *</label>
-              <CountryPhoneInput phone={createOrderForm.customer_phone ?? ''} onPhoneChange={val => setCreateOrderForm(p => ({ ...p, customer_phone: val }))} countryCode={createOrderForm.country_code || '+966'} onCountryCodeChange={val => setCreateOrderForm(p => ({ ...p, country_code: val }))} placeholder="رقم الواتس" />
+              <label className="text-xs text-muted-foreground">العميل *</label>
+              <Popover open={customerPopoverOpen} onOpenChange={setCustomerPopoverOpen}>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" role="combobox" className="w-full justify-between text-right font-normal">
+                    {createOrderForm.customer_phone
+                      ? `${createOrderForm.customer_name} — ${createOrderForm.customer_phone}`
+                      : 'اختر العميل...'}
+                    <ChevronsUpDown className="mr-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-full min-w-[340px] p-0" align="start">
+                  <div className="p-2 border-b border-border">
+                    <Input
+                      placeholder="ابحث بالاسم أو رقم الهاتف..."
+                      value={customerSearch}
+                      onChange={e => setCustomerSearch(e.target.value)}
+                      className="h-9"
+                      dir="auto"
+                    />
+                  </div>
+                  <div className="max-h-[200px] overflow-y-auto">
+                    {filteredCustomers.length === 0 ? (
+                      <p className="text-xs text-muted-foreground text-center py-4">لا يوجد عملاء</p>
+                    ) : filteredCustomers.map((c, i) => (
+                      <button
+                        key={`${c.phone}-${i}`}
+                        onClick={() => {
+                          setCreateOrderForm(p => ({ ...p, customer_name: c.name, customer_phone: c.phone }));
+                          setCustomerPopoverOpen(false);
+                          setCustomerSearch('');
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2.5 text-right hover:bg-muted/50 transition-colors"
+                      >
+                        {createOrderForm.customer_phone === c.phone && <Check className="h-4 w-4 text-primary shrink-0" />}
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-medium truncate">{c.name}</div>
+                          <div className="text-xs text-muted-foreground" dir="ltr">{c.phone}</div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </PopoverContent>
+              </Popover>
             </div>
-            <div className="space-y-1"><label className="text-xs text-muted-foreground">اسم العميل</label><Input value={createOrderForm.customer_name ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, customer_name: e.target.value }))} /></div>
-            <div className="space-y-1"><label className="text-xs text-muted-foreground">اليوزر *</label><Input value={createOrderForm.username ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, username: e.target.value }))} dir="ltr" /></div>
-            <div className="space-y-1"><label className="text-xs text-muted-foreground">الباسوورد *</label><Input value={createOrderForm.password ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, password: e.target.value }))} dir="ltr" /></div>
+
+            {/* Status select */}
+            <div className="space-y-1">
+              <label className="text-xs text-muted-foreground">حالة الطلب</label>
+              <Select value={createOrderForm.status} onValueChange={val => setCreateOrderForm(p => ({ ...p, status: val }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="completed_manual">مكتمل يدوياً (بيانات يدوية)</SelectItem>
+                  <SelectItem value="completed">مكتمل (تفعيل تلقائي)</SelectItem>
+                  <SelectItem value="pending">بإنتظار المراجعة</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Username & Password - required for completed_manual, optional for others */}
+            {createOrderForm.status === 'completed_manual' && (
+              <>
+                <div className="space-y-1"><label className="text-xs text-muted-foreground">اليوزر *</label><Input value={createOrderForm.username ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, username: e.target.value }))} dir="ltr" /></div>
+                <div className="space-y-1"><label className="text-xs text-muted-foreground">الباسوورد *</label><Input value={createOrderForm.password ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, password: e.target.value }))} dir="ltr" /></div>
+              </>
+            )}
+
             <div className="space-y-1"><label className="text-xs text-muted-foreground">المبلغ</label><Input type="number" value={createOrderForm.amount ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, amount: e.target.value === '' ? '' : Number(e.target.value) }))} /></div>
             <div className="space-y-1">
               <label className="text-xs text-muted-foreground">المدة</label>
