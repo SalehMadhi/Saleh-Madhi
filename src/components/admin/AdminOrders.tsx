@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import * as XLSX from 'xlsx';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,15 +9,20 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { toast } from 'sonner';
 import {
   Loader2, Search, Download, Plus, Pencil, Trash2, Activity,
-  CheckCircle, ChevronLeft, ChevronRight
+  CheckCircle, ChevronLeft, ChevronRight, ChevronsUpDown, Check
 } from 'lucide-react';
-import CountryPhoneInput from '@/components/CountryPhoneInput';
 import { apiFetch, formatDate, paymentMethodLabel, statusBadge, statusOptions, CopyButton, type Order } from './shared';
 
 const PAGE_SIZE = 10;
+
+interface SimpleCustomer {
+  name: string;
+  phone: string;
+}
 
 export default function AdminOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -41,12 +46,18 @@ export default function AdminOrders() {
   const [rejectReason, setRejectReason] = useState('');
   const [selectedOrderDetail, setSelectedOrderDetail] = useState<Order | null>(null);
 
+  // Customer list for dropdown
+  const [customersList, setCustomersList] = useState<SimpleCustomer[]>([]);
+  const [customersLoaded, setCustomersLoaded] = useState(false);
+
   // Create order
   const [showCreateOrder, setShowCreateOrder] = useState(false);
   const [createOrderForm, setCreateOrderForm] = useState<Record<string, any>>({
-    salla_order_id: '', customer_name: '', customer_phone: '', product_name: '', amount: '',
-    duration_months: 1, status: 'pending', username: '', password: '', country_code: '+966'
+    customer_name: '', customer_phone: '', product_name: '', amount: '',
+    duration_months: 1, status: 'completed_manual', username: '', password: '',
   });
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [customerPopoverOpen, setCustomerPopoverOpen] = useState(false);
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
