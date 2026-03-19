@@ -175,11 +175,12 @@ function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => 
       {expanded && (
         <div className="p-4 border-t border-border/20 space-y-3">
           {/* Subscription credentials: User → Password → Host → M3U */}
-          {order.status === "completed" && order.iptv_username && (
+          {(order.status === "completed" || order.status === "completed_manual") && order.iptv_username && (
             <div className="space-y-2">
               <CopyField label="اسم المستخدم (Username)" value={order.iptv_username} />
               <CopyField label="كلمة المرور (Password)" value={order.iptv_password || ""} />
               {host && <CopyField label="الخادم (Host)" value={host} />}
+              <CopyField label="الهوست الرسمي فليكس" value="http://supr4k.org" />
               {order.m3u_url && <CopyField label="رابط M3U" value={order.m3u_url} />}
             </div>
           )}
