@@ -257,11 +257,11 @@ Deno.serve(async (req) => {
     // Admin broadcast save
     if (req.method === "POST" && action === "save_broadcast") {
       const body = await req.json();
-      const { fixture_id, league_id, broadcaster, broadcaster_logo, commentator, match_date } = body;
+      const { fixture_id, league_id, broadcaster, broadcaster_logo, commentator, stream_id, match_date } = body;
       const { error } = await supabase
         .from("match_broadcasts")
         .upsert(
-          { fixture_id, league_id, broadcaster, broadcaster_logo, commentator, match_date },
+          { fixture_id, league_id, broadcaster, broadcaster_logo, commentator, stream_id: stream_id || null, match_date },
           { onConflict: "fixture_id" }
         );
       if (error) throw error;
