@@ -268,6 +268,7 @@ function ContentCard({ image, title, subtitle, onClick }: { image?: string; titl
 
 // ── Main Player Component ──
 export default function PlayerPage() {
+  const navigate = useNavigate();
   const [playerState, setPlayerState] = useState<PlayerState>('setup');
   const [credentials, setCredentials] = useState<XtreamCredentials | null>(null);
   const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
