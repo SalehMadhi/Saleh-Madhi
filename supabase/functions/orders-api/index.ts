@@ -350,7 +350,7 @@ Deno.serve(async (req) => {
           const plan = o.plan_id ? plansMap[o.plan_id] : null;
           let days_remaining: number | null = null;
           let is_expired = false;
-          if (o.status === "completed" && sub?.expires_at) {
+          if ((o.status === "completed" || o.status === "completed_manual") && sub?.expires_at) {
             const diff = new Date(sub.expires_at).getTime() - Date.now();
             days_remaining = Math.max(0, Math.ceil(diff / 86400000));
             is_expired = days_remaining === 0;
