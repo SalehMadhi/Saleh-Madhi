@@ -4,19 +4,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import {
-  Loader2, RefreshCw, Copy, Plus, Radio, Tv, Search, ChevronRight, ArrowRight, FolderOpen, Trash2
+  Loader2, Copy, Plus, Radio, Tv, ChevronRight, ArrowRight, FolderOpen, Trash2,
 } from 'lucide-react';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
 
-// IPTV credentials (hardcoded)
 const IPTV_SERVER = 'http://cf.supr4k.org';
 const IPTV_USER = '9048d6d744';
 const IPTV_PASS = '1b9138e391';
-
-const CHANNELS_STORAGE_KEY = 'supr4k_stream_channels';
 
 interface StreamChannel {
   id: string;
@@ -24,6 +21,14 @@ interface StreamChannel {
   streamUrl: string;
   iptvStreamId: number;
   addedAt: string;
+}
+
+interface StreamChannelRow {
+  id: string;
+  name: string;
+  stream_url: string;
+  iptv_stream_id: number;
+  created_at: string;
 }
 
 interface IPTVCategory {
@@ -40,15 +45,14 @@ interface IPTVChannel {
   category_id: string;
 }
 
-function loadSavedChannels(): StreamChannel[] {
-  try {
-    const raw = localStorage.getItem(CHANNELS_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch { return []; }
-}
-
-function saveChannelsToStorage(channels: StreamChannel[]) {
-  localStorage.setItem(CHANNELS_STORAGE_KEY, JSON.stringify(channels));
+function mapStreamChannel(row: StreamChannelRow): StreamChannel {
+  return {
+    id: row.id,
+    name: row.name,
+    streamUrl: row.stream_url,
+    iptvStreamId: Number(row.iptv_stream_id),
+    addedAt: row.created_at,
+  };
 }
 
 async function iptvApi(action: string, params: string = '') {
@@ -62,10 +66,9 @@ async function iptvApi(action: string, params: string = '') {
 }
 
 export default function AdminStreaming() {
-  // Saved stream channels
-  const [channels, setChannels] = useState<StreamChannel[]>(() => loadSavedChannels());
+  const [channels, setChannels] = useState<StreamChannel[]>([]);
+  const [loadingSavedChannels, setLoadingSavedChannels] = useState(true);
 
-  // Add channel modal
   const [showAdd, setShowAdd] = useState(false);
   const [categories, setCategories] = useState<IPTVCategory[]>([]);
   const [loadingCategories, setLoadingCategories] = useState(false);
@@ -74,13 +77,30 @@ export default function AdminStreaming() {
   const [loadingChannels, setLoadingChannels] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [categorySearch, setCategorySearch] = useState('');
+  const [addingChannel, setAddingChannel] = useState<number | null>(null);
+  const [removingChannelId, setRemovingChannelId] = useState<string | null>(null);
 
-  // Persist channels to localStorage
+  const fetchSavedChannels = useCallback(async () => {
+    setLoadingSavedChannels(true);
+    try {
+      const { data, error } = await supabase
+        .from('stream_channels')
+        .select('id, name, stream_url, iptv_stream_id, created_at')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setChannels(((data ?? []) as StreamChannelRow[]).map(mapStreamChannel));
+    } catch (err: any) {
+      toast.error(`فشل جلب القنوات المحفوظة: ${err.message || 'خطأ غير معروف'}`);
+    } finally {
+      setLoadingSavedChannels(false);
+    }
+  }, []);
+
   useEffect(() => {
-    saveChannelsToStorage(channels);
-  }, [channels]);
+    fetchSavedChannels();
+  }, [fetchSavedChannels]);
 
-  // Fetch IPTV categories when modal opens
   const fetchCategories = useCallback(async () => {
     setLoadingCategories(true);
     try {
@@ -97,7 +117,6 @@ export default function AdminStreaming() {
     }
   }, []);
 
-  // Fetch channels for a category
   const fetchChannelsForCategory = async (cat: IPTVCategory) => {
     setSelectedCategory(cat);
     setLoadingChannels(true);
@@ -121,12 +140,8 @@ export default function AdminStreaming() {
     toast.success('تم نسخ الرابط');
   };
 
-  // Add channel from IPTV list → add to local list with VPS HLS URL
-  const [addingChannel, setAddingChannel] = useState<number | null>(null);
-
   const handleAddChannel = async (ch: IPTVChannel) => {
-    // Check if already added
-    if (channels.some(c => c.iptvStreamId === ch.stream_id)) {
+    if (channels.some((channel) => channel.iptvStreamId === ch.stream_id)) {
       toast.error('هذه القناة مضافة مسبقاً');
       return;
     }
@@ -138,32 +153,40 @@ export default function AdminStreaming() {
       .replace(/^-|-$/g, '')
       .toLowerCase() || `stream-${ch.stream_id}`;
 
-    // Build the IPTV source URL
     const sourceUrl = `${IPTV_SERVER}/${IPTV_USER}/${IPTV_PASS}/${ch.stream_id}`;
 
     setAddingChannel(ch.stream_id);
     try {
       const { data, error } = await supabase.functions.invoke('stream-control', {
-        body: { action: 'add', body: { name: slug, url: sourceUrl } },
+        body: {
+          action: 'add',
+          body: {
+            name: slug,
+            url: sourceUrl,
+          },
+        },
       });
 
       if (error) throw error;
 
-      // Use the streamUrl returned directly from VPS API response
       const streamUrl = data?.streamUrl;
       if (!streamUrl) {
         throw new Error('لم يتم استلام رابط البث من السيرفر');
       }
 
-      const newChannel: StreamChannel = {
-        id: slug,
-        name: ch.name,
-        streamUrl,
-        iptvStreamId: ch.stream_id,
-        addedAt: new Date().toISOString(),
-      };
+      const { data: insertedChannel, error: insertError } = await supabase
+        .from('stream_channels')
+        .insert({
+          name: ch.name,
+          stream_url: streamUrl,
+          iptv_stream_id: ch.stream_id,
+        })
+        .select('id, name, stream_url, iptv_stream_id, created_at')
+        .single();
 
-      setChannels(prev => [newChannel, ...prev]);
+      if (insertError) throw insertError;
+
+      setChannels((prev) => [mapStreamChannel(insertedChannel as StreamChannelRow), ...prev]);
       toast.success(`تمت إضافة "${ch.name}" ✅`);
       setShowAdd(false);
       resetModal();
@@ -174,9 +197,19 @@ export default function AdminStreaming() {
     }
   };
 
-  const handleRemoveChannel = (id: string) => {
-    setChannels(prev => prev.filter(c => c.id !== id));
-    toast.success('تم حذف القناة');
+  const handleRemoveChannel = async (id: string) => {
+    setRemovingChannelId(id);
+    try {
+      const { error } = await supabase.from('stream_channels').delete().eq('id', id);
+      if (error) throw error;
+
+      setChannels((prev) => prev.filter((channel) => channel.id !== id));
+      toast.success('تم حذف القناة');
+    } catch (err: any) {
+      toast.error(`فشل حذف القناة: ${err.message || 'خطأ غير معروف'}`);
+    } finally {
+      setRemovingChannelId(null);
+    }
   };
 
   const resetModal = () => {
@@ -194,17 +227,16 @@ export default function AdminStreaming() {
     }
   };
 
-  const filteredCategories = categories.filter(cat =>
-    cat.category_name?.toLowerCase().includes(categorySearch.toLowerCase())
+  const filteredCategories = categories.filter((cat) =>
+    cat.category_name?.toLowerCase().includes(categorySearch.toLowerCase()),
   );
 
-  const filteredChannels = iptvChannels.filter(ch =>
-    ch.name?.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredChannels = iptvChannels.filter((ch) =>
+    ch.name?.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
   return (
     <div className="space-y-4">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <h2 className="font-bold text-sm flex items-center gap-1.5">
           <Radio className="h-4 w-4 text-destructive" />
@@ -218,8 +250,13 @@ export default function AdminStreaming() {
         </Button>
       </div>
 
-      {/* Channel List */}
-      {channels.length === 0 ? (
+      {loadingSavedChannels ? (
+        <Card>
+          <CardContent className="py-12 flex justify-center">
+            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          </CardContent>
+        </Card>
+      ) : channels.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center">
             <Tv className="h-12 w-12 mx-auto text-muted-foreground/30 mb-3" />
@@ -254,8 +291,9 @@ export default function AdminStreaming() {
                     size="sm"
                     className="h-7 text-xs gap-1 text-destructive hover:text-destructive"
                     onClick={() => handleRemoveChannel(ch.id)}
+                    disabled={removingChannelId === ch.id}
                   >
-                    <Trash2 className="h-3 w-3" />
+                    {removingChannelId === ch.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
                     حذف
                   </Button>
                 </div>
@@ -265,7 +303,6 @@ export default function AdminStreaming() {
         </div>
       )}
 
-      {/* Add Channel Dialog */}
       <Dialog open={showAdd} onOpenChange={(open) => { if (!open) { setShowAdd(false); resetModal(); } }}>
         <DialogContent className="max-w-md max-h-[85vh] flex flex-col" dir="rtl">
           <DialogHeader>
@@ -335,7 +372,7 @@ export default function AdminStreaming() {
                     <p className="text-xs text-muted-foreground text-center py-4">لا توجد قنوات</p>
                   ) : (
                     filteredChannels.map((ch) => {
-                      const alreadyAdded = channels.some(c => c.iptvStreamId === ch.stream_id);
+                      const alreadyAdded = channels.some((channel) => channel.iptvStreamId === ch.stream_id);
                       return (
                         <div
                           key={ch.stream_id}

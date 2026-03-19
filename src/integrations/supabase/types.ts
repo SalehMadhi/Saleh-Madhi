@@ -597,6 +597,33 @@ export type Database = {
         }
         Relationships: []
       }
+      stream_channels: {
+        Row: {
+          created_at: string
+          id: string
+          iptv_stream_id: number
+          name: string
+          stream_url: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          iptv_stream_id: number
+          name: string
+          stream_url: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          iptv_stream_id?: number
+          name?: string
+          stream_url?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       subscription_plans: {
         Row: {
           badge: string | null
