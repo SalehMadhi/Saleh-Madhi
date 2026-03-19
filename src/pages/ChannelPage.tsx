@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { Loader2, ArrowRight, Maximize, Minimize, Radio, MonitorPlay } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { buildEmbeddedPlayerUrl } from '@/lib/playerEmbed';
+import Hls from 'hls.js';
 
 interface XtreamCredentials {
   server: string;
@@ -39,16 +39,25 @@ function loadChannels(): Channel[] {
   }
 }
 
-function buildProxyUrl(directUrl: string): string {
-  const proxyBase = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/video-proxy`;
-  const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-  return `${proxyBase}?apikey=${encodeURIComponent(anonKey)}&url=${encodeURIComponent(directUrl)}`;
-}
-
-function buildStreamUrl(creds: XtreamCredentials, streamId: number): string {
+/** Build candidate stream URLs: HTTPS direct → HTTP direct → Proxy */
+function buildCandidateUrls(creds: XtreamCredentials, streamId: number): string[] {
   const server = creds.server.replace(/\/$/, '');
   const directUrl = `${server}/live/${creds.username}/${creds.password}/${streamId}.m3u8`;
-  return buildProxyUrl(directUrl);
+  const candidates: string[] = [];
+
+  // 1. Try HTTPS direct
+  if (directUrl.startsWith('http://')) {
+    candidates.push(directUrl.replace('http://', 'https://'));
+  }
+  // 2. Original direct URL
+  candidates.push(directUrl);
+
+  // 3. Proxy fallback
+  const proxyBase = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/video-proxy`;
+  const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  candidates.push(`${proxyBase}?apikey=${encodeURIComponent(anonKey)}&url=${encodeURIComponent(directUrl)}`);
+
+  return candidates;
 }
 
 function ChannelCard({ channel, isActive, onClick }: { channel: Channel; isActive: boolean; onClick: () => void }) {
@@ -88,8 +97,13 @@ export default function ChannelPage() {
   const navigate = useNavigate();
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const [playerLoaded, setPlayerLoaded] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const hlsRef = useRef<Hls | null>(null);
+
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [status, setStatus] = useState<'loading' | 'playing' | 'error'>('loading');
+  const [attemptIndex, setAttemptIndex] = useState(0);
+  const candidateUrlsRef = useRef<string[]>([]);
 
   const creds = useMemo(() => loadCreds(), []);
   const allChannels = useMemo(() => loadChannels(), []);
@@ -100,11 +114,96 @@ export default function ChannelPage() {
     return allChannels.find((c) => c.stream_id === id);
   }, [streamId, location.state, allChannels]);
 
-  const iframeUrl = useMemo(() => {
-    if (!creds || !streamId) return '';
-    const proxiedStream = buildStreamUrl(creds, parseInt(streamId));
-    return buildEmbeddedPlayerUrl(proxiedStream, 'live');
+  // Build candidate URLs when streamId changes
+  useEffect(() => {
+    if (!creds || !streamId) return;
+    candidateUrlsRef.current = buildCandidateUrls(creds, parseInt(streamId));
+    setAttemptIndex(0);
+    setStatus('loading');
   }, [creds, streamId]);
+
+  // Load stream for current attempt
+  useEffect(() => {
+    const candidates = candidateUrlsRef.current;
+    if (candidates.length === 0) return;
+    const streamUrl = candidates[attemptIndex];
+    if (!streamUrl) return;
+
+    const video = videoRef.current;
+    if (!video) return;
+
+    // Cleanup previous
+    if (hlsRef.current) {
+      hlsRef.current.destroy();
+      hlsRef.current = null;
+    }
+    video.pause();
+    video.removeAttribute('src');
+
+    console.log(`[Channel] Attempt ${attemptIndex + 1}/${candidates.length}: ${streamUrl.substring(0, 80)}...`);
+    setStatus('loading');
+
+    const tryNext = () => {
+      if (attemptIndex + 1 < candidates.length) {
+        setAttemptIndex(prev => prev + 1);
+      } else {
+        setStatus('error');
+      }
+    };
+
+    if (Hls.isSupported()) {
+      const hls = new Hls({
+        maxBufferLength: 30,
+        maxMaxBufferLength: 60,
+        enableWorker: true,
+        xhrSetup: (xhr: XMLHttpRequest, xhrUrl: string) => {
+          if (xhrUrl.includes('/functions/v1/video-proxy')) {
+            const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+            xhr.setRequestHeader('apikey', anonKey);
+          }
+        },
+      });
+
+      hlsRef.current = hls;
+      hls.loadSource(streamUrl);
+      hls.attachMedia(video);
+
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        setStatus('playing');
+        video.play().catch(() => {});
+      });
+
+      hls.on(Hls.Events.ERROR, (_event, data) => {
+        if (data.fatal) {
+          console.warn(`[Channel] HLS fatal error:`, data.type, data.details);
+          hls.destroy();
+          hlsRef.current = null;
+          tryNext();
+        }
+      });
+
+      // Timeout fallback
+      const timeout = setTimeout(() => {
+        if (hlsRef.current === hls && status === 'loading') {
+          hls.destroy();
+          hlsRef.current = null;
+          tryNext();
+        }
+      }, 10000);
+
+      return () => {
+        clearTimeout(timeout);
+        hls.destroy();
+        hlsRef.current = null;
+      };
+    } else if (video.canPlayType('application/vnd.apple.mpegurl') !== '') {
+      // Safari native HLS
+      video.src = streamUrl;
+      video.addEventListener('canplay', () => setStatus('playing'), { once: true });
+      video.addEventListener('error', () => tryNext(), { once: true });
+      video.play().catch(() => {});
+    }
+  }, [attemptIndex]);
 
   const toggleFullscreen = useCallback(async () => {
     const el = containerRef.current;
@@ -130,9 +229,25 @@ export default function ChannelPage() {
   }, [channel, allChannels]);
 
   const goToChannel = useCallback((ch: Channel) => {
-    setPlayerLoaded(false);
     navigate(`/channel/${ch.stream_id}`, { state: { channel: ch }, replace: true });
   }, [navigate]);
+
+  const handleRetry = () => {
+    setAttemptIndex(0);
+    setStatus('loading');
+  };
+
+  const openInVLC = () => {
+    if (!creds || !streamId) return;
+    const server = creds.server.replace(/\/$/, '');
+    const directUrl = `${server}/live/${creds.username}/${creds.password}/${streamId}.m3u8`;
+    const isAndroid = /android/i.test(navigator.userAgent);
+    if (isAndroid) {
+      window.location.href = `intent:${directUrl}#Intent;package=org.videolan.vlc;end`;
+    } else {
+      window.location.href = `vlc://${directUrl}`;
+    }
+  };
 
   if (!creds) {
     return (
@@ -163,7 +278,7 @@ export default function ChannelPage() {
               <h1 className="font-bold text-sm truncate">{channel?.name ?? 'قناة'}</h1>
               <div className="flex items-center gap-2 mt-0.5">
                 <span className="text-[10px] text-muted-foreground flex items-center gap-1">
-                  <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" /> مشغل داخلي
+                  <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" /> بث مباشر
                 </span>
               </div>
             </div>
@@ -178,24 +293,41 @@ export default function ChannelPage() {
         <div className="rounded-2xl border border-border bg-card/60 p-3">
           <div className="flex items-center gap-2 mb-3 text-sm text-muted-foreground">
             <MonitorPlay className="h-4 w-4 text-primary" />
-            <span>شغّل القناة داخل الصفحة</span>
+            <span>مشغل مباشر</span>
           </div>
 
-          <div ref={containerRef} className="relative overflow-hidden rounded-xl bg-muted aspect-video w-full">
-            {!playerLoaded && (
-              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-background/90">
+          <div ref={containerRef} className="relative overflow-hidden rounded-xl bg-black aspect-video w-full">
+            {status === 'loading' && (
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/90">
                 <Loader2 className="h-10 w-10 animate-spin text-primary mb-3" />
-                <p className="text-sm text-muted-foreground">جاري تحميل القناة...</p>
+                <p className="text-sm text-white/70">جاري تحميل القناة...</p>
+                {candidateUrlsRef.current.length > 1 && (
+                  <p className="text-xs text-white/40 mt-1">
+                    محاولة {attemptIndex + 1} من {candidateUrlsRef.current.length}
+                  </p>
+                )}
               </div>
             )}
 
-            <iframe
-              src={iframeUrl}
-              title={channel?.name ?? 'channel-player'}
-              className="h-full w-full border-0"
-              allow="autoplay; fullscreen; picture-in-picture"
-              allowFullScreen
-              onLoad={() => setPlayerLoaded(true)}
+            {status === 'error' && (
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/90 px-4 text-center">
+                <p className="text-white font-bold mb-2">تعذر تشغيل القناة</p>
+                <p className="text-white/60 text-sm mb-4">جرب إعادة المحاولة أو الفتح في VLC</p>
+                <div className="flex gap-2">
+                  <Button size="sm" onClick={handleRetry}>إعادة المحاولة</Button>
+                  <Button size="sm" variant="outline" onClick={openInVLC} className="text-white border-white/20">
+                    فتح في VLC
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            <video
+              ref={videoRef}
+              className="h-full w-full object-contain bg-black"
+              playsInline
+              controls
+              autoPlay
             />
           </div>
         </div>

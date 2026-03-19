@@ -491,11 +491,9 @@ export default function PlayerPage() {
       streamExtension = firstEpisode.container_extension || firstEpisode.info?.container_extension || 'mp4';
     }
 
+    // Use the direct URL — VideoPlayer will handle HTTPS-first + proxy fallback internally
     const directUrl = buildStreamUrl(credentials, contentType, streamId, streamExtension);
-    const proxyBase = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/video-proxy`;
-    const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-    const proxiedUrl = `${proxyBase}?apikey=${encodeURIComponent(anonKey)}&url=${encodeURIComponent(directUrl)}`;
-    setActiveStream({ url: proxiedUrl, title });
+    setActiveStream({ url: directUrl, title });
   }, [credentials, contentType, channels, navigate]);
 
   // ── Filter content ──
