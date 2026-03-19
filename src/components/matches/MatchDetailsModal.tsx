@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { X, Loader2 } from 'lucide-react';
+import { X, Loader2, Tv } from 'lucide-react';
 import { MatchPromo } from '@/components/matches/MatchesUpsell';
+import { useCustomer } from '@/contexts/CustomerContext';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -49,6 +50,7 @@ export interface MatchForModal {
   awayGoals: number | null;
   status: string;
   matchDate?: string;
+  streamId?: string;
 }
 
 interface Props {
@@ -325,6 +327,7 @@ export default function MatchDetailsModal({ match, onClose }: Props) {
   const [lineups, setLineups] = useState<LineupTeam[]>([]);
   const [standings, setStandings] = useState<StandingRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const { subscriptions, isLoggedIn } = useCustomer();
 
   const fetchDetails = useCallback(async (showLoader = true) => {
     if (showLoader) setLoading(true);
@@ -435,6 +438,24 @@ export default function MatchDetailsModal({ match, onClose }: Props) {
 
         {/* Promo Banner */}
         <MatchPromo leagueId={match.leagueId} homeTeam={match.homeTeam.name} awayTeam={match.awayTeam.name} status={match.status} />
+
+        {/* Watch Match Button - for subscribers with streamId */}
+        {match.streamId && isLoggedIn && subscriptions.length > 0 && (() => {
+          const activeSub = subscriptions.find(s => s.status === 'active' && s.username && s.password);
+          if (!activeSub) return null;
+          const watchUrl = `http://supr4k.org/live/${activeSub.username}/${activeSub.password}/${match.streamId}.m3u8`;
+          return (
+            <div className="px-4 py-2">
+              <button
+                onClick={() => window.open(watchUrl, '_blank')}
+                className="w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground rounded-xl py-3 font-bold text-sm hover:bg-primary/90 transition-colors"
+              >
+                <Tv className="h-4 w-4" />
+                شاهد المباراة مباشرة
+              </button>
+            </div>
+          );
+        })()}
 
         {/* Tabs */}
         <div className="flex border-b border-border/30 px-3">

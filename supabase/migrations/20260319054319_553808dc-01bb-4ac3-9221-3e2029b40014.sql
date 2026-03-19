@@ -1,0 +1,1 @@
+ALTER TABLE public.match_broadcasts ADD COLUMN IF NOT EXISTS stream_id text DEFAULT NULL;

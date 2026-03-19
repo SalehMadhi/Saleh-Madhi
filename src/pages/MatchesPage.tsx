@@ -45,6 +45,7 @@ interface Match {
   broadcaster?: string;
   broadcasterLogo?: string;
   commentator?: string;
+  streamId?: string;
 }
 
 interface LeagueGroup {
@@ -310,6 +311,7 @@ export default function MatchesPage() {
       awayGoals: m.goals.away,
       status: m.fixture.status.short,
       matchDate: m.fixture.date,
+      streamId: m.streamId,
     });
   }, []);
 
