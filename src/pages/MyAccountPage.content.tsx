@@ -212,7 +212,7 @@ function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => 
               تجديد الاشتراك
             </button>
           )}
-          {order.status === "completed" && !order.is_expired && (
+          {(order.status === "completed" || order.status === "completed_manual") && !order.is_expired && (
             <div className="space-y-2">
               {order.iptv_username && host && (
                 <button
