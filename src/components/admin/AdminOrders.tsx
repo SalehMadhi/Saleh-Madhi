@@ -382,7 +382,7 @@ export default function AdminOrders() {
                   </div>
                 ))}
               </div>
-              {selectedOrderDetail.status === 'completed' && selectedOrderDetail.iptv_username && (
+              {(selectedOrderDetail.status === 'completed' || selectedOrderDetail.status === 'completed_manual') && selectedOrderDetail.iptv_username && (
                 <div className="rounded-lg bg-emerald-500/5 border border-emerald-500/20 p-4 space-y-3">
                   <p className="text-xs font-semibold text-emerald-500">بيانات الاشتراك</p>
                   {[
