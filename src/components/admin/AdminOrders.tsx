@@ -268,7 +268,7 @@ export default function AdminOrders() {
       {/* Filters & search */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex gap-2 flex-wrap">
-          {[{ id: 'all', label: 'الكل' }, { id: 'completed', label: 'مكتمل' }, { id: 'pending', label: 'بإنتظار' }, { id: 'cancelled', label: 'ملغي' }].map(f => (
+          {[{ id: 'all', label: 'الكل' }, { id: 'completed', label: 'مكتمل' }, { id: 'completed_manual', label: 'مكتمل يدوياً' }, { id: 'pending', label: 'بإنتظار' }, { id: 'cancelled', label: 'ملغي' }].map(f => (
             <Button key={f.id} variant={orderFilter === f.id ? 'default' : 'outline'} size="sm" onClick={() => { setOrderFilter(f.id); setPage(0); }}>{f.label}</Button>
           ))}
         </div>
