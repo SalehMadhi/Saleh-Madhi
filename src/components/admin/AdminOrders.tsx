@@ -191,6 +191,27 @@ export default function AdminOrders() {
     return customersList.filter(c => c.name.toLowerCase().includes(q) || c.phone.includes(q));
   }, [customersList, customerSearch]);
 
+  const handleFetchIptvInfo = async () => {
+    const { username, password } = createOrderForm;
+    if (!username || !password) { toast.error('أدخل اليوزر والباسوورد أولاً'); return; }
+    setFetchingIptv(true);
+    try {
+      const data = await apiFetch('lookup_iptv_user', 'POST', { username, password });
+      if (data.expires_at) {
+        setCreateOrderForm(p => ({
+          ...p,
+          iptv_host: data.host || 'http://supr4k.org',
+          iptv_expires_at: data.expires_at,
+          iptv_status: data.status || '',
+        }));
+        toast.success('تم جلب البيانات ✅');
+      } else {
+        toast.error('لم يتم العثور على بيانات');
+      }
+    } catch (e: any) { toast.error('فشل: ' + e.message); }
+    setFetchingIptv(false);
+  };
+
   const handleCreateOrder = async () => {
     if (!createOrderForm.customer_phone) { toast.error('يرجى اختيار عميل'); return; }
     if (createOrderForm.status === 'completed_manual' && (!createOrderForm.username || !createOrderForm.password)) {
@@ -204,7 +225,7 @@ export default function AdminOrders() {
       });
       toast.success('تم إنشاء الطلب ✅');
       setShowCreateOrder(false);
-      setCreateOrderForm({ customer_name: '', customer_phone: '', product_name: '', amount: '', duration_months: 1, status: 'completed_manual', username: '', password: '' });
+      setCreateOrderForm({ customer_name: '', customer_phone: '', product_name: '', amount: '', status: 'completed_manual', username: '', password: '' });
       setCustomerSearch('');
       loadOrders();
     } catch (e: any) { toast.error('فشل: ' + e.message); }
