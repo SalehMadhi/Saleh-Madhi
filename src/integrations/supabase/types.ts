@@ -324,6 +324,7 @@ export type Database = {
           id: string
           league_id: number
           match_date: string
+          stream_id: string | null
           updated_at: string
         }
         Insert: {
@@ -335,6 +336,7 @@ export type Database = {
           id?: string
           league_id: number
           match_date?: string
+          stream_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -346,6 +348,7 @@ export type Database = {
           id?: string
           league_id?: number
           match_date?: string
+          stream_id?: string | null
           updated_at?: string
         }
         Relationships: []
