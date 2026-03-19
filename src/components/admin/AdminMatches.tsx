@@ -66,6 +66,7 @@ export default function AdminMatches() {
               broadcaster: match.broadcaster || "",
               broadcasterLogo: match.broadcasterLogo || "",
               commentator: match.commentator || "",
+              streamId: match.streamId || "",
             };
           }
         }
