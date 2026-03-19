@@ -54,8 +54,9 @@ export default function AdminOrders() {
   const [showCreateOrder, setShowCreateOrder] = useState(false);
   const [createOrderForm, setCreateOrderForm] = useState<Record<string, any>>({
     customer_name: '', customer_phone: '', product_name: '', amount: '',
-    duration_months: 1, status: 'completed_manual', username: '', password: '',
+    status: 'completed_manual', username: '', password: '',
   });
+  const [fetchingIptv, setFetchingIptv] = useState(false);
   const [customerSearch, setCustomerSearch] = useState('');
   const [customerPopoverOpen, setCustomerPopoverOpen] = useState(false);
 
