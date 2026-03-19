@@ -1,11 +1,13 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
-import { Loader2, Save, Trophy, RefreshCw, Megaphone } from 'lucide-react';
+import { Loader2, Save, Trophy, RefreshCw, Megaphone, Radio } from 'lucide-react';
 import BroadcasterSelect from './BroadcasterSelect';
 import AdminMatchAds from './AdminMatchAds';
+
+const AdminStreaming = lazy(() => import('./AdminStreaming'));
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
