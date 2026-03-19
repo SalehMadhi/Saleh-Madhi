@@ -425,8 +425,8 @@ export default function PlayerPage() {
     ]);
 
     if (catsData) setCategories(catsData);
-    if (streamsData) {
-      if (type === 'live') { setChannels(streamsData as Channel[]); localStorage.setItem(CHANNELS_KEY, JSON.stringify(streamsData)); }
+    if (streamsData && Array.isArray(streamsData)) {
+      if (type === 'live') { setChannels(streamsData as Channel[]); try { localStorage.setItem(CHANNELS_KEY, JSON.stringify(streamsData)); } catch { /* quota exceeded */ } }
       if (type === 'movies') setMovies(streamsData as VodStream[]);
       if (type === 'series') setSeries(streamsData as Series[]);
     }
@@ -462,9 +462,9 @@ export default function PlayerPage() {
       return matchCat && matchQuery;
     };
 
-    if (contentType === 'live') return channels.filter(filterItem);
-    if (contentType === 'movies') return movies.filter(filterItem);
-    return series.filter(filterItem);
+    if (contentType === 'live') return (channels || []).filter(filterItem);
+    if (contentType === 'movies') return (movies || []).filter(filterItem);
+    return (series || []).filter(filterItem);
   }, [contentType, channels, movies, series, selectedCategory, debouncedSearch]);
 
   // ── Visible slice ──
