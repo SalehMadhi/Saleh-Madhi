@@ -136,6 +136,7 @@ function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => 
 
   const statusConfig: Record<string, { label: string; icon: string; colorClass: string }> = {
     completed: { label: "مفعّل", icon: "✅", colorClass: "text-emerald-500" },
+    completed_manual: { label: "مفعّل", icon: "✅", colorClass: "text-emerald-500" },
     cancelled: { label: "ملغي", icon: "❌", colorClass: "text-destructive" },
     pending: { label: "قيد المراجعة", icon: "⏳", colorClass: "text-amber-500" },
   };
