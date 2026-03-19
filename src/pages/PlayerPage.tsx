@@ -465,15 +465,33 @@ export default function PlayerPage() {
   }, [credentials, loadContent]);
 
   // ── Play ──
-  const handlePlay = useCallback((id: number, title: string) => {
+  const handlePlay = useCallback(async (id: number, title: string, extension?: string) => {
     if (!credentials) return;
+
     if (contentType === 'live') {
       try { localStorage.setItem(CHANNELS_KEY, JSON.stringify(channels)); } catch { /* quota */ }
       navigate(`/channel/${id}`, { state: { channel: channels.find(c => c.stream_id === id), credentials } });
       return;
     }
-    // Proxy VOD/series through video-proxy to avoid Mixed Content / CORS
-    const directUrl = buildStreamUrl(credentials, contentType, id);
+
+    let streamId = id;
+    let streamExtension = extension;
+
+    if (contentType === 'series') {
+      const seriesInfo = await fetchSeriesInfo(credentials, id);
+      const firstSeason = Object.keys(seriesInfo?.episodes || {})[0];
+      const firstEpisode = firstSeason ? seriesInfo?.episodes?.[firstSeason]?.[0] : undefined;
+
+      if (!firstEpisode?.id) {
+        toast.error('تعذر العثور على حلقة قابلة للتشغيل لهذا المسلسل');
+        return;
+      }
+
+      streamId = firstEpisode.id;
+      streamExtension = firstEpisode.container_extension || firstEpisode.info?.container_extension || 'mp4';
+    }
+
+    const directUrl = buildStreamUrl(credentials, contentType, streamId, streamExtension);
     const proxyBase = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/video-proxy`;
     const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
     const proxiedUrl = `${proxyBase}?apikey=${encodeURIComponent(anonKey)}&url=${encodeURIComponent(directUrl)}`;
