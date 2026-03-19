@@ -296,7 +296,7 @@ export default function MyAccountContent() {
     navigate(`/renew?order_id=${order.id}`);
   };
 
-  const activeOrder = orders.find(o => o.status === "completed" && !o.is_expired);
+  const activeOrder = orders.find(o => (o.status === "completed" || o.status === "completed_manual") && !o.is_expired);
   const pendingOrders = orders.filter(o => o.status === "pending");
   const hasActive = !!activeOrder;
 
