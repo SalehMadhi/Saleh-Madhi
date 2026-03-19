@@ -445,12 +445,16 @@ export default function PlayerPage() {
   const handlePlay = useCallback((id: number, title: string) => {
     if (!credentials) return;
     if (contentType === 'live') {
-      localStorage.setItem(CHANNELS_KEY, JSON.stringify(channels));
+      try { localStorage.setItem(CHANNELS_KEY, JSON.stringify(channels)); } catch { /* quota */ }
       navigate(`/channel/${id}`, { state: { channel: channels.find(c => c.stream_id === id), credentials } });
       return;
     }
-    const url = buildStreamUrl(credentials, contentType, id);
-    setActiveStream({ url, title });
+    // Proxy VOD/series through video-proxy to avoid Mixed Content / CORS
+    const directUrl = buildStreamUrl(credentials, contentType, id);
+    const proxyBase = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/video-proxy`;
+    const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+    const proxiedUrl = `${proxyBase}?apikey=${encodeURIComponent(anonKey)}&url=${encodeURIComponent(directUrl)}`;
+    setActiveStream({ url: proxiedUrl, title });
   }, [credentials, contentType, channels, navigate]);
 
   // ── Filter content ──
