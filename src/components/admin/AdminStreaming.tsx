@@ -149,8 +149,11 @@ export default function AdminStreaming() {
 
       if (error) throw error;
 
-      // Use the URL returned from VPS, fallback to constructed one
-      const streamUrl = data?.url || data?.stream_url || `http://204.168.165.147/hls/stream.m3u8`;
+      // Use the streamUrl returned directly from VPS API response
+      const streamUrl = data?.streamUrl;
+      if (!streamUrl) {
+        throw new Error('لم يتم استلام رابط البث من السيرفر');
+      }
 
       const newChannel: StreamChannel = {
         id: slug,
