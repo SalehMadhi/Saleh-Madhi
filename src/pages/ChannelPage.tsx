@@ -50,12 +50,18 @@ function loadChannels(): Channel[] {
 
 function buildStreamUrl(creds: XtreamCredentials, streamId: number): string {
   const server = creds.server.replace(/\/$/, '');
-  return `${server}/live/${creds.username}/${creds.password}/${streamId}.m3u8`;
+  const directUrl = `${server}/live/${creds.username}/${creds.password}/${streamId}.m3u8`;
+  // Route through video-proxy to avoid Mixed Content (HTTP→HTTPS) blocking
+  const proxyBase = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/video-proxy`;
+  return `${proxyBase}?url=${encodeURIComponent(directUrl)}`;
 }
 
 function buildTsUrl(creds: XtreamCredentials, streamId: number): string {
   const server = creds.server.replace(/\/$/, '');
-  return `${server}/live/${creds.username}/${creds.password}/${streamId}.ts`;
+  const directUrl = `${server}/live/${creds.username}/${creds.password}/${streamId}.ts`;
+  // Route through video-proxy to avoid Mixed Content (HTTP→HTTPS) blocking
+  const proxyBase = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/video-proxy`;
+  return `${proxyBase}?url=${encodeURIComponent(directUrl)}`;
 }
 
 // ── Hook: useVideoPlayer ──
