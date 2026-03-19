@@ -48,20 +48,22 @@ function loadChannels(): Channel[] {
   }
 }
 
+function buildProxyUrl(directUrl: string): string {
+  const proxyBase = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/video-proxy`;
+  const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  return `${proxyBase}?apikey=${encodeURIComponent(anonKey)}&url=${encodeURIComponent(directUrl)}`;
+}
+
 function buildStreamUrl(creds: XtreamCredentials, streamId: number): string {
   const server = creds.server.replace(/\/$/, '');
   const directUrl = `${server}/live/${creds.username}/${creds.password}/${streamId}.m3u8`;
-  // Route through video-proxy to avoid Mixed Content (HTTP→HTTPS) blocking
-  const proxyBase = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/video-proxy`;
-  return `${proxyBase}?url=${encodeURIComponent(directUrl)}`;
+  return buildProxyUrl(directUrl);
 }
 
 function buildTsUrl(creds: XtreamCredentials, streamId: number): string {
   const server = creds.server.replace(/\/$/, '');
   const directUrl = `${server}/live/${creds.username}/${creds.password}/${streamId}.ts`;
-  // Route through video-proxy to avoid Mixed Content (HTTP→HTTPS) blocking
-  const proxyBase = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/video-proxy`;
-  return `${proxyBase}?url=${encodeURIComponent(directUrl)}`;
+  return buildProxyUrl(directUrl);
 }
 
 // ── Hook: useVideoPlayer ──
