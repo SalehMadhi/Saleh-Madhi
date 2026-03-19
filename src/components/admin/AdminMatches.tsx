@@ -97,6 +97,7 @@ export default function AdminMatches() {
           broadcaster: edit.broadcaster || null,
           broadcaster_logo: edit.broadcasterLogo || null,
           commentator: edit.commentator || null,
+          stream_id: edit.streamId || null,
           match_date: today,
         }),
       });
