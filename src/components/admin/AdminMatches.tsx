@@ -86,6 +86,11 @@ export default function AdminMatches({ initialSubTab }: { initialSubTab?: SubTab
 
   useEffect(() => { loadMatches(); }, [loadMatches]);
 
+  useEffect(() => {
+    supabase.from('streams').select('id, display_name, stream_url').order('created_at', { ascending: false })
+      .then(({ data }) => { if (data) setStreamChannels(data); });
+  }, []);
+
   const handleSave = async (match: Match) => {
     const edit = edits[match.fixture.id];
     if (!edit) return;
