@@ -58,6 +58,9 @@ async function iptvApi(action: string, params: string = '') {
 
 export default function AdminStreaming() {
   const [channels, setChannels] = useState<VPSChannel[]>([]);
+  const [displayNames, setDisplayNames] = useState<Record<string, string>>(() => {
+    try { return JSON.parse(localStorage.getItem('stream_display_names') || '{}'); } catch { return {}; }
+  });
   const [loadingChannels, setLoadingChannels] = useState(true);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
@@ -172,7 +175,11 @@ export default function AdminStreaming() {
         throw new Error(data?.error || 'لم يتم استلام رابط البث من السيرفر');
       }
 
-      // Refresh the full list from VPS to get accurate state
+      // Save displayName locally
+      const newNames = { ...displayNames, [data.id]: ch.name };
+      setDisplayNames(newNames);
+      localStorage.setItem('stream_display_names', JSON.stringify(newNames));
+
       await fetchChannels();
       toast.success(`تمت إضافة "${ch.name}" ✅`);
       setShowAdd(false);
@@ -252,7 +259,7 @@ export default function AdminStreaming() {
               <CardContent className="p-3 space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-sm">{ch.displayName || ch.name || ch.id}</span>
+                    <span className="font-semibold text-sm">{displayNames[ch.id] || ch.displayName || ch.name || ch.id}</span>
                     {statusBadge(ch.status)}
                   </div>
                 </div>
