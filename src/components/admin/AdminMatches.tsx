@@ -53,6 +53,7 @@ export default function AdminMatches({ initialSubTab }: { initialSubTab?: SubTab
   const [loading, setLoading] = useState(true);
   const [edits, setEdits] = useState<Record<number, BroadcastEdit>>({});
   const [saving, setSaving] = useState<number | null>(null);
+  const [streamChannels, setStreamChannels] = useState<{ id: string; display_name: string; stream_url: string }[]>([]);
 
   const loadMatches = useCallback(async () => {
     setLoading(true);
