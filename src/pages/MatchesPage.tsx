@@ -46,6 +46,7 @@ interface Match {
   broadcasterLogo?: string;
   commentator?: string;
   streamId?: string;
+  streamUrl?: string;
 }
 
 interface LeagueGroup {
@@ -312,6 +313,7 @@ export default function MatchesPage() {
       status: m.fixture.status.short,
       matchDate: m.fixture.date,
       streamId: m.streamId,
+      streamUrl: m.streamUrl,
     });
   }, []);
 
@@ -325,8 +327,38 @@ export default function MatchesPage() {
         headers: { apikey: ANON_KEY },
       });
       const data = await res.json();
-      if (data.groups) setGroups(data.groups);
-      else setGroups([]);
+      if (data.groups) {
+        const nextGroups = data.groups as LeagueGroup[];
+        const streamIds = Array.from(
+          new Set(
+            nextGroups
+              .flatMap((group) => group.matches)
+              .map((match) => match.streamId)
+              .filter((value): value is string => Boolean(value))
+          )
+        );
+
+        let streamUrlMap = new Map<string, string>();
+
+        if (streamIds.length > 0) {
+          const { data: streams } = await supabase
+            .from('streams')
+            .select('id, stream_url')
+            .in('id', streamIds);
+
+          streamUrlMap = new Map((streams || []).map((stream) => [stream.id, stream.stream_url]));
+        }
+
+        setGroups(
+          nextGroups.map((group) => ({
+            ...group,
+            matches: group.matches.map((match) => ({
+              ...match,
+              streamUrl: match.streamId ? streamUrlMap.get(match.streamId) : undefined,
+            })),
+          }))
+        );
+      } else setGroups([]);
       setLastUpdated(new Date().toLocaleTimeString("ar-SA", { timeZone: "Asia/Riyadh", hour12: true }));
     } catch (e) {
       console.error("Failed to load matches:", e);
