@@ -117,6 +117,34 @@ const StreamWatchButton: React.FC<{ streamId: string; isLoggedIn: boolean }> = (
       return;
     }
 
+    const playerWindow = window.open('', '_blank');
+
+    if (!playerWindow) {
+      return;
+    }
+
+    playerWindow.document.write(`
+      <html lang="ar" dir="rtl">
+        <head>
+          <title>جاري فتح البث...</title>
+          <style>
+            body {
+              margin: 0;
+              min-height: 100vh;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              background: #09090b;
+              color: #fafafa;
+              font-family: system-ui, sans-serif;
+            }
+          </style>
+        </head>
+        <body>جاري فتح البث...</body>
+      </html>
+    `);
+    playerWindow.document.close();
+
     try {
       setOpening(true);
       const { data } = await supabase
@@ -126,8 +154,11 @@ const StreamWatchButton: React.FC<{ streamId: string; isLoggedIn: boolean }> = (
         .maybeSingle();
 
       if (data?.stream_url) {
-        window.open(`/player.html?url=${encodeURIComponent(data.stream_url)}&type=live`, '_blank', 'noopener,noreferrer');
+        playerWindow.location.href = `/player.html?url=${encodeURIComponent(data.stream_url)}&type=live`;
+        return;
       }
+
+      playerWindow.close();
     } finally {
       setOpening(false);
     }
