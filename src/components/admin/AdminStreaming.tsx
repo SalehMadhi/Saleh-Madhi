@@ -286,6 +286,16 @@ export default function AdminStreaming() {
                 </div>
                 <div className="flex justify-end gap-2">
                   <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 text-xs gap-1 text-destructive hover:text-destructive hover:bg-destructive/10"
+                    onClick={() => handleDelete(ch)}
+                    disabled={deletingId === ch.id}
+                  >
+                    {deletingId === ch.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
+                    حذف
+                  </Button>
+                  <Button
                     variant={ch.status === 'running' ? 'destructive' : 'default'}
                     size="sm"
                     className="h-7 text-xs gap-1"
