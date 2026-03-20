@@ -473,12 +473,11 @@ export default function MatchDetailsModal({ match, onClose }: Props) {
         {/* Promo Banner */}
         <MatchPromo leagueId={match.leagueId} homeTeam={match.homeTeam.name} awayTeam={match.awayTeam.name} status={match.status} />
 
-        {/* Watch Match Button - for subscribers with streamId */}
-        {match.streamId && isLoggedIn && subscriptions.length > 0 && (() => {
+        {/* Watch Match Button - for all logged-in users with streamId */}
+        {match.streamId && isLoggedIn && (() => {
           const activeSub = subscriptions.find(s => s.status === 'active' && s.username && s.password);
-          if (!activeSub) return null;
           return (
-            <StreamWatchButton streamId={match.streamId} activeSub={activeSub} />
+            <StreamWatchButton streamId={match.streamId} activeSub={activeSub || { username: '', password: '' }} />
           );
         })()}
 

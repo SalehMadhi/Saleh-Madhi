@@ -5,30 +5,16 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { Loader2, Send, Eye, Trophy, Zap, FileText, Settings2, Sparkles, Save, RotateCcw, MessageCircle } from "lucide-react";
+import { Loader2, Send, Eye, Trophy, Zap, FileText, Settings2, Sparkles, Save, RotateCcw, MessageCircle, Bell, Megaphone, Star, Clock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import ReactMarkdown from "react-markdown";
 
 const PROJECT_ID = import.meta.env.VITE_SUPABASE_PROJECT_ID;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
-const LEAGUES = [
-  { id: 307, name: "🇸🇦 دوري روشن السعودي" },
-  { id: 682, name: "🏆 كأس الملك السعودي" },
-  { id: 435, name: "🇦🇪 دوري ADNOC الإماراتي" },
-  { id: 98, name: "🇶🇦 دوري نجوم قطر" },
-  { id: 17, name: "⭐ دوري أبطال آسيا" },
-  { id: 2, name: "⭐ دوري أبطال أوروبا" },
-  { id: 3, name: "🟠 الدوري الأوروبي" },
-  { id: 39, name: "🏴󠁧󠁢󠁥󠁮󠁧󠁿 الدوري الإنجليزي" },
-  { id: 140, name: "🇪🇸 الدوري الإسباني" },
-  { id: 135, name: "🇮🇹 الدوري الإيطالي" },
-  { id: 78, name: "🇩🇪 الدوري الألماني" },
-  { id: 61, name: "🇫🇷 الدوري الفرنسي" },
-];
-
-type TabType = "send" | "daily" | "templates" | "settings";
+type TabType = "ai" | "send" | "auto" | "templates" | "settings";
 type SendResult = { success: boolean; message: string };
+type AiMessage = { role: "user" | "assistant"; content: string };
 
 const edgeFnUrl = (name: string) => `https://${PROJECT_ID}.supabase.co/functions/v1/${name}`;
 
@@ -62,6 +48,177 @@ function TGSendButton({ label, onClick, loading }: { label: string; onClick: () 
       {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
       {loading ? "جاري الإرسال..." : label}
     </Button>
+  );
+}
+
+// ━━━━━━━━━━ AI Assistant ━━━━━━━━━━
+
+const TG_QUICK_COMMANDS = [
+  "أرسل مباريات اليوم على تيليجرام",
+  "اكتب رسالة تسويقية لفليكس برو",
+  "اكتب تذكير لمباراة الهلال والنصر",
+  "اقترح رسالة أسبوعية جذابة",
+  "ترجم أسماء الأندية للعربي",
+];
+
+function TabAiAssistant() {
+  const [messages, setMessages] = useState<AiMessage[]>([]);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const chatEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  const sendMessage = useCallback(async (text?: string) => {
+    const msgText = text || input.trim();
+    if (!msgText || loading) return;
+
+    const userMsg: AiMessage = { role: "user", content: msgText };
+    const newMessages = [...messages, userMsg];
+    setMessages(newMessages);
+    setInput("");
+    setLoading(true);
+
+    try {
+      const res = await fetch(edgeFnUrl("x-ai-assistant"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${ANON_KEY}` },
+        body: JSON.stringify({ messages: newMessages, platform: "telegram" }),
+      });
+
+      if (res.status === 429) {
+        toast.error("تم تجاوز حد الطلبات، حاول لاحقاً");
+        setLoading(false);
+        return;
+      }
+
+      const data = await res.json();
+      if (data.error) {
+        setMessages([...newMessages, { role: "assistant", content: `❌ خطأ: ${data.error}` }]);
+      } else {
+        setMessages([...newMessages, { role: "assistant", content: data.reply }]);
+      }
+    } catch {
+      setMessages([...newMessages, { role: "assistant", content: "❌ خطأ في الاتصال بالمساعد الذكي" }]);
+    } finally {
+      setLoading(false);
+    }
+  }, [input, messages, loading]);
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <SectionTitle icon={<Sparkles className="h-5 w-5" />} title="المساعد الذكي لتيليجرام" />
+
+      {/* Quick commands */}
+      <div className="flex flex-wrap gap-2">
+        {TG_QUICK_COMMANDS.map((cmd) => (
+          <button
+            key={cmd}
+            onClick={() => sendMessage(cmd)}
+            disabled={loading}
+            className="px-3 py-1.5 rounded-lg border text-xs hover:bg-muted/50 transition-colors disabled:opacity-50"
+            style={{ borderColor: `${TELEGRAM_COLOR}20`, color: TELEGRAM_COLOR, backgroundColor: `${TELEGRAM_COLOR}05` }}
+          >
+            {cmd}
+          </button>
+        ))}
+      </div>
+
+      {/* Chat area */}
+      <Card className="border-border/50 bg-card/80">
+        <CardContent className="p-0">
+          <div className="h-[400px] overflow-y-auto p-4 space-y-3" dir="rtl">
+            {messages.length === 0 && (
+              <div className="flex items-center justify-center h-full text-muted-foreground/50 text-sm">
+                <div className="text-center space-y-2">
+                  <Sparkles className="h-10 w-10 mx-auto opacity-30" />
+                  <p>المساعد الذكي لتيليجرام جاهز!</p>
+                  <p className="text-xs">يستطيع كتابة رسائل، تسويق، تذكيرات، وإرسالها مباشرة</p>
+                </div>
+              </div>
+            )}
+            {messages.map((msg, i) => (
+              <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+                <div
+                  className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+                    msg.role === "user"
+                      ? "text-white rounded-br-md"
+                      : "bg-muted/50 border border-border/50 text-foreground rounded-bl-md"
+                  }`}
+                  style={msg.role === "user" ? { backgroundColor: TELEGRAM_COLOR } : {}}
+                >
+                  {msg.role === "assistant" ? (
+                    <div className="prose prose-sm prose-invert max-w-none [&_p]:my-1 [&_ul]:my-1 [&_li]:my-0.5">
+                      <ReactMarkdown>{msg.content}</ReactMarkdown>
+                    </div>
+                  ) : (
+                    msg.content
+                  )}
+                </div>
+              </div>
+            ))}
+            {loading && (
+              <div className="flex justify-start">
+                <div className="bg-muted/50 border border-border/50 rounded-2xl rounded-bl-md px-4 py-3">
+                  <div className="flex gap-1.5">
+                    <span className="w-2 h-2 rounded-full animate-bounce" style={{ backgroundColor: `${TELEGRAM_COLOR}80`, animationDelay: "0ms" }} />
+                    <span className="w-2 h-2 rounded-full animate-bounce" style={{ backgroundColor: `${TELEGRAM_COLOR}80`, animationDelay: "150ms" }} />
+                    <span className="w-2 h-2 rounded-full animate-bounce" style={{ backgroundColor: `${TELEGRAM_COLOR}80`, animationDelay: "300ms" }} />
+                  </div>
+                </div>
+              </div>
+            )}
+            <div ref={chatEndRef} />
+          </div>
+
+          {/* Input */}
+          <div className="border-t border-border/30 p-3 flex gap-2" dir="rtl">
+            <Textarea
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="اطلب من الذكاء الاصطناعي... (مثلاً: اكتب رسالة تسويقية لعرض الشهر)"
+              rows={2}
+              className="flex-1 resize-none min-h-[44px] text-sm"
+            />
+            <Button
+              onClick={() => sendMessage()}
+              disabled={loading || !input.trim()}
+              size="icon"
+              className="h-11 w-11 text-white shrink-0"
+              style={{ backgroundColor: TELEGRAM_COLOR }}
+            >
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Capabilities */}
+      <div className="grid grid-cols-2 gap-3">
+        {[
+          { icon: "⚽", title: "مباريات اليوم", desc: "جلب وإرسال المباريات" },
+          { icon: "✈️", title: "إرسال لتيليجرام", desc: "إرسال مباشر للقناة" },
+          { icon: "📝", title: "كتابة المحتوى", desc: "رسائل تسويقية وتذكيرات" },
+          { icon: "🌐", title: "ترجمة الأسماء", desc: "ترجمة وحفظ تلقائي" },
+        ].map((c) => (
+          <div key={c.title} className="p-3 rounded-xl bg-muted/20 border border-border/30 text-center">
+            <span className="text-2xl">{c.icon}</span>
+            <p className="text-xs font-medium text-foreground mt-1">{c.title}</p>
+            <p className="text-[10px] text-muted-foreground">{c.desc}</p>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -134,51 +291,236 @@ function TabSendMessage() {
   );
 }
 
-// ━━━━━━━━━━ Tab: Daily Matches ━━━━━━━━━━
+// ━━━━━━━━━━ Tab: Auto Messages ━━━━━━━━━━
 
-function TabDailyMatches() {
-  const [loading, setLoading] = useState(false);
+interface AutoMessage {
+  id: string;
+  label: string;
+  description: string;
+  icon: React.ReactNode;
+  enabled: boolean;
+  schedule: string;
+  template: string;
+}
+
+const DEFAULT_AUTO_MESSAGES: AutoMessage[] = [
+  {
+    id: "daily_matches",
+    label: "جدول مباريات اليوم",
+    description: "إرسال جدول مباريات اليوم تلقائياً كل يوم",
+    icon: <Trophy className="h-4 w-4" />,
+    enabled: true,
+    schedule: "08:00",
+    template: `⚽ <b>مباريات اليوم</b>
+📅 {DATE}
+━━━━━━━━━━━━━━
+{MATCHES}
+━━━━━━━━━━━━━━
+📺 شاهدها بجودة 4K على فليكس برو
+✅ <a href="https://supr4k.com/pricing">اشترك من 39 ريال فقط</a>`,
+  },
+  {
+    id: "match_reminder",
+    label: "تذكير قبل المباراة بساعة",
+    description: "تذكير تلقائي قبل كل مباراة بساعة من الجدول اليومي",
+    icon: <Bell className="h-4 w-4" />,
+    enabled: false,
+    schedule: "قبل المباراة بـ 60 دقيقة",
+    template: `⚽ تذكير | <b>{HOME} vs {AWAY}</b>
+🕐 باقي ساعة واحدة فقط!
+🏆 {LEAGUE}
+📺 شاهدها على فليكس برو
+🔗 <a href="https://supr4k.com">supr4k.com</a>`,
+  },
+  {
+    id: "daily_promo",
+    label: "رسالة تسويقية يومية / أسبوعية",
+    description: "رسالة تسويقية تُرسل يومياً أو أسبوعياً",
+    icon: <Megaphone className="h-4 w-4" />,
+    enabled: false,
+    schedule: "10:00",
+    template: `📺 <b>فليكس برو — عرض الأسبوع</b>
+
+اشترك الآن واحصل على شهر بـ 39 ريال فقط
+✅ 14,000 قناة
+✅ جودة 4K
+✅ بدون تقطيع
+✅ دعم عربي 100%
+
+🔗 <a href="https://supr4k.com/pricing">اشترك الآن</a>`,
+  },
+  {
+    id: "highlight_match",
+    label: "مباراة اليوم الأبرز",
+    description: "إبراز أهم مباراة في اليوم مع تفاصيلها",
+    icon: <Star className="h-4 w-4" />,
+    enabled: false,
+    schedule: "12:00",
+    template: `🔥 <b>مباراة اليوم الأبرز</b>
+
+⚔️ {HOME} ضد {AWAY}
+🏆 {LEAGUE}
+🕐 {TIME} بتوقيت الرياض
+📺 {BROADCASTER}
+
+شاهدها بجودة 4K بدون تقطيع على فليكس برو
+👉 <a href="https://supr4k.com/pricing">اشترك الآن</a>`,
+  },
+];
+
+function TabAutoMessages() {
+  const [autoMessages, setAutoMessages] = useState<AutoMessage[]>(DEFAULT_AUTO_MESSAGES);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTemplate, setEditTemplate] = useState("");
+  const [editSchedule, setEditSchedule] = useState("");
+  const [sendingId, setSendingId] = useState<string | null>(null);
   const [result, setResult] = useState<SendResult | null>(null);
-  const [showPreview, setShowPreview] = useState(false);
 
-  const handleSend = useCallback(async () => {
-    setLoading(true); setResult(null);
+  const toggleEnabled = (id: string) => {
+    setAutoMessages(prev => prev.map(m => m.id === id ? { ...m, enabled: !m.enabled } : m));
+    const msg = autoMessages.find(m => m.id === id);
+    toast.success(msg?.enabled ? `تم إيقاف "${msg.label}"` : `تم تفعيل "${msg?.label}"`);
+  };
+
+  const startEdit = (msg: AutoMessage) => {
+    setEditingId(msg.id);
+    setEditTemplate(msg.template);
+    setEditSchedule(msg.schedule);
+  };
+
+  const saveEdit = () => {
+    if (!editingId) return;
+    setAutoMessages(prev => prev.map(m => m.id === editingId ? { ...m, template: editTemplate, schedule: editSchedule } : m));
+    toast.success("تم حفظ القالب");
+    setEditingId(null);
+  };
+
+  const sendNow = async (msg: AutoMessage) => {
+    setSendingId(msg.id); setResult(null);
     try {
+      let action = "send_custom";
+      let text = msg.template;
+
+      if (msg.id === "daily_matches") {
+        // Use the dedicated daily matches action
+        const res = await fetch(edgeFnUrl("telegram-daily-matches"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${ANON_KEY}` },
+        });
+        const data = await res.json();
+        setResult({
+          success: data.success !== false,
+          message: data.success !== false ? `تم إرسال مباريات اليوم (${data.matchCount || 0} مباراة)` : `فشل: ${data.error}`,
+        });
+        setSendingId(null);
+        return;
+      }
+
+      // For other types, send the template as custom message
       const res = await fetch(edgeFnUrl("telegram-daily-matches"), {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${ANON_KEY}` },
+        body: JSON.stringify({ action, text }),
       });
       const data = await res.json();
       setResult({
         success: data.success !== false,
-        message: data.success !== false
-          ? `تم إرسال مباريات اليوم بنجاح (${data.matchCount || 0} مباراة)`
-          : `فشل: ${data.error}`,
+        message: data.success !== false ? "تم الإرسال بنجاح ✈️" : `فشل: ${data.error}`,
       });
     } catch { setResult({ success: false, message: "خطأ في الاتصال" }); }
-    finally { setLoading(false); }
-  }, []);
+    finally { setSendingId(null); }
+  };
 
   return (
     <div className="space-y-4">
-      <SectionTitle icon={<Trophy className="h-5 w-5" />} title="مباريات اليوم — تيليجرام" />
-      <Card className="border-border/50 bg-card/80">
-        <CardContent className="p-5 space-y-4">
-          <p className="text-sm text-muted-foreground">ينشر تلقائياً جميع مباريات اليوم من 12 دوري على قناة تيليجرام كرسالة HTML منسقة بالعربي.</p>
-          <div className="flex items-center gap-3 flex-wrap">
-            <TGSendButton label="إرسال مباريات اليوم" onClick={handleSend} loading={loading} />
-            <Button variant="outline" size="sm" onClick={() => setShowPreview(!showPreview)} className="gap-2">
-              <Eye className="h-4 w-4" /> معاينة
-            </Button>
-          </div>
-          <StatusBadge result={result} />
-          {showPreview && (
-            <div className="mt-4 p-4 rounded-xl bg-muted/30 border border-border/50 text-sm whitespace-pre-wrap leading-relaxed font-mono text-muted-foreground" dir="rtl">
-              {`⚽ مباريات اليوم\n📅 الثلاثاء، 18 مارس\n━━━━━━━━━━━━━━\n🇸🇦 دوري روشن السعودي\n🕐 10:00م | التعاون ⚔️ نيوم\n⭐ دوري أبطال أوروبا\n🕐 8:45م | برشلونة ⚔️ بنفيكا\n━━━━━━━━━━━━━━\n📺 شاهدها بجودة 4K على فليكس برو\n✅ اشترك من 39 ريال فقط`}
+      <SectionTitle icon={<Clock className="h-5 w-5" />} title="الرسائل التلقائية" />
+      <p className="text-sm text-muted-foreground -mt-2">قم بتفعيل أو إيقاف الرسائل التلقائية وتعديل قوالبها</p>
+
+      {autoMessages.map((msg) => (
+        <Card key={msg.id} className={`border-border/50 transition-all ${msg.enabled ? "bg-card/80" : "bg-card/40 opacity-80"}`}>
+          <CardContent className="p-5 space-y-3">
+            {/* Header with switch */}
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3 flex-1">
+                <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: `${TELEGRAM_COLOR}15`, color: TELEGRAM_COLOR }}>
+                  {msg.icon}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-sm font-bold text-foreground">{msg.label}</h3>
+                  <p className="text-xs text-muted-foreground">{msg.description}</p>
+                </div>
+              </div>
+              <Switch checked={msg.enabled} onCheckedChange={() => toggleEnabled(msg.id)} />
             </div>
-          )}
-        </CardContent>
-      </Card>
+
+            {/* Schedule info */}
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Clock className="h-3.5 w-3.5" />
+              <span>الموعد: {msg.schedule}</span>
+            </div>
+
+            {/* Template preview or edit */}
+            {editingId === msg.id ? (
+              <div className="space-y-3 pt-2 border-t border-border/30">
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">الموعد</label>
+                  {msg.id === "match_reminder" ? (
+                    <Input value={editSchedule} onChange={(e) => setEditSchedule(e.target.value)} className="text-xs" dir="rtl" />
+                  ) : (
+                    <Input type="time" value={editSchedule} onChange={(e) => setEditSchedule(e.target.value)} className="w-40 text-xs" dir="ltr" />
+                  )}
+                </div>
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">القالب</label>
+                  <Textarea value={editTemplate} onChange={(e) => setEditTemplate(e.target.value)} rows={8} dir="rtl" className="text-xs font-mono" />
+                </div>
+                <p className="text-[10px] text-muted-foreground/60">
+                  المتغيرات المتاحة: {"{DATE}"} {"{MATCHES}"} {"{HOME}"} {"{AWAY}"} {"{LEAGUE}"} {"{TIME}"} {"{BROADCASTER}"}
+                </p>
+                <div className="flex gap-2">
+                  <Button size="sm" onClick={saveEdit} className="gap-1.5 h-8">
+                    <Save className="h-3 w-3" /> حفظ
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => setEditingId(null)} className="h-8">
+                    إلغاء
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="pt-2 border-t border-border/30">
+                <p className="text-xs text-muted-foreground font-mono whitespace-pre-wrap line-clamp-4 bg-muted/10 rounded-lg p-3" dir="rtl">
+                  {msg.template}
+                </p>
+              </div>
+            )}
+
+            {/* Actions */}
+            <div className="flex items-center gap-2 pt-1">
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 text-xs gap-1.5"
+                onClick={() => editingId === msg.id ? setEditingId(null) : startEdit(msg)}
+              >
+                <FileText className="h-3 w-3" />
+                {editingId === msg.id ? "إغلاق" : "تعديل القالب"}
+              </Button>
+              <Button
+                size="sm"
+                className="h-8 text-xs gap-1.5 text-white"
+                style={{ backgroundColor: TELEGRAM_COLOR }}
+                onClick={() => sendNow(msg)}
+                disabled={sendingId === msg.id}
+              >
+                {sendingId === msg.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
+                إرسال الآن
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+
+      <StatusBadge result={result} />
     </div>
   );
 }
@@ -201,6 +543,16 @@ function TabTemplates() {
       id: "tg_match_alert",
       label: "قالب تنبيه مباراة",
       template: `🔴 <b>مباراة الآن!</b>\n\n⚔️ {HOME} ضد {AWAY}\n🏆 {LEAGUE}\n🕐 {TIME}\n\n📺 شاهدها على فليكس برو\n👉 <a href="https://supr4k.com/pricing">اشترك الآن</a>`,
+    },
+    {
+      id: "tg_reminder",
+      label: "قالب تذكير مباراة",
+      template: `⚽ تذكير | <b>{HOME} vs {AWAY}</b>\n🕐 باقي ساعة واحدة فقط!\n🏆 {LEAGUE}\n📺 شاهدها على فليكس برو\n🔗 <a href="https://supr4k.com">supr4k.com</a>`,
+    },
+    {
+      id: "tg_weekly",
+      label: "قالب العرض الأسبوعي",
+      template: `📺 <b>فليكس برو — عرض الأسبوع</b>\n\nاشترك الآن واحصل على شهر بـ 39 ريال فقط\n✅ 14,000 قناة\n✅ جودة 4K\n✅ دعم عربي 100%\n\n🔗 <a href="https://supr4k.com/pricing">اشترك الآن</a>`,
     },
   ]);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -276,7 +628,7 @@ function TabTemplates() {
                       </Button>
                     </div>
                     <p className="text-[10px] text-muted-foreground/60">
-                      المتغيرات: {"{DATE}"} {"{MATCHES}"} {"{LEAGUE}"} {"{HOME}"} {"{AWAY}"} {"{TIME}"}
+                      المتغيرات: {"{DATE}"} {"{MATCHES}"} {"{LEAGUE}"} {"{HOME}"} {"{AWAY}"} {"{TIME}"} {"{BROADCASTER}"}
                     </p>
                   </div>
                 ) : (
@@ -385,14 +737,15 @@ function TabSettings() {
 // ━━━━━━━━━━ MAIN ━━━━━━━━━━
 
 const TABS: { key: TabType; label: string; icon: React.ReactNode }[] = [
+  { key: "ai", label: "المساعد الذكي", icon: <Sparkles className="h-4 w-4" /> },
   { key: "send", label: "إرسال رسالة", icon: <MessageCircle className="h-4 w-4" /> },
-  { key: "daily", label: "مباريات اليوم", icon: <Trophy className="h-4 w-4" /> },
+  { key: "auto", label: "رسائل تلقائية", icon: <Clock className="h-4 w-4" /> },
   { key: "templates", label: "القوالب", icon: <FileText className="h-4 w-4" /> },
   { key: "settings", label: "الإعدادات", icon: <Settings2 className="h-4 w-4" /> },
 ];
 
 export default function AdminTelegram() {
-  const [activeTab, setActiveTab] = useState<TabType>("send");
+  const [activeTab, setActiveTab] = useState<TabType>("ai");
 
   return (
     <div className="space-y-6">
@@ -427,8 +780,9 @@ export default function AdminTelegram() {
       </div>
 
       {/* Content */}
+      {activeTab === "ai" && <TabAiAssistant />}
       {activeTab === "send" && <TabSendMessage />}
-      {activeTab === "daily" && <TabDailyMatches />}
+      {activeTab === "auto" && <TabAutoMessages />}
       {activeTab === "templates" && <TabTemplates />}
       {activeTab === "settings" && <TabSettings />}
     </div>
