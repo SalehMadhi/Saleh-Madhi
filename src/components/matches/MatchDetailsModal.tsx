@@ -118,9 +118,12 @@ const StreamWatchButton: React.FC<{ streamId: string; activeSub: { username: str
         if (data?.stream_url) {
           // Use VPS stream URL directly
           setWatchUrl(data.stream_url);
-        } else {
+        } else if (activeSub.username && activeSub.password) {
           // Fallback: treat as IPTV stream ID with subscriber credentials
           setWatchUrl(`http://supr4k.org/live/${activeSub.username}/${activeSub.password}/${streamId}.m3u8`);
+        } else {
+          // No credentials, just use VPS URL pattern
+          setWatchUrl(null);
         }
       });
   }, [streamId, activeSub]);
@@ -473,12 +476,11 @@ export default function MatchDetailsModal({ match, onClose }: Props) {
         {/* Promo Banner */}
         <MatchPromo leagueId={match.leagueId} homeTeam={match.homeTeam.name} awayTeam={match.awayTeam.name} status={match.status} />
 
-        {/* Watch Match Button - for subscribers with streamId */}
-        {match.streamId && isLoggedIn && subscriptions.length > 0 && (() => {
+        {/* Watch Match Button - for all logged-in users with streamId */}
+        {match.streamId && isLoggedIn && (() => {
           const activeSub = subscriptions.find(s => s.status === 'active' && s.username && s.password);
-          if (!activeSub) return null;
           return (
-            <StreamWatchButton streamId={match.streamId} activeSub={activeSub} />
+            <StreamWatchButton streamId={match.streamId} activeSub={activeSub || { username: '', password: '' }} />
           );
         })()}
 
