@@ -2,10 +2,12 @@ import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { Loader2, Save, Trophy, RefreshCw, Megaphone, Radio } from 'lucide-react';
 import BroadcasterSelect from './BroadcasterSelect';
 import AdminMatchAds from './AdminMatchAds';
+import { supabase } from '@/integrations/supabase/client';
 
 const AdminStreaming = lazy(() => import('./AdminStreaming'));
 
@@ -51,6 +53,7 @@ export default function AdminMatches({ initialSubTab }: { initialSubTab?: SubTab
   const [loading, setLoading] = useState(true);
   const [edits, setEdits] = useState<Record<number, BroadcastEdit>>({});
   const [saving, setSaving] = useState<number | null>(null);
+  const [streamChannels, setStreamChannels] = useState<{ id: string; display_name: string; stream_url: string }[]>([]);
 
   const loadMatches = useCallback(async () => {
     setLoading(true);
@@ -82,6 +85,11 @@ export default function AdminMatches({ initialSubTab }: { initialSubTab?: SubTab
   }, []);
 
   useEffect(() => { loadMatches(); }, [loadMatches]);
+
+  useEffect(() => {
+    supabase.from('streams').select('id, display_name, stream_url').order('created_at', { ascending: false })
+      .then(({ data }) => { if (data) setStreamChannels(data); });
+  }, []);
 
   const handleSave = async (match: Match) => {
     const edit = edits[match.fixture.id];
@@ -228,13 +236,32 @@ export default function AdminMatches({ initialSubTab }: { initialSubTab?: SubTab
                         </div>
                         <div>
                           <label className="text-[10px] text-muted-foreground mb-0.5 block">رقم القناة (Stream ID)</label>
-                          <Input
-                            value={edit.streamId}
-                            onChange={(e) => updateEdit(match.fixture.id, "streamId", e.target.value)}
-                            placeholder="مثال: 285695"
-                            className="h-8 text-xs font-mono"
-                            dir="ltr"
-                          />
+                          <div className="flex gap-2">
+                            <Input
+                              value={edit.streamId}
+                              onChange={(e) => updateEdit(match.fixture.id, "streamId", e.target.value)}
+                              placeholder="مثال: 285695 أو معرف بث"
+                              className="h-8 text-xs font-mono flex-1"
+                              dir="ltr"
+                            />
+                            {streamChannels.length > 0 && (
+                              <Select
+                                value=""
+                                onValueChange={(val) => updateEdit(match.fixture.id, "streamId", val)}
+                              >
+                                <SelectTrigger className="h-8 text-xs w-[160px]">
+                                  <SelectValue placeholder="من البث المباشر" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {streamChannels.map((sc) => (
+                                    <SelectItem key={sc.id} value={sc.id} className="text-xs">
+                                      {sc.display_name}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            )}
+                          </div>
                         </div>
                         <div className="flex justify-end">{/* same save button */}
                           <Button

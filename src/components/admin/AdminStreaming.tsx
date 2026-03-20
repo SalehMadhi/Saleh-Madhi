@@ -61,6 +61,7 @@ export default function AdminStreaming() {
   const [channels, setChannels] = useState<StreamRecord[]>([]);
   const [loadingChannels, setLoadingChannels] = useState(true);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const [showAdd, setShowAdd] = useState(false);
   const [categories, setCategories] = useState<IPTVCategory[]>([]);
@@ -112,6 +113,23 @@ export default function AdminStreaming() {
       toast.error(err.message || 'خطأ غير معروف');
     } finally {
       setTogglingId(null);
+    }
+  };
+
+  const handleDelete = async (ch: StreamRecord) => {
+    if (!confirm(`هل تريد حذف "${ch.display_name}"؟`)) return;
+    setDeletingId(ch.id);
+    try {
+      try { await vpsAction(`stop/${ch.id}`); } catch {}
+      try { await vpsAction(`remove/${ch.id}`); } catch {}
+      const { error } = await supabase.from('streams').delete().eq('id', ch.id);
+      if (error) throw error;
+      setChannels((prev) => prev.filter((c) => c.id !== ch.id));
+      toast.success(`تم حذف "${ch.display_name}"`);
+    } catch (err: any) {
+      toast.error(`فشل الحذف: ${err.message || 'خطأ غير معروف'}`);
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -267,6 +285,16 @@ export default function AdminStreaming() {
                   </Button>
                 </div>
                 <div className="flex justify-end gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 text-xs gap-1 text-destructive hover:text-destructive hover:bg-destructive/10"
+                    onClick={() => handleDelete(ch)}
+                    disabled={deletingId === ch.id}
+                  >
+                    {deletingId === ch.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
+                    حذف
+                  </Button>
                   <Button
                     variant={ch.status === 'running' ? 'destructive' : 'default'}
                     size="sm"
