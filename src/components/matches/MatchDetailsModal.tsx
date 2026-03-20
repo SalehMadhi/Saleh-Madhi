@@ -108,7 +108,7 @@ const CountdownTimer: React.FC<{ matchDate: string }> = ({ matchDate }) => {
 };
 
 /* ── Stream Watch Button - visible to all, login required to watch ── */
-const StreamWatchButton: React.FC<{ streamId: string; isLoggedIn: boolean; activeSub?: { username: string; password: string } }> = ({ streamId, isLoggedIn, activeSub }) => {
+const StreamWatchButton: React.FC<{ streamId: string; isLoggedIn: boolean }> = ({ streamId, isLoggedIn }) => {
   const [watchUrl, setWatchUrl] = useState<string | null>(null);
   const [urlLoading, setUrlLoading] = useState(true);
 
@@ -118,12 +118,10 @@ const StreamWatchButton: React.FC<{ streamId: string; isLoggedIn: boolean; activ
       .then(({ data }) => {
         if (data?.stream_url) {
           setWatchUrl(data.stream_url);
-        } else if (activeSub?.username && activeSub?.password) {
-          setWatchUrl(`http://supr4k.org/live/${activeSub.username}/${activeSub.password}/${streamId}.m3u8`);
         }
         setUrlLoading(false);
       });
-  }, [streamId, activeSub]);
+  }, [streamId]);
 
   const handleClick = () => {
     if (!isLoggedIn) {
@@ -134,6 +132,8 @@ const StreamWatchButton: React.FC<{ streamId: string; isLoggedIn: boolean; activ
       window.open(`/player.html?url=${encodeURIComponent(watchUrl)}&type=live`, '_blank');
     }
   };
+
+  if (!urlLoading && !watchUrl) return null;
 
   return (
     <div className="px-4 py-2">
@@ -374,7 +374,7 @@ export default function MatchDetailsModal({ match, onClose }: Props) {
   const [lineups, setLineups] = useState<LineupTeam[]>([]);
   const [standings, setStandings] = useState<StandingRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const { subscriptions, isLoggedIn } = useCustomer();
+  const { isLoggedIn } = useCustomer();
 
   const fetchDetails = useCallback(async (showLoader = true) => {
     if (showLoader) setLoading(true);
@@ -487,16 +487,12 @@ export default function MatchDetailsModal({ match, onClose }: Props) {
         <MatchPromo leagueId={match.leagueId} homeTeam={match.homeTeam.name} awayTeam={match.awayTeam.name} status={match.status} />
 
         {/* Watch Match Button - visible to everyone, login required */}
-        {match.streamId && (() => {
-          const activeSub = subscriptions.find(s => s.status === 'active' && s.username && s.password);
-          return (
-            <StreamWatchButton
-              streamId={match.streamId}
-              isLoggedIn={isLoggedIn}
-              activeSub={activeSub ? { username: activeSub.username, password: activeSub.password } : undefined}
-            />
-          );
-        })()}
+        {match.streamId && (
+          <StreamWatchButton
+            streamId={match.streamId}
+            isLoggedIn={isLoggedIn}
+          />
+        )}
 
         {/* Tabs */}
         <div className="flex border-b border-border/30 px-3">
