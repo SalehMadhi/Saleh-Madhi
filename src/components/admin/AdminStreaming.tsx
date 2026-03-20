@@ -13,8 +13,8 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 
 const IPTV_SERVER = 'http://cf.supr4k.org';
-const IPTV_USER = '9048d6d744';
-const IPTV_PASS = '1b9138e391';
+const IPTV_USER = 'fef762571741';
+const IPTV_PASS = 'a526f1c75a';
 
 interface StreamRecord {
   id: string;
