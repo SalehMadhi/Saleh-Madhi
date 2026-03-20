@@ -155,7 +155,7 @@ export default function AdminStreaming() {
       return;
     }
 
-    const sourceUrl = `${IPTV_SERVER}/${IPTV_USER}/${IPTV_PASS}/${ch.stream_id}`;
+    const sourceUrl = `${IPTV_SERVER}/live/${IPTV_USER}/${IPTV_PASS}/${ch.stream_id}.m3u8`;
 
     setAddingChannel(ch.stream_id);
     try {
