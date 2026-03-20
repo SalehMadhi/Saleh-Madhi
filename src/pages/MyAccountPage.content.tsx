@@ -1,9 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Copy, Loader2, ChevronDown, MessageCircle } from "lucide-react";
+import { Copy, Loader2, ChevronDown, MessageCircle, Tv, LogOut } from "lucide-react";
 import { useCustomer } from "@/contexts/CustomerContext";
-import logoIcon from "@/assets/logo-icon-transparent.png";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
@@ -66,8 +65,8 @@ function LiveCountdown({ endDate, isExpired }: { endDate: string; isExpired: boo
 
   if (isExpired) {
     return (
-      <div className="rounded-xl bg-destructive/10 border border-destructive/30 p-4 text-center">
-        <span className="text-destructive font-bold text-base">الاشتراك انتهى</span>
+      <div className="rounded-lg bg-destructive/10 border border-destructive/30 p-3 text-center">
+        <span className="text-destructive font-bold text-sm">الاشتراك انتهى</span>
       </div>
     );
   }
@@ -84,17 +83,15 @@ function LiveCountdown({ endDate, isExpired }: { endDate: string; isExpired: boo
   ];
 
   return (
-    <div className={`rounded-xl ${bgColor} border ${borderColor} p-4`}>
-      <p className="text-xs text-muted-foreground text-center mb-3">الوقت المتبقي على انتهاء الاشتراك</p>
-      <div className="grid grid-cols-4 gap-2">
+    <div className={`rounded-lg ${bgColor} border ${borderColor} p-3`}>
+      <p className="text-[10px] text-muted-foreground text-center mb-2">الوقت المتبقي</p>
+      <div className="grid grid-cols-4 gap-1.5">
         {units.map(({ val, label }, i) => (
           <div key={label} className="text-center">
-            <div
-              className={`${color} font-mono text-2xl font-bold transition-all duration-300 ${i === 3 && flash ? "scale-110 opacity-80" : ""}`}
-            >
+            <div className={`${color} font-mono text-xl font-bold transition-all duration-300 ${i === 3 && flash ? "scale-110 opacity-80" : ""}`}>
               {String(val).padStart(2, "0")}
             </div>
-            <div className="text-[10px] text-muted-foreground mt-1">{label}</div>
+            <div className="text-[9px] text-muted-foreground mt-0.5">{label}</div>
           </div>
         ))}
       </div>
@@ -112,14 +109,14 @@ function CopyField({ label, value }: { label: string; value: string }) {
     setTimeout(() => setCopied(false), 2000);
   };
   return (
-    <div className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/20">
+    <div className="flex items-center justify-between p-2.5 rounded-lg bg-muted/30 border border-border/20">
       <div className="min-w-0 flex-1">
-        <p className="text-[10px] text-muted-foreground">{label}</p>
-        <p className="font-mono text-sm truncate" dir="ltr">{value}</p>
+        <p className="text-[9px] text-muted-foreground">{label}</p>
+        <p className="font-mono text-xs truncate" dir="ltr">{value}</p>
       </div>
       <button
         onClick={copy}
-        className="shrink-0 mr-2 px-3 py-1.5 rounded-md bg-primary/10 hover:bg-primary/20 text-primary text-xs font-medium transition-colors flex items-center gap-1"
+        className="shrink-0 mr-2 px-2.5 py-1 rounded-md bg-primary/10 hover:bg-primary/20 text-primary text-[11px] font-medium transition-colors flex items-center gap-1"
       >
         <Copy className="h-3 w-3" />
         {copied ? "تم ✓" : "نسخ"}
@@ -131,7 +128,7 @@ function CopyField({ label, value }: { label: string; value: string }) {
 /* ── Order Card ── */
 function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => void }) {
   const [expanded, setExpanded] = useState(order.status === "completed" || order.status === "completed_manual");
-  const navigate = useNavigate();
+
   const host = extractHost(order.m3u_url);
 
   const statusConfig: Record<string, { label: string; icon: string; colorClass: string }> = {
@@ -145,38 +142,35 @@ function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => 
 
   return (
     <div className="rounded-xl border border-border/30 bg-card/80 overflow-hidden">
-      {/* Header - clickable */}
       <button
         onClick={() => setExpanded(!expanded)}
-        className={`w-full p-4 flex items-center gap-3 text-right transition-colors ${expanded ? "bg-muted/30" : ""}`}
+        className={`w-full p-3 flex items-center gap-2.5 text-right transition-colors ${expanded ? "bg-muted/30" : ""}`}
       >
-        <div className="w-11 h-11 rounded-xl flex items-center justify-center text-lg" style={{
+        <div className="w-9 h-9 rounded-lg flex items-center justify-center text-base" style={{
           background: (order.status === "completed" || order.status === "completed_manual") ? "#0a2a0a" : order.status === "cancelled" ? "#2a0a0a" : "#2a1e0a",
         }}>
           {st.icon}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <span className="font-medium text-sm truncate">{order.plan_name}</span>
             {order.order_type === "renewal" && (
-              <span className="px-1.5 py-0.5 rounded text-[10px] bg-primary/10 text-primary font-medium">تجديد</span>
+              <span className="px-1.5 py-0.5 rounded text-[9px] bg-primary/10 text-primary font-medium">تجديد</span>
             )}
           </div>
-          <div className="flex items-center gap-2 mt-0.5">
-            <span className={`text-xs font-medium ${st.colorClass}`}>{st.label}</span>
-            <span className="text-[10px] text-muted-foreground">طلب #{order.order_number}</span>
+          <div className="flex items-center gap-1.5 mt-0.5">
+            <span className={`text-[11px] font-medium ${st.colorClass}`}>{st.label}</span>
+            <span className="text-[10px] text-muted-foreground">#{order.order_number}</span>
             <span className="text-[10px] text-muted-foreground">{order.amount} ﷼</span>
           </div>
         </div>
-        <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${expanded ? "rotate-180" : ""}`} />
+        <ChevronDown className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${expanded ? "rotate-180" : ""}`} />
       </button>
 
-      {/* Expanded content */}
       {expanded && (
-        <div className="p-4 border-t border-border/20 space-y-3">
-          {/* Subscription credentials: User → Password → Host → M3U */}
+        <div className="p-3 border-t border-border/20 space-y-2.5">
           {(order.status === "completed" || order.status === "completed_manual") && order.iptv_username && (
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <CopyField label="اسم المستخدم (Username)" value={order.iptv_username} />
               <CopyField label="كلمة المرور (Password)" value={order.iptv_password || ""} />
               {host && <CopyField label="الخادم (Host)" value={host} />}
@@ -185,70 +179,60 @@ function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => 
             </div>
           )}
 
-          {/* Dates - DD/MM/YYYY Gregorian */}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-1.5">
             {[
               { label: "تاريخ البدء", value: formatDate(order.subscription_start) },
               { label: "تاريخ الانتهاء", value: formatDate(order.subscription_end) },
             ].map(({ label, value }) => (
-              <div key={label} className="rounded-lg bg-muted/20 border border-border/10 p-3">
-                <div className="text-[11px] text-muted-foreground mb-1">{label}</div>
-                <div className="text-sm font-medium">{value}</div>
+              <div key={label} className="rounded-lg bg-muted/20 border border-border/10 p-2.5">
+                <div className="text-[10px] text-muted-foreground mb-0.5">{label}</div>
+                <div className="text-xs font-medium">{value}</div>
               </div>
             ))}
           </div>
 
-          {/* Live countdown */}
           {order.subscription_end && (order.status === "completed" || order.status === "completed_manual") && (
             <LiveCountdown endDate={order.subscription_end} isExpired={order.is_expired} />
           )}
 
-          {/* Extend/Renew button - always show for active completed orders */}
           {(order.status === "completed" || order.status === "completed_manual") && order.is_expired && (
             <button
               onClick={() => onExtend(order)}
-              className="w-full rounded-xl bg-gradient-to-l from-primary to-primary/80 text-primary-foreground py-3.5 text-[15px] font-bold transition-opacity hover:opacity-90"
+              className="w-full rounded-lg bg-gradient-to-l from-primary to-primary/80 text-primary-foreground py-2.5 text-sm font-bold transition-opacity hover:opacity-90"
             >
               تجديد الاشتراك
             </button>
           )}
           {(order.status === "completed" || order.status === "completed_manual") && !order.is_expired && (
-            <div className="space-y-2">
-              <button
-                onClick={() => onExtend(order)}
-                className="w-full rounded-xl border border-primary/30 text-primary py-3.5 text-[15px] font-bold transition-colors hover:bg-primary/10"
-              >
-                تمديد الاشتراك
-              </button>
-            </div>
+            <button
+              onClick={() => onExtend(order)}
+              className="w-full rounded-lg border border-primary/30 text-primary py-2.5 text-sm font-bold transition-colors hover:bg-primary/10"
+            >
+              تمديد الاشتراك
+            </button>
           )}
 
-          {/* Devices */}
-          <div className="text-center text-xs text-muted-foreground">
+          <div className="text-center text-[11px] text-muted-foreground">
             {order.devices > 1 ? `${order.devices} أجهزة` : "جهاز واحد"}
           </div>
 
-          {/* Status messages */}
           {order.status === "pending" && (
-            <div className="rounded-lg bg-amber-500/5 border border-amber-500/20 p-3 text-center">
-              <p className="text-sm font-medium text-amber-500">تم استلام طلبك بنجاح</p>
-              <p className="text-xs text-muted-foreground mt-1">سنتواصل معك قريباً لتفعيل حسابك</p>
+            <div className="rounded-lg bg-amber-500/5 border border-amber-500/20 p-2.5 text-center">
+              <p className="text-xs font-medium text-amber-500">تم استلام طلبك بنجاح</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">سنتواصل معك قريباً</p>
             </div>
           )}
 
           {order.status === "cancelled" && (
-            <div className="rounded-lg bg-destructive/5 border border-destructive/20 p-3 text-center">
-              <p className="text-sm font-medium text-destructive">تعذر قبول هذا الطلب</p>
-              <button
-                onClick={() => onExtend(order)}
-                className="mt-2 text-xs text-primary hover:underline"
-              >
+            <div className="rounded-lg bg-destructive/5 border border-destructive/20 p-2.5 text-center">
+              <p className="text-xs font-medium text-destructive">تعذر قبول هذا الطلب</p>
+              <button onClick={() => onExtend(order)} className="mt-1 text-[11px] text-primary hover:underline">
                 اشتراك جديد
               </button>
             </div>
           )}
 
-          <p className="text-[10px] text-muted-foreground text-center">
+          <p className="text-[9px] text-muted-foreground text-center">
             {new Date(order.created_at).toLocaleString("ar-SA")}
           </p>
         </div>
@@ -263,7 +247,7 @@ export default function MyAccountContent() {
   const { customer, logout } = useCustomer();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
 
   useEffect(() => {
     if (!customer?.phone) return;
@@ -292,138 +276,141 @@ export default function MyAccountContent() {
   const hasActive = !!activeOrder;
 
   return (
-    <div className="min-h-screen bg-background text-foreground" dir="rtl">
-      {/* ── Navbar ── */}
-      <header className="fixed top-0 left-0 right-0 z-[100] bg-card/80 backdrop-blur-md border-b border-border/30">
-        <div className="flex items-center gap-3 px-4 py-3">
-          <button onClick={() => setSidebarOpen(true)} className="w-9 h-9 rounded-lg flex items-center justify-center text-foreground/80 hover:text-foreground hover:bg-muted/50 transition-colors">
-            <svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 5H17M3 10H17M3 15H17" /></svg>
-          </button>
-          <div className="flex items-center gap-2.5 flex-1">
-            <img src={logoIcon} alt="سوبريم" className="h-9 w-9 object-contain" />
-            <div>
-              <h1 className="font-display text-base font-bold text-foreground leading-tight">سوبريم</h1>
-              <p className="font-body text-[10px] text-muted-foreground/70 leading-none">حسابي</p>
+    <div className="pt-16 pb-8 px-4 max-w-lg mx-auto" dir="rtl">
+      {/* Header */}
+      <div className="mt-5 mb-5 flex items-center justify-between">
+        <div>
+          <p className="text-xs text-muted-foreground">مرحباً بك</p>
+          <h2 className="text-lg font-bold font-display mt-0.5">{customer?.name || "حسابي"}</h2>
+        </div>
+        <button
+          onClick={() => { logout(); navigate('/'); }}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-muted text-xs transition-all"
+        >
+          <LogOut className="h-3.5 w-3.5" />
+          خروج
+        </button>
+      </div>
+
+      {/* Quick Actions */}
+      <div className="grid grid-cols-2 gap-2 mb-5">
+        {/* Browse Content */}
+        <button
+          onClick={() => navigate('/channels')}
+          className="flex items-center gap-2 p-3 rounded-xl bg-card border border-border/30 hover:border-primary/30 hover:bg-primary/5 transition-all text-right"
+        >
+          <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+            <Tv className="h-4 w-4 text-primary" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-foreground leading-tight">تصفح المحتوى</p>
+            <p className="text-[9px] text-muted-foreground">قبل الاشتراك</p>
+          </div>
+        </button>
+
+        {/* Contact - Dropdown */}
+        <div className="relative">
+          <button
+            onClick={() => setContactOpen(!contactOpen)}
+            className="w-full flex items-center gap-2 p-3 rounded-xl bg-card border border-border/30 hover:border-emerald-500/30 hover:bg-emerald-500/5 transition-all text-right"
+          >
+            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center shrink-0">
+              <MessageCircle className="h-4 w-4 text-emerald-500" />
             </div>
-          </div>
-          <button onClick={() => { logout(); navigate('/'); }} className="px-3 py-1.5 rounded-lg bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-muted font-body text-xs transition-all">
-            تسجيل خروج
-          </button>
-        </div>
-        <div className="h-[1px] bg-gradient-to-l from-transparent via-primary/30 to-transparent" />
-      </header>
-
-      {/* ── Sidebar Overlay ── */}
-      {sidebarOpen && <div className="fixed inset-0 bg-background/60 backdrop-blur-sm z-[110]" onClick={() => setSidebarOpen(false)} />}
-
-      {/* ── Sidebar ── */}
-      <aside className={`fixed top-0 right-0 h-full z-[120] bg-card border-l border-border/50 flex flex-col transition-transform duration-300 w-72 ${sidebarOpen ? "translate-x-0" : "translate-x-full"}`}>
-        <div className="p-4 border-b border-border/50 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <img src={logoIcon} alt="سوبريم" className="w-9 h-9 object-contain" />
-            <div>
-              <h2 className="font-display text-lg font-bold text-foreground">سوبريم</h2>
-              <p className="font-body text-[10px] text-muted-foreground">متجر سوبريم</p>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-foreground leading-tight">تواصل معنا</p>
+              <p className="text-[9px] text-muted-foreground">دعم فني</p>
             </div>
-          </div>
-          <button onClick={() => setSidebarOpen(false)} className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 4L12 12M12 4L4 12" /></svg>
+            <ChevronDown className={`h-3 w-3 text-muted-foreground transition-transform ${contactOpen ? "rotate-180" : ""}`} />
+          </button>
+
+          {contactOpen && (
+            <div className="absolute top-full left-0 right-0 mt-1 z-10 rounded-lg bg-card border border-border/30 shadow-lg overflow-hidden">
+              <a
+                href="https://wa.me/966506936877"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-muted/50 transition-colors"
+                onClick={() => setContactOpen(false)}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="text-emerald-500 shrink-0">
+                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
+                  <path d="M12 0C5.373 0 0 5.373 0 12c0 2.12.553 4.113 1.519 5.845L.055 23.455a.5.5 0 0 0 .6.6l5.61-1.464A11.948 11.948 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22a9.94 9.94 0 0 1-5.376-1.568l-.386-.23-3.325.868.884-3.234-.252-.4A9.96 9.96 0 0 1 2 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/>
+                </svg>
+                <span className="text-xs font-medium">واتساب</span>
+              </a>
+              <a
+                href="https://instagram.com/FLIXPRO.KSA"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-muted/50 transition-colors border-t border-border/20"
+                onClick={() => setContactOpen(false)}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="text-pink-400 shrink-0">
+                  <rect x="2" y="2" width="20" height="20" rx="5" stroke="currentColor" strokeWidth="1.5"/>
+                  <circle cx="12" cy="12" r="5" stroke="currentColor" strokeWidth="1.5"/>
+                  <circle cx="17.5" cy="6.5" r="1.5" fill="currentColor"/>
+                </svg>
+                <span className="text-xs font-medium">إنستغرام</span>
+              </a>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Content */}
+      {loading ? (
+        <div className="flex items-center justify-center py-16">
+          <Loader2 className="h-7 w-7 animate-spin text-primary" />
+        </div>
+      ) : orders.length === 0 ? (
+        <div className="rounded-xl bg-card border border-border/30 p-6 text-center">
+          <div className="text-4xl mb-3">📺</div>
+          <p className="font-bold text-base mb-1.5">لا يوجد اشتراك فعّال</p>
+          <p className="text-xs text-muted-foreground mb-4">اشترك الآن واستمتع بآلاف القنوات</p>
+          <button
+            onClick={() => navigate("/")}
+            className="w-full rounded-lg bg-gradient-to-l from-primary to-primary/80 text-primary-foreground py-3 text-sm font-bold transition-opacity hover:opacity-90"
+          >
+            اشترك الآن
           </button>
         </div>
-        <nav className="flex-1 overflow-y-auto py-2">
-          {[
-            { icon: "📦", label: "الشاشة الرئيسية", path: "/" },
-            { icon: "📺", label: "المشغّل", path: "/player" },
-            { icon: "🎁", label: "تجربة مجانية", path: "/free-trial" },
-            { icon: "🚀", label: "اختبار السرعة", path: "/speed" },
-            { icon: "📺", label: "القنوات", path: "/channels" },
-            { icon: "🎬", label: "الأفلام", path: "/movies" },
-            { icon: "🍿", label: "المسلسلات", path: "/series" },
-            { icon: "❓", label: "الأسئلة الشائعة", path: "/faq" },
-          ].map((item) => (
-            <button key={item.path} onClick={() => { navigate(item.path); setSidebarOpen(false); }} className="w-full flex items-center gap-3 px-5 py-3 font-display text-[15px] text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-all">
-              <span className="text-lg w-6 text-center">{item.icon}</span>
-              <span className="flex-1 text-right">{item.label}</span>
-            </button>
-          ))}
-        </nav>
-      </aside>
+      ) : (
+        <div className="space-y-3">
+          {pendingOrders.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-amber-500 flex items-center gap-1.5">
+                ⏳ طلبات قيد المراجعة
+              </p>
+              {pendingOrders.map(o => (
+                <OrderCard key={o.id} order={o} onExtend={handleExtend} />
+              ))}
+            </div>
+          )}
 
-      {/* ── Main Content ── */}
-      <div className="pt-[72px] pb-8 px-4 max-w-lg mx-auto">
-        {/* Header */}
-        <div className="mt-7 mb-6">
-          <p className="text-sm text-muted-foreground">مرحباً بك</p>
-          <h2 className="text-xl font-bold font-display mt-1">{customer?.name || "حسابي"}</h2>
-        </div>
-
-        {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          </div>
-        ) : orders.length === 0 ? (
-          <div className="rounded-xl bg-card border border-border/30 p-8 text-center">
-            <div className="text-5xl mb-4">📺</div>
-            <p className="font-bold text-lg mb-2">لا يوجد اشتراك فعّال</p>
-            <p className="text-sm text-muted-foreground mb-6">اشترك الآن واستمتع بآلاف القنوات</p>
-            <button
-              onClick={() => navigate("/")}
-              className="w-full rounded-xl bg-gradient-to-l from-primary to-primary/80 text-primary-foreground py-3.5 text-[15px] font-bold transition-opacity hover:opacity-90"
-            >
-              اشترك الآن
-            </button>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {/* Pending orders section */}
-            {pendingOrders.length > 0 && (
-              <div className="space-y-3">
-                <p className="text-sm font-semibold text-amber-500 flex items-center gap-2">
-                  ⏳ طلبات قيد المراجعة
-                </p>
-                {pendingOrders.map(o => (
+          {orders.filter(o => o.status !== "pending").length > 0 && (
+            <div className="space-y-2">
+              {pendingOrders.length > 0 && (
+                <p className="text-xs font-semibold text-muted-foreground mt-3">سجل الاشتراكات</p>
+              )}
+              {orders
+                .filter(o => o.status !== "pending")
+                .map(o => (
                   <OrderCard key={o.id} order={o} onExtend={handleExtend} />
                 ))}
-              </div>
-            )}
+            </div>
+          )}
 
-            {/* All other orders */}
-            {orders.filter(o => o.status !== "pending").length > 0 && (
-              <div className="space-y-3">
-                {pendingOrders.length > 0 && (
-                  <p className="text-sm font-semibold text-muted-foreground mt-4">سجل الاشتراكات</p>
-                )}
-                {orders
-                  .filter(o => o.status !== "pending")
-                  .map(o => (
-                    <OrderCard key={o.id} order={o} onExtend={handleExtend} />
-                  ))}
-              </div>
-            )}
-
-            {/* New subscription CTA */}
-            {!hasActive && pendingOrders.length === 0 && orders.length > 0 && (
-              <button
-                onClick={() => navigate("/")}
-                className="w-full rounded-xl bg-gradient-to-l from-primary to-primary/80 text-primary-foreground py-4 text-base font-bold transition-opacity hover:opacity-90 mt-2"
-              >
-                اشتراك جديد
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* WhatsApp contact */}
-        <a
-          href="https://wa.me/966506936877"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-8 flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 text-sm font-medium transition-colors hover:bg-emerald-500/20"
-        >
-          <MessageCircle className="h-4 w-4" />
-          تواصل معنا
-        </a>
-      </div>
+          {!hasActive && pendingOrders.length === 0 && orders.length > 0 && (
+            <button
+              onClick={() => navigate("/")}
+              className="w-full rounded-lg bg-gradient-to-l from-primary to-primary/80 text-primary-foreground py-3 text-sm font-bold transition-opacity hover:opacity-90 mt-2"
+            >
+              اشتراك جديد
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

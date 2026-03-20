@@ -110,8 +110,10 @@ const CountdownTimer: React.FC<{ matchDate: string }> = ({ matchDate }) => {
 /* ── Stream Watch Button - visible to all, login required to watch ── */
 const StreamWatchButton: React.FC<{ streamId: string; isLoggedIn: boolean; activeSub?: { username: string; password: string } }> = ({ streamId, isLoggedIn, activeSub }) => {
   const [watchUrl, setWatchUrl] = useState<string | null>(null);
+  const [urlLoading, setUrlLoading] = useState(true);
 
   useEffect(() => {
+    setUrlLoading(true);
     supabase.from('streams').select('stream_url').eq('id', streamId).maybeSingle()
       .then(({ data }) => {
         if (data?.stream_url) {
@@ -119,6 +121,7 @@ const StreamWatchButton: React.FC<{ streamId: string; isLoggedIn: boolean; activ
         } else if (activeSub?.username && activeSub?.password) {
           setWatchUrl(`http://supr4k.org/live/${activeSub.username}/${activeSub.password}/${streamId}.m3u8`);
         }
+        setUrlLoading(false);
       });
   }, [streamId, activeSub]);
 
@@ -128,7 +131,7 @@ const StreamWatchButton: React.FC<{ streamId: string; isLoggedIn: boolean; activ
       return;
     }
     if (watchUrl) {
-      window.open(watchUrl, '_blank');
+      window.location.href = `/player?url=${encodeURIComponent(watchUrl)}`;
     }
   };
 
@@ -136,9 +139,14 @@ const StreamWatchButton: React.FC<{ streamId: string; isLoggedIn: boolean; activ
     <div className="px-4 py-2">
       <button
         onClick={handleClick}
-        className="w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground rounded-xl py-3 font-bold text-sm hover:bg-primary/90 transition-colors"
+        disabled={urlLoading && isLoggedIn}
+        className="w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground rounded-xl py-3 font-bold text-sm hover:bg-primary/90 transition-colors disabled:opacity-50"
       >
-        <Tv className="h-4 w-4" />
+        {urlLoading && isLoggedIn ? (
+          <Loader2 className="h-4 w-4 animate-spin" />
+        ) : (
+          <Tv className="h-4 w-4" />
+        )}
         {isLoggedIn ? 'شاهد المباراة مباشرة' : 'سجّل دخول لمشاهدة المباراة'}
       </button>
     </div>
