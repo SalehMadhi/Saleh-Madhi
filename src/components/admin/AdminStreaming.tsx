@@ -58,6 +58,9 @@ async function iptvApi(action: string, params: string = '') {
 
 export default function AdminStreaming() {
   const [channels, setChannels] = useState<VPSChannel[]>([]);
+  const [displayNames, setDisplayNames] = useState<Record<string, string>>(() => {
+    try { return JSON.parse(localStorage.getItem('stream_display_names') || '{}'); } catch { return {}; }
+  });
   const [loadingChannels, setLoadingChannels] = useState(true);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
