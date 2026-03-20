@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Copy, Loader2, ChevronDown, MessageCircle, Tv } from "lucide-react";
+import { Copy, Loader2, ChevronDown, MessageCircle } from "lucide-react";
 import { useCustomer } from "@/contexts/CustomerContext";
 import logoIcon from "@/assets/logo-icon-transparent.png";
 
