@@ -150,17 +150,10 @@ export default function AdminStreaming() {
   };
 
   const handleAddChannel = async (ch: IPTVChannel) => {
-    if (channels.some((c) => c.name === ch.name)) {
+    if (channels.some((c) => c.display_name === ch.name)) {
       toast.error('هذه القناة مضافة مسبقاً');
       return;
     }
-
-    const slug = ch.name
-      .replace(/[^a-zA-Z0-9\u0600-\u06FF\s]/g, '')
-      .replace(/\s+/g, '-')
-      .replace(/-+/g, '-')
-      .replace(/^-|-$/g, '')
-      .toLowerCase() || `stream-${ch.stream_id}`;
 
     const sourceUrl = `${IPTV_SERVER}/${IPTV_USER}/${IPTV_PASS}/${ch.stream_id}`;
 
@@ -172,10 +165,15 @@ export default function AdminStreaming() {
         throw new Error(data?.error || 'لم يتم استلام رابط البث من السيرفر');
       }
 
-      // Save displayName locally
-      const newNames = { ...displayNames, [data.id]: ch.name };
-      setDisplayNames(newNames);
-      localStorage.setItem('stream_display_names', JSON.stringify(newNames));
+      // Save to Supabase
+      const { error: insertError } = await supabase.from('streams').insert({
+        id: data.id,
+        display_name: ch.name,
+        stream_url: data.streamUrl,
+        iptv_url: sourceUrl,
+        status: 'running',
+      });
+      if (insertError) throw insertError;
 
       await fetchChannels();
       toast.success(`تمت إضافة "${ch.name}" ✅`);
