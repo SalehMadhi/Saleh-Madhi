@@ -20,9 +20,9 @@ const AdminChatbot = lazy(() => import('@/components/admin/AdminChatbot'));
 const AdminAlerts = lazy(() => import('@/components/admin/AdminAlerts'));
 const AdminSettings = lazy(() => import('@/components/admin/AdminSettings'));
 const AdminMatches = lazy(() => import('@/components/admin/AdminMatches'));
-const AdminTwitter = lazy(() => import('@/components/admin/AdminTwitter'));
+const AdminSocialMedia = lazy(() => import('@/components/admin/AdminSocialMedia'));
 
-type Tab = 'overview' | 'orders' | 'customers' | 'reports' | 'chatbot' | 'alerts' | 'settings' | 'matches' | 'twitter';
+type Tab = 'overview' | 'orders' | 'customers' | 'reports' | 'chatbot' | 'alerts' | 'settings' | 'matches' | 'social';
 
 const tabs: { id: Tab; label: string; shortLabel: string; icon: any }[] = [
   { id: 'orders', label: 'طلبات العملاء', shortLabel: 'الطلبات', icon: ShoppingCart },
