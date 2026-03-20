@@ -260,9 +260,9 @@ export default function AdminStreaming() {
                 </div>
                 <div className="flex items-center gap-2 bg-muted/30 rounded-md px-2 py-1.5">
                   <code className="text-[10px] text-muted-foreground truncate flex-1" dir="ltr">
-                    {ch.streamUrl}
+                    {ch.stream_url}
                   </code>
-                  <Button variant="ghost" size="sm" className="h-6 w-6 p-0 shrink-0" onClick={() => copyUrl(ch.streamUrl)}>
+                  <Button variant="ghost" size="sm" className="h-6 w-6 p-0 shrink-0" onClick={() => copyUrl(ch.stream_url)}>
                     <Copy className="h-3 w-3" />
                   </Button>
                 </div>
