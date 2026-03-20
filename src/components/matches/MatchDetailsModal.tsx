@@ -118,9 +118,12 @@ const StreamWatchButton: React.FC<{ streamId: string; activeSub: { username: str
         if (data?.stream_url) {
           // Use VPS stream URL directly
           setWatchUrl(data.stream_url);
-        } else {
+        } else if (activeSub.username && activeSub.password) {
           // Fallback: treat as IPTV stream ID with subscriber credentials
           setWatchUrl(`http://supr4k.org/live/${activeSub.username}/${activeSub.password}/${streamId}.m3u8`);
+        } else {
+          // No credentials, just use VPS URL pattern
+          setWatchUrl(null);
         }
       });
   }, [streamId, activeSub]);
