@@ -18,7 +18,8 @@ const IPTV_PASS = '1b9138e391';
 
 interface VPSChannel {
   id: string;
-  name: string;
+  name?: string;
+  displayName?: string;
   streamUrl: string;
   status: string;
 }
@@ -251,7 +252,7 @@ export default function AdminStreaming() {
               <CardContent className="p-3 space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-sm">{ch.name}</span>
+                    <span className="font-semibold text-sm">{ch.displayName || ch.name || ch.id}</span>
                     {statusBadge(ch.status)}
                   </div>
                 </div>
