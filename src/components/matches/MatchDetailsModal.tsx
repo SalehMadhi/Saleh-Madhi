@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { supabase } from '@/integrations/supabase/client';
 import { X, Loader2, Tv } from 'lucide-react';
 import { MatchPromo } from '@/components/matches/MatchesUpsell';
 import { useCustomer } from '@/contexts/CustomerContext';
