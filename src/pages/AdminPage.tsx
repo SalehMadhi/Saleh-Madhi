@@ -29,7 +29,7 @@ const tabs: { id: Tab; label: string; shortLabel: string; icon: any }[] = [
   { id: 'overview', label: 'نظرة عامة', shortLabel: 'الرئيسية', icon: BarChart3 },
   { id: 'customers', label: 'العملاء', shortLabel: 'العملاء', icon: Users },
   { id: 'matches', label: 'المباريات', shortLabel: 'المباريات', icon: Trophy },
-  { id: 'twitter', label: 'تويتر / X', shortLabel: 'تويتر', icon: Megaphone },
+  { id: 'social', label: 'السوشل ميديا', shortLabel: 'سوشل', icon: Megaphone },
   { id: 'reports', label: 'التقارير', shortLabel: 'التقارير', icon: PieChart },
   { id: 'chatbot', label: 'الشاتبوت', shortLabel: 'الشاتبوت', icon: MessageSquare },
   { id: 'alerts', label: 'التنبيهات', shortLabel: 'التنبيهات', icon: Bell },
