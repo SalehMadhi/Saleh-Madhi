@@ -16,12 +16,13 @@ const IPTV_SERVER = 'http://cf.supr4k.org';
 const IPTV_USER = '9048d6d744';
 const IPTV_PASS = '1b9138e391';
 
-interface VPSChannel {
+interface StreamRecord {
   id: string;
-  name?: string;
-  displayName?: string;
-  streamUrl: string;
+  display_name: string;
+  stream_url: string;
+  iptv_url: string;
   status: string;
+  created_at: string;
 }
 
 interface IPTVCategory {
@@ -57,10 +58,7 @@ async function iptvApi(action: string, params: string = '') {
 }
 
 export default function AdminStreaming() {
-  const [channels, setChannels] = useState<VPSChannel[]>([]);
-  const [displayNames, setDisplayNames] = useState<Record<string, string>>(() => {
-    try { return JSON.parse(localStorage.getItem('stream_display_names') || '{}'); } catch { return {}; }
-  });
+  const [channels, setChannels] = useState<StreamRecord[]>([]);
   const [loadingChannels, setLoadingChannels] = useState(true);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
@@ -77,12 +75,12 @@ export default function AdminStreaming() {
   const fetchChannels = useCallback(async () => {
     setLoadingChannels(true);
     try {
-      const data = await vpsAction('channels');
-      if (data?.success && Array.isArray(data.channels)) {
-        setChannels(data.channels);
-      } else {
-        throw new Error(data?.error || 'فشل جلب القنوات');
-      }
+      const { data, error } = await supabase
+        .from('streams')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      setChannels(data || []);
     } catch (err: any) {
       toast.error(`فشل جلب القنوات: ${err.message || 'خطأ غير معروف'}`);
     } finally {
@@ -94,19 +92,18 @@ export default function AdminStreaming() {
     fetchChannels();
   }, [fetchChannels]);
 
-  const handleToggle = async (ch: VPSChannel) => {
+  const handleToggle = async (ch: StreamRecord) => {
     const action = ch.status === 'running' ? `stop/${ch.id}` : `start/${ch.id}`;
     setTogglingId(ch.id);
     try {
       const data = await vpsAction(action);
       if (data?.success) {
+        const newStatus = ch.status === 'running' ? 'stopped' : 'running';
         setChannels((prev) =>
-          prev.map((c) =>
-            c.id === ch.id
-              ? { ...c, status: ch.status === 'running' ? 'stopped' : 'running' }
-              : c
-          )
+          prev.map((c) => c.id === ch.id ? { ...c, status: newStatus } : c)
         );
+        // Update status in Supabase too
+        await supabase.from('streams').update({ status: newStatus }).eq('id', ch.id);
         toast.success(ch.status === 'running' ? 'تم إيقاف البث' : 'تم تشغيل البث');
       } else {
         throw new Error(data?.error || 'فشلت العملية');
@@ -153,17 +150,10 @@ export default function AdminStreaming() {
   };
 
   const handleAddChannel = async (ch: IPTVChannel) => {
-    if (channels.some((c) => c.name === ch.name)) {
+    if (channels.some((c) => c.display_name === ch.name)) {
       toast.error('هذه القناة مضافة مسبقاً');
       return;
     }
-
-    const slug = ch.name
-      .replace(/[^a-zA-Z0-9\u0600-\u06FF\s]/g, '')
-      .replace(/\s+/g, '-')
-      .replace(/-+/g, '-')
-      .replace(/^-|-$/g, '')
-      .toLowerCase() || `stream-${ch.stream_id}`;
 
     const sourceUrl = `${IPTV_SERVER}/${IPTV_USER}/${IPTV_PASS}/${ch.stream_id}`;
 
@@ -175,10 +165,15 @@ export default function AdminStreaming() {
         throw new Error(data?.error || 'لم يتم استلام رابط البث من السيرفر');
       }
 
-      // Save displayName locally
-      const newNames = { ...displayNames, [data.id]: ch.name };
-      setDisplayNames(newNames);
-      localStorage.setItem('stream_display_names', JSON.stringify(newNames));
+      // Save to Supabase
+      const { error: insertError } = await supabase.from('streams').insert({
+        id: data.id,
+        display_name: ch.name,
+        stream_url: data.streamUrl,
+        iptv_url: sourceUrl,
+        status: 'running',
+      });
+      if (insertError) throw insertError;
 
       await fetchChannels();
       toast.success(`تمت إضافة "${ch.name}" ✅`);
@@ -259,15 +254,15 @@ export default function AdminStreaming() {
               <CardContent className="p-3 space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-sm">{displayNames[ch.id] || ch.displayName || ch.name || ch.id}</span>
+                    <span className="font-semibold text-sm">{ch.display_name}</span>
                     {statusBadge(ch.status)}
                   </div>
                 </div>
                 <div className="flex items-center gap-2 bg-muted/30 rounded-md px-2 py-1.5">
                   <code className="text-[10px] text-muted-foreground truncate flex-1" dir="ltr">
-                    {ch.streamUrl}
+                    {ch.stream_url}
                   </code>
-                  <Button variant="ghost" size="sm" className="h-6 w-6 p-0 shrink-0" onClick={() => copyUrl(ch.streamUrl)}>
+                  <Button variant="ghost" size="sm" className="h-6 w-6 p-0 shrink-0" onClick={() => copyUrl(ch.stream_url)}>
                     <Copy className="h-3 w-3" />
                   </Button>
                 </div>
@@ -347,7 +342,7 @@ export default function AdminStreaming() {
                     <p className="text-xs text-muted-foreground text-center py-4">لا توجد قنوات</p>
                   ) : (
                     filteredChannels.map((ch) => {
-                      const alreadyAdded = channels.some((c) => c.name === ch.name);
+                      const alreadyAdded = channels.some((c) => c.display_name === ch.name);
                       return (
                         <div key={ch.stream_id} className={`flex items-center justify-between p-2 rounded-md border border-border/40 transition-colors ${alreadyAdded ? 'opacity-50 bg-muted/20' : 'hover:bg-muted/30'}`}>
                           <div className="flex items-center gap-2 flex-1 min-w-0">
