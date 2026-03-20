@@ -38,8 +38,9 @@ serve(async (req) => {
 
     const data = await res.json();
 
+    // Always return 200 so supabase.functions.invoke doesn't throw
     return new Response(JSON.stringify(data), {
-      status: res.status,
+      status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
