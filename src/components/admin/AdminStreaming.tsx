@@ -58,10 +58,7 @@ async function iptvApi(action: string, params: string = '') {
 }
 
 export default function AdminStreaming() {
-  const [channels, setChannels] = useState<VPSChannel[]>([]);
-  const [displayNames, setDisplayNames] = useState<Record<string, string>>(() => {
-    try { return JSON.parse(localStorage.getItem('stream_display_names') || '{}'); } catch { return {}; }
-  });
+  const [channels, setChannels] = useState<StreamRecord[]>([]);
   const [loadingChannels, setLoadingChannels] = useState(true);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
@@ -78,12 +75,12 @@ export default function AdminStreaming() {
   const fetchChannels = useCallback(async () => {
     setLoadingChannels(true);
     try {
-      const data = await vpsAction('channels');
-      if (data?.success && Array.isArray(data.channels)) {
-        setChannels(data.channels);
-      } else {
-        throw new Error(data?.error || 'فشل جلب القنوات');
-      }
+      const { data, error } = await supabase
+        .from('streams')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      setChannels(data || []);
     } catch (err: any) {
       toast.error(`فشل جلب القنوات: ${err.message || 'خطأ غير معروف'}`);
     } finally {
