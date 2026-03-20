@@ -175,7 +175,11 @@ export default function AdminStreaming() {
         throw new Error(data?.error || 'لم يتم استلام رابط البث من السيرفر');
       }
 
-      // Refresh the full list from VPS to get accurate state
+      // Save displayName locally
+      const newNames = { ...displayNames, [data.id]: ch.name };
+      setDisplayNames(newNames);
+      localStorage.setItem('stream_display_names', JSON.stringify(newNames));
+
       await fetchChannels();
       toast.success(`تمت إضافة "${ch.name}" ✅`);
       setShowAdd(false);
