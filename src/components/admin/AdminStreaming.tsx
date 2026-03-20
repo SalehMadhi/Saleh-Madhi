@@ -165,7 +165,7 @@ export default function AdminStreaming() {
 
     setAddingChannel(ch.stream_id);
     try {
-      const data = await vpsAction('add', { name: slug, url: sourceUrl });
+      const data = await vpsAction('add', { displayName: ch.name, url: sourceUrl });
 
       if (!data?.success || !data?.streamUrl) {
         throw new Error(data?.error || 'لم يتم استلام رابط البث من السيرفر');
