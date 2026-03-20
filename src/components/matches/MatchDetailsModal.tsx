@@ -374,7 +374,7 @@ export default function MatchDetailsModal({ match, onClose }: Props) {
   const [lineups, setLineups] = useState<LineupTeam[]>([]);
   const [standings, setStandings] = useState<StandingRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const { subscriptions, isLoggedIn } = useCustomer();
+  const { isLoggedIn } = useCustomer();
 
   const fetchDetails = useCallback(async (showLoader = true) => {
     if (showLoader) setLoading(true);
