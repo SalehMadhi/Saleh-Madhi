@@ -235,33 +235,25 @@ export default function AdminMatches({ initialSubTab }: { initialSubTab?: SubTab
                           </div>
                         </div>
                         <div>
-                          <label className="text-[10px] text-muted-foreground mb-0.5 block">رقم القناة (Stream ID)</label>
-                          <div className="flex gap-2">
-                            <Input
-                              value={edit.streamId}
-                              onChange={(e) => updateEdit(match.fixture.id, "streamId", e.target.value)}
-                              placeholder="مثال: 285695 أو معرف بث"
-                              className="h-8 text-xs font-mono flex-1"
-                              dir="ltr"
-                            />
-                            {streamChannels.length > 0 && (
-                              <Select
-                                value=""
-                                onValueChange={(val) => updateEdit(match.fixture.id, "streamId", val)}
-                              >
-                                <SelectTrigger className="h-8 text-xs w-[160px]">
-                                  <SelectValue placeholder="من البث المباشر" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {streamChannels.map((sc) => (
-                                    <SelectItem key={sc.id} value={sc.id} className="text-xs">
-                                      {sc.display_name}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            )}
-                          </div>
+                          <label className="text-[10px] text-muted-foreground mb-0.5 block">قناة البث المباشر</label>
+                          <Select
+                            value={edit.streamId || "__none__"}
+                            onValueChange={(val) => updateEdit(match.fixture.id, "streamId", val === "__none__" ? "" : val)}
+                          >
+                            <SelectTrigger className="h-8 text-xs">
+                              <SelectValue placeholder="اختر قناة البث" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="__none__" className="text-xs text-destructive">
+                                ⛔ بدون بث
+                              </SelectItem>
+                              {streamChannels.map((sc) => (
+                                <SelectItem key={sc.id} value={sc.id} className="text-xs">
+                                  📺 {sc.display_name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </div>
                         <div className="flex justify-end">{/* same save button */}
                           <Button
