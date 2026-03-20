@@ -92,19 +92,18 @@ export default function AdminStreaming() {
     fetchChannels();
   }, [fetchChannels]);
 
-  const handleToggle = async (ch: VPSChannel) => {
+  const handleToggle = async (ch: StreamRecord) => {
     const action = ch.status === 'running' ? `stop/${ch.id}` : `start/${ch.id}`;
     setTogglingId(ch.id);
     try {
       const data = await vpsAction(action);
       if (data?.success) {
+        const newStatus = ch.status === 'running' ? 'stopped' : 'running';
         setChannels((prev) =>
-          prev.map((c) =>
-            c.id === ch.id
-              ? { ...c, status: ch.status === 'running' ? 'stopped' : 'running' }
-              : c
-          )
+          prev.map((c) => c.id === ch.id ? { ...c, status: newStatus } : c)
         );
+        // Update status in Supabase too
+        await supabase.from('streams').update({ status: newStatus }).eq('id', ch.id);
         toast.success(ch.status === 'running' ? 'تم إيقاف البث' : 'تم تشغيل البث');
       } else {
         throw new Error(data?.error || 'فشلت العملية');
