@@ -108,7 +108,7 @@ const CountdownTimer: React.FC<{ matchDate: string }> = ({ matchDate }) => {
 };
 
 /* ── Stream Watch Button - visible to all, login required to watch ── */
-const StreamWatchButton: React.FC<{ streamId: string; isLoggedIn: boolean; activeSub?: { username: string; password: string } }> = ({ streamId, isLoggedIn, activeSub }) => {
+const StreamWatchButton: React.FC<{ streamId: string; isLoggedIn: boolean }> = ({ streamId, isLoggedIn }) => {
   const [watchUrl, setWatchUrl] = useState<string | null>(null);
   const [urlLoading, setUrlLoading] = useState(true);
 
@@ -118,12 +118,10 @@ const StreamWatchButton: React.FC<{ streamId: string; isLoggedIn: boolean; activ
       .then(({ data }) => {
         if (data?.stream_url) {
           setWatchUrl(data.stream_url);
-        } else if (activeSub?.username && activeSub?.password) {
-          setWatchUrl(`http://supr4k.org/live/${activeSub.username}/${activeSub.password}/${streamId}.m3u8`);
         }
         setUrlLoading(false);
       });
-  }, [streamId, activeSub]);
+  }, [streamId]);
 
   const handleClick = () => {
     if (!isLoggedIn) {
@@ -134,6 +132,8 @@ const StreamWatchButton: React.FC<{ streamId: string; isLoggedIn: boolean; activ
       window.open(`/player.html?url=${encodeURIComponent(watchUrl)}&type=live`, '_blank');
     }
   };
+
+  if (!urlLoading && !watchUrl) return null;
 
   return (
     <div className="px-4 py-2">
