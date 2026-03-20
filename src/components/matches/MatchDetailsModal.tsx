@@ -131,7 +131,7 @@ const StreamWatchButton: React.FC<{ streamId: string; isLoggedIn: boolean; activ
       return;
     }
     if (watchUrl) {
-      window.location.href = `/player?url=${encodeURIComponent(watchUrl)}`;
+      window.open(`/player.html?url=${encodeURIComponent(watchUrl)}&type=live`, '_blank');
     }
   };
 
