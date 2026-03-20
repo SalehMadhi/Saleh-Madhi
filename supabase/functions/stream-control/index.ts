@@ -24,13 +24,16 @@ serve(async (req) => {
       });
     }
 
+    // Determine HTTP method: GET for "channels", POST for everything else
+    const isGet = action === "channels";
+
     const res = await fetch(`${VPS_URL}/${action}`, {
-      method: body ? "POST" : "GET",
+      method: isGet ? "GET" : "POST",
       headers: {
         "Content-Type": "application/json",
         "x-api-key": API_KEY,
       },
-      body: body ? JSON.stringify(body) : undefined,
+      body: !isGet && body ? JSON.stringify(body) : undefined,
     });
 
     const data = await res.json();
