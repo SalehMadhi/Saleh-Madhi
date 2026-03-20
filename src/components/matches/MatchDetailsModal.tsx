@@ -110,15 +110,11 @@ const CountdownTimer: React.FC<{ matchDate: string }> = ({ matchDate }) => {
 
 /* ── Stream Watch Button - visible to all, login required to watch ── */
 const StreamWatchButton: React.FC<{ streamUrl?: string; isLoggedIn: boolean }> = ({ streamUrl, isLoggedIn }) => {
-  const playerHref = streamUrl
-    ? `/player.html?url=${encodeURIComponent(streamUrl)}&type=live`
-    : undefined;
-
-  if (isLoggedIn && playerHref) {
+  if (isLoggedIn && streamUrl) {
     return (
       <div className="px-4 py-2">
         <a
-          href={playerHref}
+          href={streamUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground rounded-xl py-3 font-bold text-sm hover:bg-primary/90 transition-colors"
