@@ -109,40 +109,38 @@ const CountdownTimer: React.FC<{ matchDate: string }> = ({ matchDate }) => {
 
 /* ── Stream Watch Button - visible to all, login required to watch ── */
 const StreamWatchButton: React.FC<{ streamId: string; isLoggedIn: boolean }> = ({ streamId, isLoggedIn }) => {
-  const [watchUrl, setWatchUrl] = useState<string | null>(null);
-  const [urlLoading, setUrlLoading] = useState(true);
+  const [opening, setOpening] = useState(false);
 
-  useEffect(() => {
-    setUrlLoading(true);
-    supabase.from('streams').select('stream_url').eq('id', streamId).maybeSingle()
-      .then(({ data }) => {
-        if (data?.stream_url) {
-          setWatchUrl(data.stream_url);
-        }
-        setUrlLoading(false);
-      });
-  }, [streamId]);
-
-  const handleClick = () => {
+  const handleClick = async () => {
     if (!isLoggedIn) {
       window.location.href = '/my-account';
       return;
     }
-    if (watchUrl) {
-      window.open(`/player.html?url=${encodeURIComponent(watchUrl)}&type=live`, '_blank');
+
+    try {
+      setOpening(true);
+      const { data } = await supabase
+        .from('streams')
+        .select('stream_url')
+        .eq('id', streamId)
+        .maybeSingle();
+
+      if (data?.stream_url) {
+        window.open(`/player.html?url=${encodeURIComponent(data.stream_url)}&type=live`, '_blank', 'noopener,noreferrer');
+      }
+    } finally {
+      setOpening(false);
     }
   };
-
-  if (!urlLoading && !watchUrl) return null;
 
   return (
     <div className="px-4 py-2">
       <button
         onClick={handleClick}
-        disabled={urlLoading && isLoggedIn}
+        disabled={opening}
         className="w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground rounded-xl py-3 font-bold text-sm hover:bg-primary/90 transition-colors disabled:opacity-50"
       >
-        {urlLoading && isLoggedIn ? (
+        {opening ? (
           <Loader2 className="h-4 w-4 animate-spin" />
         ) : (
           <Tv className="h-4 w-4" />
