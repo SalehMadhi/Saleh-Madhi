@@ -20,16 +20,16 @@ const AdminChatbot = lazy(() => import('@/components/admin/AdminChatbot'));
 const AdminAlerts = lazy(() => import('@/components/admin/AdminAlerts'));
 const AdminSettings = lazy(() => import('@/components/admin/AdminSettings'));
 const AdminMatches = lazy(() => import('@/components/admin/AdminMatches'));
-const AdminTwitter = lazy(() => import('@/components/admin/AdminTwitter'));
+const AdminSocialMedia = lazy(() => import('@/components/admin/AdminSocialMedia'));
 
-type Tab = 'overview' | 'orders' | 'customers' | 'reports' | 'chatbot' | 'alerts' | 'settings' | 'matches' | 'twitter';
+type Tab = 'overview' | 'orders' | 'customers' | 'reports' | 'chatbot' | 'alerts' | 'settings' | 'matches' | 'social';
 
 const tabs: { id: Tab; label: string; shortLabel: string; icon: any }[] = [
   { id: 'orders', label: 'طلبات العملاء', shortLabel: 'الطلبات', icon: ShoppingCart },
   { id: 'overview', label: 'نظرة عامة', shortLabel: 'الرئيسية', icon: BarChart3 },
   { id: 'customers', label: 'العملاء', shortLabel: 'العملاء', icon: Users },
   { id: 'matches', label: 'المباريات', shortLabel: 'المباريات', icon: Trophy },
-  { id: 'twitter', label: 'تويتر / X', shortLabel: 'تويتر', icon: Megaphone },
+  { id: 'social', label: 'السوشل ميديا', shortLabel: 'سوشل', icon: Megaphone },
   { id: 'reports', label: 'التقارير', shortLabel: 'التقارير', icon: PieChart },
   { id: 'chatbot', label: 'الشاتبوت', shortLabel: 'الشاتبوت', icon: MessageSquare },
   { id: 'alerts', label: 'التنبيهات', shortLabel: 'التنبيهات', icon: Bell },
@@ -239,7 +239,7 @@ export default function AdminPage() {
             {tab === 'alerts' && <AdminAlerts />}
             {tab === 'settings' && <AdminSettings />}
             {tab === 'matches' && <AdminMatches initialSubTab={initialSubTab as any} />}
-            {tab === 'twitter' && <AdminTwitter />}
+            {tab === 'social' && <AdminSocialMedia />}
           </Suspense>
         </main>
       </div>

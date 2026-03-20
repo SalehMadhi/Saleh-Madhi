@@ -192,6 +192,29 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
+    // Check for custom action
+    let body: any = {};
+    try { body = await req.json(); } catch { /* no body = daily matches */ }
+
+    const action = body?.action;
+
+    // ━━ Custom message ━━
+    if (action === "send_custom" && body?.text) {
+      console.log("📨 Sending custom Telegram message...");
+      const result = await sendTelegramMessage(body.text);
+      if (!result.ok) {
+        return new Response(JSON.stringify({ success: false, error: result.error }), {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ success: true, messageId: result.messageId }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ━━ Default: Daily matches ━━
     console.log("🚀 Starting Telegram daily matches...");
 
     const groups = await fetchAllMatches();
