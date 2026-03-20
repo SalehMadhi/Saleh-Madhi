@@ -18,7 +18,8 @@ const IPTV_PASS = '1b9138e391';
 
 interface VPSChannel {
   id: string;
-  name: string;
+  name?: string;
+  displayName?: string;
   streamUrl: string;
   status: string;
 }
