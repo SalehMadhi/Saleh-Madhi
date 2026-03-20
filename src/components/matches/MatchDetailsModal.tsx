@@ -140,7 +140,7 @@ const StreamWatchButton: React.FC<{ streamId: string; activeSub: { username: str
   );
 };
 
-
+function statusLabel(short: string) {
   if (short === 'HT') return 'استراحة';
   if (['FT', 'AET', 'PEN'].includes(short)) return 'انتهت';
   if (['1H', '2H', 'ET', 'P'].includes(short)) return 'مباشر';
