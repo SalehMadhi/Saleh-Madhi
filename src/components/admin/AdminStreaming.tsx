@@ -116,6 +116,23 @@ export default function AdminStreaming() {
     }
   };
 
+  const handleDelete = async (ch: StreamRecord) => {
+    if (!confirm(`هل تريد حذف "${ch.display_name}"؟`)) return;
+    setDeletingId(ch.id);
+    try {
+      try { await vpsAction(`stop/${ch.id}`); } catch {}
+      try { await vpsAction(`remove/${ch.id}`); } catch {}
+      const { error } = await supabase.from('streams').delete().eq('id', ch.id);
+      if (error) throw error;
+      setChannels((prev) => prev.filter((c) => c.id !== ch.id));
+      toast.success(`تم حذف "${ch.display_name}"`);
+    } catch (err: any) {
+      toast.error(`فشل الحذف: ${err.message || 'خطأ غير معروف'}`);
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   const copyUrl = (url: string) => {
     navigator.clipboard.writeText(url);
     toast.success('تم نسخ الرابط');
