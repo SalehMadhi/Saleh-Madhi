@@ -61,6 +61,7 @@ export default function AdminStreaming() {
   const [channels, setChannels] = useState<StreamRecord[]>([]);
   const [loadingChannels, setLoadingChannels] = useState(true);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const [showAdd, setShowAdd] = useState(false);
   const [categories, setCategories] = useState<IPTVCategory[]>([]);
