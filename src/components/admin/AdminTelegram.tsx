@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { Loader2, Send, Eye, Trophy, Zap, FileText, Settings2, Sparkles, Save, RotateCcw, MessageCircle, Bell, Megaphone, Star, Clock } from "lucide-react";
+import { Loader2, Send, Eye, Trophy, Zap, FileText, Settings2, Sparkles, Save, RotateCcw, MessageCircle, Bell, Megaphone, Star, Clock, Trash2, Plus, Pencil, List } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import ReactMarkdown from "react-markdown";
 
