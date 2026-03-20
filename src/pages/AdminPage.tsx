@@ -239,7 +239,7 @@ export default function AdminPage() {
             {tab === 'alerts' && <AdminAlerts />}
             {tab === 'settings' && <AdminSettings />}
             {tab === 'matches' && <AdminMatches initialSubTab={initialSubTab as any} />}
-            {tab === 'twitter' && <AdminTwitter />}
+            {tab === 'social' && <AdminSocialMedia />}
           </Suspense>
         </main>
       </div>
