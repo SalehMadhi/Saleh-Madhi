@@ -750,6 +750,30 @@ export type Database = {
         }
         Relationships: []
       }
+      telegram_ai_instructions: {
+        Row: {
+          created_at: string
+          id: string
+          instruction: string
+          is_active: boolean
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          instruction: string
+          is_active?: boolean
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          instruction?: string
+          is_active?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       tweet_templates: {
         Row: {
           id: string

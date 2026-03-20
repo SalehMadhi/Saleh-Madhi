@@ -367,13 +367,23 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { messages, command } = await req.json();
+    const { messages, command, platform, instructions } = await req.json();
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
+    // Build system prompt with custom instructions
+    let systemPrompt = SYSTEM_PROMPT;
+    if (platform === "telegram") {
+      systemPrompt = systemPrompt.replace("حساب تويتر/X", "قناة تيليجرام").replace("@WCArabia", "@suprksa");
+      systemPrompt += "\n\n📱 المنصة الحالية: تيليجرام — يدعم HTML (b, i, a, code, pre). الرسائل ليس لها حد أحرف كتويتر.";
+    }
+    if (Array.isArray(instructions) && instructions.length > 0) {
+      systemPrompt += "\n\n━━━ تعليمات المشرف (طبّقها على كل ردودك) ━━━\n" + instructions.map((inst: string, i: number) => `${i + 1}. ${inst}`).join("\n");
+    }
+
     // Build conversation
     const chatMessages = [
-      { role: "system", content: SYSTEM_PROMPT },
+      { role: "system", content: systemPrompt },
       ...(messages || [{ role: "user", content: command }]),
     ];
 

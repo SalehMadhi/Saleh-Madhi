@@ -107,37 +107,39 @@ const CountdownTimer: React.FC<{ matchDate: string }> = ({ matchDate }) => {
   );
 };
 
-/* ── Stream Watch Button - resolves VPS URL from streams table ── */
-const StreamWatchButton: React.FC<{ streamId: string; activeSub: { username: string; password: string } }> = ({ streamId, activeSub }) => {
+/* ── Stream Watch Button - visible to all, login required to watch ── */
+const StreamWatchButton: React.FC<{ streamId: string; isLoggedIn: boolean; activeSub?: { username: string; password: string } }> = ({ streamId, isLoggedIn, activeSub }) => {
   const [watchUrl, setWatchUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    // Try to find the stream in the streams table (VPS streams)
     supabase.from('streams').select('stream_url').eq('id', streamId).maybeSingle()
       .then(({ data }) => {
         if (data?.stream_url) {
-          // Use VPS stream URL directly
           setWatchUrl(data.stream_url);
-        } else if (activeSub.username && activeSub.password) {
-          // Fallback: treat as IPTV stream ID with subscriber credentials
+        } else if (activeSub?.username && activeSub?.password) {
           setWatchUrl(`http://supr4k.org/live/${activeSub.username}/${activeSub.password}/${streamId}.m3u8`);
-        } else {
-          // No credentials, just use VPS URL pattern
-          setWatchUrl(null);
         }
       });
   }, [streamId, activeSub]);
 
-  if (!watchUrl) return null;
+  const handleClick = () => {
+    if (!isLoggedIn) {
+      window.location.href = '/my-account';
+      return;
+    }
+    if (watchUrl) {
+      window.open(watchUrl, '_blank');
+    }
+  };
 
   return (
     <div className="px-4 py-2">
       <button
-        onClick={() => window.open(watchUrl, '_blank')}
+        onClick={handleClick}
         className="w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground rounded-xl py-3 font-bold text-sm hover:bg-primary/90 transition-colors"
       >
         <Tv className="h-4 w-4" />
-        شاهد المباراة مباشرة
+        {isLoggedIn ? 'شاهد المباراة مباشرة' : 'سجّل دخول لمشاهدة المباراة'}
       </button>
     </div>
   );
@@ -476,11 +478,15 @@ export default function MatchDetailsModal({ match, onClose }: Props) {
         {/* Promo Banner */}
         <MatchPromo leagueId={match.leagueId} homeTeam={match.homeTeam.name} awayTeam={match.awayTeam.name} status={match.status} />
 
-        {/* Watch Match Button - for all logged-in users with streamId */}
-        {match.streamId && isLoggedIn && (() => {
+        {/* Watch Match Button - visible to everyone, login required */}
+        {match.streamId && (() => {
           const activeSub = subscriptions.find(s => s.status === 'active' && s.username && s.password);
           return (
-            <StreamWatchButton streamId={match.streamId} activeSub={activeSub || { username: '', password: '' }} />
+            <StreamWatchButton
+              streamId={match.streamId}
+              isLoggedIn={isLoggedIn}
+              activeSub={activeSub ? { username: activeSub.username, password: activeSub.password } : undefined}
+            />
           );
         })()}
 
