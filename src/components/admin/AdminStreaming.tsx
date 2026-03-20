@@ -342,7 +342,7 @@ export default function AdminStreaming() {
                     <p className="text-xs text-muted-foreground text-center py-4">لا توجد قنوات</p>
                   ) : (
                     filteredChannels.map((ch) => {
-                      const alreadyAdded = channels.some((c) => c.name === ch.name);
+                      const alreadyAdded = channels.some((c) => c.display_name === ch.name);
                       return (
                         <div key={ch.stream_id} className={`flex items-center justify-between p-2 rounded-md border border-border/40 transition-colors ${alreadyAdded ? 'opacity-50 bg-muted/20' : 'hover:bg-muted/30'}`}>
                           <div className="flex items-center gap-2 flex-1 min-w-0">
