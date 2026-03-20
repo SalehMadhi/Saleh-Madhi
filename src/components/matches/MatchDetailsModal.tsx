@@ -52,6 +52,7 @@ export interface MatchForModal {
   status: string;
   matchDate?: string;
   streamId?: string;
+  streamUrl?: string;
 }
 
 interface Props {
@@ -108,75 +109,37 @@ const CountdownTimer: React.FC<{ matchDate: string }> = ({ matchDate }) => {
 };
 
 /* ── Stream Watch Button - visible to all, login required to watch ── */
-const StreamWatchButton: React.FC<{ streamId: string; isLoggedIn: boolean }> = ({ streamId, isLoggedIn }) => {
-  const [opening, setOpening] = useState(false);
+const StreamWatchButton: React.FC<{ streamUrl?: string; isLoggedIn: boolean }> = ({ streamUrl, isLoggedIn }) => {
+  const playerHref = streamUrl
+    ? `/player.html?url=${encodeURIComponent(streamUrl)}&type=live`
+    : undefined;
 
-  const handleClick = async () => {
-    if (!isLoggedIn) {
-      window.location.href = '/my-account';
-      return;
-    }
-
-    const playerWindow = window.open('', '_blank');
-
-    if (!playerWindow) {
-      return;
-    }
-
-    playerWindow.document.write(`
-      <html lang="ar" dir="rtl">
-        <head>
-          <title>جاري فتح البث...</title>
-          <style>
-            body {
-              margin: 0;
-              min-height: 100vh;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              background: #09090b;
-              color: #fafafa;
-              font-family: system-ui, sans-serif;
-            }
-          </style>
-        </head>
-        <body>جاري فتح البث...</body>
-      </html>
-    `);
-    playerWindow.document.close();
-
-    try {
-      setOpening(true);
-      const { data } = await supabase
-        .from('streams')
-        .select('stream_url')
-        .eq('id', streamId)
-        .maybeSingle();
-
-      if (data?.stream_url) {
-        playerWindow.location.href = `/player.html?url=${encodeURIComponent(data.stream_url)}&type=live`;
-        return;
-      }
-
-      playerWindow.close();
-    } finally {
-      setOpening(false);
-    }
-  };
+  if (isLoggedIn && playerHref) {
+    return (
+      <div className="px-4 py-2">
+        <a
+          href={playerHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground rounded-xl py-3 font-bold text-sm hover:bg-primary/90 transition-colors"
+        >
+          <Tv className="h-4 w-4" />
+          شاهد المباراة مباشرة
+        </a>
+      </div>
+    );
+  }
 
   return (
     <div className="px-4 py-2">
       <button
-        onClick={handleClick}
-        disabled={opening}
-        className="w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground rounded-xl py-3 font-bold text-sm hover:bg-primary/90 transition-colors disabled:opacity-50"
+        onClick={() => {
+          window.location.href = '/my-account';
+        }}
+        className="w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground rounded-xl py-3 font-bold text-sm hover:bg-primary/90 transition-colors"
       >
-        {opening ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
-        ) : (
-          <Tv className="h-4 w-4" />
-        )}
-        {isLoggedIn ? 'شاهد المباراة مباشرة' : 'سجّل دخول لمشاهدة المباراة'}
+        <Tv className="h-4 w-4" />
+        سجّل دخول لمشاهدة المباراة
       </button>
     </div>
   );
@@ -516,9 +479,9 @@ export default function MatchDetailsModal({ match, onClose }: Props) {
         <MatchPromo leagueId={match.leagueId} homeTeam={match.homeTeam.name} awayTeam={match.awayTeam.name} status={match.status} />
 
         {/* Watch Match Button - visible to everyone, login required */}
-        {match.streamId && (
+        {(match.streamId || match.streamUrl) && (
           <StreamWatchButton
-            streamId={match.streamId}
+            streamUrl={match.streamUrl}
             isLoggedIn={isLoggedIn}
           />
         )}
