@@ -253,95 +253,9 @@ const CustomerAuthGate: React.FC<Props> = ({
     }
   };
 
-  return (
     <div className="min-h-screen bg-background" dir="rtl">
-      {/* Top bar with hamburger */}
-      <header className="fixed top-0 left-0 right-0 z-[100] bg-card/85 backdrop-blur-md border-b border-border/40">
-        <div className="flex items-center gap-3 px-4 py-3">
-          <button
-            onClick={() => setSidebarOpen(true)}
-            className="w-9 h-9 rounded-lg flex items-center justify-center text-foreground/80 hover:text-foreground hover:bg-muted/50 transition-colors"
-            aria-label="فتح القائمة"
-          >
-            <svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M3 5H17M3 10H17M3 15H17" />
-            </svg>
-          </button>
-
-          <div className="flex items-center gap-2.5 flex-1">
-            <img src={logoIcon} alt="فليكس برو" className="h-9 w-9 object-contain" />
-            <div>
-              <h1 className="font-display text-base font-bold text-foreground leading-tight">فليكس برو</h1>
-              <p className="font-body text-[10px] text-muted-foreground/70 leading-none">
-                {mode === 'login' ? 'تسجيل الدخول' : 'إنشاء حساب جديد'}
-              </p>
-            </div>
-          </div>
-
-          {step === 'otp' && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setStep('info');
-                setOtp('');
-                setAuthError('');
-              }}
-            >
-              رجوع
-            </Button>
-          )}
-        </div>
-        <div className="h-[1px] bg-gradient-to-l from-transparent via-primary/30 to-transparent" />
-      </header>
-
-      {sidebarOpen && (
-        <div className="fixed inset-0 bg-background/60 backdrop-blur-sm z-[110]" onClick={() => setSidebarOpen(false)} />
-      )}
-
-      <aside
-        className={`fixed top-0 right-0 h-full z-[120] bg-card border-l border-border/50 flex flex-col transition-transform duration-300 w-72 ${
-          sidebarOpen ? 'translate-x-0' : 'translate-x-full'
-        }`}
-      >
-        <div className="p-4 border-b border-border/50 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <img src={logoIcon} alt="فليكس برو" className="w-9 h-9 object-contain" />
-            <div>
-              <h2 className="font-display text-lg font-bold text-foreground">فليكس برو</h2>
-              <p className="font-body text-[10px] text-muted-foreground">القائمة الرئيسية</p>
-            </div>
-          </div>
-          <button
-            onClick={() => setSidebarOpen(false)}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-            aria-label="إغلاق القائمة"
-          >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M4 4L12 12M12 4L4 12" />
-            </svg>
-          </button>
-        </div>
-
-        <nav className="flex-1 overflow-y-auto py-2">
-          {NAV_ITEMS.map((item) => (
-            <button
-              key={item.path}
-              onClick={() => {
-                navigate(item.path);
-                setSidebarOpen(false);
-              }}
-              className="w-full flex items-center gap-3 px-5 py-3 font-display text-[15px] text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-all"
-            >
-              <span className="text-lg w-6 text-center">{item.icon}</span>
-              <span className="flex-1 text-right">{item.label}</span>
-            </button>
-          ))}
-        </nav>
-      </aside>
-
       {/* Auth content */}
-      <div className="min-h-screen flex items-center justify-center px-4 py-12 pt-28">
+      <div className="min-h-screen flex items-center justify-center px-4 py-12 pt-20">
         <Card className="w-full max-w-md border-border/50 bg-card/90 backdrop-blur-xl shadow-2xl">
           {step === 'info' ? (
             <>
