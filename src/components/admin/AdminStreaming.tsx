@@ -16,12 +16,13 @@ const IPTV_SERVER = 'http://cf.supr4k.org';
 const IPTV_USER = '9048d6d744';
 const IPTV_PASS = '1b9138e391';
 
-interface VPSChannel {
+interface StreamRecord {
   id: string;
-  name?: string;
-  displayName?: string;
-  streamUrl: string;
+  display_name: string;
+  stream_url: string;
+  iptv_url: string;
   status: string;
+  created_at: string;
 }
 
 interface IPTVCategory {
