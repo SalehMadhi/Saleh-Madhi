@@ -51,6 +51,130 @@ function TGSendButton({ label, onClick, loading }: { label: string; onClick: () 
   );
 }
 
+// ━━━━━━━━━━ AI Instructions Manager ━━━━━━━━━━
+
+interface AiInstruction {
+  id: string;
+  instruction: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+function AiInstructionsPanel() {
+  const [instructions, setInstructions] = useState<AiInstruction[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [newInstruction, setNewInstruction] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editText, setEditText] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const fetchInstructions = useCallback(async () => {
+    const { data } = await supabase
+      .from('telegram_ai_instructions')
+      .select('*')
+      .order('created_at', { ascending: false });
+    setInstructions((data as any[]) || []);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { fetchInstructions(); }, [fetchInstructions]);
+
+  const addInstruction = async () => {
+    if (!newInstruction.trim()) return;
+    setSaving(true);
+    const { error } = await supabase.from('telegram_ai_instructions').insert({ instruction: newInstruction.trim() } as any);
+    if (error) toast.error("فشل الإضافة");
+    else { toast.success("تمت إضافة الأمر"); setNewInstruction(""); fetchInstructions(); }
+    setSaving(false);
+  };
+
+  const updateInstruction = async (id: string) => {
+    if (!editText.trim()) return;
+    setSaving(true);
+    const { error } = await supabase.from('telegram_ai_instructions').update({ instruction: editText.trim(), updated_at: new Date().toISOString() } as any).eq('id', id);
+    if (error) toast.error("فشل التحديث");
+    else { toast.success("تم التحديث"); setEditingId(null); fetchInstructions(); }
+    setSaving(false);
+  };
+
+  const toggleActive = async (id: string, current: boolean) => {
+    await supabase.from('telegram_ai_instructions').update({ is_active: !current } as any).eq('id', id);
+    fetchInstructions();
+  };
+
+  const deleteInstruction = async (id: string) => {
+    const { error } = await supabase.from('telegram_ai_instructions').delete().eq('id', id);
+    if (error) toast.error("فشل الحذف");
+    else { toast.success("تم حذف الأمر"); fetchInstructions(); }
+  };
+
+  if (loading) return <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
+
+  return (
+    <Card className="border-border/50 bg-card/80">
+      <CardContent className="p-5 space-y-4">
+        <div className="flex items-center gap-2">
+          <List className="h-4 w-4" style={{ color: TELEGRAM_COLOR }} />
+          <h3 className="text-sm font-bold text-foreground">أوامر وتعليمات المساعد</h3>
+        </div>
+        <p className="text-xs text-muted-foreground">أضف أوامر ثابتة يطبقها المساعد الذكي على كل الردود (مثلاً: "اكتب أسماء الأندية بالعربي")</p>
+
+        {/* Add new */}
+        <div className="flex gap-2">
+          <Textarea
+            value={newInstruction}
+            onChange={(e) => setNewInstruction(e.target.value)}
+            placeholder="أضف أمر جديد... مثلاً: اجعل أسماء الأندية مترجمة للعربي دائماً"
+            rows={2}
+            dir="rtl"
+            className="flex-1 text-sm"
+          />
+          <Button onClick={addInstruction} disabled={saving || !newInstruction.trim()} size="sm" className="h-auto gap-1.5 text-white shrink-0" style={{ backgroundColor: TELEGRAM_COLOR }}>
+            <Plus className="h-3.5 w-3.5" />
+            إضافة
+          </Button>
+        </div>
+
+        {/* List */}
+        {instructions.length === 0 ? (
+          <p className="text-xs text-muted-foreground/50 text-center py-4">لا توجد أوامر مضافة بعد</p>
+        ) : (
+          <div className="space-y-2">
+            {instructions.map((inst) => (
+              <div key={inst.id} className={`p-3 rounded-xl border transition-all ${inst.is_active ? 'bg-muted/20 border-border/30' : 'bg-muted/5 border-border/10 opacity-60'}`}>
+                {editingId === inst.id ? (
+                  <div className="space-y-2">
+                    <Textarea value={editText} onChange={(e) => setEditText(e.target.value)} rows={2} dir="rtl" className="text-sm" />
+                    <div className="flex gap-2">
+                      <Button size="sm" className="h-7 text-xs gap-1" onClick={() => updateInstruction(inst.id)} disabled={saving}>
+                        <Save className="h-3 w-3" /> حفظ
+                      </Button>
+                      <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setEditingId(null)}>إلغاء</Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-start gap-3">
+                    <p className="text-sm text-foreground flex-1" dir="rtl">{inst.instruction}</p>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <Switch checked={inst.is_active} onCheckedChange={() => toggleActive(inst.id, inst.is_active)} />
+                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setEditingId(inst.id); setEditText(inst.instruction); }}>
+                        <Pencil className="h-3 w-3" />
+                      </Button>
+                      <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => deleteInstruction(inst.id)}>
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 // ━━━━━━━━━━ AI Assistant ━━━━━━━━━━
 
 const TG_QUICK_COMMANDS = [
@@ -82,10 +206,22 @@ function TabAiAssistant() {
     setLoading(true);
 
     try {
+      // Fetch active AI instructions to include as context
+      const { data: instructionsData } = await supabase
+        .from('telegram_ai_instructions')
+        .select('instruction')
+        .eq('is_active', true);
+      
+      const activeInstructions = (instructionsData as any[])?.map((i: any) => i.instruction) || [];
+
       const res = await fetch(edgeFnUrl("x-ai-assistant"), {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${ANON_KEY}` },
-        body: JSON.stringify({ messages: newMessages, platform: "telegram" }),
+        body: JSON.stringify({
+          messages: newMessages,
+          platform: "telegram",
+          instructions: activeInstructions,
+        }),
       });
 
       if (res.status === 429) {
@@ -117,6 +253,9 @@ function TabAiAssistant() {
   return (
     <div className="space-y-4">
       <SectionTitle icon={<Sparkles className="h-5 w-5" />} title="المساعد الذكي لتيليجرام" />
+
+      {/* AI Instructions Panel */}
+      <AiInstructionsPanel />
 
       {/* Quick commands */}
       <div className="flex flex-wrap gap-2">
