@@ -240,7 +240,7 @@ const CheckoutContent: React.FC = () => {
       {/* Header: Logo right + Name */}
       <div className="pt-5 pb-3" style={{ background: 'linear-gradient(to bottom, #ececec, #f5f5f5)' }}>
         <div className="max-w-lg mx-auto px-4 flex items-center gap-3">
-          <img src={logoIcon} alt="فليكس برو" className="h-12 w-12 object-contain rounded-lg" style={{ background: '#fff', padding: '4px' }} />
+          <img src={logoIcon} alt="فليكس برو" className="h-12 w-12 object-contain rounded-lg cursor-pointer" style={{ background: '#fff', padding: '4px' }} onClick={() => navigate('/')} />
           <div className="text-right">
             <h1 className="font-display text-lg font-bold" style={{ color: '#1a1a1a' }}>{customerName}</h1>
             <p className="text-[11px] mt-0.5" style={{ color: '#999' }}>
