@@ -108,7 +108,7 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
             </button>
 
             {/* Logo in navbar */}
-            <div className="flex items-center gap-2.5 flex-1">
+            <div className="flex items-center gap-2.5 flex-1 cursor-pointer" onClick={() => navigate('/')}>
               <img src={logoIcon} alt="فليكس برو" className="h-9 w-9 object-contain" />
               <div>
                 <h1 className="font-display text-base font-bold text-foreground leading-tight">فليكس برو</h1>
