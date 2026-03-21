@@ -69,6 +69,24 @@ export default function AdminCustomers() {
     setDeleting(false);
   };
 
+  const handleDeleteOrder = async () => {
+    if (!deleteOrderTarget) return;
+    setDeletingOrder(true);
+    try {
+      await apiFetch('delete_order', 'POST', { order_id: deleteOrderTarget.id });
+      toast.success('تم حذف الاشتراك ✅');
+      setDeleteOrderTarget(null);
+      loadCustomers();
+      // Refresh selected customer
+      if (selectedCustomer) {
+        const data = await apiFetch('customers');
+        const updated = (data.customers || []).find((c: Customer) => c.phone === selectedCustomer.phone);
+        if (updated) setSelectedCustomer(updated);
+      }
+    } catch (e: any) { toast.error('فشل: ' + e.message); }
+    setDeletingOrder(false);
+  };
+
   const handleCreate = async () => {
     setSaving(true);
     try {
