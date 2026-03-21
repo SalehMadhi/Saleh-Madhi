@@ -3,6 +3,7 @@
  * صفحة الباقات — فليكس برو
  */
 import { useState, useEffect, useCallback } from 'react';
+import sarLogo from '@/assets/sar-logo.png';
 import { useNavigate } from 'react-router-dom';
 import StoreLayout from '@/components/store/StoreLayout';
 import { supabase } from '@/integrations/supabase/client';
