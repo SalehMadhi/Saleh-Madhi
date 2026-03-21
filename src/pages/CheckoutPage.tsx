@@ -7,12 +7,6 @@ import CustomerAuthGate from '@/components/CustomerAuthGate';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Loader2, ChevronDown, X, Check, CreditCard, ShieldCheck, User, FileText } from 'lucide-react';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import logoIcon from '@/assets/logo-icon-transparent.png';
 import paymentMada from '@/assets/payment-mada.png';
 import paymentVisa from '@/assets/payment-visa.png';
@@ -20,6 +14,7 @@ import paymentApplePay from '@/assets/payment-applepay.png';
 import paymentTabby from '@/assets/payment-tabby.png';
 import paymentTamara from '@/assets/payment-tamara.png';
 import paymentPaypal from '@/assets/payment-paypal.svg';
+import sarLogo from '@/assets/sar-logo.png';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const PAYPAL_CURRENCY = 'USD';
