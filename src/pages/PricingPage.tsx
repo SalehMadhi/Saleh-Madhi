@@ -287,14 +287,13 @@ function PricingContent() {
 
   const handleCheckout = useCallback(() => {
     if (!selectedPlan) return;
-
-    // Map local plan ID to DB plan by matching price
-    const dbPlan = dbPlans.find((dp) => Number(dp.price) === selectedPlan.price);
+    const durationMap: Record<string, number> = { monthly: 1, quarterly: 3, semi: 6, yearly: 12 };
+    const duration = durationMap[selectedPlan.id] || 0;
+    const dbPlan = dbPlans.find((dp) => Number(dp.duration_months) === duration);
     if (dbPlan) {
       navigate(`/checkout?plan_id=${dbPlan.id}`);
     } else {
-      // Fallback: navigate with slug
-      navigate(`/checkout?plan=${selectedPlan.id}`);
+      toast.error('الباقة غير متوفرة حالياً');
     }
   }, [selectedPlan, dbPlans, navigate]);
 
