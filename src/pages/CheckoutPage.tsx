@@ -336,92 +336,101 @@ const CheckoutContent: React.FC = () => {
         <div className="h-1.5 -mx-4" style={{ background: '#e0e0e0' }} />
 
         {/* Payment Methods */}
-        <div className="space-y-3">
+        <div className="space-y-3" style={{ animation: 'checkoutSlideUp 0.6s ease-out' }}>
           <div className="flex items-center gap-2 justify-end">
-            <h2 className="font-display text-lg font-bold text-foreground">طريقة الدفع</h2>
-            <CreditCard className="h-5 w-5 text-muted-foreground" />
+            <h2 className="font-display text-lg font-bold" style={{ color: '#1a1a1a' }}>طريقة الدفع</h2>
+            <CreditCard className="h-5 w-5" style={{ color: '#888' }} />
           </div>
-          <p className="text-sm text-muted-foreground text-right">{selectedMethodLabel}</p>
+          <p className="text-sm text-right" style={{ color: '#888' }}>{selectedMethodLabel}</p>
 
           {/* 2-column grid */}
           <div className="grid grid-cols-2 gap-2.5">
-            {paymentMethods.map((pm) => {
+            {paymentMethods.map((pm, idx) => {
               const img = PM_IMG[pm.id];
-              const icon = PM_ICON[pm.id];
               const isActive = pm.is_enabled && (pm.id === 'bank_transfer' || pm.id === 'tamara' || pm.id === 'paypal');
               const isDisabled = !pm.is_enabled;
               const isSelected = selectedMethod === pm.id;
-              // tabby takes full width if it's the last odd item
               const isTabby = pm.id === 'tabby';
 
               return (
                 <div
                   key={pm.id}
                   onClick={() => isActive && setSelectedMethod(pm.id as PaymentMethod)}
-                  className={`flex items-center justify-center gap-2 px-3 py-4 rounded-xl border-2 transition-all relative ${
+                  style={{
+                    background: '#fff',
+                    border: isSelected ? '2px solid #f97316' : '2px solid #e5e5e5',
+                    boxShadow: isSelected ? '0 0 0 3px rgba(249,115,22,0.15), 0 4px 12px rgba(0,0,0,0.08)' : '0 1px 3px rgba(0,0,0,0.04)',
+                    transform: isSelected ? 'scale(1.02)' : 'scale(1)',
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    animation: `checkoutCardIn 0.4s ease-out ${idx * 0.08}s both`,
+                  }}
+                  className={`flex items-center justify-center gap-2 px-3 py-4 rounded-xl relative ${
                     isTabby ? 'col-span-2' : ''
                   } ${
-                    isDisabled
-                      ? 'border-border/20 bg-muted/5 opacity-40 cursor-not-allowed'
-                      : isActive
-                        ? isSelected
-                          ? 'border-primary bg-card cursor-pointer shadow-sm'
-                          : 'border-border/40 bg-card cursor-pointer hover:border-border'
-                        : 'border-border/20 bg-muted/5 opacity-50 cursor-not-allowed'
+                    isDisabled ? 'opacity-40 cursor-not-allowed' : isActive ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'
                   }`}
                 >
                   <div className="flex items-center justify-center flex-1">
                     {img ? (
                       <img src={img} alt={pm.label} className="h-7 object-contain" />
                     ) : (
-                      <span className="text-sm font-display font-bold text-foreground">{pm.label}</span>
+                      <span className="text-sm font-display font-bold" style={{ color: '#1a1a1a' }}>{pm.label}</span>
                     )}
                   </div>
                   {isActive && (
-                    <div className={`absolute top-2.5 left-2.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                      isSelected ? 'border-primary' : 'border-muted-foreground/25'
-                    }`}>
-                      {isSelected && <span className="w-2.5 h-2.5 rounded-full bg-primary" />}
+                    <div
+                      className="absolute top-2.5 left-2.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0"
+                      style={{
+                        border: isSelected ? '2px solid #f97316' : '2px solid #ccc',
+                        transition: 'all 0.3s ease',
+                      }}
+                    >
+                      {isSelected && (
+                        <span
+                          className="w-2.5 h-2.5 rounded-full"
+                          style={{ background: '#f97316', animation: 'checkoutDotPop 0.3s ease-out' }}
+                        />
+                      )}
                     </div>
                   )}
                   {!isActive && !isDisabled && (
-                    <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground text-[8px] font-bold">قريباً</span>
+                    <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full text-[8px] font-bold" style={{ background: '#eee', color: '#888' }}>قريباً</span>
                   )}
                 </div>
               );
             })}
           </div>
 
-          {/* Tamara Info - shows when tamara selected */}
+          {/* Tamara Info */}
           {selectedMethod === 'tamara' && (
-            <div className="rounded-xl border border-border/40 bg-card p-4 space-y-3 animate-in fade-in slide-in-from-top-2 duration-300">
+            <div className="rounded-xl p-4 space-y-3" style={{ background: '#fff', border: '1px solid #e5e5e5', animation: 'checkoutSlideUp 0.3s ease-out' }}>
               <div className="flex items-center gap-2 text-right">
-                <Check className="h-4 w-4 text-green-500 shrink-0" />
-                <span className="text-sm text-foreground">قسم فاتورتك حتي 4 دفعات بدون فوائد!</span>
+                <Check className="h-4 w-4 shrink-0" style={{ color: '#22c55e' }} />
+                <span className="text-sm" style={{ color: '#1a1a1a' }}>قسم فاتورتك حتي 4 دفعات بدون فوائد!</span>
               </div>
               <div className="flex items-center gap-2 text-right">
-                <Check className="h-4 w-4 text-green-500 shrink-0" />
-                <span className="text-sm text-foreground">ادفع قيمة طلبك كاملة</span>
+                <Check className="h-4 w-4 shrink-0" style={{ color: '#22c55e' }} />
+                <span className="text-sm" style={{ color: '#1a1a1a' }}>ادفع قيمة طلبك كاملة</span>
               </div>
-              <div className="border-t border-border/30 pt-3 space-y-2.5">
+              <div className="pt-3 space-y-2.5" style={{ borderTop: '1px solid #eee' }}>
                 <div className="flex items-center gap-2.5 justify-end">
-                  <span className="text-xs text-muted-foreground">خدمات مطابقة للشريعة الاسلامية</span>
-                  <span className="text-sm font-bold text-green-600 bg-green-100 px-2 py-0.5 rounded-md">حلال</span>
+                  <span className="text-xs" style={{ color: '#888' }}>خدمات مطابقة للشريعة الاسلامية</span>
+                  <span className="text-sm font-bold px-2 py-0.5 rounded-md" style={{ color: '#16a34a', background: '#d1fae5' }}>حلال</span>
                 </div>
                 <div className="flex items-center gap-2.5 justify-end">
-                  <span className="text-xs text-muted-foreground">سجلك الائتماني قد يؤثر على خطط الدفع</span>
-                  <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
+                  <span className="text-xs" style={{ color: '#888' }}>سجلك الائتماني قد يؤثر على خطط الدفع</span>
+                  <FileText className="h-4 w-4 shrink-0" style={{ color: '#888' }} />
                 </div>
                 <div className="flex items-center gap-2.5 justify-end">
-                  <span className="text-xs text-muted-foreground">خدمات تمارا متاحة للعملاء الاكبر من 18 سنة</span>
-                  <User className="h-4 w-4 text-muted-foreground shrink-0" />
+                  <span className="text-xs" style={{ color: '#888' }}>خدمات تمارا متاحة للعملاء الاكبر من 18 سنة</span>
+                  <User className="h-4 w-4 shrink-0" style={{ color: '#888' }} />
                 </div>
               </div>
             </div>
           )}
 
           {selectedMethod === 'paypal' && (
-            <p className="text-xs text-muted-foreground text-center">
+            <p className="text-xs text-center" style={{ color: '#888' }}>
               سيتم تحويل مبلغ الدفع في PayPal إلى {PAYPAL_CURRENCY} تلقائياً حسب سعر الصرف الثابت.
             </p>
           )}
@@ -429,10 +438,10 @@ const CheckoutContent: React.FC = () => {
 
         {/* Bank Transfer Section */}
         {selectedMethod === 'bank_transfer' && (
-          <div className="space-y-4">
-            <div className="rounded-xl border border-border/40 bg-card p-4 space-y-3">
-              <p className="font-body text-sm text-muted-foreground text-center">
-                حوّل المبلغ <span className="text-foreground font-bold">{finalPrice} ر.س</span> إلى الحساب التالي:
+          <div className="space-y-4" style={{ animation: 'checkoutSlideUp 0.3s ease-out' }}>
+            <div className="rounded-xl p-4 space-y-3" style={{ background: '#fff', border: '1px solid #e5e5e5' }}>
+              <p className="font-body text-sm text-center" style={{ color: '#888' }}>
+                حوّل المبلغ <span className="font-bold" style={{ color: '#1a1a1a' }}>{finalPrice} ر.س</span> إلى الحساب التالي:
               </p>
               {[
                 { label: 'البنك', value: BANK_INFO.bankName, copyable: false },
@@ -440,13 +449,13 @@ const CheckoutContent: React.FC = () => {
                 { label: 'IBAN', value: BANK_INFO.iban, copyable: true },
                 { label: 'رقم الحساب', value: BANK_INFO.accountNumber, copyable: true },
               ].map((item) => (
-                <div key={item.label} className="flex items-center justify-between p-2.5 rounded-lg bg-muted/30">
+                <div key={item.label} className="flex items-center justify-between p-2.5 rounded-lg" style={{ background: '#f5f5f5' }}>
                   <div>
-                    <p className="text-[11px] text-muted-foreground">{item.label}</p>
-                    <p className="font-mono text-sm text-foreground" dir="ltr">{item.value}</p>
+                    <p className="text-[11px]" style={{ color: '#888' }}>{item.label}</p>
+                    <p className="font-mono text-sm" style={{ color: '#1a1a1a' }} dir="ltr">{item.value}</p>
                   </div>
                   {item.copyable && (
-                    <button onClick={() => copyToClipboard(item.value, item.label)} className="px-2.5 py-1 rounded-lg bg-muted text-xs text-foreground hover:bg-muted/80 transition-colors shrink-0">
+                    <button onClick={() => copyToClipboard(item.value, item.label)} className="px-2.5 py-1 rounded-lg text-xs transition-colors shrink-0 active:scale-95" style={{ background: '#e5e5e5', color: '#1a1a1a' }}>
                       نسخ
                     </button>
                   )}
@@ -454,30 +463,30 @@ const CheckoutContent: React.FC = () => {
               ))}
             </div>
 
-            <div className="rounded-xl border border-border/40 bg-card p-4 space-y-3">
-              <h3 className="font-display text-sm font-bold text-foreground">إيصال التحويل</h3>
+            <div className="rounded-xl p-4 space-y-3" style={{ background: '#fff', border: '1px solid #e5e5e5' }}>
+              <h3 className="font-display text-sm font-bold" style={{ color: '#1a1a1a' }}>إيصال التحويل</h3>
               <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/jpg,application/pdf" onChange={handleFileChange} className="hidden" />
               {receiptFile ? (
                 <div className="relative">
                   {receiptPreview ? (
-                    <img src={receiptPreview} alt="إيصال" className="w-full max-h-[200px] object-contain rounded-xl border border-border" />
+                    <img src={receiptPreview} alt="إيصال" className="w-full max-h-[200px] object-contain rounded-xl" style={{ border: '1px solid #e5e5e5' }} />
                   ) : (
-                    <div className="w-full py-6 rounded-xl border border-border bg-muted/20 flex flex-col items-center gap-2">
+                    <div className="w-full py-6 rounded-xl flex flex-col items-center gap-2" style={{ border: '1px solid #e5e5e5', background: '#f9f9f9' }}>
                       <span className="text-2xl">📄</span>
-                      <span className="text-sm text-foreground">{receiptFile.name}</span>
+                      <span className="text-sm" style={{ color: '#1a1a1a' }}>{receiptFile.name}</span>
                     </div>
                   )}
                   <button onClick={() => { setReceiptFile(null); setReceiptPreview(null); }} className="absolute top-2 left-2 w-7 h-7 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center text-sm">✕</button>
                 </div>
               ) : (
-                <button onClick={() => fileInputRef.current?.click()} className="w-full py-8 rounded-xl border-2 border-dashed border-border hover:border-primary/50 transition-colors flex flex-col items-center gap-2">
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-muted-foreground">
+                <button onClick={() => fileInputRef.current?.click()} className="w-full py-8 rounded-xl border-2 border-dashed transition-colors flex flex-col items-center gap-2 active:scale-[0.98]" style={{ borderColor: '#ccc' }}>
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" style={{ color: '#888' }}>
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" strokeLinecap="round" strokeLinejoin="round" />
                     <polyline points="17,8 12,3 7,8" strokeLinecap="round" strokeLinejoin="round" />
                     <line x1="12" y1="3" x2="12" y2="15" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
-                  <span className="text-sm text-muted-foreground">اضغط لرفع صورة الإيصال</span>
-                  <span className="text-xs text-muted-foreground/60">JPG, PNG, PDF — حتى 10MB</span>
+                  <span className="text-sm" style={{ color: '#888' }}>اضغط لرفع صورة الإيصال</span>
+                  <span className="text-xs" style={{ color: '#aaa' }}>JPG, PNG, PDF — حتى 10MB</span>
                 </button>
               )}
             </div>
@@ -486,18 +495,18 @@ const CheckoutContent: React.FC = () => {
       </div>
 
       {/* Fixed Bottom CTA */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-sm border-t border-border/50 p-4">
+      <div className="fixed bottom-0 left-0 right-0 z-50 backdrop-blur-sm p-4" style={{ background: 'rgba(245,245,245,0.95)', borderTop: '1px solid #e0e0e0' }}>
         <div className="max-w-lg mx-auto">
           {selectedMethod === 'bank_transfer' ? (
-            <button onClick={handleBankSubmit} disabled={submitting} className="w-full py-3.5 rounded-xl bg-primary text-primary-foreground font-display font-bold text-base hover:bg-primary/90 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
+            <button onClick={handleBankSubmit} disabled={submitting} className="w-full py-3.5 rounded-xl bg-primary text-primary-foreground font-display font-bold text-base hover:bg-primary/90 transition-all disabled:opacity-50 flex items-center justify-center gap-2 active:scale-[0.98]">
               {submitting ? <><Loader2 className="h-5 w-5 animate-spin" /> جاري إرسال الطلب...</> : 'اكمال الدفع'}
             </button>
           ) : selectedMethod === 'paypal' ? (
-            <button onClick={handlePayPalCheckout} disabled={submitting} className="w-full py-3.5 rounded-xl bg-[#0070ba] text-white font-display font-bold text-base hover:bg-[#005ea6] transition-all disabled:opacity-50 flex items-center justify-center gap-2">
+            <button onClick={handlePayPalCheckout} disabled={submitting} className="w-full py-3.5 rounded-xl font-display font-bold text-base transition-all disabled:opacity-50 flex items-center justify-center gap-2 active:scale-[0.98]" style={{ background: '#0070ba', color: '#fff' }}>
               {submitting ? <><Loader2 className="h-5 w-5 animate-spin" /> جارٍ التحويل لـ PayPal...</> : <><img src={paymentPaypal} alt="PayPal" className="h-5 object-contain brightness-0 invert" /> إتمام الدفع عبر PayPal</>}
             </button>
           ) : (
-            <button onClick={handleTamaraCheckout} disabled={submitting} className="w-full py-3.5 rounded-xl bg-[#d81e5b] text-white font-display font-bold text-base hover:bg-[#c01a52] transition-all disabled:opacity-50 flex items-center justify-center gap-2">
+            <button onClick={handleTamaraCheckout} disabled={submitting} className="w-full py-3.5 rounded-xl font-display font-bold text-base transition-all disabled:opacity-50 flex items-center justify-center gap-2 active:scale-[0.98]" style={{ background: '#d81e5b', color: '#fff' }}>
               {submitting ? <><Loader2 className="h-5 w-5 animate-spin" /> جارٍ التحويل لتمارا...</> : 'اكمال الدفع'}
             </button>
           )}
