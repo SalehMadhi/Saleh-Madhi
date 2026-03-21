@@ -352,6 +352,17 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
+      case "delete_subscription": {
+        const body = await req.json();
+        const { subscription_id } = body;
+        if (!subscription_id) throw new Error("subscription_id required");
+        // Also delete related orders
+        await supabase.from("orders").delete().eq("subscription_id", subscription_id);
+        const { error } = await supabase.from("subscriptions").delete().eq("id", subscription_id);
+        if (error) throw error;
+        return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
       case "delete_customer": {
         const body = await req.json();
         const { customer_id } = body;
