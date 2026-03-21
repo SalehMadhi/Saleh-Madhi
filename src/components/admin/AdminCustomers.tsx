@@ -21,6 +21,8 @@ export default function AdminCustomers() {
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; label: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [deleteOrderTarget, setDeleteOrderTarget] = useState<{ id: string; label: string } | null>(null);
+  const [deletingOrder, setDeletingOrder] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
   const [createForm, setCreateForm] = useState<{ name: string; phone: string; country_code: string }>({ name: '', phone: '', country_code: '+966' });
 
@@ -65,6 +67,24 @@ export default function AdminCustomers() {
       loadCustomers();
     } catch (e: any) { toast.error('فشل: ' + e.message); }
     setDeleting(false);
+  };
+
+  const handleDeleteOrder = async () => {
+    if (!deleteOrderTarget) return;
+    setDeletingOrder(true);
+    try {
+      await apiFetch('delete_subscription', 'POST', { subscription_id: deleteOrderTarget.id });
+      toast.success('تم حذف الاشتراك ✅');
+      setDeleteOrderTarget(null);
+      loadCustomers();
+      // Refresh selected customer
+      if (selectedCustomer) {
+        const data = await apiFetch('customers');
+        const updated = (data.customers || []).find((c: Customer) => c.phone === selectedCustomer.phone);
+        if (updated) setSelectedCustomer(updated);
+      }
+    } catch (e: any) { toast.error('فشل: ' + e.message); }
+    setDeletingOrder(false);
   };
 
   const handleCreate = async () => {
@@ -140,7 +160,12 @@ export default function AdminCustomers() {
             <CardContent className="p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="font-semibold">{sub.package_name}</h3>
-                {statusBadge(sub.status)}
+                <div className="flex items-center gap-2">
+                  {statusBadge(sub.status)}
+                  <Button variant="outline" size="sm" className="text-destructive h-7 px-2" onClick={() => setDeleteOrderTarget({ id: sub.id, label: sub.package_name || sub.username })}>
+                    <Trash2 className="h-3 w-3" />
+                  </Button>
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-3 text-sm">
                 {[
@@ -189,6 +214,17 @@ export default function AdminCustomers() {
             <AlertDialogFooter className="gap-2">
               <AlertDialogCancel>إلغاء</AlertDialogCancel>
               <AlertDialogAction onClick={handleDelete} disabled={deleting} className="bg-destructive text-destructive-foreground">{deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'حذف'}</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        {/* Delete Order/Subscription */}
+        <AlertDialog open={!!deleteOrderTarget} onOpenChange={(open) => !open && setDeleteOrderTarget(null)}>
+          <AlertDialogContent dir="rtl">
+            <AlertDialogHeader><AlertDialogTitle>تأكيد حذف الاشتراك</AlertDialogTitle><AlertDialogDescription>هل أنت متأكد من حذف هذا الاشتراك "{deleteOrderTarget?.label}"؟</AlertDialogDescription></AlertDialogHeader>
+            <AlertDialogFooter className="gap-2">
+              <AlertDialogCancel>إلغاء</AlertDialogCancel>
+              <AlertDialogAction onClick={handleDeleteOrder} disabled={deletingOrder} className="bg-destructive text-destructive-foreground">{deletingOrder ? <Loader2 className="h-4 w-4 animate-spin" /> : 'حذف'}</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
