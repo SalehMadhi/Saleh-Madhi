@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import StoreLayout from '@/components/store/StoreLayout';
 import { supabase } from '@/integrations/supabase/client';
 import { useCustomer } from '@/contexts/CustomerContext';
+import { toast } from 'sonner';
 
 /* ── TYPES ── */
 interface Plan {
