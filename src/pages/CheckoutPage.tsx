@@ -345,8 +345,8 @@ const CheckoutContent: React.FC = () => {
 
         {/* Payment Methods */}
         <div className="space-y-2.5" style={{ animation: 'checkoutSlideUp 0.6s ease-out' }}>
-          <div className="text-left">
-            <div className="flex items-center gap-1.5 justify-start flex-row-reverse">
+          <div className="text-right">
+            <div className="flex items-center gap-1.5">
               <CreditCard className="h-4 w-4" style={{ color: '#999' }} />
               <span className="font-display text-sm font-bold" style={{ color: '#333' }}>طريقة الدفع</span>
             </div>
