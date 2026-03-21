@@ -620,6 +620,127 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
+      case "import_customers": {
+        const body = await req.json();
+        const { rows } = body;
+        if (!rows || !Array.isArray(rows) || rows.length === 0) throw new Error("rows required");
+
+        let new_customers = 0;
+        let existing_customers = 0;
+        let orders_added = 0;
+        const errors: { row: number; phone: string; reason: string }[] = [];
+
+        for (let i = 0; i < rows.length; i++) {
+          const row = rows[i];
+          try {
+            const phone = String(row.customer_phone || "").trim();
+            if (!phone || phone.length < 8) {
+              errors.push({ row: i + 1, phone, reason: "رقم غير صحيح" });
+              continue;
+            }
+
+            // Check if customer exists
+            const { data: existingCust } = await supabase
+              .from("customers")
+              .select("id")
+              .eq("phone", phone)
+              .maybeSingle();
+
+            if (existingCust) {
+              existing_customers++;
+            } else {
+              // Create customer
+              const { error: custErr } = await supabase.from("customers").insert({
+                name: row.customer_name || "عميل مستورد",
+                phone,
+              });
+              if (custErr) {
+                // Might be duplicate, count as existing
+                existing_customers++;
+              } else {
+                new_customers++;
+              }
+            }
+
+            // Calculate duration_months from dates
+            let duration_months = 1;
+            if (row.subscription_date && row.expiry_date) {
+              const start = new Date(row.subscription_date);
+              const end = new Date(row.expiry_date);
+              if (!isNaN(start.getTime()) && !isNaN(end.getTime())) {
+                duration_months = Math.max(1, Math.round((end.getTime() - start.getTime()) / (30.44 * 24 * 60 * 60 * 1000)));
+              }
+            }
+
+            const hostValue = row.host || "http://supr4k.org";
+
+            // Insert order
+            const orderInsert: Record<string, unknown> = {
+              customer_name: row.customer_name || null,
+              customer_phone: phone,
+              product_name: row.platform_name || null,
+              platform_name: row.platform_name || null,
+              status: "completed_manual",
+              payment_method: "manual",
+              duration_months,
+              order_type: "new",
+              iptv_username: row.username || null,
+              iptv_password: row.password || null,
+              iptv_host: hostValue,
+              m3u_url: row.m3u_url || null,
+            };
+
+            if (row.order_number) {
+              orderInsert.salla_order_id = row.order_number;
+            }
+
+            const { data: newOrder, error: orderErr } = await supabase.from("orders").insert(orderInsert).select("id").single();
+            if (orderErr) {
+              errors.push({ row: i + 1, phone, reason: orderErr.message });
+              continue;
+            }
+            orders_added++;
+
+            // Create subscription if we have credentials
+            if (row.username && row.password) {
+              const now = new Date();
+              const activatedAt = row.subscription_date ? new Date(row.subscription_date) : now;
+              const expiresAt = row.expiry_date ? new Date(row.expiry_date) : (() => {
+                const d = new Date(now);
+                d.setMonth(d.getMonth() + duration_months);
+                return d;
+              })();
+
+              const m3uLink = row.m3u_url || `${hostValue}/get.php?username=${row.username}&password=${row.password}&type=m3u_plus&output=ts`;
+
+              const { data: subData } = await supabase.from("subscriptions").insert({
+                phone,
+                username: row.username,
+                password: row.password,
+                duration_months,
+                status: "active",
+                package_name: row.platform_name || "الباقة الشاملة",
+                host: hostValue,
+                m3u_link: m3uLink,
+                activated_at: activatedAt.toISOString(),
+                expires_at: expiresAt.toISOString(),
+              }).select("id").single();
+
+              if (subData) {
+                await supabase.from("orders").update({
+                  subscription_id: subData.id,
+                  m3u_url: m3uLink,
+                }).eq("id", newOrder.id);
+              }
+            }
+          } catch (e: any) {
+            errors.push({ row: i + 1, phone: row.customer_phone || "", reason: e.message });
+          }
+        }
+
+        return new Response(JSON.stringify({ new_customers, existing_customers, orders_added, errors }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
       default:
         return new Response(JSON.stringify({ error: "Invalid action" }), { status: 400, headers: corsHeaders });
     }
