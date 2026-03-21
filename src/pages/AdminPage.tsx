@@ -9,7 +9,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import {
   Shield, LogOut, Loader2, XCircle, UserCircle, Mail, Lock,
   BarChart3, ShoppingCart, Users, PieChart, MessageSquare, Bell, Settings, Trophy, Megaphone,
-  Menu, X
+  Menu, X, Upload
 } from 'lucide-react';
 
 const AdminOverview = lazy(() => import('@/components/admin/AdminOverview'));
