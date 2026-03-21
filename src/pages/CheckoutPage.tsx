@@ -371,7 +371,34 @@ const CheckoutContent: React.FC = () => {
           )}
         </div>
 
-        {selectedMethod === 'bank_transfer' && (
+        {/* Discount Code */}
+        <div className="rounded-2xl bg-card border border-border/50 p-4 space-y-3">
+          <h3 className="font-display text-sm font-bold text-foreground flex items-center gap-2">🏷️ كود الخصم</h3>
+          {discountApplied ? (
+            <div className="flex items-center justify-between p-3 rounded-xl bg-green-500/5 border border-green-500/20">
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-sm font-bold text-primary">{discountCode.toUpperCase()}</span>
+                <span className="text-xs bg-green-500/10 text-green-500 px-2 py-0.5 rounded-full font-bold">خصم {discountPercentage}%</span>
+              </div>
+              <button onClick={handleRemoveDiscount} className="text-xs text-destructive hover:underline">إزالة</button>
+            </div>
+          ) : (
+            <div className="flex gap-2">
+              <Input
+                value={discountCode}
+                onChange={e => setDiscountCode(e.target.value.toUpperCase())}
+                placeholder="أدخل كود الخصم"
+                dir="ltr"
+                className="font-mono flex-1"
+              />
+              <Button onClick={handleApplyDiscount} disabled={checkingDiscount} variant="outline" size="sm" className="h-9 shrink-0">
+                {checkingDiscount ? <Loader2 className="h-4 w-4 animate-spin" /> : 'تطبيق'}
+              </Button>
+            </div>
+          )}
+        </div>
+
+
           <>
             <Accordion type="single" defaultValue="bank" collapsible>
               <AccordionItem value="bank" className="rounded-2xl border border-border/50 bg-card overflow-hidden">
