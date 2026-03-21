@@ -167,7 +167,6 @@ export default function AdminCustomers() {
                   </Button>
                 </div>
               </div>
-              </div>
               <div className="grid grid-cols-2 gap-3 text-sm">
                 {[
                   { label: 'Username', value: sub.username, copy: true },
