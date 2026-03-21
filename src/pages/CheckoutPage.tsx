@@ -263,18 +263,18 @@ const CheckoutContent: React.FC = () => {
           <div className="flex items-start justify-between">
             <h2 className="font-display text-base font-bold text-right" style={{ color: '#1a1a1a' }}>اجمالي الطلب</h2>
             <div className="text-left">
-              {discountApplied ? (
+           {discountApplied ? (
                 <>
-                  <div className="flex items-baseline gap-1">
+                  <div className="flex items-center gap-1">
                     <span className="font-display text-xl font-bold" style={{ color: '#1a1a1a' }}>{finalPrice}</span>
-                    <span className="text-xs" style={{ color: '#999' }}>﷼</span>
+                    <img src={sarLogo} alt="ر.س" className="h-4 w-4 object-contain opacity-60" />
                   </div>
-                  <p className="text-[11px] font-bold" style={{ color: '#22c55e' }}>رائع لقد وفرت {savedAmount} ﷼</p>
+                  <p className="text-[11px] font-bold" style={{ color: '#22c55e' }}>رائع لقد وفرت {savedAmount} <img src={sarLogo} alt="ر.س" className="h-3 w-3 inline object-contain opacity-60" /></p>
                 </>
               ) : (
-                <div className="flex items-baseline gap-1">
+                <div className="flex items-center gap-1">
                   <span className="font-display text-xl font-bold" style={{ color: '#1a1a1a' }}>{plan.price}</span>
-                  <span className="text-xs" style={{ color: '#999' }}>﷼</span>
+                  <img src={sarLogo} alt="ر.س" className="h-4 w-4 object-contain opacity-60" />
                 </div>
               )}
             </div>
