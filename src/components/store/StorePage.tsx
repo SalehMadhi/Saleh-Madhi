@@ -621,7 +621,7 @@ const StorePage: React.FC = () => {
       {/* ═══ Sticky Bottom CTA (scroll-triggered) with smooth slide animation ═══ */}
       {showStickyBtn && !showSummary && (
         <button
-          onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })}
+          onClick={() => navigate('/pricing')}
           className="fixed bottom-0 left-0 right-0 z-40 h-14 font-display font-bold text-lg text-primary-foreground flex items-center justify-center"
           style={{
             background: 'linear-gradient(90deg, hsl(var(--gold)), hsl(var(--primary)))',
