@@ -283,9 +283,20 @@ const CheckoutContent: React.FC = () => {
               <span className="px-2.5 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-display font-bold">{plan.badge}</span>
             )}
           </div>
-          <div className="flex items-baseline gap-1">
-            <span className="font-display text-3xl font-bold text-primary">{plan.price}</span>
-            <span className="font-body text-sm text-muted-foreground">ر.س</span>
+          <div className="flex items-baseline gap-2">
+            {discountApplied ? (
+              <>
+                <span className="font-display text-3xl font-bold text-primary">{finalPrice}</span>
+                <span className="font-body text-sm text-muted-foreground">ر.س</span>
+                <span className="font-display text-lg text-muted-foreground line-through">{plan.price}</span>
+                <span className="text-xs bg-green-500/10 text-green-500 px-2 py-0.5 rounded-full font-bold">-{discountPercentage}%</span>
+              </>
+            ) : (
+              <>
+                <span className="font-display text-3xl font-bold text-primary">{plan.price}</span>
+                <span className="font-body text-sm text-muted-foreground">ر.س</span>
+              </>
+            )}
           </div>
           <div className="grid grid-cols-2 gap-2 text-xs font-body text-muted-foreground">
             <span>📱 {plan.devices} جهاز</span>
