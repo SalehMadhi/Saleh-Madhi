@@ -73,7 +73,7 @@ export default function AdminCustomers() {
     if (!deleteOrderTarget) return;
     setDeletingOrder(true);
     try {
-      await apiFetch('delete_order', 'POST', { order_id: deleteOrderTarget.id });
+      await apiFetch('delete_subscription', 'POST', { subscription_id: deleteOrderTarget.id });
       toast.success('تم حذف الاشتراك ✅');
       setDeleteOrderTarget(null);
       loadCustomers();
