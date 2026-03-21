@@ -21,6 +21,8 @@ export default function AdminCustomers() {
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; label: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [deleteOrderTarget, setDeleteOrderTarget] = useState<{ id: string; label: string } | null>(null);
+  const [deletingOrder, setDeletingOrder] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
   const [createForm, setCreateForm] = useState<{ name: string; phone: string; country_code: string }>({ name: '', phone: '', country_code: '+966' });
 
