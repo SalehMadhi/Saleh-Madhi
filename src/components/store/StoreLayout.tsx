@@ -203,12 +203,14 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
             active={activeSection === 'store'}
             onClick={() => handleNav('store')}
           />
+          <div className="mx-5 h-px bg-border/20" />
           <MenuItem
             icon="💎"
             label="الباقات"
             active={location.pathname === '/pricing'}
             onClick={() => { navigate('/pricing'); setSidebarOpen(false); }}
           />
+          <div className="mx-5 h-px bg-border/20" />
           <MenuItem
             icon="🎁"
             label="تجربة مجانية"
@@ -216,12 +218,14 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
             active={activeSection === 'trial'}
             onClick={() => handleNav('trial')}
           />
+          <div className="mx-5 h-px bg-border/20" />
           <MenuItem
             icon="🚀"
             label="اختبار سرعة الإنترنت"
             active={activeSection === 'speedtest'}
             onClick={() => handleNav('speedtest')}
           />
+          <div className="mx-5 h-px bg-border/20" />
           <MenuItem
             icon="⚽"
             label="مباريات اليوم"
@@ -230,16 +234,19 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
           />
 
           {/* Divider */}
-          <div className="mx-5 my-2 h-px bg-border/30" />
+          <div className="mx-5 my-1.5 h-px bg-border/30" />
 
           {/* Section: تصفح المحتوى */}
           <SectionHeader label="تصفح المحتوى" />
-          <MenuItem icon="📺" label="القنوات" active={activeSection === 'live'} onClick={() => handleNav('live')} />
-          <MenuItem icon="🎬" label="الأفلام" active={activeSection === 'vod'} onClick={() => handleNav('vod')} />
-          <MenuItem icon="🍿" label="المسلسلات" active={activeSection === 'series'} onClick={() => handleNav('series')} />
+          <MenuItem
+            icon="📺"
+            label="تصفح المحتوى قبل الاشتراك"
+            active={CONTENT_SECTIONS.includes(activeSection)}
+            onClick={() => { navigate('/channels'); setSidebarOpen(false); }}
+          />
 
           {/* Divider */}
-          <div className="mx-5 my-2 h-px bg-border/30" />
+          <div className="mx-5 my-1.5 h-px bg-border/30" />
 
           {/* Section: معلومات */}
           <SectionHeader label="معلومات" />
@@ -249,12 +256,14 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
             active={location.pathname === '/faq'}
             onClick={() => { navigate('/faq'); setSidebarOpen(false); }}
           />
+          <div className="mx-5 h-px bg-border/20" />
           <MenuItem
             icon="📄"
             label="سياسة الاستخدام"
             active={location.pathname === '/privacy'}
             onClick={() => { navigate('/privacy'); setSidebarOpen(false); }}
           />
+          <div className="mx-5 h-px bg-border/20" />
           <MenuItem
             icon="👤"
             label="حسابي"
@@ -263,7 +272,7 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
           />
 
           {/* Divider */}
-          <div className="mx-5 my-2 h-px bg-border/30" />
+          <div className="mx-5 my-1.5 h-px bg-border/30" />
 
           {/* Section: تواصل معنا */}
           <SectionHeader label="تواصل معنا" />
@@ -272,19 +281,20 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
             label="إنستغرام"
             onClick={() => window.open('https://instagram.com/FLIXPRO.KSA', '_blank')}
             customIcon={
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="text-pink-400">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="text-pink-400">
                 <rect x="2" y="2" width="20" height="20" rx="5" stroke="currentColor" strokeWidth="1.5"/>
                 <circle cx="12" cy="12" r="5" stroke="currentColor" strokeWidth="1.5"/>
                 <circle cx="17.5" cy="6.5" r="1.5" fill="currentColor"/>
               </svg>
             }
           />
+          <div className="mx-5 h-px bg-border/20" />
           <MenuItem
             icon=""
             label="واتساب"
             onClick={() => window.open('https://wa.me/966506936877', '_blank')}
             customIcon={
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" className="text-emerald-500">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" className="text-emerald-500">
                 <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
                 <path d="M12 0C5.373 0 0 5.373 0 12c0 2.12.553 4.113 1.519 5.845L.055 23.455a.5.5 0 0 0 .6.6l5.61-1.464A11.948 11.948 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22a9.94 9.94 0 0 1-5.376-1.568l-.386-.23-3.325.868.884-3.234-.252-.4A9.96 9.96 0 0 1 2 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/>
               </svg>
