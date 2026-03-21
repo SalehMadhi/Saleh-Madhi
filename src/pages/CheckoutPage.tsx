@@ -446,7 +446,7 @@ const CheckoutContent: React.FC = () => {
           <div className="space-y-3" style={{ animation: 'checkoutSlideUp 0.3s ease-out' }}>
             <div className="rounded-xl p-3.5 space-y-2.5" style={{ background: '#fff', border: '1px solid #e8e8e8' }}>
               <p className="font-body text-xs text-right" style={{ color: '#999' }}>
-                حوّل المبلغ <span className="font-bold" style={{ color: '#1a1a1a' }}>{finalPrice} ر.س</span> إلى الحساب التالي:
+                حوّل المبلغ <span className="font-bold" style={{ color: '#1a1a1a' }}>{finalPrice}</span> <img src={sarLogo} alt="ر.س" className="h-3.5 w-3.5 inline object-contain opacity-60" /> إلى الحساب التالي:
               </p>
               {[
                 { label: 'البنك', value: BANK_INFO.bankName, copyable: false },
