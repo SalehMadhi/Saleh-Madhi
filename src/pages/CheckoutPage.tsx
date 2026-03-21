@@ -242,39 +242,45 @@ const CheckoutContent: React.FC = () => {
 
   return (
     <div className="min-h-screen" dir="rtl" style={{ background: '#f5f5f5' }}>
-      {/* Header: Name + Logo */}
-      <div className="pt-6 pb-4" style={{ background: 'linear-gradient(to bottom, #e8e8e8, #f5f5f5)' }}>
-        <div className="max-w-lg mx-auto px-4 flex items-center justify-center gap-3">
-          <div className="text-center">
-            <h1 className="font-display text-xl font-bold" style={{ color: '#1a1a1a' }}>{customerName}</h1>
-            <p className="text-xs mt-0.5" style={{ color: '#888' }}>إنهاء الطلب</p>
+      {/* Header: Logo right + Name */}
+      <div className="pt-5 pb-3" style={{ background: 'linear-gradient(to bottom, #ececec, #f5f5f5)' }}>
+        <div className="max-w-lg mx-auto px-4 flex items-center gap-3 justify-end">
+          <div className="text-right">
+            <h1 className="font-display text-lg font-bold" style={{ color: '#1a1a1a' }}>{customerName}</h1>
+            <p className="text-[11px] mt-0.5" style={{ color: '#999' }}>
+              <span style={{ textDecoration: 'underline', cursor: 'pointer' }} onClick={() => navigate('/')}>سلة المشتريات</span>
+              {' / '}
+              <span>إنهاء الطلب</span>
+            </p>
           </div>
-          <img src={logoIcon} alt="فليكس برو" className="h-14 w-14 object-contain" />
+          <img src={logoIcon} alt="فليكس برو" className="h-12 w-12 object-contain rounded-lg" style={{ background: '#fff', padding: '4px' }} />
         </div>
       </div>
 
-      {/* Divider */}
-      <div className="h-1.5" style={{ background: '#e0e0e0' }} />
+      {/* Thin elegant divider */}
+      <div className="max-w-lg mx-auto px-6">
+        <div className="h-px" style={{ background: 'linear-gradient(90deg, transparent, #d0d0d0 20%, #d0d0d0 80%, transparent)' }} />
+      </div>
 
-      <div className="max-w-lg mx-auto px-4 py-5 space-y-5 pb-28">
+      <div className="max-w-lg mx-auto px-4 py-4 space-y-4 pb-24">
         {/* Order Total */}
-        <div className="space-y-3" style={{ animation: 'checkoutSlideUp 0.4s ease-out' }}>
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg font-bold" style={{ color: '#1a1a1a' }}>اجمالي الطلب</h2>
-            <div className="flex items-baseline gap-1.5">
+        <div className="space-y-2.5" style={{ animation: 'checkoutSlideUp 0.4s ease-out' }}>
+          <div className="flex items-start justify-between">
+            <h2 className="font-display text-base font-bold text-right" style={{ color: '#1a1a1a' }}>اجمالي الطلب</h2>
+            <div className="text-left">
               {discountApplied ? (
-                <div className="text-left">
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="font-display text-2xl font-bold" style={{ color: '#1a1a1a' }}>{finalPrice}</span>
-                    <span className="text-sm" style={{ color: '#888' }}>﷼</span>
-                  </div>
-                  <p className="text-xs font-bold" style={{ color: '#22c55e' }}>رائع لقد وفرت {savedAmount} ﷼</p>
-                </div>
-              ) : (
                 <>
-                  <span className="font-display text-2xl font-bold" style={{ color: '#1a1a1a' }}>{plan.price}</span>
-                  <span className="text-sm" style={{ color: '#888' }}>﷼</span>
+                  <div className="flex items-baseline gap-1">
+                    <span className="font-display text-xl font-bold" style={{ color: '#1a1a1a' }}>{finalPrice}</span>
+                    <span className="text-xs" style={{ color: '#999' }}>﷼</span>
+                  </div>
+                  <p className="text-[11px] font-bold" style={{ color: '#22c55e' }}>رائع لقد وفرت {savedAmount} ﷼</p>
                 </>
+              ) : (
+                <div className="flex items-baseline gap-1">
+                  <span className="font-display text-xl font-bold" style={{ color: '#1a1a1a' }}>{plan.price}</span>
+                  <span className="text-xs" style={{ color: '#999' }}>﷼</span>
+                </div>
               )}
             </div>
           </div>
@@ -283,10 +289,10 @@ const CheckoutContent: React.FC = () => {
           {!discountApplied && !showDiscountInput && (
             <button
               onClick={() => setShowDiscountInput(true)}
-              className="text-sm font-bold hover:underline"
+              className="text-xs font-bold hover:underline text-right block"
               style={{ color: '#e5394b' }}
             >
-              لديك كود خصم ؟
+              لديك كوبون تخفيض ؟
             </button>
           )}
 
@@ -297,54 +303,58 @@ const CheckoutContent: React.FC = () => {
                 onChange={e => setDiscountCode(e.target.value.toUpperCase())}
                 placeholder="ادخل رمز الكوبون"
                 dir="ltr"
-                className="font-mono flex-1 h-10 rounded-xl"
+                className="font-mono flex-1 h-9 rounded-lg text-sm"
                 style={{ background: '#fff', border: '1px solid #ddd', color: '#1a1a1a' }}
               />
               <button
                 onClick={handleApplyDiscount}
                 disabled={checkingDiscount}
-                className="px-4 h-10 rounded-xl bg-primary text-primary-foreground text-sm font-bold shrink-0 hover:bg-primary/90 transition-colors disabled:opacity-50"
+                className="px-3.5 h-9 rounded-lg bg-primary text-primary-foreground text-xs font-bold shrink-0 hover:bg-primary/90 transition-colors disabled:opacity-50"
               >
-                {checkingDiscount ? <Loader2 className="h-4 w-4 animate-spin" /> : 'تطبيق'}
+                {checkingDiscount ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'تطبيق'}
               </button>
             </div>
           )}
 
           {discountApplied && (
-            <div className="flex items-center justify-between p-2.5 rounded-xl" style={{ background: '#e8f9ee', border: '1px solid #b6e8c9', animation: 'checkoutBounceIn 0.4s ease-out' }}>
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-sm font-bold" style={{ color: '#e5394b' }}>{discountCode.toUpperCase()}</span>
-                <span className="text-xs px-2 py-0.5 rounded-full font-bold" style={{ background: '#d1fae5', color: '#16a34a' }}>خصم {discountPercentage}%</span>
+            <div className="flex items-center justify-between p-2 rounded-lg" style={{ background: '#e8f9ee', border: '1px solid #b6e8c9', animation: 'checkoutBounceIn 0.4s ease-out' }}>
+              <div className="flex items-center gap-1.5">
+                <span className="font-mono text-xs font-bold" style={{ color: '#e5394b' }}>{discountCode.toUpperCase()}</span>
+                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold" style={{ background: '#d1fae5', color: '#16a34a' }}>خصم {discountPercentage}%</span>
               </div>
-              <button onClick={handleRemoveDiscount} className="text-xs hover:underline" style={{ color: '#ef4444' }}>إزالة</button>
+              <button onClick={handleRemoveDiscount} className="text-[10px] hover:underline" style={{ color: '#ef4444' }}>إزالة</button>
             </div>
           )}
         </div>
 
-        {/* Order Details Button */}
+        {/* Order Details Button - smaller, pill style */}
         <div className="flex justify-center" style={{ animation: 'checkoutSlideUp 0.5s ease-out' }}>
           <button
             onClick={() => setShowDetailsModal(true)}
-            className="px-6 py-2 rounded-full text-sm font-display font-medium transition-all hover:shadow-md active:scale-95"
-            style={{ border: '1px solid #ccc', color: '#1a1a1a', background: '#fff' }}
+            className="px-5 py-1.5 rounded-full text-xs font-display font-medium transition-all hover:shadow-sm active:scale-95"
+            style={{ border: '1px solid #d5d5d5', color: '#555', background: '#fff' }}
           >
             تفاصيل الطلب
           </button>
         </div>
 
-        {/* Divider */}
-        <div className="h-1.5 -mx-4" style={{ background: '#e0e0e0' }} />
+        {/* Thin divider full width */}
+        <div className="-mx-4">
+          <div className="h-px mx-6" style={{ background: 'linear-gradient(90deg, transparent, #d0d0d0 20%, #d0d0d0 80%, transparent)' }} />
+        </div>
 
         {/* Payment Methods */}
-        <div className="space-y-3" style={{ animation: 'checkoutSlideUp 0.6s ease-out' }}>
-          <div className="flex items-center gap-2 justify-end">
-            <h2 className="font-display text-lg font-bold" style={{ color: '#1a1a1a' }}>طريقة الدفع</h2>
-            <CreditCard className="h-5 w-5" style={{ color: '#888' }} />
+        <div className="space-y-2.5" style={{ animation: 'checkoutSlideUp 0.6s ease-out' }}>
+          <div className="text-right">
+            <div className="flex items-center gap-1.5 justify-end">
+              <span className="font-display text-sm font-bold" style={{ color: '#333' }}>طريقة الدفع</span>
+              <CreditCard className="h-4 w-4" style={{ color: '#999' }} />
+            </div>
+            <p className="text-xs mt-0.5" style={{ color: '#999' }}>{selectedMethodLabel}</p>
           </div>
-          <p className="text-sm text-right" style={{ color: '#888' }}>{selectedMethodLabel}</p>
 
-          {/* 2-column grid */}
-          <div className="grid grid-cols-2 gap-2.5">
+          {/* 2-column grid - compact */}
+          <div className="grid grid-cols-2 gap-2">
             {paymentMethods.map((pm, idx) => {
               const img = PM_IMG[pm.id];
               const isActive = pm.is_enabled && (pm.id === 'bank_transfer' || pm.id === 'tamara' || pm.id === 'paypal');
@@ -358,13 +368,13 @@ const CheckoutContent: React.FC = () => {
                   onClick={() => isActive && setSelectedMethod(pm.id as PaymentMethod)}
                   style={{
                     background: '#fff',
-                    border: isSelected ? '2px solid #f97316' : '2px solid #e5e5e5',
-                    boxShadow: isSelected ? '0 0 0 3px rgba(249,115,22,0.15), 0 4px 12px rgba(0,0,0,0.08)' : '0 1px 3px rgba(0,0,0,0.04)',
+                    border: isSelected ? '2px solid #f97316' : '1.5px solid #e8e8e8',
+                    boxShadow: isSelected ? '0 0 0 2px rgba(249,115,22,0.12)' : 'none',
                     transform: isSelected ? 'scale(1.02)' : 'scale(1)',
                     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                    animation: `checkoutCardIn 0.4s ease-out ${idx * 0.08}s both`,
+                    animation: `checkoutCardIn 0.4s ease-out ${idx * 0.06}s both`,
                   }}
-                  className={`flex items-center justify-center gap-2 px-3 py-4 rounded-xl relative ${
+                  className={`flex items-center justify-center gap-1.5 px-2.5 py-3 rounded-xl relative ${
                     isTabby ? 'col-span-2' : ''
                   } ${
                     isDisabled ? 'opacity-40 cursor-not-allowed' : isActive ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'
@@ -372,65 +382,65 @@ const CheckoutContent: React.FC = () => {
                 >
                   <div className="flex items-center justify-center flex-1">
                     {img ? (
-                      <img src={img} alt={pm.label} className="h-7 object-contain" />
+                      <img src={img} alt={pm.label} className="h-6 object-contain" />
                     ) : (
-                      <span className="text-sm font-display font-bold" style={{ color: '#1a1a1a' }}>{pm.label}</span>
+                      <span className="text-xs font-display font-bold" style={{ color: '#1a1a1a' }}>{pm.label}</span>
                     )}
                   </div>
                   {isActive && (
                     <div
-                      className="absolute top-2.5 left-2.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0"
+                      className="w-4 h-4 rounded-full flex items-center justify-center shrink-0"
                       style={{
-                        border: isSelected ? '2px solid #f97316' : '2px solid #ccc',
+                        border: isSelected ? '2px solid #f97316' : '1.5px solid #ccc',
                         transition: 'all 0.3s ease',
                       }}
                     >
                       {isSelected && (
                         <span
-                          className="w-2.5 h-2.5 rounded-full"
+                          className="w-2 h-2 rounded-full"
                           style={{ background: '#f97316', animation: 'checkoutDotPop 0.3s ease-out' }}
                         />
                       )}
                     </div>
                   )}
                   {!isActive && !isDisabled && (
-                    <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full text-[8px] font-bold" style={{ background: '#eee', color: '#888' }}>قريباً</span>
+                    <span className="absolute top-1 right-1 px-1 py-0.5 rounded-full text-[7px] font-bold" style={{ background: '#eee', color: '#888' }}>قريباً</span>
                   )}
                 </div>
               );
             })}
           </div>
 
-          {/* Tamara Info */}
+          {/* Tamara Info - RTL aligned */}
           {selectedMethod === 'tamara' && (
-            <div className="rounded-xl p-4 space-y-3" style={{ background: '#fff', border: '1px solid #e5e5e5', animation: 'checkoutSlideUp 0.3s ease-out' }}>
-              <div className="flex items-center gap-2 text-right">
-                <Check className="h-4 w-4 shrink-0" style={{ color: '#22c55e' }} />
-                <span className="text-sm" style={{ color: '#1a1a1a' }}>قسم فاتورتك حتي 4 دفعات بدون فوائد!</span>
+            <div className="rounded-xl p-3.5 space-y-2.5 text-right" style={{ background: '#fff', border: '1px solid #e8e8e8', animation: 'checkoutSlideUp 0.3s ease-out' }}>
+              <div className="flex items-center gap-2 justify-end">
+                <span className="text-xs" style={{ color: '#333' }}>قسم فاتورتك حتي 4 دفعات بدون فوائد!</span>
+                <Check className="h-3.5 w-3.5 shrink-0" style={{ color: '#22c55e' }} />
               </div>
-              <div className="flex items-center gap-2 text-right">
-                <Check className="h-4 w-4 shrink-0" style={{ color: '#22c55e' }} />
-                <span className="text-sm" style={{ color: '#1a1a1a' }}>ادفع قيمة طلبك كاملة</span>
+              <div className="flex items-center gap-2 justify-end">
+                <span className="text-xs" style={{ color: '#333' }}>ادفع قيمة طلبك كاملة</span>
+                <Check className="h-3.5 w-3.5 shrink-0" style={{ color: '#22c55e' }} />
               </div>
-              <div className="pt-3 space-y-2.5" style={{ borderTop: '1px solid #eee' }}>
-                <div className="flex items-center gap-2.5 justify-end">
-                  <span className="text-xs" style={{ color: '#888' }}>خدمات مطابقة للشريعة الاسلامية</span>
-                  <span className="text-sm font-bold px-2 py-0.5 rounded-md" style={{ color: '#16a34a', background: '#d1fae5' }}>حلال</span>
+              <div className="pt-2.5 space-y-2" style={{ borderTop: '1px solid #f0f0f0' }}>
+                <div className="flex items-center gap-2 justify-end">
+                  <span className="text-[11px]" style={{ color: '#999' }}>خدمات مطابقة للشريعة الاسلامية</span>
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded" style={{ color: '#16a34a', background: '#d1fae5' }}>حلال</span>
                 </div>
-                <div className="flex items-center gap-2.5 justify-end">
-                  <span className="text-xs" style={{ color: '#888' }}>سجلك الائتماني قد يؤثر على خطط الدفع</span>
-                  <FileText className="h-4 w-4 shrink-0" style={{ color: '#888' }} />
+                <div className="flex items-center gap-2 justify-end">
+                  <span className="text-[11px]" style={{ color: '#999' }}>سجلك الائتماني قد يؤثر على خطط الدفع</span>
+                  <FileText className="h-3.5 w-3.5 shrink-0" style={{ color: '#999' }} />
                 </div>
-                <div className="flex items-center gap-2.5 justify-end">
-                  <span className="text-xs" style={{ color: '#888' }}>خدمات تمارا متاحة للعملاء الاكبر من 18 سنة</span>
-                  <User className="h-4 w-4 shrink-0" style={{ color: '#888' }} />
+                <div className="flex items-center gap-2 justify-end">
+                  <span className="text-[11px]" style={{ color: '#999' }}>خدمات تمارا متاحة للعملاء الاكبر من 18 سنة</span>
+                  <User className="h-3.5 w-3.5 shrink-0" style={{ color: '#999' }} />
                 </div>
               </div>
             </div>
           )}
 
           {selectedMethod === 'paypal' && (
-            <p className="text-xs text-center" style={{ color: '#888' }}>
+            <p className="text-[11px] text-right" style={{ color: '#999' }}>
               سيتم تحويل مبلغ الدفع في PayPal إلى {PAYPAL_CURRENCY} تلقائياً حسب سعر الصرف الثابت.
             </p>
           )}
@@ -438,9 +448,9 @@ const CheckoutContent: React.FC = () => {
 
         {/* Bank Transfer Section */}
         {selectedMethod === 'bank_transfer' && (
-          <div className="space-y-4" style={{ animation: 'checkoutSlideUp 0.3s ease-out' }}>
-            <div className="rounded-xl p-4 space-y-3" style={{ background: '#fff', border: '1px solid #e5e5e5' }}>
-              <p className="font-body text-sm text-center" style={{ color: '#888' }}>
+          <div className="space-y-3" style={{ animation: 'checkoutSlideUp 0.3s ease-out' }}>
+            <div className="rounded-xl p-3.5 space-y-2.5" style={{ background: '#fff', border: '1px solid #e8e8e8' }}>
+              <p className="font-body text-xs text-right" style={{ color: '#999' }}>
                 حوّل المبلغ <span className="font-bold" style={{ color: '#1a1a1a' }}>{finalPrice} ر.س</span> إلى الحساب التالي:
               </p>
               {[
@@ -449,13 +459,13 @@ const CheckoutContent: React.FC = () => {
                 { label: 'IBAN', value: BANK_INFO.iban, copyable: true },
                 { label: 'رقم الحساب', value: BANK_INFO.accountNumber, copyable: true },
               ].map((item) => (
-                <div key={item.label} className="flex items-center justify-between p-2.5 rounded-lg" style={{ background: '#f5f5f5' }}>
-                  <div>
-                    <p className="text-[11px]" style={{ color: '#888' }}>{item.label}</p>
-                    <p className="font-mono text-sm" style={{ color: '#1a1a1a' }} dir="ltr">{item.value}</p>
+                <div key={item.label} className="flex items-center justify-between p-2 rounded-lg" style={{ background: '#f5f5f5' }}>
+                  <div className="text-right">
+                    <p className="text-[10px]" style={{ color: '#999' }}>{item.label}</p>
+                    <p className="font-mono text-xs" style={{ color: '#1a1a1a' }} dir="ltr">{item.value}</p>
                   </div>
                   {item.copyable && (
-                    <button onClick={() => copyToClipboard(item.value, item.label)} className="px-2.5 py-1 rounded-lg text-xs transition-colors shrink-0 active:scale-95" style={{ background: '#e5e5e5', color: '#1a1a1a' }}>
+                    <button onClick={() => copyToClipboard(item.value, item.label)} className="px-2 py-0.5 rounded-md text-[10px] transition-colors shrink-0 active:scale-95" style={{ background: '#e5e5e5', color: '#555' }}>
                       نسخ
                     </button>
                   )}
@@ -463,30 +473,30 @@ const CheckoutContent: React.FC = () => {
               ))}
             </div>
 
-            <div className="rounded-xl p-4 space-y-3" style={{ background: '#fff', border: '1px solid #e5e5e5' }}>
-              <h3 className="font-display text-sm font-bold" style={{ color: '#1a1a1a' }}>إيصال التحويل</h3>
+            <div className="rounded-xl p-3.5 space-y-2.5" style={{ background: '#fff', border: '1px solid #e8e8e8' }}>
+              <h3 className="font-display text-xs font-bold text-right" style={{ color: '#1a1a1a' }}>إيصال التحويل</h3>
               <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/jpg,application/pdf" onChange={handleFileChange} className="hidden" />
               {receiptFile ? (
                 <div className="relative">
                   {receiptPreview ? (
-                    <img src={receiptPreview} alt="إيصال" className="w-full max-h-[200px] object-contain rounded-xl" style={{ border: '1px solid #e5e5e5' }} />
+                    <img src={receiptPreview} alt="إيصال" className="w-full max-h-[180px] object-contain rounded-lg" style={{ border: '1px solid #e8e8e8' }} />
                   ) : (
-                    <div className="w-full py-6 rounded-xl flex flex-col items-center gap-2" style={{ border: '1px solid #e5e5e5', background: '#f9f9f9' }}>
-                      <span className="text-2xl">📄</span>
-                      <span className="text-sm" style={{ color: '#1a1a1a' }}>{receiptFile.name}</span>
+                    <div className="w-full py-5 rounded-lg flex flex-col items-center gap-1.5" style={{ border: '1px solid #e8e8e8', background: '#f9f9f9' }}>
+                      <span className="text-xl">📄</span>
+                      <span className="text-xs" style={{ color: '#1a1a1a' }}>{receiptFile.name}</span>
                     </div>
                   )}
-                  <button onClick={() => { setReceiptFile(null); setReceiptPreview(null); }} className="absolute top-2 left-2 w-7 h-7 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center text-sm">✕</button>
+                  <button onClick={() => { setReceiptFile(null); setReceiptPreview(null); }} className="absolute top-1.5 left-1.5 w-6 h-6 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center text-xs">✕</button>
                 </div>
               ) : (
-                <button onClick={() => fileInputRef.current?.click()} className="w-full py-8 rounded-xl border-2 border-dashed transition-colors flex flex-col items-center gap-2 active:scale-[0.98]" style={{ borderColor: '#ccc' }}>
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" style={{ color: '#888' }}>
+                <button onClick={() => fileInputRef.current?.click()} className="w-full py-6 rounded-lg border-2 border-dashed transition-colors flex flex-col items-center gap-1.5 active:scale-[0.98]" style={{ borderColor: '#d0d0d0' }}>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" style={{ color: '#999' }}>
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" strokeLinecap="round" strokeLinejoin="round" />
                     <polyline points="17,8 12,3 7,8" strokeLinecap="round" strokeLinejoin="round" />
                     <line x1="12" y1="3" x2="12" y2="15" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
-                  <span className="text-sm" style={{ color: '#888' }}>اضغط لرفع صورة الإيصال</span>
-                  <span className="text-xs" style={{ color: '#aaa' }}>JPG, PNG, PDF — حتى 10MB</span>
+                  <span className="text-xs" style={{ color: '#999' }}>اضغط لرفع صورة الإيصال</span>
+                  <span className="text-[10px]" style={{ color: '#bbb' }}>JPG, PNG, PDF — حتى 10MB</span>
                 </button>
               )}
             </div>
@@ -495,19 +505,19 @@ const CheckoutContent: React.FC = () => {
       </div>
 
       {/* Fixed Bottom CTA */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 backdrop-blur-sm p-4" style={{ background: 'rgba(245,245,245,0.95)', borderTop: '1px solid #e0e0e0' }}>
+      <div className="fixed bottom-0 left-0 right-0 z-50 p-3" style={{ background: 'rgba(245,245,245,0.97)', borderTop: '1px solid #e0e0e0' }}>
         <div className="max-w-lg mx-auto">
           {selectedMethod === 'bank_transfer' ? (
-            <button onClick={handleBankSubmit} disabled={submitting} className="w-full py-3.5 rounded-xl bg-primary text-primary-foreground font-display font-bold text-base hover:bg-primary/90 transition-all disabled:opacity-50 flex items-center justify-center gap-2 active:scale-[0.98]">
-              {submitting ? <><Loader2 className="h-5 w-5 animate-spin" /> جاري إرسال الطلب...</> : 'اكمال الدفع'}
+            <button onClick={handleBankSubmit} disabled={submitting} className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-display font-bold text-sm hover:bg-primary/90 transition-all disabled:opacity-50 flex items-center justify-center gap-2 active:scale-[0.98]">
+              {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> جاري إرسال الطلب...</> : 'اكمال الدفع'}
             </button>
           ) : selectedMethod === 'paypal' ? (
-            <button onClick={handlePayPalCheckout} disabled={submitting} className="w-full py-3.5 rounded-xl font-display font-bold text-base transition-all disabled:opacity-50 flex items-center justify-center gap-2 active:scale-[0.98]" style={{ background: '#0070ba', color: '#fff' }}>
-              {submitting ? <><Loader2 className="h-5 w-5 animate-spin" /> جارٍ التحويل لـ PayPal...</> : <><img src={paymentPaypal} alt="PayPal" className="h-5 object-contain brightness-0 invert" /> إتمام الدفع عبر PayPal</>}
+            <button onClick={handlePayPalCheckout} disabled={submitting} className="w-full py-3 rounded-xl font-display font-bold text-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2 active:scale-[0.98]" style={{ background: '#0070ba', color: '#fff' }}>
+              {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> جارٍ التحويل لـ PayPal...</> : <><img src={paymentPaypal} alt="PayPal" className="h-4 object-contain brightness-0 invert" /> إتمام الدفع عبر PayPal</>}
             </button>
           ) : (
-            <button onClick={handleTamaraCheckout} disabled={submitting} className="w-full py-3.5 rounded-xl font-display font-bold text-base transition-all disabled:opacity-50 flex items-center justify-center gap-2 active:scale-[0.98]" style={{ background: '#d81e5b', color: '#fff' }}>
-              {submitting ? <><Loader2 className="h-5 w-5 animate-spin" /> جارٍ التحويل لتمارا...</> : 'اكمال الدفع'}
+            <button onClick={handleTamaraCheckout} disabled={submitting} className="w-full py-3 rounded-xl font-display font-bold text-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2 active:scale-[0.98]" style={{ background: '#d81e5b', color: '#fff' }}>
+              {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> جارٍ التحويل لتمارا...</> : 'اكمال الدفع'}
             </button>
           )}
         </div>
