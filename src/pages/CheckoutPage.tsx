@@ -108,6 +108,32 @@ const CheckoutContent: React.FC = () => {
     fetchPM();
   }, []);
 
+  const finalPrice = discountApplied && plan ? Math.round(Number(plan.price) * (1 - discountPercentage / 100)) : plan?.price;
+
+  const handleApplyDiscount = async () => {
+    const code = discountCode.trim().toUpperCase();
+    if (!code) { toast.error('أدخل كود الخصم'); return; }
+    setCheckingDiscount(true);
+    const { data, error } = await supabase.from('discount_codes').select('*').eq('code', code).eq('is_active', true).maybeSingle();
+    if (error || !data) {
+      toast.error('كود الخصم غير صحيح أو منتهي');
+      setDiscountApplied(false);
+      setDiscountPercentage(0);
+    } else {
+      const d = data as unknown as { percentage: number };
+      setDiscountPercentage(d.percentage);
+      setDiscountApplied(true);
+      toast.success(`تم تطبيق خصم ${d.percentage}% ✅`);
+    }
+    setCheckingDiscount(false);
+  };
+
+  const handleRemoveDiscount = () => {
+    setDiscountCode('');
+    setDiscountPercentage(0);
+    setDiscountApplied(false);
+  };
+
   const copyToClipboard = (text: string, label: string) => {
     navigator.clipboard.writeText(text);
     toast.success(`تم نسخ ${label}`);
