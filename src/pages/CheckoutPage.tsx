@@ -410,7 +410,7 @@ const CheckoutContent: React.FC = () => {
                 <AccordionContent className="px-5 pb-5">
                   <div className="space-y-3">
                     <p className="font-body text-sm text-muted-foreground text-center mb-3">
-                      حوّل المبلغ <span className="text-foreground font-bold">{plan.price} ر.س</span> إلى الحساب التالي:
+                      حوّل المبلغ <span className="text-foreground font-bold">{finalPrice} ر.س</span> إلى الحساب التالي:
                     </p>
                     {[
                       { label: 'البنك', value: BANK_INFO.bankName, copyable: false },
