@@ -5,6 +5,8 @@ import { toast } from 'sonner';
 import { useCustomer } from '@/contexts/CustomerContext';
 import CustomerAuthGate from '@/components/CustomerAuthGate';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Loader2 } from 'lucide-react';
 import {
   Accordion,
   AccordionContent,
@@ -68,6 +70,12 @@ const CheckoutContent: React.FC = () => {
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodSetting[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Discount code state
+  const [discountCode, setDiscountCode] = useState('');
+  const [discountPercentage, setDiscountPercentage] = useState(0);
+  const [discountApplied, setDiscountApplied] = useState(false);
+  const [checkingDiscount, setCheckingDiscount] = useState(false);
+
   const customerName = customer?.name || '';
   const customerPhone = customer?.phone || '';
 
@@ -101,6 +109,32 @@ const CheckoutContent: React.FC = () => {
     };
     fetchPM();
   }, []);
+
+  const finalPrice = discountApplied && plan ? Math.round(Number(plan.price) * (1 - discountPercentage / 100)) : plan?.price;
+
+  const handleApplyDiscount = async () => {
+    const code = discountCode.trim().toUpperCase();
+    if (!code) { toast.error('أدخل كود الخصم'); return; }
+    setCheckingDiscount(true);
+    const { data, error } = await supabase.from('discount_codes').select('*').eq('code', code).eq('is_active', true).maybeSingle();
+    if (error || !data) {
+      toast.error('كود الخصم غير صحيح أو منتهي');
+      setDiscountApplied(false);
+      setDiscountPercentage(0);
+    } else {
+      const d = data as unknown as { percentage: number };
+      setDiscountPercentage(d.percentage);
+      setDiscountApplied(true);
+      toast.success(`تم تطبيق خصم ${d.percentage}% ✅`);
+    }
+    setCheckingDiscount(false);
+  };
+
+  const handleRemoveDiscount = () => {
+    setDiscountCode('');
+    setDiscountPercentage(0);
+    setDiscountApplied(false);
+  };
 
   const copyToClipboard = (text: string, label: string) => {
     navigator.clipboard.writeText(text);
@@ -251,9 +285,20 @@ const CheckoutContent: React.FC = () => {
               <span className="px-2.5 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-display font-bold">{plan.badge}</span>
             )}
           </div>
-          <div className="flex items-baseline gap-1">
-            <span className="font-display text-3xl font-bold text-primary">{plan.price}</span>
-            <span className="font-body text-sm text-muted-foreground">ر.س</span>
+          <div className="flex items-baseline gap-2">
+            {discountApplied ? (
+              <>
+                <span className="font-display text-3xl font-bold text-primary">{finalPrice}</span>
+                <span className="font-body text-sm text-muted-foreground">ر.س</span>
+                <span className="font-display text-lg text-muted-foreground line-through">{plan.price}</span>
+                <span className="text-xs bg-green-500/10 text-green-500 px-2 py-0.5 rounded-full font-bold">-{discountPercentage}%</span>
+              </>
+            ) : (
+              <>
+                <span className="font-display text-3xl font-bold text-primary">{plan.price}</span>
+                <span className="font-body text-sm text-muted-foreground">ر.س</span>
+              </>
+            )}
           </div>
           <div className="grid grid-cols-2 gap-2 text-xs font-body text-muted-foreground">
             <span>📱 {plan.devices} جهاز</span>
@@ -328,6 +373,33 @@ const CheckoutContent: React.FC = () => {
           )}
         </div>
 
+        {/* Discount Code */}
+        <div className="rounded-2xl bg-card border border-border/50 p-4 space-y-3">
+          <h3 className="font-display text-sm font-bold text-foreground flex items-center gap-2">🏷️ كود الخصم</h3>
+          {discountApplied ? (
+            <div className="flex items-center justify-between p-3 rounded-xl bg-green-500/5 border border-green-500/20">
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-sm font-bold text-primary">{discountCode.toUpperCase()}</span>
+                <span className="text-xs bg-green-500/10 text-green-500 px-2 py-0.5 rounded-full font-bold">خصم {discountPercentage}%</span>
+              </div>
+              <button onClick={handleRemoveDiscount} className="text-xs text-destructive hover:underline">إزالة</button>
+            </div>
+          ) : (
+            <div className="flex gap-2">
+              <Input
+                value={discountCode}
+                onChange={e => setDiscountCode(e.target.value.toUpperCase())}
+                placeholder="أدخل كود الخصم"
+                dir="ltr"
+                className="font-mono flex-1"
+              />
+              <Button onClick={handleApplyDiscount} disabled={checkingDiscount} variant="outline" size="sm" className="h-9 shrink-0">
+                {checkingDiscount ? <Loader2 className="h-4 w-4 animate-spin" /> : 'تطبيق'}
+              </Button>
+            </div>
+          )}
+        </div>
+
         {selectedMethod === 'bank_transfer' && (
           <>
             <Accordion type="single" defaultValue="bank" collapsible>
@@ -338,7 +410,7 @@ const CheckoutContent: React.FC = () => {
                 <AccordionContent className="px-5 pb-5">
                   <div className="space-y-3">
                     <p className="font-body text-sm text-muted-foreground text-center mb-3">
-                      حوّل المبلغ <span className="text-foreground font-bold">{plan.price} ر.س</span> إلى الحساب التالي:
+                      حوّل المبلغ <span className="text-foreground font-bold">{finalPrice} ر.س</span> إلى الحساب التالي:
                     </p>
                     {[
                       { label: 'البنك', value: BANK_INFO.bankName, copyable: false },
