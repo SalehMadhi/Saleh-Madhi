@@ -23,12 +23,13 @@ const AdminMatches = lazy(() => import('@/components/admin/AdminMatches'));
 const AdminSocialMedia = lazy(() => import('@/components/admin/AdminSocialMedia'));
 const AdminImport = lazy(() => import('@/components/admin/AdminImport'));
 
-type Tab = 'overview' | 'orders' | 'customers' | 'reports' | 'chatbot' | 'alerts' | 'settings' | 'matches' | 'social';
+type Tab = 'overview' | 'orders' | 'customers' | 'reports' | 'chatbot' | 'alerts' | 'settings' | 'matches' | 'social' | 'import';
 
 const tabs: { id: Tab; label: string; shortLabel: string; icon: any }[] = [
   { id: 'orders', label: 'طلبات العملاء', shortLabel: 'الطلبات', icon: ShoppingCart },
   { id: 'overview', label: 'نظرة عامة', shortLabel: 'الرئيسية', icon: BarChart3 },
   { id: 'customers', label: 'العملاء', shortLabel: 'العملاء', icon: Users },
+  { id: 'import', label: 'استيراد العملاء', shortLabel: 'استيراد', icon: Upload },
   { id: 'matches', label: 'المباريات', shortLabel: 'المباريات', icon: Trophy },
   { id: 'social', label: 'السوشل ميديا', shortLabel: 'سوشل', icon: Megaphone },
   { id: 'reports', label: 'التقارير', shortLabel: 'التقارير', icon: PieChart },
