@@ -300,7 +300,7 @@ const StorePage: React.FC = () => {
             <div className="flex flex-col items-center gap-3 mt-6 animate-fade-in" style={{ animationDelay: '0.5s', animationFillMode: 'both' }}>
               {/* Primary CTA — standalone */}
               <button
-                onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })}
+                onClick={() => navigate('/pricing')}
                 className="btn-cta-primary font-display text-lg py-2"
                 style={{ maxWidth: '300px', width: '100%', height: '40px', padding: '0 24px' }}
               >
