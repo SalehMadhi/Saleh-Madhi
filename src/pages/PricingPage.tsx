@@ -186,7 +186,7 @@ function PlanCard({
         <span className="font-display text-3xl font-black" style={{ color: plan.accentColor }}>
           {plan.price}
         </span>
-        <span className="font-body text-sm text-muted-foreground">ر.س</span>
+        <img src={sarLogo} alt="ر.س" className="h-4 w-4 object-contain opacity-60 inline" />
       </div>
       <p className="font-body text-xs text-muted-foreground mb-4">لـ {plan.period}</p>
 
