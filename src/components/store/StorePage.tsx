@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { product, faqs, reviews } from './ProductData';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import sarLogo from '@/assets/sar-logo.png';
 
 import ContentShowcase from './ContentShowcase';
 import {
@@ -300,7 +301,7 @@ const StorePage: React.FC = () => {
             <div className="flex flex-col items-center gap-3 mt-6 animate-fade-in" style={{ animationDelay: '0.5s', animationFillMode: 'both' }}>
               {/* Primary CTA — standalone */}
               <button
-                onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })}
+                onClick={() => navigate('/pricing')}
                 className="btn-cta-primary font-display text-lg py-2"
                 style={{ maxWidth: '300px', width: '100%', height: '40px', padding: '0 24px' }}
               >
@@ -574,7 +575,7 @@ const StorePage: React.FC = () => {
           <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground mb-3">جاهز للبدء؟</h2>
           <p className="font-body text-muted-foreground mb-6">اشترك الآن واستمتع بآلاف القنوات والأفلام والمسلسلات</p>
           <button
-            onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })}
+            onClick={() => navigate('/pricing')}
             className="px-10 py-4 rounded-xl bg-primary text-primary-foreground font-display font-bold text-lg hover:bg-primary/90 transition-all shadow-xl shadow-primary/20"
           >
             اشترك الآن
@@ -621,7 +622,7 @@ const StorePage: React.FC = () => {
       {/* ═══ Sticky Bottom CTA (scroll-triggered) with smooth slide animation ═══ */}
       {showStickyBtn && !showSummary && (
         <button
-          onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })}
+          onClick={() => navigate('/pricing')}
           className="fixed bottom-0 left-0 right-0 z-40 h-14 font-display font-bold text-lg text-primary-foreground flex items-center justify-center"
           style={{
             background: 'linear-gradient(90deg, hsl(var(--gold)), hsl(var(--primary)))',
@@ -658,10 +659,10 @@ const StorePage: React.FC = () => {
               </div>
               <div className="flex items-center justify-between">
                 <span className="font-body text-sm text-muted-foreground">إجمالي الاشتراك</span>
-                <span className="font-display text-2xl font-bold text-foreground">{selectedPlan.price} <span className="text-sm font-normal text-muted-foreground">ر.س</span></span>
+                <span className="font-display text-2xl font-bold text-foreground">{selectedPlan.price} <img src={sarLogo} alt="ر.س" className="h-4 w-4 inline object-contain opacity-60" /></span>
               </div>
               <button
-                onClick={() => navigate(`/checkout?plan_id=${selectedPlan.id}`)}
+                onClick={() => navigate(`/pricing`)}
                 className="w-full py-3 rounded-lg font-display font-bold text-base text-primary-foreground transition-all hover:brightness-110"
                 style={{ background: 'linear-gradient(90deg, hsl(var(--gold)), hsl(var(--primary)))' }}
               >
@@ -701,7 +702,7 @@ const PricingCard: React.FC<{
       <h3 className="font-display text-sm font-bold text-foreground mb-4 mt-1">{variant.name}</h3>
       <div className="mb-4">
         <span className="font-display text-3xl font-bold text-foreground">{variant.price}</span>
-        <span className="font-body text-sm text-muted-foreground mr-1">ر.س</span>
+        <img src={sarLogo} alt="ر.س" className="h-4 w-4 inline object-contain opacity-60 mr-1" />
       </div>
       <div className="space-y-2 text-xs font-body text-muted-foreground">
         <p>المدة: {variant.duration_months} {variant.duration_months === 1 ? 'شهر' : variant.duration_months < 11 ? 'أشهر' : 'شهر'}</p>

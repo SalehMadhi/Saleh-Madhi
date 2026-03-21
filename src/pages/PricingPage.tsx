@@ -3,6 +3,7 @@
  * صفحة الباقات — فليكس برو
  */
 import { useState, useEffect, useCallback } from 'react';
+import sarLogo from '@/assets/sar-logo.png';
 import { useNavigate } from 'react-router-dom';
 import StoreLayout from '@/components/store/StoreLayout';
 import { supabase } from '@/integrations/supabase/client';
@@ -185,7 +186,7 @@ function PlanCard({
         <span className="font-display text-3xl font-black" style={{ color: plan.accentColor }}>
           {plan.price}
         </span>
-        <span className="font-body text-sm text-muted-foreground">ر.س</span>
+        <img src={sarLogo} alt="ر.س" className="h-4 w-4 object-contain opacity-60 inline" />
       </div>
       <p className="font-body text-xs text-muted-foreground mb-4">لـ {plan.period}</p>
 
@@ -236,7 +237,7 @@ function StickyCheckoutBar({
     >
       <div className="max-w-lg mx-auto px-4 py-3 flex flex-col items-center gap-2.5">
         <p className="font-display text-sm text-foreground">
-          باقة <span className="font-bold">{plan.name}</span> — <span className="font-bold">{plan.price} ﷼</span>
+          باقة <span className="font-bold">{plan.name}</span> — <span className="font-bold">{plan.price} <img src={sarLogo} alt="ر.س" className="h-3.5 w-3.5 inline object-contain opacity-60" /></span>
         </p>
 
         <button
