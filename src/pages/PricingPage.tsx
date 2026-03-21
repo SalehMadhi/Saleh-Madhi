@@ -269,19 +269,18 @@ function PricingContent() {
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
   const [dbPlans, setDbPlans] = useState<any[]>([]);
 
-  // Fetch DB plans to get real IDs for checkout
   useEffect(() => {
-    const fetchPlans = async () => {
-      const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
-      try {
-        const res = await fetch(`${SUPABASE_URL}/functions/v1/orders-api?action=plans`, {
-          headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+    supabase.from('subscription_plans').select('*').eq('is_active', true).order('sort_order').then(({ data }) => {
+      if (data) {
+        setDbPlans(data);
+        const durationMap: Record<string, string> = { '1': 'monthly', '3': 'quarterly', '6': 'semi', '12': 'yearly' };
+        data.forEach((dp: any) => {
+          const localId = durationMap[String(dp.duration_months)];
+          const local = PLANS.find(p => p.id === localId);
+          if (local) local.price = Number(dp.price);
         });
-        const data = await res.json();
-        if (data.plans) setDbPlans(data.plans);
-      } catch { /* ignore */ }
-    };
-    fetchPlans();
+      }
+    });
   }, []);
 
   const selectedPlan = PLANS.find((p) => p.id === selectedPlanId) || null;
