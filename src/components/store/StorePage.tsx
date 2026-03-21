@@ -702,7 +702,7 @@ const PricingCard: React.FC<{
       <h3 className="font-display text-sm font-bold text-foreground mb-4 mt-1">{variant.name}</h3>
       <div className="mb-4">
         <span className="font-display text-3xl font-bold text-foreground">{variant.price}</span>
-        <span className="font-body text-sm text-muted-foreground mr-1">ر.س</span>
+        <img src={sarLogo} alt="ر.س" className="h-4 w-4 inline object-contain opacity-60 mr-1" />
       </div>
       <div className="space-y-2 text-xs font-body text-muted-foreground">
         <p>المدة: {variant.duration_months} {variant.duration_months === 1 ? 'شهر' : variant.duration_months < 11 ? 'أشهر' : 'شهر'}</p>

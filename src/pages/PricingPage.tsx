@@ -237,7 +237,7 @@ function StickyCheckoutBar({
     >
       <div className="max-w-lg mx-auto px-4 py-3 flex flex-col items-center gap-2.5">
         <p className="font-display text-sm text-foreground">
-          باقة <span className="font-bold">{plan.name}</span> — <span className="font-bold">{plan.price} ﷼</span>
+          باقة <span className="font-bold">{plan.name}</span> — <span className="font-bold">{plan.price} <img src={sarLogo} alt="ر.س" className="h-3.5 w-3.5 inline object-contain opacity-60" /></span>
         </p>
 
         <button
