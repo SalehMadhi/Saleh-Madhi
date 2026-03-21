@@ -258,22 +258,22 @@ const CheckoutContent: React.FC = () => {
 
       <div className="max-w-lg mx-auto px-4 py-5 space-y-5 pb-28">
         {/* Order Total */}
-        <div className="space-y-3">
+        <div className="space-y-3" style={{ animation: 'checkoutSlideUp 0.4s ease-out' }}>
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg font-bold text-foreground">اجمالي الطلب</h2>
+            <h2 className="font-display text-lg font-bold" style={{ color: '#1a1a1a' }}>اجمالي الطلب</h2>
             <div className="flex items-baseline gap-1.5">
               {discountApplied ? (
                 <div className="text-left">
                   <div className="flex items-baseline gap-1.5">
-                    <span className="font-display text-2xl font-bold text-foreground">{finalPrice}</span>
-                    <span className="text-sm text-muted-foreground">﷼</span>
+                    <span className="font-display text-2xl font-bold" style={{ color: '#1a1a1a' }}>{finalPrice}</span>
+                    <span className="text-sm" style={{ color: '#888' }}>﷼</span>
                   </div>
-                  <p className="text-xs text-green-500 font-bold">رائع لقد وفرت {savedAmount} ﷼</p>
+                  <p className="text-xs font-bold" style={{ color: '#22c55e' }}>رائع لقد وفرت {savedAmount} ﷼</p>
                 </div>
               ) : (
                 <>
-                  <span className="font-display text-2xl font-bold text-foreground">{plan.price}</span>
-                  <span className="text-sm text-muted-foreground">﷼</span>
+                  <span className="font-display text-2xl font-bold" style={{ color: '#1a1a1a' }}>{plan.price}</span>
+                  <span className="text-sm" style={{ color: '#888' }}>﷼</span>
                 </>
               )}
             </div>
