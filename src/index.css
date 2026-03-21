@@ -335,3 +335,13 @@
   60% { opacity: 1; transform: scale(1.03); }
   100% { transform: scale(1); }
 }
+
+@keyframes checkoutSheetUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
