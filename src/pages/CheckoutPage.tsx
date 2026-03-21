@@ -68,6 +68,12 @@ const CheckoutContent: React.FC = () => {
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodSetting[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Discount code state
+  const [discountCode, setDiscountCode] = useState('');
+  const [discountPercentage, setDiscountPercentage] = useState(0);
+  const [discountApplied, setDiscountApplied] = useState(false);
+  const [checkingDiscount, setCheckingDiscount] = useState(false);
+
   const customerName = customer?.name || '';
   const customerPhone = customer?.phone || '';
 
