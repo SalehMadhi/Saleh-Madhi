@@ -244,9 +244,9 @@ const CheckoutContent: React.FC = () => {
     <div className="min-h-screen" dir="rtl" style={{ background: '#f5f5f5' }}>
       {/* Header: Logo right + Name */}
       <div className="pt-5 pb-3" style={{ background: 'linear-gradient(to bottom, #ececec, #f5f5f5)' }}>
-        <div className="max-w-lg mx-auto px-4 flex items-center gap-3 flex-row-reverse justify-start">
+        <div className="max-w-lg mx-auto px-4 flex items-center gap-3">
           <img src={logoIcon} alt="فليكس برو" className="h-12 w-12 object-contain rounded-lg" style={{ background: '#fff', padding: '4px' }} />
-          <div className="text-left">
+          <div className="text-right">
             <h1 className="font-display text-lg font-bold" style={{ color: '#1a1a1a' }}>{customerName}</h1>
             <p className="text-[11px] mt-0.5" style={{ color: '#999' }}>
               <span style={{ textDecoration: 'underline', cursor: 'pointer' }} onClick={() => navigate('/')}>سلة المشتريات</span>
@@ -345,8 +345,8 @@ const CheckoutContent: React.FC = () => {
 
         {/* Payment Methods */}
         <div className="space-y-2.5" style={{ animation: 'checkoutSlideUp 0.6s ease-out' }}>
-          <div className="text-left">
-            <div className="flex items-center gap-1.5 justify-start flex-row-reverse">
+          <div className="text-right">
+            <div className="flex items-center gap-1.5">
               <CreditCard className="h-4 w-4" style={{ color: '#999' }} />
               <span className="font-display text-sm font-bold" style={{ color: '#333' }}>طريقة الدفع</span>
             </div>
@@ -413,25 +413,25 @@ const CheckoutContent: React.FC = () => {
 
           {/* Tamara Info - RTL aligned */}
           {selectedMethod === 'tamara' && (
-            <div className="rounded-xl p-3.5 space-y-2.5 text-left" style={{ background: '#fff', border: '1px solid #e8e8e8', animation: 'checkoutSlideUp 0.3s ease-out' }}>
-              <div className="flex items-center gap-2 justify-start flex-row-reverse">
+            <div className="rounded-xl p-3.5 space-y-2.5 text-right" style={{ background: '#fff', border: '1px solid #e8e8e8', animation: 'checkoutSlideUp 0.3s ease-out' }}>
+              <div className="flex items-center gap-2">
                 <Check className="h-3.5 w-3.5 shrink-0" style={{ color: '#22c55e' }} />
                 <span className="text-xs" style={{ color: '#333' }}>قسم فاتورتك حتي 4 دفعات بدون فوائد!</span>
               </div>
-              <div className="flex items-center gap-2 justify-start flex-row-reverse">
+              <div className="flex items-center gap-2">
                 <Check className="h-3.5 w-3.5 shrink-0" style={{ color: '#22c55e' }} />
                 <span className="text-xs" style={{ color: '#333' }}>ادفع قيمة طلبك كاملة</span>
               </div>
               <div className="pt-2.5 space-y-2" style={{ borderTop: '1px solid #f0f0f0' }}>
-                <div className="flex items-center gap-2 justify-start flex-row-reverse">
+                <div className="flex items-center gap-2">
                   <span className="text-[10px] font-bold px-1.5 py-0.5 rounded" style={{ color: '#16a34a', background: '#d1fae5' }}>حلال</span>
                   <span className="text-[11px]" style={{ color: '#999' }}>خدمات مطابقة للشريعة الاسلامية</span>
                 </div>
-                <div className="flex items-center gap-2 justify-start flex-row-reverse">
+                <div className="flex items-center gap-2">
                   <FileText className="h-3.5 w-3.5 shrink-0" style={{ color: '#999' }} />
                   <span className="text-[11px]" style={{ color: '#999' }}>سجلك الائتماني قد يؤثر على خطط الدفع</span>
                 </div>
-                <div className="flex items-center gap-2 justify-start flex-row-reverse">
+                <div className="flex items-center gap-2">
                   <User className="h-3.5 w-3.5 shrink-0" style={{ color: '#999' }} />
                   <span className="text-[11px]" style={{ color: '#999' }}>خدمات تمارا متاحة للعملاء الاكبر من 18 سنة</span>
                 </div>
