@@ -160,7 +160,13 @@ export default function AdminCustomers() {
             <CardContent className="p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="font-semibold">{sub.package_name}</h3>
-                {statusBadge(sub.status)}
+                <div className="flex items-center gap-2">
+                  {statusBadge(sub.status)}
+                  <Button variant="outline" size="sm" className="text-destructive h-7 px-2" onClick={() => setDeleteOrderTarget({ id: sub.id, label: sub.package_name || sub.username })}>
+                    <Trash2 className="h-3 w-3" />
+                  </Button>
+                </div>
+              </div>
               </div>
               <div className="grid grid-cols-2 gap-3 text-sm">
                 {[
