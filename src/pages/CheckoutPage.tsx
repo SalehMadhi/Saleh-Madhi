@@ -241,20 +241,20 @@ const CheckoutContent: React.FC = () => {
   const selectedMethodLabel = paymentMethods.find(pm => pm.id === selectedMethod)?.label || '';
 
   return (
-    <div className="min-h-screen bg-[hsl(var(--background))]" dir="rtl">
+    <div className="min-h-screen" dir="rtl" style={{ background: '#f5f5f5' }}>
       {/* Header: Name + Logo */}
-      <div className="bg-gradient-to-b from-muted/50 to-background pt-6 pb-4">
+      <div className="pt-6 pb-4" style={{ background: 'linear-gradient(to bottom, #e8e8e8, #f5f5f5)' }}>
         <div className="max-w-lg mx-auto px-4 flex items-center justify-center gap-3">
           <div className="text-center">
-            <h1 className="font-display text-xl font-bold text-foreground">{customerName}</h1>
-            <p className="text-xs text-muted-foreground mt-0.5">إنهاء الطلب</p>
+            <h1 className="font-display text-xl font-bold" style={{ color: '#1a1a1a' }}>{customerName}</h1>
+            <p className="text-xs mt-0.5" style={{ color: '#888' }}>إنهاء الطلب</p>
           </div>
           <img src={logoIcon} alt="فليكس برو" className="h-14 w-14 object-contain" />
         </div>
       </div>
 
       {/* Divider */}
-      <div className="h-1.5 bg-muted/40" />
+      <div className="h-1.5" style={{ background: '#e0e0e0' }} />
 
       <div className="max-w-lg mx-auto px-4 py-5 space-y-5 pb-28">
         {/* Order Total */}
