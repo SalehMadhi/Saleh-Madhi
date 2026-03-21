@@ -54,7 +54,7 @@ const MenuItem: React.FC<{
 }> = ({ icon, label, active, badge, accent, customIcon, onClick }) => (
   <button
     onClick={onClick}
-    className={`w-full flex items-center gap-3 px-5 py-3 font-display text-[15px] transition-all ${
+    className={`w-full flex items-center gap-2.5 px-5 py-2 font-display text-[13px] transition-all ${
       active
         ? 'bg-primary/10 text-primary'
         : accent
@@ -63,13 +63,13 @@ const MenuItem: React.FC<{
     }`}
   >
     {customIcon ? (
-      <span className="w-6 text-center flex items-center justify-center">{customIcon}</span>
+      <span className="w-5 text-center flex items-center justify-center">{customIcon}</span>
     ) : (
-      <span className="text-lg w-6 text-center">{icon}</span>
+      <span className="text-base w-5 text-center">{icon}</span>
     )}
     <span className="flex-1 text-right">{label}</span>
     {badge && (
-      <span className="px-2 py-0.5 rounded-full bg-primary/20 text-primary text-[10px] font-bold animate-pulse">
+      <span className="px-1.5 py-0.5 rounded-full bg-primary/20 text-primary text-[9px] font-bold animate-pulse">
         {badge}
       </span>
     )}
