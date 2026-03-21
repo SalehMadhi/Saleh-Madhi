@@ -54,7 +54,7 @@ const PLANS: Plan[] = [
   {
     id: 'quarterly',
     name: '3 أشهر',
-    price: 69,
+    price: 79,
     period: '3 أشهر',
     devices: 1,
     accentColor: '#22c55e',

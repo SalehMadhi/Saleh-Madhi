@@ -301,7 +301,7 @@ export function EndOfPageCard({ adSettings }: { adSettings?: AdSettingsProps | n
   const ctaLink = adSettings?.cta_link || '/pricing';
   const plans = [
     { label: 'شهر', price: '39' },
-    { label: '3 أشهر', price: '69' },
+    { label: '3 أشهر', price: '79' },
     { label: '6 أشهر', price: '99' },
     { label: 'سنة', price: '149' },
   ];
