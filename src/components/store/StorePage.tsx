@@ -574,7 +574,7 @@ const StorePage: React.FC = () => {
           <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground mb-3">جاهز للبدء؟</h2>
           <p className="font-body text-muted-foreground mb-6">اشترك الآن واستمتع بآلاف القنوات والأفلام والمسلسلات</p>
           <button
-            onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })}
+            onClick={() => navigate('/pricing')}
             className="px-10 py-4 rounded-xl bg-primary text-primary-foreground font-display font-bold text-lg hover:bg-primary/90 transition-all shadow-xl shadow-primary/20"
           >
             اشترك الآن
