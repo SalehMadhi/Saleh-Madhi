@@ -398,7 +398,7 @@ const CheckoutContent: React.FC = () => {
           )}
         </div>
 
-
+        {selectedMethod === 'bank_transfer' && (
           <>
             <Accordion type="single" defaultValue="bank" collapsible>
               <AccordionItem value="bank" className="rounded-2xl border border-border/50 bg-card overflow-hidden">
