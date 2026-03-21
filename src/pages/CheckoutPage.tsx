@@ -244,8 +244,9 @@ const CheckoutContent: React.FC = () => {
     <div className="min-h-screen" dir="rtl" style={{ background: '#f5f5f5' }}>
       {/* Header: Logo right + Name */}
       <div className="pt-5 pb-3" style={{ background: 'linear-gradient(to bottom, #ececec, #f5f5f5)' }}>
-        <div className="max-w-lg mx-auto px-4 flex items-center gap-3 justify-end">
-          <div className="text-right">
+        <div className="max-w-lg mx-auto px-4 flex items-center gap-3 flex-row-reverse justify-start">
+          <img src={logoIcon} alt="فليكس برو" className="h-12 w-12 object-contain rounded-lg" style={{ background: '#fff', padding: '4px' }} />
+          <div className="text-left">
             <h1 className="font-display text-lg font-bold" style={{ color: '#1a1a1a' }}>{customerName}</h1>
             <p className="text-[11px] mt-0.5" style={{ color: '#999' }}>
               <span style={{ textDecoration: 'underline', cursor: 'pointer' }} onClick={() => navigate('/')}>سلة المشتريات</span>
@@ -253,7 +254,6 @@ const CheckoutContent: React.FC = () => {
               <span>إنهاء الطلب</span>
             </p>
           </div>
-          <img src={logoIcon} alt="فليكس برو" className="h-12 w-12 object-contain rounded-lg" style={{ background: '#fff', padding: '4px' }} />
         </div>
       </div>
 
