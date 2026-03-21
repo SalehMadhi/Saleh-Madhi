@@ -217,6 +217,17 @@ export default function AdminCustomers() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+
+        {/* Delete Order/Subscription */}
+        <AlertDialog open={!!deleteOrderTarget} onOpenChange={(open) => !open && setDeleteOrderTarget(null)}>
+          <AlertDialogContent dir="rtl">
+            <AlertDialogHeader><AlertDialogTitle>تأكيد حذف الاشتراك</AlertDialogTitle><AlertDialogDescription>هل أنت متأكد من حذف هذا الاشتراك "{deleteOrderTarget?.label}"؟</AlertDialogDescription></AlertDialogHeader>
+            <AlertDialogFooter className="gap-2">
+              <AlertDialogCancel>إلغاء</AlertDialogCancel>
+              <AlertDialogAction onClick={handleDeleteOrder} disabled={deletingOrder} className="bg-destructive text-destructive-foreground">{deletingOrder ? <Loader2 className="h-4 w-4 animate-spin" /> : 'حذف'}</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     );
   }
