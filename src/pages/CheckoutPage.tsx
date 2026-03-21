@@ -372,7 +372,7 @@ const CheckoutContent: React.FC = () => {
                   className={`flex items-center justify-center gap-1.5 px-2.5 py-3 rounded-xl relative ${
                     isTabby ? 'col-span-2' : ''
                   } ${
-                    isDisabled ? 'opacity-40 cursor-not-allowed' : isActive ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'
+                    isDisabled ? 'opacity-30 cursor-not-allowed grayscale' : isActive ? 'cursor-pointer' : 'opacity-30 cursor-not-allowed grayscale'
                   }`}
                 >
                   <div className="flex items-center justify-center flex-1">
