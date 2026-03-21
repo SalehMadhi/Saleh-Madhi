@@ -518,49 +518,88 @@ const CheckoutContent: React.FC = () => {
         </div>
       </div>
 
-      {/* Order Details Modal */}
-      <Dialog open={showDetailsModal} onOpenChange={setShowDetailsModal}>
-        <DialogContent className="sm:max-w-md rounded-2xl" dir="rtl">
-          <DialogHeader>
-            <DialogTitle className="font-display text-lg text-center">تفاصيل الطلب</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">الباقة</span>
-              <span className="font-display font-bold text-foreground">{plan.name}</span>
+      {/* Order Details Sheet - slides up from bottom */}
+      {showDetailsModal && (
+        <>
+          <div className="fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm" onClick={() => setShowDetailsModal(false)} style={{ animation: 'fadeIn 0.2s ease-out' }} />
+          <div
+            className="fixed left-0 right-0 z-[70] rounded-t-2xl"
+            dir="rtl"
+            style={{
+              bottom: 0,
+              top: 'auto',
+              maxHeight: '70vh',
+              background: '#f5f5f5',
+              border: '1px solid #e0e0e0',
+              borderBottom: 'none',
+              animation: 'checkoutSheetUp 0.35s cubic-bezier(0.4,0,0.2,1) forwards',
+              boxShadow: '0 -8px 30px rgba(0,0,0,0.15)',
+            }}
+          >
+            {/* Handle */}
+            <div className="flex justify-center pt-3 pb-1">
+              <div className="w-10 h-1 rounded-full" style={{ background: '#ccc' }} />
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">المدة</span>
-              <span className="text-sm text-foreground">{plan.duration_months} {plan.duration_months === 1 ? 'شهر' : plan.duration_months < 11 ? 'أشهر' : 'شهر'}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">عدد الأجهزة</span>
-              <span className="text-sm text-foreground">{plan.devices} جهاز</span>
-            </div>
-            <div className="border-t border-border/30 pt-3 space-y-1.5 text-xs text-muted-foreground">
-              <p>📡 +14,903 قناة  •  🎬 +63,576 فيلم  •  🍿 +14,793 مسلسل</p>
-              <p>⚡ جودة تصل إلى 4K  •  بث مستقر بدون تقطيع</p>
-              <p>📱 جوال • 💻 لابتوب • 📺 تلفزيون • 🖥️ كمبيوتر • 📡 رسيفر</p>
-            </div>
-            {discountApplied && (
-              <div className="border-t border-border/30 pt-3">
+            <div className="px-5 pb-6 space-y-3 overflow-y-auto" style={{ maxHeight: 'calc(70vh - 24px)' }}>
+              <div className="flex items-center justify-between">
+                <h3 className="font-display text-base font-bold" style={{ color: '#1a1a1a' }}>تفاصيل الطلب</h3>
+                <button onClick={() => setShowDetailsModal(false)} className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: '#e8e8e8' }}>
+                  <X className="h-3.5 w-3.5" style={{ color: '#666' }} />
+                </button>
+              </div>
+
+              <div className="rounded-xl p-3.5 space-y-3" style={{ background: '#fff', border: '1px solid #e8e8e8' }}>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">السعر الأصلي</span>
-                  <span className="text-sm text-muted-foreground line-through">{plan.price} ﷼</span>
+                  <span className="text-xs" style={{ color: '#999' }}>الباقة</span>
+                  <span className="font-display text-sm font-bold" style={{ color: '#1a1a1a' }}>{plan.name}</span>
                 </div>
-                <div className="flex items-center justify-between mt-1">
-                  <span className="text-sm text-green-500">الخصم ({discountPercentage}%)</span>
-                  <span className="text-sm text-green-500">-{savedAmount} ﷼</span>
+                <div className="h-px" style={{ background: '#f0f0f0' }} />
+                <div className="flex items-center justify-between">
+                  <span className="text-xs" style={{ color: '#999' }}>المدة</span>
+                  <span className="text-xs" style={{ color: '#1a1a1a' }}>{plan.duration_months} {plan.duration_months === 1 ? 'شهر' : plan.duration_months < 11 ? 'أشهر' : 'شهر'}</span>
+                </div>
+                <div className="h-px" style={{ background: '#f0f0f0' }} />
+                <div className="flex items-center justify-between">
+                  <span className="text-xs" style={{ color: '#999' }}>عدد الأجهزة</span>
+                  <span className="text-xs" style={{ color: '#1a1a1a' }}>{plan.devices} جهاز</span>
                 </div>
               </div>
-            )}
-            <div className="border-t border-border/30 pt-3 flex items-center justify-between">
-              <span className="font-display font-bold text-foreground">الإجمالي</span>
-              <span className="font-display text-xl font-bold text-primary">{finalPrice} ﷼</span>
+
+              <div className="rounded-xl p-3.5 space-y-2" style={{ background: '#fff', border: '1px solid #e8e8e8' }}>
+                <p className="text-[11px] font-bold" style={{ color: '#555' }}>يشمل الاشتراك:</p>
+                <div className="grid grid-cols-2 gap-1.5 text-[11px]" style={{ color: '#666' }}>
+                  <span>📡 +14,903 قناة</span>
+                  <span>🎬 +63,576 فيلم</span>
+                  <span>🍿 +14,793 مسلسل</span>
+                  <span>⚡ جودة 4K</span>
+                </div>
+                <p className="text-[10px]" style={{ color: '#999' }}>📱 جوال • 💻 لابتوب • 📺 تلفزيون • 🖥️ كمبيوتر • 📡 رسيفر</p>
+              </div>
+
+              {discountApplied && (
+                <div className="rounded-xl p-3.5 space-y-2" style={{ background: '#fff', border: '1px solid #e8e8e8' }}>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs" style={{ color: '#999' }}>السعر الأصلي</span>
+                    <span className="text-xs line-through" style={{ color: '#999' }}>{plan.price} <img src={sarLogo} alt="ر.س" className="h-3 w-3 inline object-contain opacity-60" /></span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs" style={{ color: '#22c55e' }}>الخصم ({discountPercentage}%)</span>
+                    <span className="text-xs" style={{ color: '#22c55e' }}>-{savedAmount} <img src={sarLogo} alt="ر.س" className="h-3 w-3 inline object-contain opacity-60" /></span>
+                  </div>
+                </div>
+              )}
+
+              <div className="rounded-xl p-3.5 flex items-center justify-between" style={{ background: '#fff', border: '1px solid #e8e8e8' }}>
+                <span className="font-display text-sm font-bold" style={{ color: '#1a1a1a' }}>الإجمالي</span>
+                <div className="flex items-center gap-1">
+                  <span className="font-display text-xl font-bold" style={{ color: '#f97316' }}>{finalPrice}</span>
+                  <img src={sarLogo} alt="ر.س" className="h-4 w-4 object-contain opacity-70" />
+                </div>
+              </div>
             </div>
           </div>
-        </DialogContent>
-      </Dialog>
+        </>
+      )}
     </div>
   );
 };
