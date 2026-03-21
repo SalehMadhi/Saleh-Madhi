@@ -420,6 +420,7 @@ export type Database = {
           payment_method: string | null
           paypal_status: string | null
           plan_id: string | null
+          platform_name: string | null
           product_name: string | null
           receipt_url: string | null
           retry_count: number | null
@@ -452,6 +453,7 @@ export type Database = {
           payment_method?: string | null
           paypal_status?: string | null
           plan_id?: string | null
+          platform_name?: string | null
           product_name?: string | null
           receipt_url?: string | null
           retry_count?: number | null
@@ -484,6 +486,7 @@ export type Database = {
           payment_method?: string | null
           paypal_status?: string | null
           plan_id?: string | null
+          platform_name?: string | null
           product_name?: string | null
           receipt_url?: string | null
           retry_count?: number | null
