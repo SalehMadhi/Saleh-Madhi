@@ -345,10 +345,10 @@ const CheckoutContent: React.FC = () => {
 
         {/* Payment Methods */}
         <div className="space-y-2.5" style={{ animation: 'checkoutSlideUp 0.6s ease-out' }}>
-          <div className="text-right">
-            <div className="flex items-center gap-1.5 justify-end">
-              <span className="font-display text-sm font-bold" style={{ color: '#333' }}>طريقة الدفع</span>
+          <div className="text-left">
+            <div className="flex items-center gap-1.5 justify-start flex-row-reverse">
               <CreditCard className="h-4 w-4" style={{ color: '#999' }} />
+              <span className="font-display text-sm font-bold" style={{ color: '#333' }}>طريقة الدفع</span>
             </div>
             <p className="text-xs mt-0.5" style={{ color: '#999' }}>{selectedMethodLabel}</p>
           </div>
