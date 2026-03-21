@@ -283,21 +283,22 @@ const CheckoutContent: React.FC = () => {
           {!discountApplied && !showDiscountInput && (
             <button
               onClick={() => setShowDiscountInput(true)}
-              className="text-sm text-primary font-bold hover:underline"
+              className="text-sm font-bold hover:underline"
+              style={{ color: '#e5394b' }}
             >
               لديك كود خصم ؟
             </button>
           )}
 
-          {/* Discount Input (collapsible) */}
           {showDiscountInput && !discountApplied && (
-            <div className="flex items-center gap-2 animate-in slide-in-from-top-2 duration-200">
+            <div className="flex items-center gap-2" style={{ animation: 'checkoutSlideUp 0.3s ease-out' }}>
               <Input
                 value={discountCode}
                 onChange={e => setDiscountCode(e.target.value.toUpperCase())}
                 placeholder="ادخل رمز الكوبون"
                 dir="ltr"
-                className="font-mono flex-1 h-10 rounded-xl bg-muted/30 border-border/50"
+                className="font-mono flex-1 h-10 rounded-xl"
+                style={{ background: '#fff', border: '1px solid #ddd', color: '#1a1a1a' }}
               />
               <button
                 onClick={handleApplyDiscount}
@@ -309,30 +310,30 @@ const CheckoutContent: React.FC = () => {
             </div>
           )}
 
-          {/* Applied Discount */}
           {discountApplied && (
-            <div className="flex items-center justify-between p-2.5 rounded-xl bg-green-500/5 border border-green-500/20 animate-in fade-in duration-200">
+            <div className="flex items-center justify-between p-2.5 rounded-xl" style={{ background: '#e8f9ee', border: '1px solid #b6e8c9', animation: 'checkoutBounceIn 0.4s ease-out' }}>
               <div className="flex items-center gap-2">
-                <span className="font-mono text-sm font-bold text-primary">{discountCode.toUpperCase()}</span>
-                <span className="text-xs bg-green-500/10 text-green-500 px-2 py-0.5 rounded-full font-bold">خصم {discountPercentage}%</span>
+                <span className="font-mono text-sm font-bold" style={{ color: '#e5394b' }}>{discountCode.toUpperCase()}</span>
+                <span className="text-xs px-2 py-0.5 rounded-full font-bold" style={{ background: '#d1fae5', color: '#16a34a' }}>خصم {discountPercentage}%</span>
               </div>
-              <button onClick={handleRemoveDiscount} className="text-xs text-destructive hover:underline">إزالة</button>
+              <button onClick={handleRemoveDiscount} className="text-xs hover:underline" style={{ color: '#ef4444' }}>إزالة</button>
             </div>
           )}
         </div>
 
         {/* Order Details Button */}
-        <div className="flex justify-center">
+        <div className="flex justify-center" style={{ animation: 'checkoutSlideUp 0.5s ease-out' }}>
           <button
             onClick={() => setShowDetailsModal(true)}
-            className="px-6 py-2 rounded-full border border-border/60 text-sm font-display font-medium text-foreground hover:bg-muted/40 transition-colors"
+            className="px-6 py-2 rounded-full text-sm font-display font-medium transition-all hover:shadow-md active:scale-95"
+            style={{ border: '1px solid #ccc', color: '#1a1a1a', background: '#fff' }}
           >
             تفاصيل الطلب
           </button>
         </div>
 
         {/* Divider */}
-        <div className="h-1.5 bg-muted/40 -mx-4" />
+        <div className="h-1.5 -mx-4" style={{ background: '#e0e0e0' }} />
 
         {/* Payment Methods */}
         <div className="space-y-3">
