@@ -278,6 +278,20 @@ const AI_TOOLS = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "send_telegram_message",
+      description: "إرسال رسالة إلى قناة تيليجرام @suprksa. يدعم تنسيق HTML.",
+      parameters: {
+        type: "object",
+        properties: {
+          text: { type: "string", description: "نص الرسالة بتنسيق HTML" },
+        },
+        required: ["text"],
+      },
+    },
+  },
 ];
 
 // ━━━━━━━━━━ TOOL EXECUTOR ━━━━━━━━━━
