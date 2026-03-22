@@ -143,7 +143,7 @@ Deno.serve(async (req) => {
       },
       body: JSON.stringify({
         order_reference_id: order.id,
-        total_amount: { amount: plan.price, currency: "SAR" },
+        total_amount: { amount: chargeAmount, currency: "SAR" },
         description: isRenewal ? `تجديد ${plan.name} - سوبريم` : `اشتراك ${plan.name} - سوبريم`,
         country_code: "SA",
         payment_type: "PAY_BY_INSTALMENTS",
@@ -155,8 +155,8 @@ Deno.serve(async (req) => {
           name: isRenewal ? `تجديد ${plan.name}` : `اشتراك ${plan.name}`,
           sku: `SUPR-${plan.slug}`,
           quantity: 1,
-          unit_price: { amount: plan.price, currency: "SAR" },
-          total_amount: { amount: plan.price, currency: "SAR" },
+          unit_price: { amount: chargeAmount, currency: "SAR" },
+          total_amount: { amount: chargeAmount, currency: "SAR" },
         }],
         consumer: {
           first_name: customer_name,
