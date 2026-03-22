@@ -218,7 +218,7 @@ serve(async (req) => {
     const matchCount = groups.reduce((sum, g) => sum + g.matches.length, 0);
     console.log(`📊 Found ${matchCount} matches in ${groups.length} leagues`);
 
-    const message = buildTelegramMessage(groups);
+    const message = await buildTelegramMessage(groups);
     const result = await sendTelegramMessage(message);
 
     if (!result.ok) {
