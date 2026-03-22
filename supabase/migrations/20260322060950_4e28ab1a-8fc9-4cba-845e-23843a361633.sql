@@ -1,0 +1,1 @@
+UPDATE orders SET status = 'pending', error_message = NULL WHERE id = '45e18aa8-5d91-4640-bb95-45feab23a0e5';
