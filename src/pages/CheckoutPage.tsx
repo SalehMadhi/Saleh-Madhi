@@ -190,7 +190,13 @@ const CheckoutContent: React.FC = () => {
       const res = await fetch(`${SUPABASE_URL}/functions/v1/tamara-create-session`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
-        body: JSON.stringify({ plan_id: plan.id, customer_name: customerName, customer_phone: customerPhone }),
+        body: JSON.stringify({
+          plan_id: plan.id,
+          customer_name: customerName,
+          customer_phone: customerPhone,
+          override_amount: discountApplied ? finalPrice : undefined,
+          discount_code: discountApplied ? discountCode.trim().toUpperCase() : undefined,
+        }),
       });
       const data = await res.json();
       if (!res.ok || !data.checkout_url) throw new Error(data.error || 'فشل إنشاء جلسة الدفع');

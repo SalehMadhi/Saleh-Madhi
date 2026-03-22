@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
   );
 
   try {
-    const { plan_id, customer_name, customer_phone, country_code, order_type, parent_order_id } = await req.json();
+    const { plan_id, customer_name, customer_phone, country_code, order_type, parent_order_id, override_amount, discount_code } = await req.json();
 
     if (!plan_id || !customer_name || !customer_phone) {
       return new Response(
