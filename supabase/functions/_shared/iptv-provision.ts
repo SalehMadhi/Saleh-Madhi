@@ -207,9 +207,11 @@ export async function provisionOrder(supabase: any, order: any) {
     password = order.iptv_password || sourceOrder?.iptv_password || targetSubscription?.password || "";
 
     if (!username) throw new Error("Renewal target username not found");
+    if (!password) throw new Error("Renewal target password not found");
 
     const renewResult = await renewIptvUser(IPTV_API_KEY, {
       username,
+      password,
       duration_months: duration,
       base_expires_at: targetSubscription?.expires_at || null,
       notes: [order.order_number, order.customer_name].filter(Boolean).join(" — "),
