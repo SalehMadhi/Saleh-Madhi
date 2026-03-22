@@ -79,7 +79,7 @@ async function iptvCall(apiKey: string, params: Record<string, string>): Promise
   try { data = JSON.parse(text); } catch { throw new Error(`IPTV bad JSON: ${text.slice(0, 100)}`); }
   const result = Array.isArray(data) ? data[0] : data;
   if (!result) throw new Error("IPTV empty response");
-  if (result.status === "false" || result.status === false) throw new Error(`IPTV: ${result.message || result.error}`);
+  if (result.status === "false" || result.status === false || result.status === "error") throw new Error(`IPTV: ${result.message || result.result || result.error || "Unknown error"}`);
   return result;
 }
 
