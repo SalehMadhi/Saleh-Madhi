@@ -120,17 +120,17 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (event === 'refresh' && data) {
         if (data.customer) {
           setCustomer(data.customer);
-          sessionStorage.setItem('supreme_customer', JSON.stringify(data.customer));
+          localStorage.setItem('supreme_customer', JSON.stringify(data.customer));
         }
         if (data.subscriptions) {
           setSubscriptionsState(data.subscriptions);
-          sessionStorage.setItem('supreme_subscriptions', JSON.stringify(data.subscriptions));
+          localStorage.setItem('supreme_subscriptions', JSON.stringify(data.subscriptions));
         }
       } else if (event === 'logout') {
         setCustomer(null);
         setSubscriptionsState([]);
-        sessionStorage.removeItem('supreme_customer');
-        sessionStorage.removeItem('supreme_subscriptions');
+        localStorage.removeItem('supreme_customer');
+        localStorage.removeItem('supreme_subscriptions');
       }
     });
     return () => { unsub(); };
