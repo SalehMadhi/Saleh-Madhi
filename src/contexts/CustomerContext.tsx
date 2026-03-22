@@ -138,10 +138,10 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const login = useCallback((c: Customer, subs?: Subscription[], tokens?: { access_token: string; refresh_token: string }) => {
     setCustomer(c);
-    sessionStorage.setItem('supreme_customer', JSON.stringify(c));
+    localStorage.setItem('supreme_customer', JSON.stringify(c));
     if (subs) {
       setSubscriptionsState(subs);
-      sessionStorage.setItem('supreme_subscriptions', JSON.stringify(subs));
+      localStorage.setItem('supreme_subscriptions', JSON.stringify(subs));
     }
     if (tokens) {
       setTokens(tokens.access_token, tokens.refresh_token);
