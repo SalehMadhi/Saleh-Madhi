@@ -114,38 +114,15 @@ async function fetchAllMatches(): Promise<LeagueGroup[]> {
 
 // ━━━━━━━━━━ MESSAGE BUILDER ━━━━━━━━━━
 
-function buildTelegramMessage(groups: LeagueGroup[]): string {
+function buildTelegramMessage(_groups: LeagueGroup[]): string {
   const lines: string[] = [];
 
-  lines.push("⚽ <b>مباريات اليوم</b>");
-  lines.push(`📅 ${getTodayArabic()}`);
-  lines.push("━━━━━━━━━━━━━━");
-
-  if (groups.length === 0) {
-    lines.push("");
-    lines.push("لا توجد مباريات مجدولة اليوم 😔");
-    lines.push("");
-    lines.push(`📺 <b>فليكس برو</b> — أكثر من 14,000 قناة بجودة 4K`);
-    lines.push(`🔗 <a href="${SITE_PRICING_URL}">اشترك الآن</a>`);
-    return lines.join("\n");
-  }
-
-  for (const group of groups) {
-    lines.push("");
-    lines.push(`${group.emoji} <b>${group.name}</b>`);
-    for (const match of group.matches) {
-      const time = toRiyadhTime(match.fixture.date);
-      const home = translateName(match.teams.home.name);
-      const away = translateName(match.teams.away.name);
-      lines.push(`🕐 ${time}م  |  ${home} ⚔️ ${away}`);
-    }
-  }
-
+  lines.push("📊 جدول مباريات اليوم");
   lines.push("");
-  lines.push("━━━━━━━━━━━━━━");
-  lines.push(`📺 شاهدها بجودة 4K على <b>فليكس برو</b>`);
-  lines.push("✅ أكثر من 14,000 قناة بدون تقطيع");
-  lines.push(`🔗 <a href="${SITE_PRICING_URL}">اشترك الآن من 39 ريال فقط</a>`);
+  lines.push("كل مباريات اليوم محدثة أول بأول ⚡️");
+  lines.push('تابع التفاصيل والبث بكل سهولة 👇');
+  lines.push("");
+  lines.push('👈🏻 <a href="https://supr4k.com/matches">مباريات اليوم</a>');
 
   return lines.join("\n");
 }
