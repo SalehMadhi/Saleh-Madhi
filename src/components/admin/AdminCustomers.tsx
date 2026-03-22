@@ -264,6 +264,23 @@ export default function AdminCustomers() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+
+        {/* Edit Subscription */}
+        <Dialog open={!!editingSub} onOpenChange={(open) => !open && setEditingSub(null)}>
+          <DialogContent className="max-w-sm" dir="rtl">
+            <DialogHeader><DialogTitle>تعديل الاشتراك</DialogTitle></DialogHeader>
+            <div className="space-y-3">
+              <div className="space-y-1"><label className="text-xs text-muted-foreground">Username</label><Input value={editSubForm.username} onChange={e => setEditSubForm(p => ({ ...p, username: e.target.value }))} dir="ltr" /></div>
+              <div className="space-y-1"><label className="text-xs text-muted-foreground">Password</label><Input value={editSubForm.password} onChange={e => setEditSubForm(p => ({ ...p, password: e.target.value }))} dir="ltr" /></div>
+              <div className="space-y-1"><label className="text-xs text-muted-foreground">Host</label><Input value={editSubForm.host} onChange={e => setEditSubForm(p => ({ ...p, host: e.target.value }))} dir="ltr" /></div>
+              <div className="space-y-1"><label className="text-xs text-muted-foreground">تاريخ الانتهاء</label><Input type="date" value={editSubForm.expires_at} onChange={e => setEditSubForm(p => ({ ...p, expires_at: e.target.value }))} dir="ltr" /></div>
+            </div>
+            <DialogFooter className="gap-2">
+              <Button variant="outline" onClick={() => setEditingSub(null)}>إلغاء</Button>
+              <Button onClick={handleSaveSub} disabled={savingSub}>{savingSub ? <Loader2 className="h-4 w-4 animate-spin" /> : 'حفظ'}</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     );
   }
