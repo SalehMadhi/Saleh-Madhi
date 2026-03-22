@@ -14,6 +14,7 @@ const corsHeaders = {
 const FOOTBALL_API = "https://v3.football.api-sports.io";
 const X_API_URL = "https://api.x.com/2/tweets";
 const AI_GATEWAY = "https://ai.gateway.lovable.dev/v1/chat/completions";
+const TELEGRAM_GATEWAY_URL = "https://connector-gateway.lovable.dev/telegram";
 
 // ━━━━━━━━━━ SUPABASE ━━━━━━━━━━
 
