@@ -801,6 +801,36 @@ export type Database = {
         }
         Relationships: []
       }
+      telegram_templates: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          label: string
+          sort_order: number
+          template: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          id: string
+          label: string
+          sort_order?: number
+          template: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          label?: string
+          sort_order?: number
+          template?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       tweet_templates: {
         Row: {
           id: string
