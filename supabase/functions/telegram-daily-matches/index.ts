@@ -115,17 +115,36 @@ async function fetchAllMatches(): Promise<LeagueGroup[]> {
 
 // ━━━━━━━━━━ MESSAGE BUILDER ━━━━━━━━━━
 
-function buildTelegramMessage(_groups: LeagueGroup[]): string {
-  const lines: string[] = [];
+async function buildTelegramMessage(_groups: LeagueGroup[]): Promise<string> {
+  // Try to fetch the template from database
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    const supabase = createClient(supabaseUrl, supabaseKey);
 
-  lines.push("📊 جدول مباريات اليوم");
-  lines.push("");
-  lines.push("كل مباريات اليوم محدثة أول بأول ⚡️");
-  lines.push('تابع التفاصيل والبث بكل سهولة 👇');
-  lines.push("");
-  lines.push('👈🏻 <a href="https://supr4k.com/matches">مباريات اليوم</a>');
+    const { data } = await supabase
+      .from("telegram_templates")
+      .select("template")
+      .eq("id", "daily_matches")
+      .single();
 
-  return lines.join("\n");
+    if (data?.template) {
+      console.log("📝 Using template from database");
+      return data.template;
+    }
+  } catch (e) {
+    console.warn("⚠️ Failed to fetch template from DB, using default:", e);
+  }
+
+  // Fallback default
+  return [
+    "📊 جدول مباريات اليوم",
+    "",
+    "كل مباريات اليوم محدثة أول بأول ⚡️",
+    'تابع التفاصيل والبث بكل سهولة 👇',
+    "",
+    '👈🏻 <a href="https://supr4k.com/matches">مباريات اليوم</a>',
+  ].join("\n");
 }
 
 // ━━━━━━━━━━ TELEGRAM SENDER ━━━━━━━━━━
