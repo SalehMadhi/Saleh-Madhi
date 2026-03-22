@@ -93,13 +93,16 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Use override_amount (discounted price) if provided, otherwise plan.price
+    const chargeAmount = (override_amount !== undefined && override_amount !== null) ? Number(override_amount) : Number(plan.price);
+
     const { data: order, error: orderError } = await supabase
       .from("orders")
       .insert({
         customer_name,
         customer_phone: fullPhone,
         product_name: plan.name,
-        amount: plan.price,
+        amount: chargeAmount,
         duration_months: plan.duration_months,
         plan_id: plan.id,
         payment_method: "tamara",
