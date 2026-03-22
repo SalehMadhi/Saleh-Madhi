@@ -107,8 +107,8 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (!success) {
         setCustomer(null);
         setSubscriptionsState([]);
-        sessionStorage.removeItem('supreme_customer');
-        sessionStorage.removeItem('supreme_subscriptions');
+        localStorage.removeItem('supreme_customer');
+        localStorage.removeItem('supreme_subscriptions');
       }
       setIsRestoring(false);
     });
