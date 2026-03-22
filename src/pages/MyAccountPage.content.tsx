@@ -23,7 +23,7 @@ interface Order {
   id: string;
   order_number: string;
   plan_name: string;
-  status: "pending" | "completed" | "completed_manual" | "cancelled";
+  status: string;
   iptv_username: string | null;
   iptv_password: string | null;
   m3u_url: string | null;
