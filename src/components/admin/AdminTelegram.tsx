@@ -514,6 +514,28 @@ function TabAutoMessages() {
   const [editSchedule, setEditSchedule] = useState("");
   const [sendingId, setSendingId] = useState<string | null>(null);
   const [result, setResult] = useState<SendResult | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  // Load templates from database and merge with defaults
+  useEffect(() => {
+    const loadTemplates = async () => {
+      const { data } = await supabase
+        .from('telegram_templates')
+        .select('id, label, template')
+        .order('sort_order', { ascending: true });
+      
+      if (data && data.length > 0) {
+        setAutoMessages(prev => prev.map(msg => {
+          const dbTemplate = (data as any[]).find((t: any) => t.id === msg.id);
+          if (dbTemplate) {
+            return { ...msg, template: dbTemplate.template, label: dbTemplate.label };
+          }
+          return msg;
+        }));
+      }
+    };
+    loadTemplates();
+  }, []);
 
   const toggleEnabled = (id: string) => {
     setAutoMessages(prev => prev.map(m => m.id === id ? { ...m, enabled: !m.enabled } : m));
@@ -527,11 +549,45 @@ function TabAutoMessages() {
     setEditSchedule(msg.schedule);
   };
 
-  const saveEdit = () => {
+  const saveEdit = async () => {
     if (!editingId) return;
+    setSaving(true);
+    
+    // Save to database
+    const { error } = await supabase
+      .from('telegram_templates')
+      .update({ 
+        template: editTemplate, 
+        updated_at: new Date().toISOString() 
+      } as any)
+      .eq('id', editingId);
+    
+    if (error) {
+      // Try upsert if row doesn't exist
+      const msg = autoMessages.find(m => m.id === editingId);
+      const { error: upsertError } = await supabase
+        .from('telegram_templates')
+        .upsert({ 
+          id: editingId, 
+          label: msg?.label || editingId,
+          template: editTemplate, 
+          category: 'auto',
+          sort_order: 0,
+          updated_at: new Date().toISOString() 
+        } as any, { onConflict: 'id' });
+      
+      if (upsertError) {
+        toast.error("فشل حفظ القالب في قاعدة البيانات");
+        setSaving(false);
+        return;
+      }
+    }
+    
+    // Update local state
     setAutoMessages(prev => prev.map(m => m.id === editingId ? { ...m, template: editTemplate, schedule: editSchedule } : m));
-    toast.success("تم حفظ القالب");
+    toast.success("تم حفظ القالب بنجاح ✅");
     setEditingId(null);
+    setSaving(false);
   };
 
   const sendNow = async (msg: AutoMessage) => {
@@ -617,8 +673,9 @@ function TabAutoMessages() {
                   المتغيرات المتاحة: {"{DATE}"} {"{MATCHES}"} {"{HOME}"} {"{AWAY}"} {"{LEAGUE}"} {"{TIME}"} {"{BROADCASTER}"}
                 </p>
                 <div className="flex gap-2">
-                  <Button size="sm" onClick={saveEdit} className="gap-1.5 h-8">
-                    <Save className="h-3 w-3" /> حفظ
+                  <Button size="sm" onClick={saveEdit} className="gap-1.5 h-8" disabled={saving}>
+                    {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
+                    {saving ? "جاري الحفظ..." : "حفظ"}
                   </Button>
                   <Button size="sm" variant="ghost" onClick={() => setEditingId(null)} className="h-8">
                     إلغاء
