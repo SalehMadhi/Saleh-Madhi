@@ -356,9 +356,34 @@ Deno.serve(async (req) => {
         const body = await req.json();
         const { subscription_id } = body;
         if (!subscription_id) throw new Error("subscription_id required");
-        // Also delete related orders
-        await supabase.from("orders").delete().eq("subscription_id", subscription_id);
+        // First nullify subscription_id in related orders to avoid FK constraint
+        await supabase.from("orders").update({ subscription_id: null }).eq("subscription_id", subscription_id);
+        // Then delete the subscription
         const { error } = await supabase.from("subscriptions").delete().eq("id", subscription_id);
+        if (error) throw error;
+        return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      case "update_subscription": {
+        const body = await req.json();
+        const { subscription_id, username, password, host, expires_at } = body;
+        if (!subscription_id) throw new Error("subscription_id required");
+        const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+        if (username !== undefined) updates.username = username;
+        if (password !== undefined) updates.password = password;
+        if (host !== undefined) updates.host = host;
+        if (expires_at !== undefined) updates.expires_at = expires_at;
+        // Rebuild m3u_link if username/password changed
+        if (username || password) {
+          const { data: sub } = await supabase.from("subscriptions").select("username, password, host").eq("id", subscription_id).single();
+          if (sub) {
+            const u = username || sub.username;
+            const p = password || sub.password;
+            const h = host || sub.host || "http://neo4kpro.me";
+            updates.m3u_link = `${h}/get.php?username=${u}&password=${p}&type=m3u_plus&output=ts`;
+          }
+        }
+        const { error } = await supabase.from("subscriptions").update(updates).eq("id", subscription_id);
         if (error) throw error;
         return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }

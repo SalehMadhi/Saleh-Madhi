@@ -25,6 +25,9 @@ export default function AdminCustomers() {
   const [deletingOrder, setDeletingOrder] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
   const [createForm, setCreateForm] = useState<{ name: string; phone: string; country_code: string }>({ name: '', phone: '', country_code: '+966' });
+  const [editingSub, setEditingSub] = useState<any>(null);
+  const [editSubForm, setEditSubForm] = useState({ username: '', password: '', host: '', expires_at: '' });
+  const [savingSub, setSavingSub] = useState(false);
 
   const loadCustomers = useCallback(async () => {
     setLoading(true);
@@ -100,6 +103,28 @@ export default function AdminCustomers() {
     setSaving(false);
   };
 
+  const handleSaveSub = async () => {
+    if (!editingSub) return;
+    setSavingSub(true);
+    try {
+      await apiFetch('update_subscription', 'POST', {
+        subscription_id: editingSub.id,
+        username: editSubForm.username,
+        password: editSubForm.password,
+        host: editSubForm.host,
+        expires_at: editSubForm.expires_at ? new Date(editSubForm.expires_at).toISOString() : undefined,
+      });
+      toast.success('تم تحديث الاشتراك ✅');
+      setEditingSub(null);
+      // Refresh
+      const data = await apiFetch('customers');
+      const updated = (data.customers || []).find((c: Customer) => c.phone === selectedCustomer?.phone);
+      if (updated) setSelectedCustomer(updated);
+      loadCustomers();
+    } catch (e: any) { toast.error('فشل: ' + e.message); }
+    setSavingSub(false);
+  };
+
   const exportToExcel = () => {
     if (filtered.length === 0) { toast.error('لا توجد بيانات'); return; }
     const rows = filtered.map(c => ({ 'المعرّف': c.customer_id || '', 'الاسم': c.name || '', 'الجوال': c.phone, 'الدولة': c.country || '', 'اشتراكات': c.total_subs, 'نشطة': c.active_subs }));
@@ -162,6 +187,17 @@ export default function AdminCustomers() {
                 <h3 className="font-semibold">{sub.package_name}</h3>
                 <div className="flex items-center gap-2">
                   {statusBadge(sub.status)}
+                  <Button variant="outline" size="sm" className="h-7 px-2" onClick={() => {
+                    setEditingSub(sub);
+                    setEditSubForm({
+                      username: sub.username || '',
+                      password: sub.password || '',
+                      host: sub.host || '',
+                      expires_at: sub.expires_at ? sub.expires_at.slice(0, 10) : '',
+                    });
+                  }}>
+                    <Pencil className="h-3 w-3" />
+                  </Button>
                   <Button variant="outline" size="sm" className="text-destructive h-7 px-2" onClick={() => setDeleteOrderTarget({ id: sub.id, label: sub.package_name || sub.username })}>
                     <Trash2 className="h-3 w-3" />
                   </Button>
@@ -228,6 +264,23 @@ export default function AdminCustomers() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+
+        {/* Edit Subscription */}
+        <Dialog open={!!editingSub} onOpenChange={(open) => !open && setEditingSub(null)}>
+          <DialogContent className="max-w-sm" dir="rtl">
+            <DialogHeader><DialogTitle>تعديل الاشتراك</DialogTitle></DialogHeader>
+            <div className="space-y-3">
+              <div className="space-y-1"><label className="text-xs text-muted-foreground">Username</label><Input value={editSubForm.username} onChange={e => setEditSubForm(p => ({ ...p, username: e.target.value }))} dir="ltr" /></div>
+              <div className="space-y-1"><label className="text-xs text-muted-foreground">Password</label><Input value={editSubForm.password} onChange={e => setEditSubForm(p => ({ ...p, password: e.target.value }))} dir="ltr" /></div>
+              <div className="space-y-1"><label className="text-xs text-muted-foreground">Host</label><Input value={editSubForm.host} onChange={e => setEditSubForm(p => ({ ...p, host: e.target.value }))} dir="ltr" /></div>
+              <div className="space-y-1"><label className="text-xs text-muted-foreground">تاريخ الانتهاء</label><Input type="date" value={editSubForm.expires_at} onChange={e => setEditSubForm(p => ({ ...p, expires_at: e.target.value }))} dir="ltr" /></div>
+            </div>
+            <DialogFooter className="gap-2">
+              <Button variant="outline" onClick={() => setEditingSub(null)}>إلغاء</Button>
+              <Button onClick={handleSaveSub} disabled={savingSub}>{savingSub ? <Loader2 className="h-4 w-4 animate-spin" /> : 'حفظ'}</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     );
   }
