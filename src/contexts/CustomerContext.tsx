@@ -158,7 +158,7 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const setSubscriptions = useCallback((subs: Subscription[]) => {
     setSubscriptionsState(subs);
-    sessionStorage.setItem('supreme_subscriptions', JSON.stringify(subs));
+    localStorage.setItem('supreme_subscriptions', JSON.stringify(subs));
   }, []);
 
   return (
