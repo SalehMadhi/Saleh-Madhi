@@ -55,19 +55,32 @@ export const useCustomer = () => {
   return ctx;
 };
 
-// Persist customer info in sessionStorage (non-sensitive display data only)
+// Persist customer info in localStorage for 30-day session persistence
 const getSavedCustomer = (): Customer | null => {
   try {
-    const saved = sessionStorage.getItem('supreme_customer');
+    const saved = localStorage.getItem('supreme_customer');
     if (saved) return JSON.parse(saved);
+    // Migrate from sessionStorage
+    const legacy = sessionStorage.getItem('supreme_customer');
+    if (legacy) {
+      localStorage.setItem('supreme_customer', legacy);
+      sessionStorage.removeItem('supreme_customer');
+      return JSON.parse(legacy);
+    }
   } catch {}
   return null;
 };
 
 const getSavedSubscriptions = (): Subscription[] => {
   try {
-    const saved = sessionStorage.getItem('supreme_subscriptions');
+    const saved = localStorage.getItem('supreme_subscriptions');
     if (saved) return JSON.parse(saved);
+    const legacy = sessionStorage.getItem('supreme_subscriptions');
+    if (legacy) {
+      localStorage.setItem('supreme_subscriptions', legacy);
+      sessionStorage.removeItem('supreme_subscriptions');
+      return JSON.parse(legacy);
+    }
   } catch {}
   return [];
 };
