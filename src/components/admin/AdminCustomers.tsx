@@ -25,6 +25,9 @@ export default function AdminCustomers() {
   const [deletingOrder, setDeletingOrder] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
   const [createForm, setCreateForm] = useState<{ name: string; phone: string; country_code: string }>({ name: '', phone: '', country_code: '+966' });
+  const [editingSub, setEditingSub] = useState<any>(null);
+  const [editSubForm, setEditSubForm] = useState({ username: '', password: '', host: '', expires_at: '' });
+  const [savingSub, setSavingSub] = useState(false);
 
   const loadCustomers = useCallback(async () => {
     setLoading(true);
