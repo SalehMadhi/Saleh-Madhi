@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
   );
 
   try {
-    const { plan_id, customer_name, customer_phone, country_code, order_type, parent_order_id } = await req.json();
+    const { plan_id, customer_name, customer_phone, country_code, order_type, parent_order_id, override_amount, discount_code } = await req.json();
 
     if (!plan_id || !customer_name || !customer_phone) {
       return new Response(
@@ -93,13 +93,16 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Use override_amount (discounted price) if provided, otherwise plan.price
+    const chargeAmount = (override_amount !== undefined && override_amount !== null) ? Number(override_amount) : Number(plan.price);
+
     const { data: order, error: orderError } = await supabase
       .from("orders")
       .insert({
         customer_name,
         customer_phone: fullPhone,
         product_name: plan.name,
-        amount: plan.price,
+        amount: chargeAmount,
         duration_months: plan.duration_months,
         plan_id: plan.id,
         payment_method: "tamara",
@@ -140,7 +143,7 @@ Deno.serve(async (req) => {
       },
       body: JSON.stringify({
         order_reference_id: order.id,
-        total_amount: { amount: plan.price, currency: "SAR" },
+        total_amount: { amount: chargeAmount, currency: "SAR" },
         description: isRenewal ? `تجديد ${plan.name} - سوبريم` : `اشتراك ${plan.name} - سوبريم`,
         country_code: "SA",
         payment_type: "PAY_BY_INSTALMENTS",
@@ -152,8 +155,8 @@ Deno.serve(async (req) => {
           name: isRenewal ? `تجديد ${plan.name}` : `اشتراك ${plan.name}`,
           sku: `SUPR-${plan.slug}`,
           quantity: 1,
-          unit_price: { amount: plan.price, currency: "SAR" },
-          total_amount: { amount: plan.price, currency: "SAR" },
+          unit_price: { amount: chargeAmount, currency: "SAR" },
+          total_amount: { amount: chargeAmount, currency: "SAR" },
         }],
         consumer: {
           first_name: customer_name,
@@ -210,9 +213,10 @@ Deno.serve(async (req) => {
     const ADMIN_PHONE = Deno.env.get("ADMIN_PHONE");
 
     if (KARZOUN_APP_KEY && KARZOUN_AUTH_KEY && ADMIN_PHONE) {
+      const discountNote = discount_code ? `\n🏷️ كود خصم: ${discount_code}` : '';
       const msg = isRenewal
-        ? `🔄 طلب تجديد (تمارا)!\n\n📋 رقم الطلب: ${order.order_number}\n👤 الاسم: ${customer_name}\n📱 الجوال: ${fullPhone}\n📦 الباقة: ${plan.name}\n💰 المبلغ: ${plan.price} ر.س\n👤 اليوزر: ${renewalUsername || '-'}\n💳 طريقة الدفع: تمارا\n\n⏳ بانتظار إتمام الدفع عبر تمارا`
-        : `🆕 طلب جديد (تمارا)!\n\n📋 رقم الطلب: ${order.order_number}\n👤 الاسم: ${customer_name}\n📱 الجوال: ${fullPhone}\n📦 الباقة: ${plan.name}\n💰 المبلغ: ${plan.price} ر.س\n💳 طريقة الدفع: تمارا (تقسيط)\n\n⏳ بانتظار إتمام الدفع عبر تمارا`;
+        ? `🔄 طلب تجديد (تمارا)!\n\n📋 رقم الطلب: ${order.order_number}\n👤 الاسم: ${customer_name}\n📱 الجوال: ${fullPhone}\n📦 الباقة: ${plan.name}\n💰 المبلغ: ${chargeAmount} ر.س${discountNote}\n👤 اليوزر: ${renewalUsername || '-'}\n💳 طريقة الدفع: تمارا\n\n⏳ بانتظار إتمام الدفع عبر تمارا`
+        : `🆕 طلب جديد (تمارا)!\n\n📋 رقم الطلب: ${order.order_number}\n👤 الاسم: ${customer_name}\n📱 الجوال: ${fullPhone}\n📦 الباقة: ${plan.name}\n💰 المبلغ: ${chargeAmount} ر.س${discountNote}\n💳 طريقة الدفع: تمارا (تقسيط)\n\n⏳ بانتظار إتمام الدفع عبر تمارا`;
       try {
         await fetch("https://karzoun.app/api/create-message", {
           method: "POST",
