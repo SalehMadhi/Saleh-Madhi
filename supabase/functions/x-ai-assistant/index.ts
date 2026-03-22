@@ -14,6 +14,7 @@ const corsHeaders = {
 const FOOTBALL_API = "https://v3.football.api-sports.io";
 const X_API_URL = "https://api.x.com/2/tweets";
 const AI_GATEWAY = "https://ai.gateway.lovable.dev/v1/chat/completions";
+const TELEGRAM_GATEWAY_URL = "https://connector-gateway.lovable.dev/telegram";
 
 // ━━━━━━━━━━ SUPABASE ━━━━━━━━━━
 
@@ -92,6 +93,28 @@ async function getTemplates(): Promise<Record<string, string>> {
 async function updateTemplate(id: string, template: string) {
   const sb = getSupabase();
   await sb.from("tweet_templates").update({ template, updated_at: new Date().toISOString() }).eq("id", id);
+}
+
+// ━━━━━━━━━━ TELEGRAM API ━━━━━━━━━━
+
+async function sendTelegramMessage(text: string): Promise<{ success: boolean; messageId?: number; error?: string }> {
+  const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+  const TELEGRAM_API_KEY = Deno.env.get("TELEGRAM_API_KEY");
+  if (!LOVABLE_API_KEY || !TELEGRAM_API_KEY) return { success: false, error: "Telegram keys not configured" };
+
+  const chatId = Deno.env.get("TELEGRAM_CHANNEL_ID") ?? "@suprksa";
+  const response = await fetch(`${TELEGRAM_GATEWAY_URL}/sendMessage`, {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${LOVABLE_API_KEY}`,
+      "X-Connection-Api-Key": TELEGRAM_API_KEY,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true }),
+  });
+  const data = await response.json();
+  if (!response.ok) return { success: false, error: `Telegram API [${response.status}]: ${JSON.stringify(data)}` };
+  return { success: true, messageId: data.result?.message_id };
 }
 
 // ━━━━━━━━━━ X API (OAuth 1.0a) ━━━━━━━━━━
@@ -255,6 +278,20 @@ const AI_TOOLS = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "send_telegram_message",
+      description: "إرسال رسالة إلى قناة تيليجرام @suprksa. يدعم تنسيق HTML.",
+      parameters: {
+        type: "object",
+        properties: {
+          text: { type: "string", description: "نص الرسالة بتنسيق HTML" },
+        },
+        required: ["text"],
+      },
+    },
+  },
 ];
 
 // ━━━━━━━━━━ TOOL EXECUTOR ━━━━━━━━━━
@@ -325,6 +362,10 @@ async function executeTool(name: string, args: any): Promise<string> {
         await updateTemplate(args.templateId, args.template);
         return JSON.stringify({ success: true, message: `تم تحديث القالب: ${args.templateId}` });
       }
+      case "send_telegram_message": {
+        const result = await sendTelegramMessage(args.text);
+        return JSON.stringify(result);
+      }
       default:
         return JSON.stringify({ error: `أداة غير معروفة: ${name}` });
     }
@@ -376,6 +417,7 @@ serve(async (req) => {
     if (platform === "telegram") {
       systemPrompt = systemPrompt.replace("حساب تويتر/X", "قناة تيليجرام").replace("@WCArabia", "@suprksa");
       systemPrompt += "\n\n📱 المنصة الحالية: تيليجرام — يدعم HTML (b, i, a, code, pre). الرسائل ليس لها حد أحرف كتويتر.";
+      systemPrompt += "\n⚡ عند طلب إرسال رسالة لتيليجرام، استخدم أداة send_telegram_message مباشرة. لا تستخدم post_tweet.";
     }
     if (Array.isArray(instructions) && instructions.length > 0) {
       systemPrompt += "\n\n━━━ تعليمات المشرف (طبّقها على كل ردودك) ━━━\n" + instructions.map((inst: string, i: number) => `${i + 1}. ${inst}`).join("\n");
