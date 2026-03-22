@@ -213,9 +213,10 @@ Deno.serve(async (req) => {
     const ADMIN_PHONE = Deno.env.get("ADMIN_PHONE");
 
     if (KARZOUN_APP_KEY && KARZOUN_AUTH_KEY && ADMIN_PHONE) {
+      const discountNote = discount_code ? `\n🏷️ كود خصم: ${discount_code}` : '';
       const msg = isRenewal
-        ? `🔄 طلب تجديد (تمارا)!\n\n📋 رقم الطلب: ${order.order_number}\n👤 الاسم: ${customer_name}\n📱 الجوال: ${fullPhone}\n📦 الباقة: ${plan.name}\n💰 المبلغ: ${plan.price} ر.س\n👤 اليوزر: ${renewalUsername || '-'}\n💳 طريقة الدفع: تمارا\n\n⏳ بانتظار إتمام الدفع عبر تمارا`
-        : `🆕 طلب جديد (تمارا)!\n\n📋 رقم الطلب: ${order.order_number}\n👤 الاسم: ${customer_name}\n📱 الجوال: ${fullPhone}\n📦 الباقة: ${plan.name}\n💰 المبلغ: ${plan.price} ر.س\n💳 طريقة الدفع: تمارا (تقسيط)\n\n⏳ بانتظار إتمام الدفع عبر تمارا`;
+        ? `🔄 طلب تجديد (تمارا)!\n\n📋 رقم الطلب: ${order.order_number}\n👤 الاسم: ${customer_name}\n📱 الجوال: ${fullPhone}\n📦 الباقة: ${plan.name}\n💰 المبلغ: ${chargeAmount} ر.س${discountNote}\n👤 اليوزر: ${renewalUsername || '-'}\n💳 طريقة الدفع: تمارا\n\n⏳ بانتظار إتمام الدفع عبر تمارا`
+        : `🆕 طلب جديد (تمارا)!\n\n📋 رقم الطلب: ${order.order_number}\n👤 الاسم: ${customer_name}\n📱 الجوال: ${fullPhone}\n📦 الباقة: ${plan.name}\n💰 المبلغ: ${chargeAmount} ر.س${discountNote}\n💳 طريقة الدفع: تمارا (تقسيط)\n\n⏳ بانتظار إتمام الدفع عبر تمارا`;
       try {
         await fetch("https://karzoun.app/api/create-message", {
           method: "POST",
