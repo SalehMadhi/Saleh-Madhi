@@ -144,7 +144,7 @@ Deno.serve(async (req) => {
     console.log(`[execute-renewal] Step 2: Renewing ${username} for ${duration}m (sub=${sub})`);
     let renewResult: any;
     try {
-      renewResult = await iptvCall(IPTV_API_KEY, { action: "renew", user: username, sub, notes: `${order.order_number || ""} — تمديد` });
+      renewResult = await iptvCall(IPTV_API_KEY, { action: "renew", user: username, sub, pack: "42931", notes: `${order.order_number || ""} — تمديد` });
     } catch (e: any) {
       console.error("[execute-renewal] Renewal API call failed:", e);
       await supabase.from("orders").update({ status: "renewal_failed", error_message: e.message, updated_at: new Date().toISOString() }).eq("id", order_id);
