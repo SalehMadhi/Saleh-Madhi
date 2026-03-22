@@ -42,13 +42,18 @@ async function iptvCall(apiKey: string, params: Record<string, string>): Promise
 }
 
 async function getUserInfo(apiKey: string, username: string): Promise<{ daysRemaining: number; expiresAt: string | null }> {
-  // Try multiple API actions to get user info
-  const actions = ["user", "info", "userinfo"];
-  for (const action of actions) {
+  // Try multiple API actions and parameter names
+  const combos = [
+    { action: "user", param: "user" },
+    { action: "user", param: "username" },
+    { action: "info", param: "user" },
+    { action: "info", param: "username" },
+  ];
+  for (const { action, param } of combos) {
     try {
-      console.log(`[execute-renewal] Trying getUserInfo with action=${action}`);
-      const result = await iptvCall(apiKey, { action, user: username });
-      console.log(`[execute-renewal] getUserInfo success with action=${action}:`, JSON.stringify(result).slice(0, 300));
+      console.log(`[execute-renewal] Trying getUserInfo action=${action} ${param}=${username}`);
+      const result = await iptvCall(apiKey, { action, [param]: username });
+      console.log(`[execute-renewal] getUserInfo SUCCESS:`, JSON.stringify(result).slice(0, 400));
       const expDate = result.exp_date || result.expires || result.expiry || null;
       let daysRemaining = 0;
       if (expDate) {
@@ -62,11 +67,11 @@ async function getUserInfo(apiKey: string, username: string): Promise<{ daysRema
       }
       return { daysRemaining, expiresAt: expDate ? new Date(typeof expDate === 'number' || /^\d+$/.test(String(expDate)) ? parseInt(String(expDate)) * 1000 : expDate).toISOString() : null };
     } catch (e) {
-      console.warn(`[execute-renewal] getUserInfo action=${action} failed:`, (e as Error).message);
+      console.warn(`[execute-renewal] getUserInfo action=${action} ${param} failed:`, (e as Error).message);
       continue;
     }
   }
-  console.error("[execute-renewal] All getUserInfo actions failed");
+  console.error("[execute-renewal] All getUserInfo combos failed");
   return { daysRemaining: -1, expiresAt: null };
 }
 
@@ -147,16 +152,28 @@ Deno.serve(async (req) => {
     const daysBefore = beforeInfo.daysRemaining;
     console.log(`[execute-renewal] Days before: ${daysBefore}`);
 
-    // Step 2: Send renewal command
+    // Step 2: Send renewal command — try both 'user' and 'username' params
     console.log(`[execute-renewal] Step 2: Renewing ${username} for ${duration}m (sub=${sub})`);
     let renewResult: any;
-    try {
-      renewResult = await iptvCall(IPTV_API_KEY, { action: "renew", user: username, sub, pack: "42931", type: "m3u", notes: `${order.order_number || ""} — تمديد` });
-    } catch (e: any) {
-      console.error("[execute-renewal] Renewal API call failed:", e);
-      await supabase.from("orders").update({ status: "renewal_failed", error_message: e.message, updated_at: new Date().toISOString() }).eq("id", order_id);
-      await supabase.from("admin_alerts").insert({ type: "order_failed", message: `فشل تمديد الطلب ${order.order_number}: ${e.message}`, details: { order_id, username } });
-      return new Response(JSON.stringify({ success: false, status: "renewal_failed", message: e.message }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    let renewSuccess = false;
+    for (const paramName of ["user", "username"]) {
+      try {
+        console.log(`[execute-renewal] Trying renew with ${paramName}=${username}`);
+        renewResult = await iptvCall(IPTV_API_KEY, { action: "renew", [paramName]: username, sub, pack: "42931", type: "m3u", notes: `${order.order_number || ""} — تمديد` });
+        console.log(`[execute-renewal] Renew SUCCESS with ${paramName}:`, JSON.stringify(renewResult).slice(0, 400));
+        renewSuccess = true;
+        break;
+      } catch (e: any) {
+        console.warn(`[execute-renewal] Renew with ${paramName} failed:`, e.message);
+        continue;
+      }
+    }
+    if (!renewSuccess) {
+      const errMsg = "فشل التمديد: الـ API لا يقبل المستخدم";
+      console.error("[execute-renewal] All renew attempts failed");
+      await supabase.from("orders").update({ status: "renewal_failed", error_message: errMsg, updated_at: new Date().toISOString() }).eq("id", order_id);
+      await supabase.from("admin_alerts").insert({ type: "order_failed", message: `فشل تمديد الطلب ${order.order_number}: ${errMsg}`, details: { order_id, username } });
+      return new Response(JSON.stringify({ success: false, status: "renewal_failed", message: errMsg }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     // Step 3: Get new remaining days
