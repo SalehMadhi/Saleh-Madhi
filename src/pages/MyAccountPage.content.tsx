@@ -171,7 +171,7 @@ function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => 
 
       {expanded && (
         <div className="p-3 border-t border-border/20 space-y-2.5">
-          {(order.status === "completed" || order.status === "completed_manual") && order.iptv_username && (
+          {(order.status === "completed" || order.status === "completed_manual" || order.status === "renewal_completed") && order.iptv_username && (
             <div className="space-y-1.5">
               <CopyField label="اسم المستخدم (Username)" value={order.iptv_username} />
               <CopyField label="كلمة المرور (Password)" value={order.iptv_password || ""} />
