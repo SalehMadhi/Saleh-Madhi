@@ -193,7 +193,7 @@ function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => 
             ))}
           </div>
 
-          {order.subscription_end && (order.status === "completed" || order.status === "completed_manual") && (
+          {order.subscription_end && (order.status === "completed" || order.status === "completed_manual" || order.status === "renewal_completed") && (
             <LiveCountdown endDate={order.subscription_end} isExpired={order.is_expired} />
           )}
 
