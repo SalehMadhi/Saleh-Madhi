@@ -673,8 +673,9 @@ function TabAutoMessages() {
                   المتغيرات المتاحة: {"{DATE}"} {"{MATCHES}"} {"{HOME}"} {"{AWAY}"} {"{LEAGUE}"} {"{TIME}"} {"{BROADCASTER}"}
                 </p>
                 <div className="flex gap-2">
-                  <Button size="sm" onClick={saveEdit} className="gap-1.5 h-8">
-                    <Save className="h-3 w-3" /> حفظ
+                  <Button size="sm" onClick={saveEdit} className="gap-1.5 h-8" disabled={saving}>
+                    {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
+                    {saving ? "جاري الحفظ..." : "حفظ"}
                   </Button>
                   <Button size="sm" variant="ghost" onClick={() => setEditingId(null)} className="h-8">
                     إلغاء
