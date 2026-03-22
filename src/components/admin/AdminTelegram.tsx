@@ -667,44 +667,42 @@ function TabAutoMessages() {
 // ━━━━━━━━━━ Tab: Templates ━━━━━━━━━━
 
 function TabTemplates() {
-  const [templates, setTemplates] = useState<{ id: string; label: string; template: string }[]>([
-    {
-      id: "tg_daily",
-      label: "قالب مباريات اليوم",
-      template: `⚽ <b>مباريات اليوم</b>\n📅 {DATE}\n━━━━━━━━━━━━━━\n{MATCHES}\n━━━━━━━━━━━━━━\n📺 شاهدها بجودة 4K على فليكس برو\n✅ <a href="https://supr4k.com/pricing">اشترك من 39 ريال فقط</a>`,
-    },
-    {
-      id: "tg_promo",
-      label: "قالب إعلاني",
-      template: `🎉 <b>عرض خاص من فليكس برو!</b>\n\n📺 أكثر من 14,000 قناة بجودة 4K\n⚽ جميع المباريات بدون تقطيع\n🎬 أحدث الأفلام والمسلسلات\n\n💰 اشترك الآن من 39 ر.س فقط\n👇 <a href="https://supr4k.com/pricing">اضغط هنا للاشتراك</a>`,
-    },
-    {
-      id: "tg_match_alert",
-      label: "قالب تنبيه مباراة",
-      template: `🔴 <b>مباراة الآن!</b>\n\n⚔️ {HOME} ضد {AWAY}\n🏆 {LEAGUE}\n🕐 {TIME}\n\n📺 شاهدها على فليكس برو\n👉 <a href="https://supr4k.com/pricing">اشترك الآن</a>`,
-    },
-    {
-      id: "tg_reminder",
-      label: "قالب تذكير مباراة",
-      template: `⚽ تذكير | <b>{HOME} vs {AWAY}</b>\n🕐 باقي ساعة واحدة فقط!\n🏆 {LEAGUE}\n📺 شاهدها على فليكس برو\n🔗 <a href="https://supr4k.com">supr4k.com</a>`,
-    },
-    {
-      id: "tg_weekly",
-      label: "قالب العرض الأسبوعي",
-      template: `📺 <b>فليكس برو — عرض الأسبوع</b>\n\nاشترك الآن واحصل على شهر بـ 39 ريال فقط\n✅ 14,000 قناة\n✅ جودة 4K\n✅ دعم عربي 100%\n\n🔗 <a href="https://supr4k.com/pricing">اشترك الآن</a>`,
-    },
-  ]);
+  const [templates, setTemplates] = useState<{ id: string; label: string; template: string }[]>([]);
+  const [loadingTemplates, setLoadingTemplates] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
+  const [editLabel, setEditLabel] = useState("");
   const [customText, setCustomText] = useState("");
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<SendResult | null>(null);
 
-  const handleSaveTemplate = () => {
+  const fetchTemplates = useCallback(async () => {
+    const { data } = await supabase
+      .from('telegram_templates' as any)
+      .select('id, label, template')
+      .order('sort_order', { ascending: true });
+    setTemplates((data as any[]) || []);
+    setLoadingTemplates(false);
+  }, []);
+
+  useEffect(() => { fetchTemplates(); }, [fetchTemplates]);
+
+  const handleSaveTemplate = async () => {
     if (!editingId || !editText.trim()) return;
-    setTemplates(prev => prev.map(t => t.id === editingId ? { ...t, template: editText } : t));
-    toast.success("تم حفظ القالب بنجاح");
-    setEditingId(null);
+    setSaving(true);
+    const { error } = await supabase
+      .from('telegram_templates' as any)
+      .update({ template: editText, label: editLabel, updated_at: new Date().toISOString() } as any)
+      .eq('id', editingId);
+    if (error) {
+      toast.error("فشل حفظ القالب");
+    } else {
+      toast.success("تم حفظ القالب بنجاح");
+      setEditingId(null);
+      fetchTemplates();
+    }
+    setSaving(false);
   };
 
   const handleSendCustom = useCallback(async () => {
@@ -724,6 +722,8 @@ function TabTemplates() {
     } catch { setResult({ success: false, message: "خطأ في الاتصال" }); }
     finally { setLoading(false); }
   }, [customText]);
+
+  if (loadingTemplates) return <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
 
   return (
     <div className="space-y-4">
@@ -747,7 +747,7 @@ function TabTemplates() {
                     <Button variant="ghost" size="sm" className="h-7 text-xs gap-1"
                       onClick={() => {
                         if (editingId === t.id) setEditingId(null);
-                        else { setEditingId(t.id); setEditText(t.template); }
+                        else { setEditingId(t.id); setEditText(t.template); setEditLabel(t.label); }
                       }}
                     >
                       {editingId === t.id ? "إلغاء" : "تعديل"}
@@ -757,12 +757,20 @@ function TabTemplates() {
 
                 {editingId === t.id ? (
                   <div className="space-y-2">
-                    <Textarea value={editText} onChange={(e) => setEditText(e.target.value)} rows={5} dir="rtl" className="text-xs font-mono" />
+                    <div>
+                      <label className="text-xs text-muted-foreground mb-1 block">اسم القالب</label>
+                      <Input value={editLabel} onChange={(e) => setEditLabel(e.target.value)} dir="rtl" className="text-xs" />
+                    </div>
+                    <div>
+                      <label className="text-xs text-muted-foreground mb-1 block">محتوى القالب</label>
+                      <Textarea value={editText} onChange={(e) => setEditText(e.target.value)} rows={5} dir="rtl" className="text-xs font-mono" />
+                    </div>
                     <div className="flex gap-2">
-                      <Button size="sm" onClick={handleSaveTemplate} className="gap-1.5 h-8">
-                        <Save className="h-3 w-3" /> حفظ التعديلات
+                      <Button size="sm" onClick={handleSaveTemplate} disabled={saving} className="gap-1.5 h-8">
+                        {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
+                        حفظ التعديلات
                       </Button>
-                      <Button size="sm" variant="ghost" onClick={() => setEditText(t.template)} className="gap-1.5 h-8">
+                      <Button size="sm" variant="ghost" onClick={() => { setEditText(t.template); setEditLabel(t.label); }} className="gap-1.5 h-8">
                         <RotateCcw className="h-3 w-3" /> استعادة
                       </Button>
                     </div>
