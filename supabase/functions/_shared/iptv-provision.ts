@@ -79,7 +79,7 @@ async function iptvCall(apiKey: string, params: Record<string, string>): Promise
   try { data = JSON.parse(text); } catch { throw new Error(`IPTV bad JSON: ${text.slice(0, 100)}`); }
   const result = Array.isArray(data) ? data[0] : data;
   if (!result) throw new Error("IPTV empty response");
-  if (result.status === "false" || result.status === false) throw new Error(`IPTV: ${result.message || result.error}`);
+  if (result.status === "false" || result.status === false || result.status === "error") throw new Error(`IPTV: ${result.message || result.result || result.error || "Unknown error"}`);
   return result;
 }
 
@@ -108,7 +108,7 @@ async function createIptvUser(apiKey: string, opts: { duration_months: number; n
 async function renewIptvUser(apiKey: string, opts: { username: string; duration_months: number; base_expires_at?: string | null; notes?: string }) {
   const sub = monthsToSub(opts.duration_months);
   console.log(`[IPTV] Renew: ${opts.username} ${opts.duration_months}m → sub=${sub}`);
-  const result = await iptvCall(apiKey, { action: "renew", user: opts.username, sub, notes: String(opts.notes || "") });
+  const result = await iptvCall(apiKey, { action: "renew", user: opts.username, sub, pack: PACK_ID, type: "m3u", notes: String(opts.notes || "") });
   const m3uUrl = result.url || "";
   const { host } = parseM3uUrl(m3uUrl);
   const now = new Date();

@@ -37,7 +37,7 @@ async function iptvCall(apiKey: string, params: Record<string, string>): Promise
   try { data = JSON.parse(text); } catch { throw new Error(`IPTV bad JSON: ${text.slice(0, 100)}`); }
   const result = Array.isArray(data) ? data[0] : data;
   if (!result) throw new Error("IPTV empty response");
-  if (result.status === "false" || result.status === false) throw new Error(`IPTV: ${result.message || result.error}`);
+  if (result.status === "false" || result.status === false || result.status === "error") throw new Error(`IPTV: ${result.message || result.result || result.error || "Unknown error"}`);
   return result;
 }
 
@@ -144,7 +144,7 @@ Deno.serve(async (req) => {
     console.log(`[execute-renewal] Step 2: Renewing ${username} for ${duration}m (sub=${sub})`);
     let renewResult: any;
     try {
-      renewResult = await iptvCall(IPTV_API_KEY, { action: "renew", user: username, sub, notes: `${order.order_number || ""} — تمديد` });
+      renewResult = await iptvCall(IPTV_API_KEY, { action: "renew", user: username, sub, pack: "42931", type: "m3u", notes: `${order.order_number || ""} — تمديد` });
     } catch (e: any) {
       console.error("[execute-renewal] Renewal API call failed:", e);
       await supabase.from("orders").update({ status: "renewal_failed", error_message: e.message, updated_at: new Date().toISOString() }).eq("id", order_id);
