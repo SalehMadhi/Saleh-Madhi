@@ -15,7 +15,7 @@ const ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
 const RENEWAL_PLANS = [
   { id: 'renew_1m', months: 1, label: 'شهر واحد', price: 39 },
-  { id: 'renew_3m', months: 3, label: '3 أشهر', price: 69 },
+  { id: 'renew_3m', months: 3, label: '3 أشهر', price: 79 },
   { id: 'renew_6m', months: 6, label: '6 أشهر', price: 99 },
   { id: 'renew_12m', months: 12, label: 'سنة كاملة', price: 149 },
 ];
