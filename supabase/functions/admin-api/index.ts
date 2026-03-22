@@ -86,8 +86,11 @@ Deno.serve(async (req) => {
         const search = url.searchParams.get("search") || "";
 
         // Get total count (exclude awaiting_payment unless explicitly filtered)
+        // "completed" filter shows only new orders, not renewals
         let countQuery = supabase.from("orders").select("id", { count: "exact", head: true });
-        if (status) {
+        if (status === "completed") {
+          countQuery = countQuery.eq("status", "completed").or("order_type.eq.new,order_type.is.null");
+        } else if (status) {
           countQuery = countQuery.eq("status", status);
         } else {
           countQuery = countQuery.neq("status", "awaiting_payment");
@@ -95,7 +98,9 @@ Deno.serve(async (req) => {
         const { count: totalCount } = await countQuery;
 
         let query = supabase.from("orders").select("*").order("created_at", { ascending: false }).range(offset, offset + limit - 1);
-        if (status) {
+        if (status === "completed") {
+          query = query.eq("status", "completed").or("order_type.eq.new,order_type.is.null");
+        } else if (status) {
           query = query.eq("status", status);
         } else {
           query = query.neq("status", "awaiting_payment");
