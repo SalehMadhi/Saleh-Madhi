@@ -149,11 +149,11 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, []);
 
   const logout = useCallback(() => {
-    authLogout(); // Clears tokens + notifies server
+    authLogout();
     setCustomer(null);
     setSubscriptionsState([]);
-    sessionStorage.removeItem('supreme_customer');
-    sessionStorage.removeItem('supreme_subscriptions');
+    localStorage.removeItem('supreme_customer');
+    localStorage.removeItem('supreme_subscriptions');
   }, []);
 
   const setSubscriptions = useCallback((subs: Subscription[]) => {
