@@ -103,6 +103,28 @@ export default function AdminCustomers() {
     setSaving(false);
   };
 
+  const handleSaveSub = async () => {
+    if (!editingSub) return;
+    setSavingSub(true);
+    try {
+      await apiFetch('update_subscription', 'POST', {
+        subscription_id: editingSub.id,
+        username: editSubForm.username,
+        password: editSubForm.password,
+        host: editSubForm.host,
+        expires_at: editSubForm.expires_at ? new Date(editSubForm.expires_at).toISOString() : undefined,
+      });
+      toast.success('تم تحديث الاشتراك ✅');
+      setEditingSub(null);
+      // Refresh
+      const data = await apiFetch('customers');
+      const updated = (data.customers || []).find((c: Customer) => c.phone === selectedCustomer?.phone);
+      if (updated) setSelectedCustomer(updated);
+      loadCustomers();
+    } catch (e: any) { toast.error('فشل: ' + e.message); }
+    setSavingSub(false);
+  };
+
   const exportToExcel = () => {
     if (filtered.length === 0) { toast.error('لا توجد بيانات'); return; }
     const rows = filtered.map(c => ({ 'المعرّف': c.customer_id || '', 'الاسم': c.name || '', 'الجوال': c.phone, 'الدولة': c.country || '', 'اشتراكات': c.total_subs, 'نشطة': c.active_subs }));
