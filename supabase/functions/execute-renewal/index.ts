@@ -152,16 +152,28 @@ Deno.serve(async (req) => {
     const daysBefore = beforeInfo.daysRemaining;
     console.log(`[execute-renewal] Days before: ${daysBefore}`);
 
-    // Step 2: Send renewal command
+    // Step 2: Send renewal command — try both 'user' and 'username' params
     console.log(`[execute-renewal] Step 2: Renewing ${username} for ${duration}m (sub=${sub})`);
     let renewResult: any;
-    try {
-      renewResult = await iptvCall(IPTV_API_KEY, { action: "renew", user: username, sub, pack: "42931", type: "m3u", notes: `${order.order_number || ""} — تمديد` });
-    } catch (e: any) {
-      console.error("[execute-renewal] Renewal API call failed:", e);
-      await supabase.from("orders").update({ status: "renewal_failed", error_message: e.message, updated_at: new Date().toISOString() }).eq("id", order_id);
-      await supabase.from("admin_alerts").insert({ type: "order_failed", message: `فشل تمديد الطلب ${order.order_number}: ${e.message}`, details: { order_id, username } });
-      return new Response(JSON.stringify({ success: false, status: "renewal_failed", message: e.message }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    let renewSuccess = false;
+    for (const paramName of ["user", "username"]) {
+      try {
+        console.log(`[execute-renewal] Trying renew with ${paramName}=${username}`);
+        renewResult = await iptvCall(IPTV_API_KEY, { action: "renew", [paramName]: username, sub, pack: "42931", type: "m3u", notes: `${order.order_number || ""} — تمديد` });
+        console.log(`[execute-renewal] Renew SUCCESS with ${paramName}:`, JSON.stringify(renewResult).slice(0, 400));
+        renewSuccess = true;
+        break;
+      } catch (e: any) {
+        console.warn(`[execute-renewal] Renew with ${paramName} failed:`, e.message);
+        continue;
+      }
+    }
+    if (!renewSuccess) {
+      const errMsg = "فشل التمديد: الـ API لا يقبل المستخدم";
+      console.error("[execute-renewal] All renew attempts failed");
+      await supabase.from("orders").update({ status: "renewal_failed", error_message: errMsg, updated_at: new Date().toISOString() }).eq("id", order_id);
+      await supabase.from("admin_alerts").insert({ type: "order_failed", message: `فشل تمديد الطلب ${order.order_number}: ${errMsg}`, details: { order_id, username } });
+      return new Response(JSON.stringify({ success: false, status: "renewal_failed", message: errMsg }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     // Step 3: Get new remaining days
