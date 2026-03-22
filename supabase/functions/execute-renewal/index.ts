@@ -37,42 +37,40 @@ async function iptvCall(apiKey: string, params: Record<string, string>): Promise
   try { data = JSON.parse(text); } catch { throw new Error(`IPTV bad JSON: ${text.slice(0, 100)}`); }
   const result = Array.isArray(data) ? data[0] : data;
   if (!result) throw new Error("IPTV empty response");
-  if (result.status === "false" || result.status === false || result.status === "error") throw new Error(`IPTV: ${result.message || result.result || result.error || "Unknown error"}`);
+  if (result.status === "false" || result.status === false || result.status === "error") {
+    throw new Error(`IPTV: ${result.message || result.messasge || result.result || result.error || "Unknown error"}`);
+  }
   return result;
 }
 
-async function getUserInfo(apiKey: string, username: string): Promise<{ daysRemaining: number; expiresAt: string | null }> {
-  // Try multiple API actions and parameter names
-  const combos = [
-    { action: "user", param: "user" },
-    { action: "user", param: "username" },
-    { action: "info", param: "user" },
-    { action: "info", param: "username" },
-  ];
-  for (const { action, param } of combos) {
-    try {
-      console.log(`[execute-renewal] Trying getUserInfo action=${action} ${param}=${username}`);
-      const result = await iptvCall(apiKey, { action, [param]: username });
-      console.log(`[execute-renewal] getUserInfo SUCCESS:`, JSON.stringify(result).slice(0, 400));
-      const expDate = result.exp_date || result.expires || result.expiry || null;
-      let daysRemaining = 0;
-      if (expDate) {
-        let expTs: number;
-        if (/^\d+$/.test(String(expDate))) {
-          expTs = parseInt(String(expDate)) * 1000;
-        } else {
-          expTs = new Date(expDate).getTime();
-        }
-        daysRemaining = Math.max(0, Math.ceil((expTs - Date.now()) / 86400000));
+// Per Neo4K API docs: action=device_info&username=XXX&password=XXX
+async function getDeviceInfo(apiKey: string, username: string, password: string): Promise<{ daysRemaining: number; expiresAt: string | null }> {
+  try {
+    console.log(`[execute-renewal] Getting device_info for ${username}`);
+    const result = await iptvCall(apiKey, { action: "device_info", username, password });
+    console.log(`[execute-renewal] device_info SUCCESS:`, JSON.stringify(result).slice(0, 400));
+    const expDate = result.expire || result.exp_date || result.expires || result.expiry || null;
+    let daysRemaining = 0;
+    if (expDate) {
+      let expTs: number;
+      if (/^\d+$/.test(String(expDate))) {
+        expTs = parseInt(String(expDate)) * 1000;
+      } else {
+        expTs = new Date(expDate).getTime();
       }
-      return { daysRemaining, expiresAt: expDate ? new Date(typeof expDate === 'number' || /^\d+$/.test(String(expDate)) ? parseInt(String(expDate)) * 1000 : expDate).toISOString() : null };
-    } catch (e) {
-      console.warn(`[execute-renewal] getUserInfo action=${action} ${param} failed:`, (e as Error).message);
-      continue;
+      daysRemaining = Math.max(0, Math.ceil((expTs - Date.now()) / 86400000));
     }
+    return {
+      daysRemaining,
+      expiresAt: expDate
+        ? new Date(typeof expDate === 'number' || /^\d+$/.test(String(expDate))
+          ? parseInt(String(expDate)) * 1000 : expDate).toISOString()
+        : null,
+    };
+  } catch (e) {
+    console.error("[execute-renewal] getDeviceInfo failed:", (e as Error).message);
+    return { daysRemaining: -1, expiresAt: null };
   }
-  console.error("[execute-renewal] All getUserInfo combos failed");
-  return { daysRemaining: -1, expiresAt: null };
 }
 
 Deno.serve(async (req) => {
@@ -119,7 +117,7 @@ Deno.serve(async (req) => {
     const IPTV_API_KEY = Deno.env.get("IPTV_API_KEY");
     if (!IPTV_API_KEY) throw new Error("IPTV_API_KEY not configured");
 
-    // Get username from order or parent
+    // Get username + password from order or parent
     let username = order.iptv_username;
     let password = order.iptv_password;
 
@@ -135,50 +133,46 @@ Deno.serve(async (req) => {
       }
     }
 
-    if (!username) {
-      await supabase.from("orders").update({ status: "renewal_failed", error_message: "لم يتم العثور على اسم المستخدم", updated_at: new Date().toISOString() }).eq("id", order_id);
-      // Create admin alert
-      await supabase.from("admin_alerts").insert({ type: "order_failed", message: `فشل تمديد الطلب ${order.order_number}: لم يتم العثور على اسم المستخدم` });
-      return new Response(JSON.stringify({ success: false, status: "renewal_failed", message: "لم يتم العثور على اسم المستخدم" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    if (!username || !password) {
+      const errMsg = !username ? "لم يتم العثور على اسم المستخدم" : "لم يتم العثور على كلمة المرور";
+      await supabase.from("orders").update({ status: "renewal_failed", error_message: errMsg, updated_at: new Date().toISOString() }).eq("id", order_id);
+      await supabase.from("admin_alerts").insert({ type: "order_failed", message: `فشل تمديد الطلب ${order.order_number}: ${errMsg}` });
+      return new Response(JSON.stringify({ success: false, status: "renewal_failed", message: errMsg }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     const duration = order.duration_months || 1;
     const expectedDays = monthsToDays(duration);
     const sub = monthsToSub(duration);
 
-    // Step 1: Get current remaining days
-    console.log(`[execute-renewal] Step 1: Getting current info for ${username}`);
-    const beforeInfo = await getUserInfo(IPTV_API_KEY, username);
+    // Step 1: Get current remaining days via device_info
+    console.log(`[execute-renewal] Step 1: Getting device_info for ${username}`);
+    const beforeInfo = await getDeviceInfo(IPTV_API_KEY, username, password);
     const daysBefore = beforeInfo.daysRemaining;
     console.log(`[execute-renewal] Days before: ${daysBefore}`);
 
-    // Step 2: Send renewal command — try both 'user' and 'username' params
+    // Step 2: Send renewal command
+    // Per Neo4K API: action=renew&type=m3u&username=XXX&password=XXX&sub=X
     console.log(`[execute-renewal] Step 2: Renewing ${username} for ${duration}m (sub=${sub})`);
     let renewResult: any;
-    let renewSuccess = false;
-    for (const paramName of ["user", "username"]) {
-      try {
-        console.log(`[execute-renewal] Trying renew with ${paramName}=${username}`);
-        renewResult = await iptvCall(IPTV_API_KEY, { action: "renew", [paramName]: username, sub, pack: "42931", type: "m3u", notes: `${order.order_number || ""} — تمديد` });
-        console.log(`[execute-renewal] Renew SUCCESS with ${paramName}:`, JSON.stringify(renewResult).slice(0, 400));
-        renewSuccess = true;
-        break;
-      } catch (e: any) {
-        console.warn(`[execute-renewal] Renew with ${paramName} failed:`, e.message);
-        continue;
-      }
-    }
-    if (!renewSuccess) {
-      const errMsg = "فشل التمديد: الـ API لا يقبل المستخدم";
-      console.error("[execute-renewal] All renew attempts failed");
-      await supabase.from("orders").update({ status: "renewal_failed", error_message: errMsg, updated_at: new Date().toISOString() }).eq("id", order_id);
-      await supabase.from("admin_alerts").insert({ type: "order_failed", message: `فشل تمديد الطلب ${order.order_number}: ${errMsg}`, details: { order_id, username } });
-      return new Response(JSON.stringify({ success: false, status: "renewal_failed", message: errMsg }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    try {
+      renewResult = await iptvCall(IPTV_API_KEY, {
+        action: "renew",
+        type: "m3u",
+        username,
+        password,
+        sub,
+      });
+      console.log(`[execute-renewal] Renew SUCCESS:`, JSON.stringify(renewResult).slice(0, 400));
+    } catch (e: any) {
+      console.error("[execute-renewal] Renewal API call failed:", e.message);
+      await supabase.from("orders").update({ status: "renewal_failed", error_message: e.message, updated_at: new Date().toISOString() }).eq("id", order_id);
+      await supabase.from("admin_alerts").insert({ type: "order_failed", message: `فشل تمديد الطلب ${order.order_number}: ${e.message}`, details: { order_id, username } });
+      return new Response(JSON.stringify({ success: false, status: "renewal_failed", message: e.message }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     // Step 3: Get new remaining days
-    console.log(`[execute-renewal] Step 3: Getting new info for ${username}`);
-    const afterInfo = await getUserInfo(IPTV_API_KEY, username);
+    console.log(`[execute-renewal] Step 3: Getting new device_info for ${username}`);
+    const afterInfo = await getDeviceInfo(IPTV_API_KEY, username, password);
     const daysAfter = afterInfo.daysRemaining;
     console.log(`[execute-renewal] Days after: ${daysAfter}, expected increase: ${expectedDays}`);
 
@@ -187,7 +181,6 @@ Deno.serve(async (req) => {
     let verificationMessage = "";
     if (daysBefore >= 0 && daysAfter >= 0) {
       const diff = daysAfter - daysBefore;
-      // Allow 5-day tolerance
       if (diff < expectedDays - 5) {
         verified = false;
         verificationMessage = `الفرق ${diff} يوم بدلاً من ${expectedDays} يوم المتوقعة`;
@@ -217,10 +210,8 @@ Deno.serve(async (req) => {
     })();
 
     if (verified) {
-      // SUCCESS
       const newStatus = "renewal_completed";
 
-      // Update order
       await supabase.from("orders").update({
         status: newStatus,
         confirmed_at: new Date().toISOString(),
@@ -232,7 +223,6 @@ Deno.serve(async (req) => {
         m3u_url: m3uUrl,
       }).eq("id", order_id);
 
-      // Update subscription
       if (order.subscription_id) {
         await supabase.from("subscriptions").update({
           expires_at: newExpiresAt,
@@ -275,7 +265,6 @@ Deno.serve(async (req) => {
       }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else {
-      // FAILED VERIFICATION
       await supabase.from("orders").update({
         status: "renewal_failed",
         error_message: verificationMessage,
