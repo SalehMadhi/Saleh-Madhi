@@ -197,7 +197,7 @@ function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => 
             <LiveCountdown endDate={order.subscription_end} isExpired={order.is_expired} />
           )}
 
-          {(order.status === "completed" || order.status === "completed_manual") && order.is_expired && (
+          {(order.status === "completed" || order.status === "completed_manual" || order.status === "renewal_completed") && order.is_expired && (
             <button
               onClick={() => onExtend(order)}
               className="w-full rounded-lg bg-gradient-to-l from-primary to-primary/80 text-primary-foreground py-2.5 text-sm font-bold transition-opacity hover:opacity-90"
@@ -205,7 +205,7 @@ function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => 
               تجديد الاشتراك
             </button>
           )}
-          {(order.status === "completed" || order.status === "completed_manual") && !order.is_expired && (
+          {(order.status === "completed" || order.status === "completed_manual" || order.status === "renewal_completed") && !order.is_expired && (
             <button
               onClick={() => onExtend(order)}
               className="w-full rounded-lg border border-primary/30 text-primary py-2.5 text-sm font-bold transition-colors hover:bg-primary/10"
