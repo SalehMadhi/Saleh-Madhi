@@ -23,6 +23,7 @@ const CheckoutPage = lazy(() => import("./pages/CheckoutPage"));
 const OrderSuccessPage = lazy(() => import("./pages/OrderSuccessPage"));
 const PaymentResultPage = lazy(() => import("./pages/PaymentResultPage"));
 const RenewPage = lazy(() => import("./pages/RenewPage"));
+const RenewalVerifyPage = lazy(() => import("./pages/RenewalVerifyPage"));
 const PricingPage = lazy(() => import("./pages/PricingPage"));
 const MatchesPage = lazy(() => import("./pages/MatchesPage"));
 const PlayerPage = lazy(() => import("./pages/PlayerPage"));
@@ -56,6 +57,7 @@ const AnimatedRoutes = () => {
           <Route path="/payment/failure" element={<PaymentResultPage type="failure" />} />
           <Route path="/payment/cancel" element={<PaymentResultPage type="cancel" />} />
           <Route path="/renew" element={<RenewPage />} />
+          <Route path="/renewal-verify" element={<RenewalVerifyPage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/matches" element={<MatchesPage />} />
           <Route path="/player" element={<PlayerPage />} />

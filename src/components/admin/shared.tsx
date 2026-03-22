@@ -133,6 +133,8 @@ export const statusBadge = (status: string) => {
   const map: Record<string, { cls: string; label: string }> = {
     completed: { cls: 'bg-emerald-600 hover:bg-emerald-700', label: 'مكتمل' },
     completed_manual: { cls: 'bg-sky-600 hover:bg-sky-700', label: 'مكتمل يدوياً' },
+    renewal_completed: { cls: 'bg-teal-600 hover:bg-teal-700', label: 'تمديد مكتمل' },
+    renewal_failed: { cls: 'bg-rose-600 hover:bg-rose-700', label: 'فشل التمديد' },
     active: { cls: 'bg-emerald-600 hover:bg-emerald-700', label: 'نشط' },
     pending: { cls: 'bg-yellow-600 hover:bg-yellow-700', label: 'بإنتظار المراجعة' },
     awaiting_payment: { cls: 'bg-blue-600 hover:bg-blue-700', label: 'بإنتظار الدفع' },
@@ -148,6 +150,8 @@ export const statusOptions = [
   { value: 'pending', label: 'بإنتظار المراجعة' },
   { value: 'completed', label: 'مكتمل' },
   { value: 'completed_manual', label: 'مكتمل يدوياً' },
+  { value: 'renewal_completed', label: 'تمديد مكتمل' },
+  { value: 'renewal_failed', label: 'فشل التمديد' },
   { value: 'cancelled', label: 'ملغي' },
 ];
 

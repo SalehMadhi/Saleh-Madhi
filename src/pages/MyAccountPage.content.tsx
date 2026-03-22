@@ -23,7 +23,7 @@ interface Order {
   id: string;
   order_number: string;
   plan_name: string;
-  status: "pending" | "completed" | "completed_manual" | "cancelled";
+  status: string;
   iptv_username: string | null;
   iptv_password: string | null;
   m3u_url: string | null;
@@ -127,13 +127,16 @@ function CopyField({ label, value }: { label: string; value: string }) {
 
 /* ── Order Card ── */
 function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => void }) {
-  const [expanded, setExpanded] = useState(order.status === "completed" || order.status === "completed_manual");
+  const isActiveStatus = (s: string) => ["completed", "completed_manual", "renewal_completed"].includes(s);
+  const [expanded, setExpanded] = useState(isActiveStatus(order.status));
 
   const host = extractHost(order.m3u_url);
 
   const statusConfig: Record<string, { label: string; icon: string; colorClass: string }> = {
     completed: { label: "مفعّل", icon: "✅", colorClass: "text-emerald-500" },
     completed_manual: { label: "مفعّل", icon: "✅", colorClass: "text-emerald-500" },
+    renewal_completed: { label: "تمديد مكتمل", icon: "🔄", colorClass: "text-teal-500" },
+    renewal_failed: { label: "فشل التمديد", icon: "⚠️", colorClass: "text-rose-500" },
     cancelled: { label: "ملغي", icon: "❌", colorClass: "text-destructive" },
     pending: { label: "قيد المراجعة", icon: "⏳", colorClass: "text-amber-500" },
   };
@@ -169,7 +172,7 @@ function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => 
 
       {expanded && (
         <div className="p-3 border-t border-border/20 space-y-2.5">
-          {(order.status === "completed" || order.status === "completed_manual") && order.iptv_username && (
+          {(order.status === "completed" || order.status === "completed_manual" || order.status === "renewal_completed") && order.iptv_username && (
             <div className="space-y-1.5">
               <CopyField label="اسم المستخدم (Username)" value={order.iptv_username} />
               <CopyField label="كلمة المرور (Password)" value={order.iptv_password || ""} />
@@ -191,11 +194,11 @@ function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => 
             ))}
           </div>
 
-          {order.subscription_end && (order.status === "completed" || order.status === "completed_manual") && (
+          {order.subscription_end && (order.status === "completed" || order.status === "completed_manual" || order.status === "renewal_completed") && (
             <LiveCountdown endDate={order.subscription_end} isExpired={order.is_expired} />
           )}
 
-          {(order.status === "completed" || order.status === "completed_manual") && order.is_expired && (
+          {(order.status === "completed" || order.status === "completed_manual" || order.status === "renewal_completed") && order.is_expired && (
             <button
               onClick={() => onExtend(order)}
               className="w-full rounded-lg bg-gradient-to-l from-primary to-primary/80 text-primary-foreground py-2.5 text-sm font-bold transition-opacity hover:opacity-90"
@@ -203,7 +206,7 @@ function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => 
               تجديد الاشتراك
             </button>
           )}
-          {(order.status === "completed" || order.status === "completed_manual") && !order.is_expired && (
+          {(order.status === "completed" || order.status === "completed_manual" || order.status === "renewal_completed") && !order.is_expired && (
             <button
               onClick={() => onExtend(order)}
               className="w-full rounded-lg border border-primary/30 text-primary py-2.5 text-sm font-bold transition-colors hover:bg-primary/10"
@@ -271,7 +274,7 @@ export default function MyAccountContent() {
     navigate(`/renew?order_id=${order.id}`);
   };
 
-  const activeOrder = orders.find(o => (o.status === "completed" || o.status === "completed_manual") && !o.is_expired);
+  const activeOrder = orders.find(o => (o.status === "completed" || o.status === "completed_manual" || o.status === "renewal_completed") && !o.is_expired);
   const pendingOrders = orders.filter(o => o.status === "pending");
   const hasActive = !!activeOrder;
 

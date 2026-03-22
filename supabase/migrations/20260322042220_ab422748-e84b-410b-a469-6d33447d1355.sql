@@ -1,0 +1,2 @@
+ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_status_check;
+ALTER TABLE orders ADD CONSTRAINT orders_status_check CHECK (status IN ('pending', 'completed', 'completed_manual', 'awaiting_payment', 'cancelled', 'failed', 'retrying', 'renewal_completed', 'renewal_failed'));
