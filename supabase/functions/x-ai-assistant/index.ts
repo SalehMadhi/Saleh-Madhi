@@ -417,6 +417,7 @@ serve(async (req) => {
     if (platform === "telegram") {
       systemPrompt = systemPrompt.replace("حساب تويتر/X", "قناة تيليجرام").replace("@WCArabia", "@suprksa");
       systemPrompt += "\n\n📱 المنصة الحالية: تيليجرام — يدعم HTML (b, i, a, code, pre). الرسائل ليس لها حد أحرف كتويتر.";
+      systemPrompt += "\n⚡ عند طلب إرسال رسالة لتيليجرام، استخدم أداة send_telegram_message مباشرة. لا تستخدم post_tweet.";
     }
     if (Array.isArray(instructions) && instructions.length > 0) {
       systemPrompt += "\n\n━━━ تعليمات المشرف (طبّقها على كل ردودك) ━━━\n" + instructions.map((inst: string, i: number) => `${i + 1}. ${inst}`).join("\n");
