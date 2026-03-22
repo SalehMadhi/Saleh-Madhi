@@ -95,6 +95,28 @@ async function updateTemplate(id: string, template: string) {
   await sb.from("tweet_templates").update({ template, updated_at: new Date().toISOString() }).eq("id", id);
 }
 
+// ━━━━━━━━━━ TELEGRAM API ━━━━━━━━━━
+
+async function sendTelegramMessage(text: string): Promise<{ success: boolean; messageId?: number; error?: string }> {
+  const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+  const TELEGRAM_API_KEY = Deno.env.get("TELEGRAM_API_KEY");
+  if (!LOVABLE_API_KEY || !TELEGRAM_API_KEY) return { success: false, error: "Telegram keys not configured" };
+
+  const chatId = Deno.env.get("TELEGRAM_CHANNEL_ID") ?? "@suprksa";
+  const response = await fetch(`${TELEGRAM_GATEWAY_URL}/sendMessage`, {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${LOVABLE_API_KEY}`,
+      "X-Connection-Api-Key": TELEGRAM_API_KEY,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true }),
+  });
+  const data = await response.json();
+  if (!response.ok) return { success: false, error: `Telegram API [${response.status}]: ${JSON.stringify(data)}` };
+  return { success: true, messageId: data.result?.message_id };
+}
+
 // ━━━━━━━━━━ X API (OAuth 1.0a) ━━━━━━━━━━
 
 function percentEncode(str: string): string {
