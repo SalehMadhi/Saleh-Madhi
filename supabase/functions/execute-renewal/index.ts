@@ -42,13 +42,18 @@ async function iptvCall(apiKey: string, params: Record<string, string>): Promise
 }
 
 async function getUserInfo(apiKey: string, username: string): Promise<{ daysRemaining: number; expiresAt: string | null }> {
-  // Try multiple API actions to get user info
-  const actions = ["user", "info", "userinfo"];
-  for (const action of actions) {
+  // Try multiple API actions and parameter names
+  const combos = [
+    { action: "user", param: "user" },
+    { action: "user", param: "username" },
+    { action: "info", param: "user" },
+    { action: "info", param: "username" },
+  ];
+  for (const { action, param } of combos) {
     try {
-      console.log(`[execute-renewal] Trying getUserInfo with action=${action}`);
-      const result = await iptvCall(apiKey, { action, user: username });
-      console.log(`[execute-renewal] getUserInfo success with action=${action}:`, JSON.stringify(result).slice(0, 300));
+      console.log(`[execute-renewal] Trying getUserInfo action=${action} ${param}=${username}`);
+      const result = await iptvCall(apiKey, { action, [param]: username });
+      console.log(`[execute-renewal] getUserInfo SUCCESS:`, JSON.stringify(result).slice(0, 400));
       const expDate = result.exp_date || result.expires || result.expiry || null;
       let daysRemaining = 0;
       if (expDate) {
@@ -62,11 +67,11 @@ async function getUserInfo(apiKey: string, username: string): Promise<{ daysRema
       }
       return { daysRemaining, expiresAt: expDate ? new Date(typeof expDate === 'number' || /^\d+$/.test(String(expDate)) ? parseInt(String(expDate)) * 1000 : expDate).toISOString() : null };
     } catch (e) {
-      console.warn(`[execute-renewal] getUserInfo action=${action} failed:`, (e as Error).message);
+      console.warn(`[execute-renewal] getUserInfo action=${action} ${param} failed:`, (e as Error).message);
       continue;
     }
   }
-  console.error("[execute-renewal] All getUserInfo actions failed");
+  console.error("[execute-renewal] All getUserInfo combos failed");
   return { daysRemaining: -1, expiresAt: null };
 }
 
