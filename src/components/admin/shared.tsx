@@ -150,6 +150,8 @@ export const statusOptions = [
   { value: 'pending', label: 'بإنتظار المراجعة' },
   { value: 'completed', label: 'مكتمل' },
   { value: 'completed_manual', label: 'مكتمل يدوياً' },
+  { value: 'renewal_completed', label: 'تمديد مكتمل' },
+  { value: 'renewal_failed', label: 'فشل التمديد' },
   { value: 'cancelled', label: 'ملغي' },
 ];
 
