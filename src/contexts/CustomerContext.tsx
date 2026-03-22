@@ -55,19 +55,32 @@ export const useCustomer = () => {
   return ctx;
 };
 
-// Persist customer info in sessionStorage (non-sensitive display data only)
+// Persist customer info in localStorage for 30-day session persistence
 const getSavedCustomer = (): Customer | null => {
   try {
-    const saved = sessionStorage.getItem('supreme_customer');
+    const saved = localStorage.getItem('supreme_customer');
     if (saved) return JSON.parse(saved);
+    // Migrate from sessionStorage
+    const legacy = sessionStorage.getItem('supreme_customer');
+    if (legacy) {
+      localStorage.setItem('supreme_customer', legacy);
+      sessionStorage.removeItem('supreme_customer');
+      return JSON.parse(legacy);
+    }
   } catch {}
   return null;
 };
 
 const getSavedSubscriptions = (): Subscription[] => {
   try {
-    const saved = sessionStorage.getItem('supreme_subscriptions');
+    const saved = localStorage.getItem('supreme_subscriptions');
     if (saved) return JSON.parse(saved);
+    const legacy = sessionStorage.getItem('supreme_subscriptions');
+    if (legacy) {
+      localStorage.setItem('supreme_subscriptions', legacy);
+      sessionStorage.removeItem('supreme_subscriptions');
+      return JSON.parse(legacy);
+    }
   } catch {}
   return [];
 };
@@ -94,8 +107,8 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (!success) {
         setCustomer(null);
         setSubscriptionsState([]);
-        sessionStorage.removeItem('supreme_customer');
-        sessionStorage.removeItem('supreme_subscriptions');
+        localStorage.removeItem('supreme_customer');
+        localStorage.removeItem('supreme_subscriptions');
       }
       setIsRestoring(false);
     });
@@ -107,17 +120,17 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (event === 'refresh' && data) {
         if (data.customer) {
           setCustomer(data.customer);
-          sessionStorage.setItem('supreme_customer', JSON.stringify(data.customer));
+          localStorage.setItem('supreme_customer', JSON.stringify(data.customer));
         }
         if (data.subscriptions) {
           setSubscriptionsState(data.subscriptions);
-          sessionStorage.setItem('supreme_subscriptions', JSON.stringify(data.subscriptions));
+          localStorage.setItem('supreme_subscriptions', JSON.stringify(data.subscriptions));
         }
       } else if (event === 'logout') {
         setCustomer(null);
         setSubscriptionsState([]);
-        sessionStorage.removeItem('supreme_customer');
-        sessionStorage.removeItem('supreme_subscriptions');
+        localStorage.removeItem('supreme_customer');
+        localStorage.removeItem('supreme_subscriptions');
       }
     });
     return () => { unsub(); };
@@ -125,10 +138,10 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const login = useCallback((c: Customer, subs?: Subscription[], tokens?: { access_token: string; refresh_token: string }) => {
     setCustomer(c);
-    sessionStorage.setItem('supreme_customer', JSON.stringify(c));
+    localStorage.setItem('supreme_customer', JSON.stringify(c));
     if (subs) {
       setSubscriptionsState(subs);
-      sessionStorage.setItem('supreme_subscriptions', JSON.stringify(subs));
+      localStorage.setItem('supreme_subscriptions', JSON.stringify(subs));
     }
     if (tokens) {
       setTokens(tokens.access_token, tokens.refresh_token);
@@ -136,16 +149,16 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, []);
 
   const logout = useCallback(() => {
-    authLogout(); // Clears tokens + notifies server
+    authLogout();
     setCustomer(null);
     setSubscriptionsState([]);
-    sessionStorage.removeItem('supreme_customer');
-    sessionStorage.removeItem('supreme_subscriptions');
+    localStorage.removeItem('supreme_customer');
+    localStorage.removeItem('supreme_subscriptions');
   }, []);
 
   const setSubscriptions = useCallback((subs: Subscription[]) => {
     setSubscriptionsState(subs);
-    sessionStorage.setItem('supreme_subscriptions', JSON.stringify(subs));
+    localStorage.setItem('supreme_subscriptions', JSON.stringify(subs));
   }, []);
 
   return (
