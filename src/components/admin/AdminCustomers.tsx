@@ -187,6 +187,17 @@ export default function AdminCustomers() {
                 <h3 className="font-semibold">{sub.package_name}</h3>
                 <div className="flex items-center gap-2">
                   {statusBadge(sub.status)}
+                  <Button variant="outline" size="sm" className="h-7 px-2" onClick={() => {
+                    setEditingSub(sub);
+                    setEditSubForm({
+                      username: sub.username || '',
+                      password: sub.password || '',
+                      host: sub.host || '',
+                      expires_at: sub.expires_at ? sub.expires_at.slice(0, 10) : '',
+                    });
+                  }}>
+                    <Pencil className="h-3 w-3" />
+                  </Button>
                   <Button variant="outline" size="sm" className="text-destructive h-7 px-2" onClick={() => setDeleteOrderTarget({ id: sub.id, label: sub.package_name || sub.username })}>
                     <Trash2 className="h-3 w-3" />
                   </Button>
