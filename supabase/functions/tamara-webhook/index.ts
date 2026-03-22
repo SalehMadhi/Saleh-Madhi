@@ -88,20 +88,54 @@ Deno.serve(async (req) => {
         updated_at: new Date().toISOString(),
       }).eq("id", order.id);
 
-      try {
-        const result = await provisionOrder(supabase, order);
-        await supabase.from("orders").update({
-          tamara_status: result.alreadyCompleted ? "completed" : "activated",
-          updated_at: new Date().toISOString(),
-        }).eq("id", order.id);
-        console.log("[tamara-webhook] Provisioned order:", order.order_number, result.username);
-      } catch (provisionError: any) {
-        console.error("[tamara-webhook] Provision failed:", provisionError);
-        await supabase.from("orders").update({
-          tamara_status: "activation_failed",
-          error_message: provisionError.message || "Provision failed",
-          updated_at: new Date().toISOString(),
-        }).eq("id", order.id);
+      // Distinguish between new orders and renewals
+      if (order.order_type === "renewal") {
+        // Call execute-renewal for renewal orders
+        console.log("[tamara-webhook] Renewal order detected, calling execute-renewal for:", order.id);
+        try {
+          const renewRes = await fetch(
+            `${Deno.env.get("SUPABASE_URL")}/functions/v1/execute-renewal`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
+              },
+              body: JSON.stringify({ order_id: order.id }),
+            }
+          );
+          const renewData = await renewRes.json();
+          console.log("[tamara-webhook] execute-renewal result:", JSON.stringify(renewData).slice(0, 300));
+          await supabase.from("orders").update({
+            tamara_status: renewData.success ? "renewal_done" : "renewal_failed",
+            updated_at: new Date().toISOString(),
+          }).eq("id", order.id);
+        } catch (renewErr: any) {
+          console.error("[tamara-webhook] execute-renewal failed:", renewErr);
+          await supabase.from("orders").update({
+            status: "renewal_failed",
+            tamara_status: "renewal_error",
+            error_message: renewErr.message || "Renewal failed",
+            updated_at: new Date().toISOString(),
+          }).eq("id", order.id);
+        }
+      } else {
+        // New order: provision via IPTV API
+        try {
+          const result = await provisionOrder(supabase, order);
+          await supabase.from("orders").update({
+            tamara_status: result.alreadyCompleted ? "completed" : "activated",
+            updated_at: new Date().toISOString(),
+          }).eq("id", order.id);
+          console.log("[tamara-webhook] Provisioned order:", order.order_number, result.username);
+        } catch (provisionError: any) {
+          console.error("[tamara-webhook] Provision failed:", provisionError);
+          await supabase.from("orders").update({
+            tamara_status: "activation_failed",
+            error_message: provisionError.message || "Provision failed",
+            updated_at: new Date().toISOString(),
+          }).eq("id", order.id);
+        }
       }
     }
 
