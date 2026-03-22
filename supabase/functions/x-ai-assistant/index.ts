@@ -362,6 +362,10 @@ async function executeTool(name: string, args: any): Promise<string> {
         await updateTemplate(args.templateId, args.template);
         return JSON.stringify({ success: true, message: `تم تحديث القالب: ${args.templateId}` });
       }
+      case "send_telegram_message": {
+        const result = await sendTelegramMessage(args.text);
+        return JSON.stringify(result);
+      }
       default:
         return JSON.stringify({ error: `أداة غير معروفة: ${name}` });
     }
