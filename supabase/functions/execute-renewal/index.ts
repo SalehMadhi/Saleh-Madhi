@@ -42,25 +42,32 @@ async function iptvCall(apiKey: string, params: Record<string, string>): Promise
 }
 
 async function getUserInfo(apiKey: string, username: string): Promise<{ daysRemaining: number; expiresAt: string | null }> {
-  try {
-    const result = await iptvCall(apiKey, { action: "info", user: username });
-    const expDate = result.exp_date || result.expires || result.expiry || null;
-    let daysRemaining = 0;
-    if (expDate) {
-      // exp_date could be a unix timestamp or date string
-      let expTs: number;
-      if (/^\d+$/.test(String(expDate))) {
-        expTs = parseInt(String(expDate)) * 1000;
-      } else {
-        expTs = new Date(expDate).getTime();
+  // Try multiple API actions to get user info
+  const actions = ["user", "info", "userinfo"];
+  for (const action of actions) {
+    try {
+      console.log(`[execute-renewal] Trying getUserInfo with action=${action}`);
+      const result = await iptvCall(apiKey, { action, user: username });
+      console.log(`[execute-renewal] getUserInfo success with action=${action}:`, JSON.stringify(result).slice(0, 300));
+      const expDate = result.exp_date || result.expires || result.expiry || null;
+      let daysRemaining = 0;
+      if (expDate) {
+        let expTs: number;
+        if (/^\d+$/.test(String(expDate))) {
+          expTs = parseInt(String(expDate)) * 1000;
+        } else {
+          expTs = new Date(expDate).getTime();
+        }
+        daysRemaining = Math.max(0, Math.ceil((expTs - Date.now()) / 86400000));
       }
-      daysRemaining = Math.max(0, Math.ceil((expTs - Date.now()) / 86400000));
+      return { daysRemaining, expiresAt: expDate ? new Date(typeof expDate === 'number' || /^\d+$/.test(String(expDate)) ? parseInt(String(expDate)) * 1000 : expDate).toISOString() : null };
+    } catch (e) {
+      console.warn(`[execute-renewal] getUserInfo action=${action} failed:`, (e as Error).message);
+      continue;
     }
-    return { daysRemaining, expiresAt: expDate ? new Date(typeof expDate === 'number' || /^\d+$/.test(String(expDate)) ? parseInt(String(expDate)) * 1000 : expDate).toISOString() : null };
-  } catch (e) {
-    console.error("[execute-renewal] getUserInfo failed:", e);
-    return { daysRemaining: -1, expiresAt: null };
   }
+  console.error("[execute-renewal] All getUserInfo actions failed");
+  return { daysRemaining: -1, expiresAt: null };
 }
 
 Deno.serve(async (req) => {
