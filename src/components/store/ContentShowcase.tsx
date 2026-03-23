@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import useEmblaCarousel from 'embla-carousel-react';
 
 interface ContentItem {
   id: string;
@@ -21,6 +22,73 @@ const sections: ContentSection[] = [
   { key: 'live', title: 'القنوات المباشرة', icon: '📺', link: '/channels' },
   { key: 'vod', title: 'الأفلام والمسلسلات', icon: '🎬', link: '/channels' },
 ];
+
+const InfiniteRow: React.FC<{ items: ContentItem[]; link: string }> = ({ items, link }) => {
+  const navigate = useNavigate();
+  // Triple items for seamless loop illusion
+  const loopItems = [...items, ...items, ...items];
+
+  const [emblaRef, emblaApi] = useEmblaCarousel({
+    loop: true,
+    align: 'start',
+    direction: 'rtl',
+    dragFree: true,
+    containScroll: false,
+  });
+
+  // Auto-scroll
+  useEffect(() => {
+    if (!emblaApi) return;
+    const interval = setInterval(() => {
+      emblaApi.scrollNext();
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [emblaApi]);
+
+  return (
+    <div className="relative">
+      {/* Fade hint on the left edge (start in RTL) */}
+      <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-10 z-10 bg-gradient-to-r from-background to-transparent" />
+      <div ref={emblaRef} className="overflow-hidden">
+        <div className="flex gap-3 py-1">
+          {loopItems.map((item, idx) => (
+            <button
+              key={`${item.id}-${idx}`}
+              onClick={() => navigate(link)}
+              className="shrink-0 w-[100px] md:w-[140px] rounded-xl overflow-hidden bg-card border border-border/30 shadow-md hover:border-primary/40 transition-colors text-left"
+            >
+              {item.logo_url ? (
+                <img
+                  src={item.logo_url}
+                  alt={item.name}
+                  width={140}
+                  height={200}
+                  className="w-full h-[140px] md:h-[200px] object-cover"
+                  loading="lazy"
+                  draggable={false}
+                  onError={(e) => {
+                    const target = e.target as HTMLImageElement;
+                    target.onerror = null;
+                    target.style.display = 'none';
+                    const fallback = target.nextElementSibling as HTMLElement | null;
+                    if (fallback) fallback.style.display = 'flex';
+                  }}
+                />
+              ) : null}
+              <div
+                className="w-full h-[140px] md:h-[200px] bg-muted items-center justify-center text-3xl"
+                style={{ display: item.logo_url ? 'none' : 'flex' }}
+              >
+                {item.name?.charAt(0) || '📺'}
+              </div>
+              <p className="font-body text-[10px] text-muted-foreground truncate px-2 py-1.5 text-center">{item.name}</p>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
 
 const ContentShowcase: React.FC = () => {
   const navigate = useNavigate();
@@ -45,7 +113,7 @@ const ContentShowcase: React.FC = () => {
         <div className="flex items-center justify-center gap-3 mb-2">
           <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground text-center">استكشف المحتوى</h2>
         </div>
-        <p className="font-body text-muted-foreground text-center mb-8">اسحب لاستعراض المحتوى</p>
+        <p className="font-body text-muted-foreground text-center mb-8">اسحب لاستعراض المحتوى ←</p>
 
         <div className="space-y-8">
           {sections.map((section) => {
@@ -53,7 +121,6 @@ const ContentShowcase: React.FC = () => {
 
             return (
               <div key={section.key} className="space-y-3">
-                {/* Section Header */}
                 <div className="flex items-center justify-between">
                   <button
                     onClick={() => navigate(section.link)}
@@ -67,49 +134,12 @@ const ContentShowcase: React.FC = () => {
                   </button>
                 </div>
 
-                {/* Items row */}
                 {sectionItems.length > 0 ? (
-                  <div className="overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
-                    <div className="flex gap-3 w-max py-1">
-                      {sectionItems.map((item) => (
-                        <button
-                          key={item.id}
-                          onClick={() => navigate(section.link)}
-                          className="shrink-0 w-[110px] md:w-[140px] rounded-xl overflow-hidden bg-card border border-border/30 shadow-md hover:border-primary/40 transition-colors text-left"
-                        >
-                          {item.logo_url ? (
-                            <img
-                              src={item.logo_url}
-                              alt={item.name}
-                              width={140}
-                              height={200}
-                              className="w-full h-[155px] md:h-[200px] object-cover"
-                              loading="lazy"
-                              draggable={false}
-                              onError={(e) => {
-                                const target = e.target as HTMLImageElement;
-                                target.onerror = null;
-                                target.style.display = 'none';
-                                const fallback = target.nextElementSibling as HTMLElement | null;
-                                if (fallback) fallback.style.display = 'flex';
-                              }}
-                            />
-                          ) : null}
-                          <div
-                            className="w-full h-[155px] md:h-[200px] bg-muted items-center justify-center text-3xl"
-                            style={{ display: item.logo_url ? 'none' : 'flex' }}
-                          >
-                            {item.name?.charAt(0) || '📺'}
-                          </div>
-                          <p className="font-body text-[10px] text-muted-foreground truncate px-2 py-1.5 text-center">{item.name}</p>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  <InfiniteRow items={sectionItems} link={section.link} />
                 ) : loading ? (
                   <div className="flex gap-3 overflow-hidden">
                     {Array.from({ length: 6 }).map((_, i) => (
-                      <div key={i} className="shrink-0 w-[110px] md:w-[140px] h-[190px] rounded-xl bg-card border border-border/30 animate-pulse" />
+                      <div key={i} className="shrink-0 w-[100px] md:w-[140px] h-[175px] rounded-xl bg-card border border-border/30 animate-pulse" />
                     ))}
                   </div>
                 ) : (
