@@ -24,7 +24,7 @@ const AdminSocialMedia = lazy(() => import('@/components/admin/AdminSocialMedia'
 const AdminImport = lazy(() => import('@/components/admin/AdminImport'));
 const AdminHomepage = lazy(() => import('@/components/admin/AdminHomepage'));
 
-type Tab = 'overview' | 'orders' | 'customers' | 'reports' | 'chatbot' | 'alerts' | 'settings' | 'matches' | 'social' | 'import';
+type Tab = 'overview' | 'orders' | 'customers' | 'reports' | 'chatbot' | 'alerts' | 'settings' | 'matches' | 'social' | 'import' | 'homepage';
 
 const tabs: { id: Tab; label: string; shortLabel: string; icon: any }[] = [
   { id: 'orders', label: 'طلبات العملاء', shortLabel: 'الطلبات', icon: ShoppingCart },
