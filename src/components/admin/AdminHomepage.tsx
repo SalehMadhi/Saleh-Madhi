@@ -242,7 +242,7 @@ export default function AdminHomepage() {
                         className="w-12 h-12 rounded-lg object-cover border border-border/30"
                         onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
                       />
-                      <span className="text-xs text-green-500">✓ تم تحديد الصورة</span>
+                      <span className="text-xs text-primary">✓ تم تحديد الصورة</span>
                     </div>
                   )}
                 </div>
