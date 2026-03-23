@@ -4,14 +4,14 @@ import { supabase } from '@/integrations/supabase/client';
 
 interface ContentItem {
   id: string;
-  section: 'live' | 'vod' | 'series';
+  section: 'live' | 'vod';
   name: string;
   logo_url: string;
   sort_order: number;
 }
 
 interface ContentSection {
-  key: 'live' | 'vod' | 'series';
+  key: 'live' | 'vod';
   title: string;
   icon: string;
   link: string;
@@ -19,8 +19,7 @@ interface ContentSection {
 
 const sections: ContentSection[] = [
   { key: 'live', title: 'القنوات المباشرة', icon: '📺', link: '/channels' },
-  { key: 'vod', title: 'أفلام', icon: '🎬', link: '/channels' },
-  { key: 'series', title: 'مسلسلات', icon: '📀', link: '/channels' },
+  { key: 'vod', title: 'الأفلام والمسلسلات', icon: '🎬', link: '/channels' },
 ];
 
 const ContentShowcase: React.FC = () => {

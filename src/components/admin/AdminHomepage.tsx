@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
 import { Plus, Trash2, GripVertical, Loader2, Image as ImageIcon, Upload } from 'lucide-react';
 
-type Section = 'live' | 'vod' | 'series';
+type Section = 'live' | 'vod';
 
 interface HomepageItem {
   id: string;
@@ -18,8 +18,7 @@ interface HomepageItem {
 
 const SECTION_CONFIG: { key: Section; label: string; icon: string; nameLabel: string }[] = [
   { key: 'live', label: 'القنوات المباشرة', icon: '📺', nameLabel: 'اسم القناة' },
-  { key: 'vod', label: 'أفلام', icon: '🎬', nameLabel: 'اسم المنصة' },
-  { key: 'series', label: 'مسلسلات', icon: '📀', nameLabel: 'اسم المنصة' },
+  { key: 'vod', label: 'الأفلام والمسلسلات', icon: '🎬', nameLabel: 'اسم المنصة' },
 ];
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -28,11 +27,11 @@ export default function AdminHomepage() {
   const [items, setItems] = useState<HomepageItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState<Record<Section, boolean>>({ live: false, vod: false, series: false });
+  const [uploading, setUploading] = useState<Record<Section, boolean>>({ live: false, vod: false });
 
-  const [newName, setNewName] = useState<Record<Section, string>>({ live: '', vod: '', series: '' });
-  const [newLogo, setNewLogo] = useState<Record<Section, string>>({ live: '', vod: '', series: '' });
-  const fileInputRefs = useRef<Record<Section, HTMLInputElement | null>>({ live: null, vod: null, series: null });
+  const [newName, setNewName] = useState<Record<Section, string>>({ live: '', vod: '' });
+  const [newLogo, setNewLogo] = useState<Record<Section, string>>({ live: '', vod: '' });
+  const fileInputRefs = useRef<Record<Section, HTMLInputElement | null>>({ live: null, vod: null });
 
   useEffect(() => { fetchItems(); }, []);
 
