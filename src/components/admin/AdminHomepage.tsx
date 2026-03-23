@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
 import { Plus, Trash2, GripVertical, Loader2, Image as ImageIcon, Upload } from 'lucide-react';
 
-type Section = 'live' | 'vod' | 'series';
+type Section = 'live' | 'vod';
 
 interface HomepageItem {
   id: string;
@@ -18,8 +18,7 @@ interface HomepageItem {
 
 const SECTION_CONFIG: { key: Section; label: string; icon: string; nameLabel: string }[] = [
   { key: 'live', label: 'القنوات المباشرة', icon: '📺', nameLabel: 'اسم القناة' },
-  { key: 'vod', label: 'أفلام', icon: '🎬', nameLabel: 'اسم المنصة' },
-  { key: 'series', label: 'مسلسلات', icon: '📀', nameLabel: 'اسم المنصة' },
+  { key: 'vod', label: 'الأفلام والمسلسلات', icon: '🎬', nameLabel: 'اسم المنصة' },
 ];
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
