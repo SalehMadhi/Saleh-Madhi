@@ -22,6 +22,7 @@ const AdminSettings = lazy(() => import('@/components/admin/AdminSettings'));
 const AdminMatches = lazy(() => import('@/components/admin/AdminMatches'));
 const AdminSocialMedia = lazy(() => import('@/components/admin/AdminSocialMedia'));
 const AdminImport = lazy(() => import('@/components/admin/AdminImport'));
+const AdminHomepage = lazy(() => import('@/components/admin/AdminHomepage'));
 
 type Tab = 'overview' | 'orders' | 'customers' | 'reports' | 'chatbot' | 'alerts' | 'settings' | 'matches' | 'social' | 'import';
 
