@@ -9,7 +9,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import {
   Shield, LogOut, Loader2, XCircle, UserCircle, Mail, Lock,
   BarChart3, ShoppingCart, Users, PieChart, MessageSquare, Bell, Settings, Trophy, Megaphone,
-  Menu, X, Upload
+  Menu, X, Upload, LayoutDashboard
 } from 'lucide-react';
 
 const AdminOverview = lazy(() => import('@/components/admin/AdminOverview'));
@@ -22,14 +22,16 @@ const AdminSettings = lazy(() => import('@/components/admin/AdminSettings'));
 const AdminMatches = lazy(() => import('@/components/admin/AdminMatches'));
 const AdminSocialMedia = lazy(() => import('@/components/admin/AdminSocialMedia'));
 const AdminImport = lazy(() => import('@/components/admin/AdminImport'));
+const AdminHomepage = lazy(() => import('@/components/admin/AdminHomepage'));
 
-type Tab = 'overview' | 'orders' | 'customers' | 'reports' | 'chatbot' | 'alerts' | 'settings' | 'matches' | 'social' | 'import';
+type Tab = 'overview' | 'orders' | 'customers' | 'reports' | 'chatbot' | 'alerts' | 'settings' | 'matches' | 'social' | 'import' | 'homepage';
 
 const tabs: { id: Tab; label: string; shortLabel: string; icon: any }[] = [
   { id: 'orders', label: 'طلبات العملاء', shortLabel: 'الطلبات', icon: ShoppingCart },
   { id: 'overview', label: 'نظرة عامة', shortLabel: 'الرئيسية', icon: BarChart3 },
   { id: 'customers', label: 'العملاء', shortLabel: 'العملاء', icon: Users },
   { id: 'import', label: 'استيراد العملاء', shortLabel: 'استيراد', icon: Upload },
+  { id: 'homepage', label: 'إدارة الواجهة', shortLabel: 'الواجهة', icon: LayoutDashboard },
   { id: 'matches', label: 'المباريات', shortLabel: 'المباريات', icon: Trophy },
   { id: 'social', label: 'السوشل ميديا', shortLabel: 'سوشل', icon: Megaphone },
   { id: 'reports', label: 'التقارير', shortLabel: 'التقارير', icon: PieChart },
@@ -243,6 +245,7 @@ export default function AdminPage() {
             {tab === 'matches' && <AdminMatches initialSubTab={initialSubTab as any} />}
             {tab === 'social' && <AdminSocialMedia />}
             {tab === 'import' && <AdminImport />}
+            {tab === 'homepage' && <AdminHomepage />}
           </Suspense>
         </main>
       </div>
