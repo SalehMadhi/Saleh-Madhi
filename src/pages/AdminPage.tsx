@@ -245,6 +245,7 @@ export default function AdminPage() {
             {tab === 'matches' && <AdminMatches initialSubTab={initialSubTab as any} />}
             {tab === 'social' && <AdminSocialMedia />}
             {tab === 'import' && <AdminImport />}
+            {tab === 'homepage' && <AdminHomepage />}
           </Suspense>
         </main>
       </div>
