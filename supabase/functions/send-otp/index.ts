@@ -183,7 +183,7 @@ Deno.serve(async (req) => {
     const KARZOUN_APP_KEY = Deno.env.get("KARZOUN_APP_KEY") || "";
     const KARZOUN_AUTH_KEY = Deno.env.get("KARZOUN_AUTH_KEY") || "";
 
-    const message = `🔐 رمز التحقق الخاص بك: ${code}\n\nصالح لمدة 5 دقائق.\nلا تشاركه مع أحد.`;
+    const message = `رمز التحقق: *${code}*\n\n*هلا والله منوورنا يالشيخ 🫡❤️*\n\n_سم رابط متجرنا للتفاصيل والإشتراك يابعدي_\n\n_https://supr4k.com_\n\n_أبشّرك تفعيل فوري_ بضمان💯\n\n_يتفعل معك خلال ثواني فقط 🚀_`;
 
     const params = new URLSearchParams();
     params.append("appkey", KARZOUN_APP_KEY);
