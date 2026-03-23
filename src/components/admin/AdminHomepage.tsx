@@ -29,9 +29,9 @@ export default function AdminHomepage() {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState<Record<Section, boolean>>({ live: false, vod: false });
 
-  const [newName, setNewName] = useState<Record<Section, string>>({ live: '', vod: '', series: '' });
-  const [newLogo, setNewLogo] = useState<Record<Section, string>>({ live: '', vod: '', series: '' });
-  const fileInputRefs = useRef<Record<Section, HTMLInputElement | null>>({ live: null, vod: null, series: null });
+  const [newName, setNewName] = useState<Record<Section, string>>({ live: '', vod: '' });
+  const [newLogo, setNewLogo] = useState<Record<Section, string>>({ live: '', vod: '' });
+  const fileInputRefs = useRef<Record<Section, HTMLInputElement | null>>({ live: null, vod: null });
 
   useEffect(() => { fetchItems(); }, []);
 
