@@ -27,7 +27,7 @@ export default function AdminHomepage() {
   const [items, setItems] = useState<HomepageItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState<Record<Section, boolean>>({ live: false, vod: false, series: false });
+  const [uploading, setUploading] = useState<Record<Section, boolean>>({ live: false, vod: false });
 
   const [newName, setNewName] = useState<Record<Section, string>>({ live: '', vod: '', series: '' });
   const [newLogo, setNewLogo] = useState<Record<Section, string>>({ live: '', vod: '', series: '' });
