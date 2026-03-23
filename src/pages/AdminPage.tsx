@@ -31,6 +31,7 @@ const tabs: { id: Tab; label: string; shortLabel: string; icon: any }[] = [
   { id: 'overview', label: 'نظرة عامة', shortLabel: 'الرئيسية', icon: BarChart3 },
   { id: 'customers', label: 'العملاء', shortLabel: 'العملاء', icon: Users },
   { id: 'import', label: 'استيراد العملاء', shortLabel: 'استيراد', icon: Upload },
+  { id: 'homepage', label: 'إدارة الواجهة', shortLabel: 'الواجهة', icon: LayoutDashboard },
   { id: 'matches', label: 'المباريات', shortLabel: 'المباريات', icon: Trophy },
   { id: 'social', label: 'السوشل ميديا', shortLabel: 'سوشل', icon: Megaphone },
   { id: 'reports', label: 'التقارير', shortLabel: 'التقارير', icon: PieChart },
