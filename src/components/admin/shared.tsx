@@ -32,6 +32,12 @@ export interface Order {
   subscription_id?: string | null;
   plan_id?: string | null;
   order_type?: string;
+  tamara_order_id?: string | null;
+  tamara_status?: string | null;
+  paypal_status?: string | null;
+  parent_order_id?: string | null;
+  platform_name?: string | null;
+  currency?: string | null;
 }
 
 export interface Subscription {
