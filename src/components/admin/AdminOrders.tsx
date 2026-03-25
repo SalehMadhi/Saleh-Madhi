@@ -4,25 +4,47 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
 import {
   Loader2, Search, Download, Plus, Pencil, Trash2, Activity,
-  CheckCircle, ChevronLeft, ChevronRight, ChevronsUpDown, Check
+  CheckCircle, ChevronLeft, ChevronRight, ChevronsUpDown, Check,
+  ArrowRight, User, Package, CreditCard, FileText, Globe, Calendar,
+  Phone, Hash, Clock, ExternalLink, Image, RefreshCw
 } from 'lucide-react';
 import { apiFetch, formatDate, paymentMethodLabel, statusBadge, statusOptions, CopyButton, type Order } from './shared';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 20;
 
 interface SimpleCustomer {
   name: string;
   phone: string;
 }
+
+interface OrderDetail {
+  order: Order;
+  subscription: any;
+  customer: any;
+  plan: any;
+  webhook_logs: any[];
+}
+
+const STATUS_FILTERS = [
+  { id: 'all', label: 'الكل', icon: '📋' },
+  { id: 'completed', label: 'مكتمل', icon: '✅' },
+  { id: 'completed_manual', label: 'مكتمل يدوياً', icon: '🔧' },
+  { id: 'renewal_completed', label: 'تمديد مكتمل', icon: '🔄' },
+  { id: 'pending', label: 'بإنتظار المراجعة', icon: '⏳' },
+  { id: 'renewal_failed', label: 'فشل التمديد', icon: '❌' },
+  { id: 'cancelled', label: 'ملغي', icon: '🚫' },
+  { id: 'failed', label: 'فشل', icon: '💥' },
+];
 
 export default function AdminOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -44,7 +66,14 @@ export default function AdminOrders() {
   const [deleting, setDeleting] = useState(false);
   const [rejectDialogOrder, setRejectDialogOrder] = useState<Order | null>(null);
   const [rejectReason, setRejectReason] = useState('');
-  const [selectedOrderDetail, setSelectedOrderDetail] = useState<Order | null>(null);
+
+  // Selected order detail
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [orderDetail, setOrderDetail] = useState<OrderDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+
+  // Mobile view state
+  const [mobileView, setMobileView] = useState<'filters' | 'list' | 'detail'>('list');
 
   // Customer list for dropdown
   const [customersList, setCustomersList] = useState<SimpleCustomer[]>([]);
@@ -60,6 +89,9 @@ export default function AdminOrders() {
   const [customerSearch, setCustomerSearch] = useState('');
   const [customerPopoverOpen, setCustomerPopoverOpen] = useState(false);
 
+  // Status counts
+  const [statusCounts, setStatusCounts] = useState<Record<string, number>>({});
+
   const loadOrders = useCallback(async () => {
     setLoading(true);
     try {
@@ -74,7 +106,21 @@ export default function AdminOrders() {
   }, [page, orderFilter, searchQuery]);
 
   useEffect(() => { loadOrders(); }, [loadOrders]);
-  // Load customers list for dropdown
+
+  // Load stats for status counts
+  useEffect(() => {
+    apiFetch('stats').then(d => {
+      if (d?.orders) {
+        setStatusCounts({
+          all: d.orders.total || 0,
+          completed: d.orders.completed || 0,
+          pending: d.orders.pending || 0,
+          failed: d.orders.failed || 0,
+        });
+      }
+    }).catch(() => {});
+  }, []);
+
   useEffect(() => {
     if (customersLoaded) return;
     apiFetch('customers').then(data => {
@@ -86,25 +132,30 @@ export default function AdminOrders() {
     }).catch(() => {});
   }, [customersLoaded]);
 
-
   useEffect(() => {
     apiFetch('get_admin_settings').then(d => {
       setAutoApprove(!!d?.auto_approve);
-      if (d?.auto_approve_methods) {
-        setAutoApproveMethods(d.auto_approve_methods);
-      }
+      if (d?.auto_approve_methods) setAutoApproveMethods(d.auto_approve_methods);
     }).catch(() => {});
   }, []);
+
+  // Load order detail when selected
+  useEffect(() => {
+    if (!selectedOrderId) { setOrderDetail(null); return; }
+    setDetailLoading(true);
+    apiFetch(`order_detail&order_id=${selectedOrderId}`)
+      .then(data => setOrderDetail(data))
+      .catch(() => toast.error('فشل تحميل تفاصيل الطلب'))
+      .finally(() => setDetailLoading(false));
+  }, [selectedOrderId]);
 
   const handleToggleAutoApprove = async (checked: boolean) => {
     setAutoApproveLoading(true);
     try {
       await apiFetch('update_admin_settings', 'POST', { auto_approve: checked });
       setAutoApprove(checked);
-      toast.success(checked ? 'تم تفعيل التفعيل التلقائي (سيرفر) ⚡' : 'تم إيقاف التفعيل التلقائي');
-    } catch (e: any) {
-      toast.error('فشل: ' + e.message);
-    }
+      toast.success(checked ? 'تم تفعيل التفعيل التلقائي ⚡' : 'تم إيقاف التفعيل التلقائي');
+    } catch (e: any) { toast.error('فشل: ' + e.message); }
     setAutoApproveLoading(false);
   };
 
@@ -126,6 +177,7 @@ export default function AdminOrders() {
       const result = await apiFetch('approve_order', 'POST', { order_id: orderId });
       toast.success(`تم تفعيل الاشتراك ✅ ${result.isRenewal ? '(تجديد)' : '(جديد)'}`);
       loadOrders();
+      if (selectedOrderId === orderId) setSelectedOrderId(orderId); // refresh detail
     } catch (e: any) { toast.error('فشل التفعيل: ' + e.message); }
     setApproving(null);
   };
@@ -180,6 +232,7 @@ export default function AdminOrders() {
       await apiFetch('delete_order', 'POST', { order_id: deleteTarget.id });
       toast.success('تم الحذف ✅');
       setDeleteTarget(null);
+      if (selectedOrderId === deleteTarget.id) setSelectedOrderId(null);
       loadOrders();
     } catch (e: any) { toast.error('فشل: ' + e.message); }
     setDeleting(false);
@@ -198,16 +251,9 @@ export default function AdminOrders() {
     try {
       const data = await apiFetch('lookup_iptv_user', 'POST', { username, password });
       if (data.expires_at) {
-        setCreateOrderForm(p => ({
-          ...p,
-          iptv_host: data.host || 'http://supr4k.org',
-          iptv_expires_at: data.expires_at,
-          iptv_status: data.status || '',
-        }));
+        setCreateOrderForm(p => ({ ...p, iptv_host: data.host || 'http://supr4k.org', iptv_expires_at: data.expires_at, iptv_status: data.status || '' }));
         toast.success('تم جلب البيانات ✅');
-      } else {
-        toast.error('لم يتم العثور على بيانات');
-      }
+      } else { toast.error('لم يتم العثور على بيانات'); }
     } catch (e: any) { toast.error('فشل: ' + e.message); }
     setFetchingIptv(false);
   };
@@ -219,10 +265,7 @@ export default function AdminOrders() {
     }
     setSaving(true);
     try {
-      await apiFetch('create_order', 'POST', {
-        ...createOrderForm,
-        amount: createOrderForm.amount === '' ? null : createOrderForm.amount,
-      });
+      await apiFetch('create_order', 'POST', { ...createOrderForm, amount: createOrderForm.amount === '' ? null : createOrderForm.amount });
       toast.success('تم إنشاء الطلب ✅');
       setShowCreateOrder(false);
       setCreateOrderForm({ customer_name: '', customer_phone: '', product_name: '', amount: '', status: 'completed_manual', username: '', password: '' });
@@ -247,199 +290,332 @@ export default function AdminOrders() {
 
   const totalPages = Math.ceil(totalCount / PAGE_SIZE);
 
+  const orderTypeLabel = (type?: string) => {
+    if (type === 'renewal') return 'تمديد';
+    return 'جديد';
+  };
+
+  const formatFullDate = (d: string) =>
+    new Date(d).toLocaleDateString('ar-SA', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+  // ─── RENDER ───
+
   return (
-    <div className="space-y-4">
-      {/* Auto-approve toggle */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between p-3 rounded-lg border border-border/30 bg-card/80">
-          <div className="flex items-center gap-3">
-            <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${autoApprove ? 'bg-emerald-500/10' : 'bg-muted/30'}`}>
-              <Activity className={`h-4 w-4 ${autoApprove ? 'text-emerald-500' : 'text-muted-foreground'}`} />
-            </div>
-            <div>
-              <p className="text-sm font-semibold">التفعيل التلقائي (سيرفر)</p>
-              <p className="text-xs text-muted-foreground">
-                {autoApprove ? 'يعمل 24/7 — كل دقيقة يفعّل الطلبات الجديدة تلقائياً' : 'الطلبات تنتظر المراجعة اليدوية'}
-              </p>
-            </div>
-          </div>
-          <Switch checked={autoApprove} onCheckedChange={handleToggleAutoApprove} disabled={autoApproveLoading} />
-        </div>
-
-        {/* Per-method auto-approve toggles */}
-        {autoApprove && (
-          <div className="rounded-lg border border-border/20 bg-muted/5 p-3 space-y-2">
-            <p className="text-[11px] font-semibold text-muted-foreground mb-2">التفعيل التلقائي حسب وسيلة الدفع</p>
-            {[
-              { id: 'tamara', label: 'تمارا' },
-              { id: 'paypal', label: 'PayPal' },
-              { id: 'bank_transfer', label: 'تحويل بنكي' },
-            ].map(pm => (
-              <div key={pm.id} className="flex items-center justify-between py-1">
-                <span className="text-xs font-medium">{pm.label}</span>
-                <Switch
-                  checked={autoApproveMethods[pm.id] ?? false}
-                  onCheckedChange={(v) => handleToggleMethodAutoApprove(pm.id, v)}
-                />
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Filters & search */}
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex gap-2 flex-wrap">
-          {[{ id: 'all', label: 'الكل' }, { id: 'completed', label: 'مكتمل' }, { id: 'completed_manual', label: 'مكتمل يدوياً' }, { id: 'renewal_completed', label: 'تمديد مكتمل' }, { id: 'renewal_failed', label: 'فشل التمديد' }, { id: 'pending', label: 'بإنتظار' }, { id: 'cancelled', label: 'ملغي' }].map(f => (
-            <Button key={f.id} variant={orderFilter === f.id ? 'default' : 'outline'} size="sm" onClick={() => { setOrderFilter(f.id); setPage(0); }}>{f.label}</Button>
-          ))}
-        </div>
+    <div className="h-[calc(100vh-140px)] flex flex-col gap-3" dir="rtl">
+      {/* Top toolbar */}
+      <div className="flex items-center justify-between gap-2 flex-wrap shrink-0">
         <div className="flex gap-2">
           <Button variant="outline" size="sm" className="gap-2" onClick={() => setShowCreateOrder(true)}><Plus className="h-4 w-4" /> إضافة</Button>
           <Button variant="outline" size="sm" className="gap-2" onClick={exportOrdersToExcel}><Download className="h-4 w-4" /> تصدير</Button>
         </div>
-      </div>
-
-      <div className="relative">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input placeholder="ابحث بالاسم أو الرقم أو رقم الطلب..." value={searchQuery} onChange={e => { setSearchQuery(e.target.value); setPage(0); }} className="pr-10" dir="auto" />
-      </div>
-
-      {/* Orders table */}
-      {loading ? (
-        <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
-      ) : (
-        <Card className="border-border/30 bg-card/80 overflow-hidden">
-          <CardContent className="p-0">
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-right">رقم الطلب</TableHead>
-                    <TableHead className="text-right">العميل</TableHead>
-                    <TableHead className="text-right">المبلغ</TableHead>
-                    <TableHead className="text-right">وسيلة الدفع</TableHead>
-                    <TableHead className="text-right">الحالة</TableHead>
-                    <TableHead className="text-right">التاريخ</TableHead>
-                    <TableHead></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {orders.map(order => (
-                    <TableRow key={order.id} className="cursor-pointer hover:bg-muted/30" onClick={() => setSelectedOrderDetail(order)}>
-                      <TableCell>
-                        <div className="font-mono text-xs font-bold text-primary">{order.order_number || '-'}</div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="text-sm">{order.customer_name || '-'}</div>
-                        <div className="text-xs text-muted-foreground" dir="ltr">{order.customer_phone}</div>
-                      </TableCell>
-                      <TableCell>{order.amount != null ? `${order.amount} ر.س` : '-'}</TableCell>
-                      <TableCell><span className="text-xs">{paymentMethodLabel(order.payment_method)}</span></TableCell>
-                      <TableCell>{statusBadge(order.status)}</TableCell>
-                      <TableCell className="text-xs whitespace-nowrap">{formatDate(order.created_at)}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
-                          <Select value={order.status} onValueChange={async (val) => {
-                            if (val === order.status) return;
-                            if (val === 'completed') await handleApproveOrder(order.id);
-                            else if (val === 'cancelled') setRejectDialogOrder(order);
-                            else await handleQuickStatusChange(order.id, val);
-                          }}>
-                            <SelectTrigger className="h-7 w-[120px] text-xs"><SelectValue /></SelectTrigger>
-                            <SelectContent>{statusOptions.map(opt => <SelectItem key={opt.value} value={opt.value} className="text-xs">{opt.label}</SelectItem>)}</SelectContent>
-                          </Select>
-                          {approving === order.id && <Loader2 className="h-3 w-3 animate-spin text-primary" />}
-                          <Button size="sm" variant="ghost" onClick={() => openEditOrder(order)} className="h-7 w-7 p-0"><Pencil className="h-3 w-3" /></Button>
-                          <Button size="sm" variant="ghost" onClick={() => setDeleteTarget({ id: order.id, label: order.order_number || order.salla_order_id })} className="h-7 w-7 p-0 text-destructive"><Trash2 className="h-3 w-3" /></Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  {orders.length === 0 && <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">لا توجد طلبات</TableCell></TableRow>}
-                </TableBody>
-              </Table>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2">
-          <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(p => p - 1)}>
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-          {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
-            const p = totalPages <= 7 ? i : page <= 3 ? i : page >= totalPages - 4 ? totalPages - 7 + i : page - 3 + i;
-            return (
-              <Button key={p} variant={page === p ? 'default' : 'outline'} size="sm" className="w-8 h-8 p-0" onClick={() => setPage(p)}>
-                {p + 1}
-              </Button>
-            );
-          })}
-          <Button variant="outline" size="sm" disabled={page >= totalPages - 1} onClick={() => setPage(p => p + 1)}>
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
+        {/* Mobile toggle */}
+        <div className="flex gap-1 md:hidden">
+          <Button variant={mobileView === 'filters' ? 'default' : 'outline'} size="sm" onClick={() => setMobileView('filters')}>الفلاتر</Button>
+          <Button variant={mobileView === 'list' ? 'default' : 'outline'} size="sm" onClick={() => setMobileView('list')}>القائمة</Button>
+          {selectedOrderId && <Button variant={mobileView === 'detail' ? 'default' : 'outline'} size="sm" onClick={() => setMobileView('detail')}>التفاصيل</Button>}
         </div>
-      )}
+      </div>
 
-      {/* Order Detail Dialog */}
-      <Dialog open={!!selectedOrderDetail} onOpenChange={(open) => !open && setSelectedOrderDetail(null)}>
-        <DialogContent className="max-w-lg" dir="rtl">
-          <DialogHeader><DialogTitle>طلب #{selectedOrderDetail?.order_number}</DialogTitle></DialogHeader>
-          {selectedOrderDetail && (
-            <div className="space-y-4 max-h-[65vh] overflow-y-auto">
-              <div className="space-y-2">
-                {[
-                  { l: 'العميل', v: selectedOrderDetail.customer_name },
-                  { l: 'الجوال', v: selectedOrderDetail.customer_phone },
-                  { l: 'الباقة', v: selectedOrderDetail.product_name },
-                  { l: 'المبلغ', v: selectedOrderDetail.amount != null ? `${selectedOrderDetail.amount} ﷼` : '—' },
-                  { l: 'وسيلة الدفع', v: paymentMethodLabel(selectedOrderDetail.payment_method) },
-                ].map(({ l, v }) => (
-                  <div key={l} className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground text-xs">{l}</span>
-                    <span className="font-medium text-xs">{v || '—'}</span>
-                  </div>
-                ))}
+      {/* 3-Column Layout */}
+      <div className="flex-1 flex gap-3 min-h-0 overflow-hidden">
+
+        {/* ─── Column 1: Filters ─── */}
+        <div className={`w-[220px] shrink-0 flex-col gap-3 ${mobileView === 'filters' ? 'flex' : 'hidden'} md:flex`}>
+          <Card className="border-border/30 bg-card/80 flex-1 overflow-hidden">
+            <CardContent className="p-3 space-y-1">
+              <p className="text-xs font-bold text-muted-foreground mb-2">حالة الطلب</p>
+              {STATUS_FILTERS.map(f => (
+                <button
+                  key={f.id}
+                  onClick={() => { setOrderFilter(f.id); setPage(0); setMobileView('list'); }}
+                  className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-sm transition-colors ${
+                    orderFilter === f.id ? 'bg-primary text-primary-foreground' : 'hover:bg-muted/50'
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <span className="text-xs">{f.icon}</span>
+                    <span className="font-medium">{f.label}</span>
+                  </span>
+                  {statusCounts[f.id] !== undefined && (
+                    <span className={`text-[11px] font-bold ${orderFilter === f.id ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
+                      {statusCounts[f.id]}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </CardContent>
+          </Card>
+
+          {/* Auto-approve settings */}
+          <Card className="border-border/30 bg-card/80 shrink-0">
+            <CardContent className="p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Activity className={`h-3.5 w-3.5 ${autoApprove ? 'text-emerald-500' : 'text-muted-foreground'}`} />
+                  <span className="text-xs font-semibold">التفعيل التلقائي</span>
+                </div>
+                <Switch checked={autoApprove} onCheckedChange={handleToggleAutoApprove} disabled={autoApproveLoading} />
               </div>
-              {(selectedOrderDetail.status === 'completed' || selectedOrderDetail.status === 'completed_manual') && selectedOrderDetail.iptv_username && (
-                <div className="rounded-lg bg-emerald-500/5 border border-emerald-500/20 p-4 space-y-3">
-                  <p className="text-xs font-semibold text-emerald-500">بيانات الاشتراك</p>
+              {autoApprove && (
+                <div className="space-y-1.5 pt-1">
                   {[
-                    { label: 'Username', value: selectedOrderDetail.iptv_username },
-                    { label: 'Password', value: selectedOrderDetail.iptv_password || '' },
-                    { label: 'M3U URL', value: selectedOrderDetail.m3u_url || '' },
-                  ].filter(i => i.value).map(({ label, value }) => (
-                    <div key={label} className="space-y-1">
-                      <div className="text-[10px] text-muted-foreground">{label}</div>
-                      <div className="flex items-center gap-2">
-                        <code className="flex-1 text-xs font-mono bg-muted/30 rounded px-2 py-1 break-all" dir="ltr">{value}</code>
-                        <CopyButton text={value} label={label} />
-                      </div>
+                    { id: 'tamara', label: 'تمارا' },
+                    { id: 'paypal', label: 'PayPal' },
+                    { id: 'bank_transfer', label: 'تحويل بنكي' },
+                  ].map(pm => (
+                    <div key={pm.id} className="flex items-center justify-between">
+                      <span className="text-[11px]">{pm.label}</span>
+                      <Switch checked={autoApproveMethods[pm.id] ?? false} onCheckedChange={(v) => handleToggleMethodAutoApprove(pm.id, v)} />
                     </div>
                   ))}
                 </div>
               )}
-              {selectedOrderDetail.receipt_url && (
-                <div className="space-y-2">
-                  <p className="text-xs font-semibold text-muted-foreground">إيصال التحويل</p>
-                  <img src={selectedOrderDetail.receipt_url} alt="إيصال" className="w-full max-h-[200px] object-contain rounded-lg border border-border" />
-                </div>
-              )}
-              {selectedOrderDetail.status === 'pending' && (
-                <div className="grid grid-cols-2 gap-2 pt-2">
-                  <Button onClick={() => { handleApproveOrder(selectedOrderDetail.id); setSelectedOrderDetail(null); }} className="bg-emerald-600 hover:bg-emerald-700">
-                    {approving === selectedOrderDetail.id ? <Loader2 className="h-4 w-4 animate-spin" /> : '✅ تفعيل'}
-                  </Button>
-                  <Button variant="destructive" onClick={() => { setRejectDialogOrder(selectedOrderDetail); setSelectedOrderDetail(null); }}>إلغاء</Button>
-                </div>
-              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* ─── Column 2: Order List ─── */}
+        <div className={`w-[340px] shrink-0 flex flex-col gap-2 min-h-0 ${mobileView === 'list' ? 'flex' : 'hidden'} md:flex`}>
+          {/* Search */}
+          <div className="relative shrink-0">
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="ابحث بالاسم أو الرقم..."
+              value={searchQuery}
+              onChange={e => { setSearchQuery(e.target.value); setPage(0); }}
+              className="pr-10 h-9 text-sm"
+              dir="auto"
+            />
+          </div>
+
+          {/* Order cards */}
+          <ScrollArea className="flex-1">
+            {loading ? (
+              <div className="flex justify-center py-12"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>
+            ) : orders.length === 0 ? (
+              <p className="text-center text-sm text-muted-foreground py-8">لا توجد طلبات</p>
+            ) : (
+              <div className="space-y-1.5 pl-2">
+                {orders.map(order => (
+                  <button
+                    key={order.id}
+                    onClick={() => { setSelectedOrderId(order.id); setMobileView('detail'); }}
+                    className={`w-full text-right rounded-lg border p-3 transition-all ${
+                      selectedOrderId === order.id
+                        ? 'border-primary bg-primary/5 shadow-sm'
+                        : 'border-border/30 bg-card/80 hover:border-border/60 hover:bg-muted/30'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="font-mono text-xs font-bold text-primary">{order.order_number || '—'}</span>
+                          {statusBadge(order.status)}
+                        </div>
+                        <p className="text-sm font-medium truncate">{order.customer_name || 'بدون اسم'}</p>
+                        <div className="flex items-center gap-3 mt-1">
+                          <span className="text-[11px] text-muted-foreground" dir="ltr">{order.customer_phone}</span>
+                          <span className="text-[11px] text-muted-foreground">{formatDate(order.created_at)}</span>
+                        </div>
+                      </div>
+                      {order.amount != null && (
+                        <span className="text-xs font-bold text-foreground whitespace-nowrap">{order.amount} ﷼</span>
+                      )}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </ScrollArea>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-center gap-1 shrink-0 py-1">
+              <Button variant="outline" size="sm" className="h-7 w-7 p-0" disabled={page === 0} onClick={() => setPage(p => p - 1)}>
+                <ChevronRight className="h-3.5 w-3.5" />
+              </Button>
+              <span className="text-xs text-muted-foreground px-2">{page + 1} / {totalPages}</span>
+              <Button variant="outline" size="sm" className="h-7 w-7 p-0" disabled={page >= totalPages - 1} onClick={() => setPage(p => p + 1)}>
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </Button>
             </div>
           )}
-        </DialogContent>
-      </Dialog>
+        </div>
+
+        {/* ─── Column 3: Order Detail ─── */}
+        <div className={`flex-1 min-w-0 min-h-0 ${mobileView === 'detail' || (!selectedOrderId && mobileView !== 'filters') ? 'flex' : 'hidden'} md:flex flex-col`}>
+          {!selectedOrderId ? (
+            <div className="flex-1 flex items-center justify-center">
+              <div className="text-center text-muted-foreground">
+                <FileText className="h-10 w-10 mx-auto mb-3 opacity-30" />
+                <p className="text-sm">اختر طلباً لعرض تفاصيله</p>
+              </div>
+            </div>
+          ) : detailLoading ? (
+            <div className="flex-1 flex items-center justify-center">
+              <Loader2 className="h-6 w-6 animate-spin text-primary" />
+            </div>
+          ) : orderDetail ? (
+            <ScrollArea className="flex-1">
+              <div className="space-y-4 p-1 pl-3">
+                {/* Mobile back button */}
+                <Button variant="ghost" size="sm" className="md:hidden gap-2 mb-2" onClick={() => setMobileView('list')}>
+                  <ArrowRight className="h-4 w-4" /> العودة للقائمة
+                </Button>
+
+                {/* Header with actions */}
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-lg font-bold">طلب #{orderDetail.order.order_number || '—'}</h3>
+                    <p className="text-xs text-muted-foreground">{formatFullDate(orderDetail.order.created_at)}</p>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {orderDetail.order.status === 'pending' && (
+                      <>
+                        <Button size="sm" onClick={() => handleApproveOrder(orderDetail.order.id)} className="bg-emerald-600 hover:bg-emerald-700 h-8 text-xs gap-1">
+                          {approving === orderDetail.order.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <><CheckCircle className="h-3 w-3" /> تفعيل</>}
+                        </Button>
+                        <Button size="sm" variant="destructive" className="h-8 text-xs" onClick={() => setRejectDialogOrder(orderDetail.order as any)}>رفض</Button>
+                      </>
+                    )}
+                    <Button size="sm" variant="ghost" className="h-8 w-8 p-0" onClick={() => openEditOrder(orderDetail.order as any)}><Pencil className="h-3.5 w-3.5" /></Button>
+                    <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-destructive" onClick={() => setDeleteTarget({ id: orderDetail.order.id, label: orderDetail.order.order_number || '' })}><Trash2 className="h-3.5 w-3.5" /></Button>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {statusBadge(orderDetail.order.status)}
+                  <Badge variant="outline" className="text-[11px]">{orderTypeLabel(orderDetail.order.order_type)}</Badge>
+                </div>
+
+                <Separator />
+
+                {/* (أ) Customer Info */}
+                <DetailSection title="معلومات العميل" icon={<User className="h-4 w-4" />}>
+                  <DetailRow label="الاسم" value={orderDetail.order.customer_name || orderDetail.customer?.name || '—'} />
+                  <DetailRow label="رقم الجوال" value={orderDetail.order.customer_phone} dir="ltr" copyable />
+                  {orderDetail.customer?.city && <DetailRow label="المدينة" value={orderDetail.customer.city} />}
+                  {orderDetail.customer?.country && <DetailRow label="الدولة" value={orderDetail.customer.country} />}
+                  {orderDetail.customer?.device_type && <DetailRow label="الجهاز" value={`${orderDetail.customer.device_type} ${orderDetail.customer.device_os || ''}`} />}
+                  {orderDetail.customer?.customer_id && <DetailRow label="رقم العميل" value={orderDetail.customer.customer_id} />}
+                </DetailSection>
+
+                {/* (ب) Order Info */}
+                <DetailSection title="معلومات الطلب" icon={<Hash className="h-4 w-4" />}>
+                  <DetailRow label="رقم الطلب" value={orderDetail.order.order_number || '—'} />
+                  {orderDetail.order.salla_order_id && <DetailRow label="رقم الطلب الخارجي" value={orderDetail.order.salla_order_id} />}
+                  <DetailRow label="تاريخ الإنشاء" value={formatFullDate(orderDetail.order.created_at)} />
+                  <DetailRow label="نوع الطلب" value={orderTypeLabel(orderDetail.order.order_type)} />
+                  {orderDetail.order.parent_order_id && <DetailRow label="مرتبط بطلب" value={orderDetail.order.parent_order_id.slice(0, 8) + '...'} />}
+                  {orderDetail.order.admin_note && <DetailRow label="ملاحظة الأدمن" value={orderDetail.order.admin_note} />}
+                  {orderDetail.order.error_message && (
+                    <div className="rounded-md bg-destructive/10 p-2 mt-1">
+                      <p className="text-[11px] text-destructive font-medium">{orderDetail.order.error_message}</p>
+                    </div>
+                  )}
+                </DetailSection>
+
+                {/* (ت) Payment Source */}
+                <DetailSection title="مصدر الدفع" icon={<CreditCard className="h-4 w-4" />}>
+                  <DetailRow label="وسيلة الدفع" value={paymentMethodLabel(orderDetail.order.payment_method)} />
+                  {orderDetail.order.platform_name && <DetailRow label="المنصة" value={orderDetail.order.platform_name} />}
+
+                  {/* Tamara details */}
+                  {orderDetail.order.payment_method === 'tamara' && (
+                    <div className="mt-2 rounded-lg bg-muted/30 border border-border/20 p-2.5 space-y-1.5">
+                      <p className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                        <Globe className="h-3 w-3" /> بيانات تمارا
+                      </p>
+                      {orderDetail.order.tamara_order_id && <DetailRow label="رقم طلب تمارا" value={orderDetail.order.tamara_order_id} copyable small />}
+                      {orderDetail.order.tamara_status && <DetailRow label="حالة تمارا" value={orderDetail.order.tamara_status} small />}
+                    </div>
+                  )}
+
+                  {/* PayPal details */}
+                  {orderDetail.order.payment_method === 'paypal' && orderDetail.order.paypal_status && (
+                    <div className="mt-2 rounded-lg bg-muted/30 border border-border/20 p-2.5 space-y-1.5">
+                      <p className="text-[11px] font-bold text-muted-foreground">بيانات PayPal</p>
+                      <DetailRow label="حالة PayPal" value={orderDetail.order.paypal_status} small />
+                    </div>
+                  )}
+
+                  {/* Bank transfer receipt */}
+                  {orderDetail.order.payment_method === 'bank_transfer' && orderDetail.order.receipt_url && (
+                    <div className="mt-2 space-y-1.5">
+                      <p className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                        <Image className="h-3 w-3" /> إيصال التحويل
+                      </p>
+                      <img src={orderDetail.order.receipt_url} alt="إيصال" className="w-full max-h-[200px] object-contain rounded-lg border border-border" />
+                    </div>
+                  )}
+                </DetailSection>
+
+                {/* Webhook logs */}
+                {orderDetail.webhook_logs && orderDetail.webhook_logs.length > 0 && (
+                  <DetailSection title="سجل الإشعارات (Webhook)" icon={<RefreshCw className="h-4 w-4" />}>
+                    <div className="space-y-2">
+                      {orderDetail.webhook_logs.map((log: any, i: number) => (
+                        <div key={log.id || i} className="rounded-lg bg-muted/20 border border-border/20 p-2.5">
+                          <div className="flex items-center justify-between mb-1">
+                            <Badge variant="outline" className="text-[10px]">{log.event_type || log.source || '—'}</Badge>
+                            <span className="text-[10px] text-muted-foreground">{formatDate(log.created_at)}</span>
+                          </div>
+                          {log.payload && (
+                            <pre className="text-[10px] font-mono bg-background/50 rounded p-2 overflow-x-auto max-h-[120px] overflow-y-auto" dir="ltr">
+                              {JSON.stringify(log.payload, null, 2)}
+                            </pre>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </DetailSection>
+                )}
+
+                {/* (ج) Product Details */}
+                <DetailSection title="تفاصيل المنتج" icon={<Package className="h-4 w-4" />}>
+                  <DetailRow label="الباقة" value={orderDetail.order.product_name || orderDetail.plan?.name || '—'} />
+                  <DetailRow label="المدة" value={`${orderDetail.order.duration_months} شهر`} />
+                  {orderDetail.plan && <DetailRow label="سعر الباقة" value={`${orderDetail.plan.price} ﷼`} />}
+                  <DetailRow label="المبلغ المدفوع" value={orderDetail.order.amount != null ? `${orderDetail.order.amount} ${orderDetail.order.currency || '﷼'}` : '—'} />
+                </DetailSection>
+
+                {/* (ح) Subscription Data */}
+                {(orderDetail.order.iptv_username || orderDetail.subscription) && (
+                  <DetailSection title="بيانات الاشتراك" icon={<Globe className="h-4 w-4" />} accent>
+                    {orderDetail.order.iptv_username && (
+                      <>
+                        <DetailRow label="Username" value={orderDetail.order.iptv_username} dir="ltr" copyable small />
+                        <DetailRow label="Password" value={orderDetail.order.iptv_password || ''} dir="ltr" copyable small />
+                        {orderDetail.order.m3u_url && <DetailRow label="M3U URL" value={orderDetail.order.m3u_url} dir="ltr" copyable small mono />}
+                      </>
+                    )}
+                    {orderDetail.order.subscription_start && <DetailRow label="تاريخ البدء" value={formatFullDate(orderDetail.order.subscription_start)} small />}
+                    {orderDetail.order.subscription_end && <DetailRow label="تاريخ الانتهاء" value={formatFullDate(orderDetail.order.subscription_end)} small />}
+                    {orderDetail.subscription?.host && <DetailRow label="الهوست" value={orderDetail.subscription.host} dir="ltr" small />}
+                  </DetailSection>
+                )}
+
+                {/* Quick status change */}
+                <DetailSection title="تغيير الحالة" icon={<Clock className="h-4 w-4" />}>
+                  <Select value={orderDetail.order.status} onValueChange={async (val) => {
+                    if (val === orderDetail.order.status) return;
+                    if (val === 'completed') await handleApproveOrder(orderDetail.order.id);
+                    else if (val === 'cancelled') setRejectDialogOrder(orderDetail.order as any);
+                    else await handleQuickStatusChange(orderDetail.order.id, val);
+                  }}>
+                    <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                    <SelectContent>{statusOptions.map(opt => <SelectItem key={opt.value} value={opt.value} className="text-xs">{opt.label}</SelectItem>)}</SelectContent>
+                  </Select>
+                </DetailSection>
+
+                <div className="h-4" />
+              </div>
+            </ScrollArea>
+          ) : null}
+        </div>
+      </div>
+
+      {/* ─── Dialogs (Edit, Create, Delete, Reject) ─── */}
 
       {/* Edit Order Dialog */}
       <Dialog open={!!editingOrder} onOpenChange={(open) => !open && setEditingOrder(null)}>
@@ -479,41 +655,24 @@ export default function AdminOrders() {
         <DialogContent className="max-w-lg" dir="rtl">
           <DialogHeader><DialogTitle>إنشاء طلب يدوي</DialogTitle></DialogHeader>
           <div className="space-y-3 max-h-[60vh] overflow-y-auto">
-            {/* Customer searchable dropdown */}
             <div className="space-y-1">
               <label className="text-xs text-muted-foreground">العميل *</label>
               <Popover open={customerPopoverOpen} onOpenChange={setCustomerPopoverOpen}>
                 <PopoverTrigger asChild>
                   <Button variant="outline" role="combobox" className="w-full justify-between text-right font-normal">
-                    {createOrderForm.customer_phone
-                      ? `${createOrderForm.customer_name} — ${createOrderForm.customer_phone}`
-                      : 'اختر العميل...'}
+                    {createOrderForm.customer_phone ? `${createOrderForm.customer_name} — ${createOrderForm.customer_phone}` : 'اختر العميل...'}
                     <ChevronsUpDown className="mr-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-full min-w-[340px] p-0" align="start">
                   <div className="p-2 border-b border-border">
-                    <Input
-                      placeholder="ابحث بالاسم أو رقم الهاتف..."
-                      value={customerSearch}
-                      onChange={e => setCustomerSearch(e.target.value)}
-                      className="h-9"
-                      dir="auto"
-                    />
+                    <Input placeholder="ابحث بالاسم أو رقم الهاتف..." value={customerSearch} onChange={e => setCustomerSearch(e.target.value)} className="h-9" dir="auto" />
                   </div>
                   <div className="max-h-[200px] overflow-y-auto">
                     {filteredCustomers.length === 0 ? (
                       <p className="text-xs text-muted-foreground text-center py-4">لا يوجد عملاء</p>
                     ) : filteredCustomers.map((c, i) => (
-                      <button
-                        key={`${c.phone}-${i}`}
-                        onClick={() => {
-                          setCreateOrderForm(p => ({ ...p, customer_name: c.name, customer_phone: c.phone }));
-                          setCustomerPopoverOpen(false);
-                          setCustomerSearch('');
-                        }}
-                        className="w-full flex items-center gap-2 px-3 py-2.5 text-right hover:bg-muted/50 transition-colors"
-                      >
+                      <button key={`${c.phone}-${i}`} onClick={() => { setCreateOrderForm(p => ({ ...p, customer_name: c.name, customer_phone: c.phone })); setCustomerPopoverOpen(false); setCustomerSearch(''); }} className="w-full flex items-center gap-2 px-3 py-2.5 text-right hover:bg-muted/50 transition-colors">
                         {createOrderForm.customer_phone === c.phone && <Check className="h-4 w-4 text-primary shrink-0" />}
                         <div className="flex-1 min-w-0">
                           <div className="text-sm font-medium truncate">{c.name}</div>
@@ -525,8 +684,6 @@ export default function AdminOrders() {
                 </PopoverContent>
               </Popover>
             </div>
-
-            {/* Status select */}
             <div className="space-y-1">
               <label className="text-xs text-muted-foreground">حالة الطلب</label>
               <Select value={createOrderForm.status} onValueChange={val => setCreateOrderForm(p => ({ ...p, status: val }))}>
@@ -538,8 +695,6 @@ export default function AdminOrders() {
                 </SelectContent>
               </Select>
             </div>
-
-            {/* Username & Password - required for completed_manual */}
             {createOrderForm.status === 'completed_manual' && (
               <>
                 <div className="space-y-1"><label className="text-xs text-muted-foreground">اليوزر *</label><Input value={createOrderForm.username ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, username: e.target.value }))} dir="ltr" /></div>
@@ -557,7 +712,6 @@ export default function AdminOrders() {
                 )}
               </>
             )}
-
             <div className="space-y-1"><label className="text-xs text-muted-foreground">المبلغ</label><Input type="number" value={createOrderForm.amount ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, amount: e.target.value === '' ? '' : Number(e.target.value) }))} /></div>
           </div>
           <DialogFooter className="gap-2">
@@ -592,6 +746,33 @@ export default function AdminOrders() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+// ─── Sub-components ───
+
+function DetailSection({ title, icon, accent, children }: { title: string; icon: React.ReactNode; accent?: boolean; children: React.ReactNode }) {
+  return (
+    <div className={`rounded-lg border p-3 space-y-2 ${accent ? 'border-emerald-500/20 bg-emerald-500/5' : 'border-border/30 bg-card/80'}`}>
+      <div className="flex items-center gap-2 mb-1">
+        <span className={accent ? 'text-emerald-500' : 'text-muted-foreground'}>{icon}</span>
+        <h4 className={`text-xs font-bold ${accent ? 'text-emerald-500' : 'text-muted-foreground'}`}>{title}</h4>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function DetailRow({ label, value, dir, copyable, small, mono }: { label: string; value: string; dir?: string; copyable?: boolean; small?: boolean; mono?: boolean }) {
+  if (!value) return null;
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className={`text-muted-foreground shrink-0 ${small ? 'text-[10px]' : 'text-[11px]'}`}>{label}</span>
+      <div className="flex items-center gap-1 min-w-0">
+        <span className={`font-medium text-foreground truncate ${small ? 'text-[11px]' : 'text-xs'} ${mono ? 'font-mono' : ''}`} dir={dir}>{value}</span>
+        {copyable && <CopyButton text={value} label={label} />}
+      </div>
     </div>
   );
 }
