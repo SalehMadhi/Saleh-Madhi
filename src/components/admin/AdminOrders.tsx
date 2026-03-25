@@ -16,7 +16,8 @@ import {
   Loader2, Search, Download, Plus, Pencil, Trash2, Activity,
   CheckCircle, ChevronLeft, ChevronRight, ChevronsUpDown, Check,
   ArrowRight, User, Package, CreditCard, FileText, Globe, Calendar,
-  Phone, Hash, Clock, ExternalLink, Image, RefreshCw, PanelRightOpen, PanelRightClose
+  Phone, Hash, Clock, ExternalLink, Image, RefreshCw, PanelRightOpen, PanelRightClose,
+  ChevronDown
 } from 'lucide-react';
 import { apiFetch, formatDate, paymentMethodLabel, statusBadge, statusOptions, CopyButton, type Order } from './shared';
 
@@ -46,6 +47,84 @@ const STATUS_FILTERS = [
   { id: 'failed', label: 'فشل', icon: '💥' },
 ];
 
+// ─── Arabic translations ───
+
+const formatOrderNumber = (num: string | null) => {
+  if (!num) return '—';
+  return '#' + num.replace(/^ORD-/i, '').replace(/-/g, '');
+};
+
+const translateEventType = (type: string | null | undefined) => {
+  const map: Record<string, string> = {
+    order_approved: 'تمت الموافقة على الطلب',
+    approved: 'تمت الموافقة',
+    order_declined: 'تم رفض الطلب',
+    declined: 'تم الرفض',
+    order_expired: 'انتهت صلاحية الطلب',
+    expired: 'انتهت الصلاحية',
+    payment_captured: 'تم تحصيل الدفع',
+    payment_authorised: 'تم تفويض الدفع',
+    authorised: 'تم التفويض',
+    payment_refunded: 'تم استرداد المبلغ',
+    refunded: 'تم الاسترداد',
+    payment_failed: 'فشل الدفع',
+    order_created: 'تم إنشاء الطلب',
+    COMPLETED: 'تم الدفع',
+    completed: 'تم الدفع',
+    PENDING: 'قيد الانتظار',
+    pending: 'قيد الانتظار',
+  };
+  return map[type || ''] || type || '—';
+};
+
+const translateTamaraStatus = (status: string | null | undefined) => {
+  const map: Record<string, string> = {
+    payment_authorised: 'تم تفويض الدفع',
+    authorise_failed: 'فشل التفويض',
+    activated: 'تم التفعيل',
+    completed: 'مكتمل',
+    renewal_done: 'تم التمديد',
+    renewal_failed: 'فشل التمديد',
+    renewal_error: 'خطأ في التمديد',
+    activation_failed: 'فشل التفعيل',
+  };
+  return map[status || ''] || status || '—';
+};
+
+const translatePaypalStatus = (status: string | null | undefined) => {
+  const map: Record<string, string> = {
+    COMPLETED: 'تم الدفع',
+    PENDING: 'قيد الانتظار',
+    REFUNDED: 'تم الاسترداد',
+    FAILED: 'فشل الدفع',
+    CANCELLED: 'ملغي',
+    DENIED: 'مرفوض',
+  };
+  return map[status || ''] || status || '—';
+};
+
+const translateWebhookSource = (source: string | null | undefined) => {
+  const map: Record<string, string> = {
+    tamara: 'تمارا',
+    paypal: 'باي بال',
+    salla: 'سلة',
+    bank_transfer: 'تحويل بنكي',
+  };
+  return map[source || ''] || source || '—';
+};
+
+const translateDeviceType = (type: string | null | undefined) => {
+  const map: Record<string, string> = {
+    Mobile: 'جوال',
+    Desktop: 'كمبيوتر',
+    Tablet: 'جهاز لوحي',
+    mobile: 'جوال',
+    desktop: 'كمبيوتر',
+    tablet: 'جهاز لوحي',
+  };
+  return map[type || ''] || type || '—';
+};
+
 export default function AdminOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -67,21 +146,16 @@ export default function AdminOrders() {
   const [rejectDialogOrder, setRejectDialogOrder] = useState<Order | null>(null);
   const [rejectReason, setRejectReason] = useState('');
 
-  // Selected order detail
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [orderDetail, setOrderDetail] = useState<OrderDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
 
-  // Mobile view state
   const [mobileView, setMobileView] = useState<'filters' | 'list' | 'detail'>('list');
-  // Sidebar collapse state
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
-  // Customer list for dropdown
   const [customersList, setCustomersList] = useState<SimpleCustomer[]>([]);
   const [customersLoaded, setCustomersLoaded] = useState(false);
 
-  // Create order
   const [showCreateOrder, setShowCreateOrder] = useState(false);
   const [createOrderForm, setCreateOrderForm] = useState<Record<string, any>>({
     customer_name: '', customer_phone: '', product_name: '', amount: '',
@@ -91,8 +165,10 @@ export default function AdminOrders() {
   const [customerSearch, setCustomerSearch] = useState('');
   const [customerPopoverOpen, setCustomerPopoverOpen] = useState(false);
 
-  // Status counts
   const [statusCounts, setStatusCounts] = useState<Record<string, number>>({});
+
+  // Status dropdown in detail header
+  const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -109,7 +185,6 @@ export default function AdminOrders() {
 
   useEffect(() => { loadOrders(); }, [loadOrders]);
 
-  // Load stats for status counts
   useEffect(() => {
     apiFetch('stats').then(d => {
       if (d?.orders) {
@@ -141,7 +216,6 @@ export default function AdminOrders() {
     }).catch(() => {});
   }, []);
 
-  // Load order detail when selected
   useEffect(() => {
     if (!selectedOrderId) { setOrderDetail(null); return; }
     setDetailLoading(true);
@@ -179,7 +253,7 @@ export default function AdminOrders() {
       const result = await apiFetch('approve_order', 'POST', { order_id: orderId });
       toast.success(`تم تفعيل الاشتراك ✅ ${result.isRenewal ? '(تجديد)' : '(جديد)'}`);
       loadOrders();
-      if (selectedOrderId === orderId) setSelectedOrderId(orderId); // refresh detail
+      if (selectedOrderId === orderId) setSelectedOrderId(orderId);
     } catch (e: any) { toast.error('فشل التفعيل: ' + e.message); }
     setApproving(null);
   };
@@ -189,6 +263,13 @@ export default function AdminOrders() {
       await apiFetch('update_order', 'POST', { order_id: orderId, status: newStatus });
       toast.success('تم تحديث الحالة ✅');
       loadOrders();
+      // Refresh detail
+      if (selectedOrderId === orderId) {
+        setDetailLoading(true);
+        apiFetch(`order_detail&order_id=${orderId}`)
+          .then(data => setOrderDetail(data))
+          .finally(() => setDetailLoading(false));
+      }
     } catch (e: any) { toast.error('فشل: ' + e.message); }
   };
 
@@ -280,7 +361,7 @@ export default function AdminOrders() {
   const exportOrdersToExcel = () => {
     if (orders.length === 0) { toast.error('لا توجد طلبات للتصدير'); return; }
     const rows = orders.map(o => ({
-      'رقم الطلب': o.order_number || o.salla_order_id, 'العميل': o.customer_name || '-',
+      'رقم الطلب': formatOrderNumber(o.order_number), 'العميل': o.customer_name || '-',
       'الجوال': o.customer_phone, 'الباقة': o.product_name || '-', 'المبلغ': o.amount,
       'المدة': o.duration_months, 'الحالة': o.status, 'التاريخ': o.created_at,
     }));
@@ -307,14 +388,12 @@ export default function AdminOrders() {
       {/* Top toolbar */}
       <div className="flex items-center justify-between gap-2 flex-wrap shrink-0">
         <div className="flex items-center gap-2">
-          {/* Sidebar toggle */}
           <Button variant="outline" size="sm" className="hidden md:flex h-8 w-8 p-0" onClick={() => setSidebarOpen(p => !p)} title={sidebarOpen ? 'إخفاء القائمة' : 'إظهار القائمة'}>
             {sidebarOpen ? <PanelRightClose className="h-4 w-4" /> : <PanelRightOpen className="h-4 w-4" />}
           </Button>
           <Button variant="outline" size="sm" className="gap-2 h-8" onClick={() => setShowCreateOrder(true)}><Plus className="h-3.5 w-3.5" /> إضافة</Button>
           <Button variant="outline" size="sm" className="gap-2 h-8" onClick={exportOrdersToExcel}><Download className="h-3.5 w-3.5" /> تصدير</Button>
         </div>
-        {/* Mobile toggle */}
         <div className="flex gap-1 md:hidden">
           <Button variant={mobileView === 'filters' ? 'default' : 'outline'} size="sm" onClick={() => setMobileView('filters')}>الفلاتر</Button>
           <Button variant={mobileView === 'list' ? 'default' : 'outline'} size="sm" onClick={() => setMobileView('list')}>القائمة</Button>
@@ -352,7 +431,6 @@ export default function AdminOrders() {
             </CardContent>
           </Card>
 
-          {/* Auto-approve settings */}
           <Card className="border-border/30 bg-card/80 shrink-0">
             <CardContent className="p-3 space-y-2">
               <div className="flex items-center justify-between">
@@ -382,7 +460,6 @@ export default function AdminOrders() {
 
         {/* ─── Column 2: Order List ─── */}
         <div className={`w-[300px] shrink-0 flex flex-col gap-2 min-h-0 ${mobileView === 'list' ? 'flex' : 'hidden'} md:flex border-l border-border/30`}>
-          {/* Search */}
           <div className="relative shrink-0">
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
@@ -394,7 +471,6 @@ export default function AdminOrders() {
             />
           </div>
 
-          {/* Order cards */}
           <ScrollArea className="flex-1">
             {loading ? (
               <div className="flex justify-center py-12"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>
@@ -415,7 +491,7 @@ export default function AdminOrders() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 mb-1">
-                          <span className="font-mono text-xs font-bold text-primary">{order.order_number || '—'}</span>
+                          <span className="font-mono text-xs font-bold text-primary">{formatOrderNumber(order.order_number)}</span>
                           {statusBadge(order.status)}
                         </div>
                         <p className="text-sm font-medium truncate">{order.customer_name || 'بدون اسم'}</p>
@@ -434,7 +510,6 @@ export default function AdminOrders() {
             )}
           </ScrollArea>
 
-          {/* Pagination */}
           {totalPages > 1 && (
             <div className="flex items-center justify-center gap-1 shrink-0 py-1">
               <Button variant="outline" size="sm" className="h-7 w-7 p-0" disabled={page === 0} onClick={() => setPage(p => p - 1)}>
@@ -463,21 +538,46 @@ export default function AdminOrders() {
             </div>
           ) : orderDetail ? (
              <ScrollArea className="flex-1">
-              <div className="space-y-4 p-2">
+              <div className="space-y-3 p-2">
                 {/* Mobile back button */}
                 <Button variant="ghost" size="sm" className="md:hidden gap-2 mb-2" onClick={() => setMobileView('list')}>
                   <ArrowRight className="h-4 w-4" /> العودة للقائمة
                 </Button>
 
-                {/* Header row with status + actions */}
-                <div className="flex items-start justify-between gap-3 flex-wrap">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-lg font-bold">طلب #{orderDetail.order.order_number || '—'}</h3>
-                      {statusBadge(orderDetail.order.status)}
-                      <Badge variant="outline" className="text-[11px]">{orderTypeLabel(orderDetail.order.order_type)}</Badge>
-                    </div>
-                    <p className="text-xs text-muted-foreground">{formatFullDate(orderDetail.order.created_at)}</p>
+                {/* ─── Header: Name + Status dropdown + Actions ─── */}
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-base font-bold">{orderDetail.order.customer_name || 'بدون اسم'}</h3>
+                    <span className="text-xs text-muted-foreground font-mono">{formatOrderNumber(orderDetail.order.order_number)}</span>
+                    {/* Inline status dropdown */}
+                    <Popover open={statusDropdownOpen} onOpenChange={setStatusDropdownOpen}>
+                      <PopoverTrigger asChild>
+                        <button className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity">
+                          {statusBadge(orderDetail.order.status)}
+                          <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-44 p-1" align="start">
+                        {statusOptions.map(opt => (
+                          <button
+                            key={opt.value}
+                            onClick={async () => {
+                              setStatusDropdownOpen(false);
+                              if (opt.value === orderDetail.order.status) return;
+                              if (opt.value === 'completed') await handleApproveOrder(orderDetail.order.id);
+                              else if (opt.value === 'cancelled') setRejectDialogOrder(orderDetail.order as any);
+                              else await handleQuickStatusChange(orderDetail.order.id, opt.value);
+                            }}
+                            className={`w-full text-right px-3 py-1.5 text-xs rounded-md transition-colors ${
+                              opt.value === orderDetail.order.status ? 'bg-primary/10 text-primary font-bold' : 'hover:bg-muted/50'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </PopoverContent>
+                    </Popover>
+                    <Badge variant="outline" className="text-[10px]">{orderTypeLabel(orderDetail.order.order_type)}</Badge>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     {orderDetail.order.status === 'pending' && (
@@ -489,48 +589,77 @@ export default function AdminOrders() {
                       </>
                     )}
                     <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => openEditOrder(orderDetail.order as any)}><Pencil className="h-3.5 w-3.5" /></Button>
-                    <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive" onClick={() => setDeleteTarget({ id: orderDetail.order.id, label: orderDetail.order.order_number || '' })}><Trash2 className="h-3.5 w-3.5" /></Button>
+                    <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive" onClick={() => setDeleteTarget({ id: orderDetail.order.id, label: formatOrderNumber(orderDetail.order.order_number) })}><Trash2 className="h-3.5 w-3.5" /></Button>
                   </div>
                 </div>
 
-                <Separator />
-
-                {/* Horizontal quick-info bar like Salla */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-center">
-                  <div className="rounded-lg border border-border/30 bg-card/80 p-2.5">
+                {/* ─── Quick info bar ─── */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 text-center">
+                  <div className="rounded-lg border border-border/30 bg-card/80 p-2">
                     <p className="text-[10px] text-muted-foreground mb-0.5">رقم الطلب</p>
-                    <p className="text-xs font-bold font-mono text-primary">{orderDetail.order.order_number || '—'}</p>
+                    <p className="text-xs font-bold font-mono text-primary">{formatOrderNumber(orderDetail.order.order_number)}</p>
                   </div>
-                  <div className="rounded-lg border border-border/30 bg-card/80 p-2.5">
+                  <div className="rounded-lg border border-border/30 bg-card/80 p-2">
                     <p className="text-[10px] text-muted-foreground mb-0.5">تاريخ الطلب</p>
                     <p className="text-[11px] font-medium">{new Date(orderDetail.order.created_at).toLocaleDateString('ar-SA', { year: 'numeric', month: 'short', day: 'numeric' })}</p>
                   </div>
-                  <div className="rounded-lg border border-border/30 bg-card/80 p-2.5">
+                  <div className="rounded-lg border border-border/30 bg-card/80 p-2">
                     <p className="text-[10px] text-muted-foreground mb-0.5">قناة الطلب</p>
                     <p className="text-[11px] font-medium">{orderDetail.order.platform_name || 'الموقع'}</p>
                   </div>
-                  <div className="rounded-lg border border-border/30 bg-card/80 p-2.5">
-                    <p className="text-[10px] text-muted-foreground mb-0.5">مصدر الدفع</p>
+                  <div className="rounded-lg border border-border/30 bg-card/80 p-2">
+                    <p className="text-[10px] text-muted-foreground mb-0.5">وسيلة الدفع</p>
                     <p className="text-[11px] font-medium">{paymentMethodLabel(orderDetail.order.payment_method)}</p>
                   </div>
                 </div>
 
-                {/* Main content: 2-column grid on larger screens */}
+                {/* ─── Main content: reordered ─── */}
+                {/* 1. Subscription data + Product details (TOP) */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                  {/* بيانات الاشتراك */}
+                  {(orderDetail.order.iptv_username || orderDetail.subscription) && (
+                    <DetailSection title="بيانات الاشتراك" icon={<Globe className="h-3.5 w-3.5" />} accent>
+                      {orderDetail.order.iptv_username && (
+                        <>
+                          <DetailRow label="اسم المستخدم" value={orderDetail.order.iptv_username} dir="ltr" copyable small />
+                          <DetailRow label="كلمة المرور" value={orderDetail.order.iptv_password || ''} dir="ltr" copyable small />
+                          {orderDetail.order.m3u_url && <DetailRow label="رابط M3U" value={orderDetail.order.m3u_url} dir="ltr" copyable small mono />}
+                        </>
+                      )}
+                      {orderDetail.order.subscription_start && <DetailRow label="تاريخ البدء" value={formatFullDate(orderDetail.order.subscription_start)} small />}
+                      {orderDetail.order.subscription_end && <DetailRow label="تاريخ الانتهاء" value={formatFullDate(orderDetail.order.subscription_end)} small />}
+                      {orderDetail.subscription?.host && <DetailRow label="السيرفر" value={orderDetail.subscription.host} dir="ltr" small />}
+                    </DetailSection>
+                  )}
 
-                  {/* (أ) Customer Info */}
+                  {/* منتجات الطلب */}
+                  <DetailSection title="تفاصيل الطلب" icon={<Package className="h-3.5 w-3.5" />}>
+                    <DetailRow label="الباقة" value={orderDetail.order.product_name || orderDetail.plan?.name || '—'} />
+                    <DetailRow label="المدة" value={`${orderDetail.order.duration_months} شهر`} />
+                    {orderDetail.plan && <DetailRow label="سعر الباقة" value={`${orderDetail.plan.price} ﷼`} />}
+                    <Separator className="my-1.5" />
+                    <DetailRow label="المبلغ المدفوع" value={orderDetail.order.amount != null ? `${orderDetail.order.amount} ${orderDetail.order.currency || '﷼'}` : '—'} />
+                  </DetailSection>
+                </div>
+
+                {/* 2. Customer info + Order info */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                  {/* معلومات العميل */}
                   <DetailSection title="معلومات العميل" icon={<User className="h-3.5 w-3.5" />}>
                     <DetailRow label="الاسم" value={orderDetail.order.customer_name || orderDetail.customer?.name || '—'} />
                     <DetailRow label="رقم الجوال" value={orderDetail.order.customer_phone} dir="ltr" copyable />
                     {orderDetail.customer?.city && <DetailRow label="المدينة" value={orderDetail.customer.city} />}
                     {orderDetail.customer?.country && <DetailRow label="الدولة" value={orderDetail.customer.country} />}
-                    {orderDetail.customer?.device_type && <DetailRow label="الجهاز" value={`${orderDetail.customer.device_type} ${orderDetail.customer.device_os || ''}`} />}
+                    {orderDetail.customer?.device_type && <DetailRow label="الجهاز" value={translateDeviceType(orderDetail.customer.device_type)} />}
+                    {orderDetail.customer?.device_os && <DetailRow label="نظام التشغيل" value={orderDetail.customer.device_os} />}
+                    {orderDetail.customer?.ip_address && <DetailRow label="عنوان IP" value={orderDetail.customer.ip_address} dir="ltr" small />}
+                    {orderDetail.customer?.user_agent && <DetailRow label="المتصفح" value={orderDetail.customer.user_agent.length > 50 ? orderDetail.customer.user_agent.slice(0, 50) + '...' : orderDetail.customer.user_agent} small />}
                     {orderDetail.customer?.customer_id && <DetailRow label="رقم العميل" value={orderDetail.customer.customer_id} />}
                   </DetailSection>
 
-                  {/* (ب) Order Info */}
+                  {/* معلومات الطلب */}
                   <DetailSection title="معلومات الطلب" icon={<Hash className="h-3.5 w-3.5" />}>
-                    <DetailRow label="رقم الطلب" value={orderDetail.order.order_number || '—'} />
+                    <DetailRow label="رقم الطلب" value={formatOrderNumber(orderDetail.order.order_number)} />
                     {orderDetail.order.salla_order_id && <DetailRow label="رقم الطلب الخارجي" value={orderDetail.order.salla_order_id} />}
                     <DetailRow label="نوع الطلب" value={orderTypeLabel(orderDetail.order.order_type)} />
                     {orderDetail.order.parent_order_id && <DetailRow label="مرتبط بطلب" value={orderDetail.order.parent_order_id.slice(0, 8) + '...'} />}
@@ -543,31 +672,28 @@ export default function AdminOrders() {
                   </DetailSection>
                 </div>
 
-                {/* (ت) Payment Source — full width */}
+                {/* 3. Payment source */}
                 <DetailSection title="مصدر الدفع" icon={<CreditCard className="h-3.5 w-3.5" />}>
                   <DetailRow label="وسيلة الدفع" value={paymentMethodLabel(orderDetail.order.payment_method)} />
                   {orderDetail.order.platform_name && <DetailRow label="المنصة" value={orderDetail.order.platform_name} />}
 
-                  {/* Tamara details */}
                   {orderDetail.order.payment_method === 'tamara' && (
                     <div className="mt-2 rounded-lg bg-muted/30 border border-border/20 p-2.5 space-y-1.5">
                       <p className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
                         <Globe className="h-3 w-3" /> بيانات تمارا
                       </p>
                       {orderDetail.order.tamara_order_id && <DetailRow label="رقم طلب تمارا" value={orderDetail.order.tamara_order_id} copyable small />}
-                      {orderDetail.order.tamara_status && <DetailRow label="حالة تمارا" value={orderDetail.order.tamara_status} small />}
+                      {orderDetail.order.tamara_status && <DetailRow label="حالة الدفع" value={translateTamaraStatus(orderDetail.order.tamara_status)} small />}
                     </div>
                   )}
 
-                  {/* PayPal details */}
                   {orderDetail.order.payment_method === 'paypal' && orderDetail.order.paypal_status && (
                     <div className="mt-2 rounded-lg bg-muted/30 border border-border/20 p-2.5 space-y-1.5">
-                      <p className="text-[11px] font-bold text-muted-foreground">بيانات PayPal</p>
-                      <DetailRow label="حالة PayPal" value={orderDetail.order.paypal_status} small />
+                      <p className="text-[11px] font-bold text-muted-foreground">بيانات باي بال</p>
+                      <DetailRow label="حالة الدفع" value={translatePaypalStatus(orderDetail.order.paypal_status)} small />
                     </div>
                   )}
 
-                  {/* Bank transfer receipt */}
                   {orderDetail.order.payment_method === 'bank_transfer' && orderDetail.order.receipt_url && (
                     <div className="mt-2 space-y-1.5">
                       <p className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
@@ -578,79 +704,30 @@ export default function AdminOrders() {
                   )}
                 </DetailSection>
 
-                {/* Webhook logs */}
+                {/* 4. Webhook logs (BOTTOM, compact) */}
                 {orderDetail.webhook_logs && orderDetail.webhook_logs.length > 0 && (
-                  <DetailSection title="سجل الإشعارات (Webhook)" icon={<RefreshCw className="h-3.5 w-3.5" />}>
-                    <div className="space-y-2">
+                  <DetailSection title="سجل الإشعارات" icon={<RefreshCw className="h-3.5 w-3.5" />}>
+                    <div className="space-y-1.5">
                       {orderDetail.webhook_logs.map((log: any, i: number) => (
-                        <div key={log.id || i} className="rounded-lg bg-muted/20 border border-border/20 p-2.5">
-                          <div className="flex items-center justify-between mb-1">
-                            <Badge variant="outline" className="text-[10px]">{log.event_type || log.source || '—'}</Badge>
-                            <span className="text-[10px] text-muted-foreground">{formatDate(log.created_at)}</span>
+                        <div key={log.id || i} className="rounded-md bg-muted/20 border border-border/20 p-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <Badge variant="outline" className="text-[10px]">{translateWebhookSource(log.source)}</Badge>
+                              <span className="text-[10px] font-medium text-foreground">{translateEventType(log.event_type)}</span>
+                            </div>
+                            <span className="text-[10px] text-muted-foreground shrink-0">{formatDate(log.created_at)}</span>
                           </div>
                           {log.payload && (
-                            <pre className="text-[10px] font-mono bg-background/50 rounded p-2 overflow-x-auto max-h-[120px] overflow-y-auto" dir="ltr">
-                              {JSON.stringify(log.payload, null, 2)}
-                            </pre>
+                            <details className="mt-1.5">
+                              <summary className="text-[10px] text-muted-foreground cursor-pointer hover:text-foreground transition-colors">عرض البيانات الخام</summary>
+                              <pre className="text-[9px] font-mono bg-background/50 rounded p-1.5 overflow-x-auto max-h-[80px] overflow-y-auto mt-1" dir="ltr">
+                                {JSON.stringify(log.payload, null, 2)}
+                              </pre>
+                            </details>
                           )}
                         </div>
                       ))}
                     </div>
-                  </DetailSection>
-                )}
-
-                {/* Product + Subscription side by side */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                  {/* (ج) Product Details */}
-                  <DetailSection title="منتجات الطلب" icon={<Package className="h-3.5 w-3.5" />}>
-                    <DetailRow label="الباقة" value={orderDetail.order.product_name || orderDetail.plan?.name || '—'} />
-                    <DetailRow label="المدة" value={`${orderDetail.order.duration_months} شهر`} />
-                    {orderDetail.plan && <DetailRow label="سعر الباقة" value={`${orderDetail.plan.price} ﷼`} />}
-                    <Separator className="my-1.5" />
-                    <DetailRow label="المبلغ المدفوع" value={orderDetail.order.amount != null ? `${orderDetail.order.amount} ${orderDetail.order.currency || '﷼'}` : '—'} />
-                  </DetailSection>
-
-                  {/* (ح) Subscription Data */}
-                  {(orderDetail.order.iptv_username || orderDetail.subscription) ? (
-                    <DetailSection title="بيانات الاشتراك" icon={<Globe className="h-3.5 w-3.5" />} accent>
-                      {orderDetail.order.iptv_username && (
-                        <>
-                          <DetailRow label="Username" value={orderDetail.order.iptv_username} dir="ltr" copyable small />
-                          <DetailRow label="Password" value={orderDetail.order.iptv_password || ''} dir="ltr" copyable small />
-                          {orderDetail.order.m3u_url && <DetailRow label="M3U URL" value={orderDetail.order.m3u_url} dir="ltr" copyable small mono />}
-                        </>
-                      )}
-                      {orderDetail.order.subscription_start && <DetailRow label="تاريخ البدء" value={formatFullDate(orderDetail.order.subscription_start)} small />}
-                      {orderDetail.order.subscription_end && <DetailRow label="تاريخ الانتهاء" value={formatFullDate(orderDetail.order.subscription_end)} small />}
-                      {orderDetail.subscription?.host && <DetailRow label="الهوست" value={orderDetail.subscription.host} dir="ltr" small />}
-                    </DetailSection>
-                  ) : (
-                    <DetailSection title="تغيير الحالة" icon={<Clock className="h-3.5 w-3.5" />}>
-                      <Select value={orderDetail.order.status} onValueChange={async (val) => {
-                        if (val === orderDetail.order.status) return;
-                        if (val === 'completed') await handleApproveOrder(orderDetail.order.id);
-                        else if (val === 'cancelled') setRejectDialogOrder(orderDetail.order as any);
-                        else await handleQuickStatusChange(orderDetail.order.id, val);
-                      }}>
-                        <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-                        <SelectContent>{statusOptions.map(opt => <SelectItem key={opt.value} value={opt.value} className="text-xs">{opt.label}</SelectItem>)}</SelectContent>
-                      </Select>
-                    </DetailSection>
-                  )}
-                </div>
-
-                {/* Quick status change if subscription exists */}
-                {(orderDetail.order.iptv_username || orderDetail.subscription) && (
-                  <DetailSection title="تغيير الحالة" icon={<Clock className="h-3.5 w-3.5" />}>
-                    <Select value={orderDetail.order.status} onValueChange={async (val) => {
-                      if (val === orderDetail.order.status) return;
-                      if (val === 'completed') await handleApproveOrder(orderDetail.order.id);
-                      else if (val === 'cancelled') setRejectDialogOrder(orderDetail.order as any);
-                      else await handleQuickStatusChange(orderDetail.order.id, val);
-                    }}>
-                      <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-                      <SelectContent>{statusOptions.map(opt => <SelectItem key={opt.value} value={opt.value} className="text-xs">{opt.label}</SelectItem>)}</SelectContent>
-                    </Select>
                   </DetailSection>
                 )}
 
@@ -661,12 +738,11 @@ export default function AdminOrders() {
         </div>
       </div>
 
-      {/* ─── Dialogs (Edit, Create, Delete, Reject) ─── */}
+      {/* ─── Dialogs ─── */}
 
-      {/* Edit Order Dialog */}
       <Dialog open={!!editingOrder} onOpenChange={(open) => !open && setEditingOrder(null)}>
         <DialogContent className="max-w-lg" dir="rtl">
-          <DialogHeader><DialogTitle>تعديل الطلب #{editingOrder?.salla_order_id}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>تعديل الطلب {formatOrderNumber(editingOrder?.order_number || null)}</DialogTitle></DialogHeader>
           <div className="space-y-3 max-h-[60vh] overflow-y-auto">
             {[
               { key: 'salla_order_id', label: 'رقم الطلب' }, { key: 'customer_name', label: 'اسم العميل' },
@@ -696,7 +772,6 @@ export default function AdminOrders() {
         </DialogContent>
       </Dialog>
 
-      {/* Create Order Dialog */}
       <Dialog open={showCreateOrder} onOpenChange={setShowCreateOrder}>
         <DialogContent className="max-w-lg" dir="rtl">
           <DialogHeader><DialogTitle>إنشاء طلب يدوي</DialogTitle></DialogHeader>
@@ -743,16 +818,16 @@ export default function AdminOrders() {
             </div>
             {createOrderForm.status === 'completed_manual' && (
               <>
-                <div className="space-y-1"><label className="text-xs text-muted-foreground">اليوزر *</label><Input value={createOrderForm.username ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, username: e.target.value }))} dir="ltr" /></div>
-                <div className="space-y-1"><label className="text-xs text-muted-foreground">الباسوورد *</label><Input value={createOrderForm.password ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, password: e.target.value }))} dir="ltr" /></div>
+                <div className="space-y-1"><label className="text-xs text-muted-foreground">اسم المستخدم *</label><Input value={createOrderForm.username ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, username: e.target.value }))} dir="ltr" /></div>
+                <div className="space-y-1"><label className="text-xs text-muted-foreground">كلمة المرور *</label><Input value={createOrderForm.password ?? ''} onChange={e => setCreateOrderForm(p => ({ ...p, password: e.target.value }))} dir="ltr" /></div>
                 <Button type="button" variant="outline" size="sm" onClick={handleFetchIptvInfo} disabled={fetchingIptv} className="w-full gap-2">
                   {fetchingIptv ? <Loader2 className="h-4 w-4 animate-spin" /> : <Activity className="h-4 w-4" />}
-                  جلب تاريخ الانتهاء والهوست تلقائياً
+                  جلب تاريخ الانتهاء والسيرفر تلقائياً
                 </Button>
                 {createOrderForm.iptv_expires_at && (
                   <div className="rounded-lg bg-emerald-500/5 border border-emerald-500/20 p-3 space-y-1">
                     <div className="flex justify-between text-xs"><span className="text-muted-foreground">تاريخ الانتهاء</span><span className="font-semibold text-emerald-500">{new Date(createOrderForm.iptv_expires_at).toLocaleDateString('ar-SA')}</span></div>
-                    <div className="flex justify-between text-xs"><span className="text-muted-foreground">الهوست</span><span className="font-mono text-[11px]" dir="ltr">{createOrderForm.iptv_host}</span></div>
+                    <div className="flex justify-between text-xs"><span className="text-muted-foreground">السيرفر</span><span className="font-mono text-[11px]" dir="ltr">{createOrderForm.iptv_host}</span></div>
                     {createOrderForm.iptv_status && <div className="flex justify-between text-xs"><span className="text-muted-foreground">الحالة</span><span>{createOrderForm.iptv_status}</span></div>}
                   </div>
                 )}
@@ -767,10 +842,9 @@ export default function AdminOrders() {
         </DialogContent>
       </Dialog>
 
-      {/* Delete Confirm */}
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <AlertDialogContent dir="rtl">
-          <AlertDialogHeader><AlertDialogTitle>تأكيد الحذف</AlertDialogTitle><AlertDialogDescription>هل أنت متأكد من حذف الطلب #{deleteTarget?.label}؟</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogHeader><AlertDialogTitle>تأكيد الحذف</AlertDialogTitle><AlertDialogDescription>هل أنت متأكد من حذف الطلب {deleteTarget?.label}؟</AlertDialogDescription></AlertDialogHeader>
           <AlertDialogFooter className="gap-2">
             <AlertDialogCancel>إلغاء</AlertDialogCancel>
             <AlertDialogAction onClick={handleDelete} disabled={deleting} className="bg-destructive text-destructive-foreground">{deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'حذف'}</AlertDialogAction>
@@ -778,12 +852,11 @@ export default function AdminOrders() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Reject Dialog */}
       <Dialog open={!!rejectDialogOrder} onOpenChange={(open) => !open && setRejectDialogOrder(null)}>
         <DialogContent className="max-w-sm" dir="rtl">
           <DialogHeader><DialogTitle>رفض الطلب</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">رفض الطلب <span className="font-mono text-primary">{rejectDialogOrder?.order_number}</span></p>
+            <p className="text-sm text-muted-foreground">رفض الطلب <span className="font-mono text-primary">{formatOrderNumber(rejectDialogOrder?.order_number || null)}</span></p>
             <Input value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder="سبب الرفض (اختياري)" />
           </div>
           <DialogFooter className="gap-2">
