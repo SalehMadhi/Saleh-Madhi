@@ -449,7 +449,7 @@ export default function AdminOrders() {
         </div>
 
         {/* ─── Column 3: Order Detail ─── */}
-        <div className={`flex-1 min-w-0 min-h-0 ${mobileView === 'detail' || (!selectedOrderId && mobileView !== 'filters') ? 'flex' : 'hidden'} md:flex flex-col`}>
+        <div className={`flex-1 min-w-0 min-h-0 ${mobileView === 'detail' || (!selectedOrderId && mobileView !== 'filters') ? 'flex' : 'hidden'} md:flex flex-col border-l border-border/30 pl-2`}>
           {!selectedOrderId ? (
             <div className="flex-1 flex items-center justify-center">
               <div className="text-center text-muted-foreground">
