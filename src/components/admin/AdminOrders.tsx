@@ -74,6 +74,8 @@ export default function AdminOrders() {
 
   // Mobile view state
   const [mobileView, setMobileView] = useState<'filters' | 'list' | 'detail'>('list');
+  // Sidebar collapse state
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   // Customer list for dropdown
   const [customersList, setCustomersList] = useState<SimpleCustomer[]>([]);
