@@ -381,7 +381,7 @@ export default function AdminOrders() {
         </div>
 
         {/* ─── Column 2: Order List ─── */}
-        <div className={`w-[340px] shrink-0 flex flex-col gap-2 min-h-0 ${mobileView === 'list' ? 'flex' : 'hidden'} md:flex`}>
+        <div className={`w-[300px] shrink-0 flex flex-col gap-2 min-h-0 ${mobileView === 'list' ? 'flex' : 'hidden'} md:flex border-l border-border/30`}>
           {/* Search */}
           <div className="relative shrink-0">
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
