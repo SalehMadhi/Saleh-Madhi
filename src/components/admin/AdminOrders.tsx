@@ -16,7 +16,7 @@ import {
   Loader2, Search, Download, Plus, Pencil, Trash2, Activity,
   CheckCircle, ChevronLeft, ChevronRight, ChevronsUpDown, Check,
   ArrowRight, User, Package, CreditCard, FileText, Globe, Calendar,
-  Phone, Hash, Clock, ExternalLink, Image, RefreshCw
+  Phone, Hash, Clock, ExternalLink, Image, RefreshCw, PanelRightOpen, PanelRightClose
 } from 'lucide-react';
 import { apiFetch, formatDate, paymentMethodLabel, statusBadge, statusOptions, CopyButton, type Order } from './shared';
 
