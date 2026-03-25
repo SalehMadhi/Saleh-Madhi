@@ -303,12 +303,16 @@ export default function AdminOrders() {
   // ─── RENDER ───
 
   return (
-    <div className="h-[calc(100vh-140px)] flex flex-col gap-3" dir="rtl">
+    <div className="h-[calc(100vh-140px)] flex flex-col gap-2" dir="rtl">
       {/* Top toolbar */}
       <div className="flex items-center justify-between gap-2 flex-wrap shrink-0">
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" className="gap-2" onClick={() => setShowCreateOrder(true)}><Plus className="h-4 w-4" /> إضافة</Button>
-          <Button variant="outline" size="sm" className="gap-2" onClick={exportOrdersToExcel}><Download className="h-4 w-4" /> تصدير</Button>
+        <div className="flex items-center gap-2">
+          {/* Sidebar toggle */}
+          <Button variant="outline" size="sm" className="hidden md:flex h-8 w-8 p-0" onClick={() => setSidebarOpen(p => !p)} title={sidebarOpen ? 'إخفاء القائمة' : 'إظهار القائمة'}>
+            {sidebarOpen ? <PanelRightClose className="h-4 w-4" /> : <PanelRightOpen className="h-4 w-4" />}
+          </Button>
+          <Button variant="outline" size="sm" className="gap-2 h-8" onClick={() => setShowCreateOrder(true)}><Plus className="h-3.5 w-3.5" /> إضافة</Button>
+          <Button variant="outline" size="sm" className="gap-2 h-8" onClick={exportOrdersToExcel}><Download className="h-3.5 w-3.5" /> تصدير</Button>
         </div>
         {/* Mobile toggle */}
         <div className="flex gap-1 md:hidden">
@@ -319,10 +323,10 @@ export default function AdminOrders() {
       </div>
 
       {/* 3-Column Layout */}
-      <div className="flex-1 flex gap-3 min-h-0 overflow-hidden">
+      <div className="flex-1 flex gap-2 min-h-0 overflow-hidden">
 
-        {/* ─── Column 1: Filters ─── */}
-        <div className={`w-[220px] shrink-0 flex-col gap-3 ${mobileView === 'filters' ? 'flex' : 'hidden'} md:flex`}>
+        {/* ─── Column 1: Filters (collapsible) ─── */}
+        <div className={`shrink-0 flex-col gap-2 transition-all duration-300 ease-in-out ${sidebarOpen ? 'w-[200px] opacity-100' : 'w-0 opacity-0 overflow-hidden'} ${mobileView === 'filters' ? 'flex' : 'hidden'} md:flex`}>
           <Card className="border-border/30 bg-card/80 flex-1 overflow-hidden">
             <CardContent className="p-3 space-y-1">
               <p className="text-xs font-bold text-muted-foreground mb-2">حالة الطلب</p>
