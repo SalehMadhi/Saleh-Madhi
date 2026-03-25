@@ -782,6 +782,68 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ new_customers, existing_customers, orders_added, errors }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
+      case "order_detail": {
+        const orderId = url.searchParams.get("order_id");
+        if (!orderId) throw new Error("order_id required");
+
+        const { data: order, error: orderErr } = await supabase.from("orders").select("*").eq("id", orderId).single();
+        if (orderErr || !order) throw new Error("Order not found");
+
+        // Get subscription data if linked
+        let subscription = null;
+        if (order.subscription_id) {
+          const { data: sub } = await supabase.from("subscriptions").select("*").eq("id", order.subscription_id).single();
+          subscription = sub;
+        }
+
+        // Get customer data
+        let customer = null;
+        if (order.customer_phone) {
+          const { data: cust } = await supabase.from("customers").select("*").eq("phone", order.customer_phone).maybeSingle();
+          customer = cust;
+        }
+
+        // Get plan data
+        let plan = null;
+        if (order.plan_id) {
+          const { data: p } = await supabase.from("subscription_plans").select("*").eq("id", order.plan_id).maybeSingle();
+          plan = p;
+        }
+
+        // Get webhook logs related to this order (via tamara_order_id or salla_order_id)
+        let webhookLogs: any[] = [];
+        if (order.tamara_order_id) {
+          const { data: logs } = await supabase.from("webhook_logs").select("*")
+            .or(`payload->>order_id.eq.${order.tamara_order_id},payload->>order_reference_id.eq.${order.id}`)
+            .order("created_at", { ascending: false }).limit(10);
+          webhookLogs = logs || [];
+        }
+        if (order.salla_order_id && webhookLogs.length === 0) {
+          const { data: logs } = await supabase.from("webhook_logs").select("*")
+            .order("created_at", { ascending: false }).limit(20);
+          // Filter in-memory for salla_order_id match
+          webhookLogs = (logs || []).filter((l: any) => {
+            const p = l.payload;
+            return p?.data?.id?.toString() === order.salla_order_id?.toString();
+          }).slice(0, 5);
+        }
+
+        return new Response(JSON.stringify({
+          order: {
+            ...order,
+            iptv_username: order.iptv_username || subscription?.username || null,
+            iptv_password: order.iptv_password || subscription?.password || null,
+            m3u_url: order.m3u_url || subscription?.m3u_link || null,
+            subscription_start: subscription?.activated_at || null,
+            subscription_end: subscription?.expires_at || null,
+          },
+          subscription,
+          customer,
+          plan,
+          webhook_logs: webhookLogs,
+        }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
       default:
         return new Response(JSON.stringify({ error: "Invalid action" }), { status: 400, headers: corsHeaders });
     }
