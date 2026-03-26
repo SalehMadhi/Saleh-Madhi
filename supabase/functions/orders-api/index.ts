@@ -315,7 +315,7 @@ Deno.serve(async (req) => {
         // Fetch orders with plan info
         const { data: ordersData, error: ordersErr } = await supabase
           .from("orders")
-          .select("id, order_number, product_name, amount, duration_months, status, created_at, plan_id, subscription_id, customer_name")
+          .select("id, order_number, product_name, amount, duration_months, status, created_at, plan_id, subscription_id, customer_name, iptv_username, iptv_password, iptv_host, m3u_url, order_type")
           .eq("customer_phone", normalizedPhone)
           .neq("status", "awaiting_payment")
           .order("created_at", { ascending: false });
