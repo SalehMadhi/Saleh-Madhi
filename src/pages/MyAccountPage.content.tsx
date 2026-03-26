@@ -130,7 +130,7 @@ function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => 
   const isActiveStatus = (s: string) => ["completed", "completed_manual", "renewal_completed"].includes(s);
   const [expanded, setExpanded] = useState(isActiveStatus(order.status));
 
-  const host = extractHost(order.m3u_url);
+  const host = order.host || extractHost(order.m3u_url);
 
   const statusConfig: Record<string, { label: string; icon: string; colorClass: string }> = {
     completed: { label: "مفعّل", icon: "✅", colorClass: "text-emerald-500" },
@@ -176,8 +176,7 @@ function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => 
             <div className="space-y-1.5">
               <CopyField label="اسم المستخدم (Username)" value={order.iptv_username} />
               <CopyField label="كلمة المرور (Password)" value={order.iptv_password || ""} />
-              {host && <CopyField label="الخادم (Host)" value={host} />}
-              <CopyField label="الهوست الرسمي فليكس" value="http://supr4k.org" />
+              {host && <CopyField label="MyHost" value={host} />}
               {order.m3u_url && <CopyField label="رابط M3U" value={order.m3u_url} />}
             </div>
           )}
