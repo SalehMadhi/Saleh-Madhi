@@ -176,8 +176,7 @@ function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => 
             <div className="space-y-1.5">
               <CopyField label="اسم المستخدم (Username)" value={order.iptv_username} />
               <CopyField label="كلمة المرور (Password)" value={order.iptv_password || ""} />
-              {host && <CopyField label="الخادم (Host)" value={host} />}
-              <CopyField label="الهوست الرسمي فليكس" value="http://supr4k.org" />
+              {host && <CopyField label="MyHost" value={host} />}
               {order.m3u_url && <CopyField label="رابط M3U" value={order.m3u_url} />}
             </div>
           )}
