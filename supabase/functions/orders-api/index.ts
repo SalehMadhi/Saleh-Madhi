@@ -356,15 +356,11 @@ Deno.serve(async (req) => {
             days_remaining = Math.max(0, Math.ceil(diff / 86400000));
             is_expired = days_remaining === 0;
           }
-          // Extract host from M3U URL (most reliable source)
-          const m3uUrl = o.m3u_url || sub?.m3u_link || null;
-          let resolvedHost = o.iptv_host || sub?.host || null;
-          if (m3uUrl) {
-            try {
-              const parsed = new URL(m3uUrl);
-              resolvedHost = `${parsed.protocol}//${parsed.hostname}${parsed.port ? ':' + parsed.port : ''}`;
-            } catch { /* keep existing host */ }
-          }
+          // Normalize host & M3U URL — neo4kpro.me → supr4k.org
+          const CANONICAL_HOST = "http://supr4k.org";
+          const rawM3u = o.m3u_url || sub?.m3u_link || null;
+          const normalizedM3u = rawM3u ? rawM3u.replace(/https?:\/\/neo4kpro\.me(:\d+)?/g, CANONICAL_HOST) : null;
+          const resolvedHost = CANONICAL_HOST;
 
           return {
             id: o.id,
@@ -373,7 +369,7 @@ Deno.serve(async (req) => {
             status: o.status,
             iptv_username: o.iptv_username || sub?.username || null,
             iptv_password: o.iptv_password || sub?.password || null,
-            m3u_url: m3uUrl,
+            m3u_url: normalizedM3u,
             host: resolvedHost,
             subscription_start: sub?.activated_at || null,
             subscription_end: sub?.expires_at || null,
