@@ -356,6 +356,16 @@ Deno.serve(async (req) => {
             days_remaining = Math.max(0, Math.ceil(diff / 86400000));
             is_expired = days_remaining === 0;
           }
+          // Extract host from M3U URL (most reliable source)
+          const m3uUrl = o.m3u_url || sub?.m3u_link || null;
+          let resolvedHost = o.iptv_host || sub?.host || null;
+          if (m3uUrl) {
+            try {
+              const parsed = new URL(m3uUrl);
+              resolvedHost = `${parsed.protocol}//${parsed.hostname}${parsed.port ? ':' + parsed.port : ''}`;
+            } catch { /* keep existing host */ }
+          }
+
           return {
             id: o.id,
             order_number: o.order_number,
@@ -363,8 +373,8 @@ Deno.serve(async (req) => {
             status: o.status,
             iptv_username: o.iptv_username || sub?.username || null,
             iptv_password: o.iptv_password || sub?.password || null,
-            m3u_url: o.m3u_url || sub?.m3u_link || null,
-            host: o.iptv_host || sub?.host || null,
+            m3u_url: m3uUrl,
+            host: resolvedHost,
             subscription_start: sub?.activated_at || null,
             subscription_end: sub?.expires_at || null,
             days_remaining,
