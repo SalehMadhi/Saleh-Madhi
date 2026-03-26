@@ -130,7 +130,7 @@ function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => 
   const isActiveStatus = (s: string) => ["completed", "completed_manual", "renewal_completed"].includes(s);
   const [expanded, setExpanded] = useState(isActiveStatus(order.status));
 
-  const host = extractHost(order.m3u_url);
+  const host = order.host || extractHost(order.m3u_url);
 
   const statusConfig: Record<string, { label: string; icon: string; colorClass: string }> = {
     completed: { label: "مفعّل", icon: "✅", colorClass: "text-emerald-500" },
