@@ -1,26 +1,42 @@
 
 
-# إصلاح: جلب بيانات Host وبيانات IPTV في صفحة حسابي
+# تحويل الموقع إلى تطبيق قابل للتثبيت (PWA)
 
-## المشكلة
-في `orders-api/index.ts`، الاستعلام `my_orders` (سطر 319) لا يجلب حقول IPTV من جدول الطلبات:
+## ما هو PWA؟
+تطبيق ويب تقدمي — يعمل من المتصفح لكن يُثبَّت على الشاشة الرئيسية مثل التطبيقات العادية، بدون متجر، بدون Xcode، بدون Android Studio.
 
-```
-.select("id, order_number, product_name, amount, duration_months, status, created_at, plan_id, subscription_id, customer_name")
-```
+## ماذا سيحصل المستخدم؟
+- أيقونة التطبيق على الشاشة الرئيسية
+- يفتح بشاشة كاملة بدون شريط المتصفح
+- شاشة تحميل (Splash Screen) بشعار فليكس برو
+- يعمل على آيفون وأندرويد
 
-بينما الكود في الأسفل (سطر 364-367) يحاول استخدام `o.iptv_username`, `o.iptv_password`, `o.m3u_url`, `o.iptv_host`, `o.order_type` — وهذه كلها `undefined` لأنها لم تُجلب.
+## المطلوب منك: لا شيء
+أنا سأنفذ كل شيء — فقط وافق وسأقوم بالتالي:
 
-## الحل
-تعديل سطر واحد في `supabase/functions/orders-api/index.ts`:
+## خطوات التنفيذ
 
-إضافة الحقول المفقودة إلى select في action `my_orders`:
-```
-iptv_username, iptv_password, iptv_host, m3u_url, order_type
-```
+1. **إنشاء ملف `manifest.json`** في مجلد `public/`
+   - اسم التطبيق، الألوان، أيقونات بأحجام مختلفة (192x192, 512x512)
+   - وضع العرض: `standalone` (بدون شريط متصفح)
+   - اتجاه RTL
 
-هذا سيجعل بيانات الاشتراك (Username, Password, Host, M3U) تظهر بشكل صحيح في صفحة "حسابي".
+2. **إنشاء Service Worker** بسيط للتخزين المؤقت
+   - تسجيله في `index.html`
+
+3. **تحديث `index.html`**
+   - ربط الـ manifest
+   - إضافة meta tags للـ iOS (apple-mobile-web-app-capable)
+   - أيقونة apple-touch-icon
+
+4. **إضافة زر "تثبيت التطبيق"** اختياري في الواجهة
 
 ## الملفات المتأثرة
-1. `supabase/functions/orders-api/index.ts` — إضافة الحقول المفقودة للاستعلام
+- `public/manifest.json` (جديد)
+- `public/sw.js` (جديد)
+- `index.html` (تعديل)
+
+## كيف يثبّت المستخدم التطبيق؟
+- **أندرويد**: يظهر تلقائياً زر "إضافة للشاشة الرئيسية" أو من قائمة المتصفح
+- **آيفون**: Safari → زر المشاركة → "إضافة للشاشة الرئيسية"
 
