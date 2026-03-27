@@ -127,7 +127,6 @@ const RenewPage: React.FC = () => {
     if (!selectedPlan) { toast.error('يرجى اختيار المدة'); return; }
     setSubmitting(true);
     try {
-      // Find matching plan from DB by duration for tamara (needs plan_id)
       const { data: dbPlans } = await supabase
         .from('subscription_plans')
         .select('id, duration_months')
@@ -152,6 +151,48 @@ const RenewPage: React.FC = () => {
         }),
       });
       const data = await res.json();
+      if (!res.ok || !data.checkout_url) throw new Error(data.error || 'فشل إنشاء جلسة الدفع');
+      window.location.href = data.checkout_url;
+    } catch (err: any) {
+      toast.error(err.message || 'حدث خطأ');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleTabbyCheckout = async () => {
+    if (!selectedPlan) { toast.error('يرجى اختيار المدة'); return; }
+    setSubmitting(true);
+    try {
+      const { data: dbPlans } = await supabase
+        .from('subscription_plans')
+        .select('id, duration_months')
+        .eq('duration_months', selectedPlan.months)
+        .eq('is_active', true)
+        .limit(1);
+
+      const dbPlan = dbPlans?.[0];
+      if (!dbPlan) { toast.error('الباقة غير متوفرة'); setSubmitting(false); return; }
+
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/tabby-create-session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: ANON_KEY },
+        body: JSON.stringify({
+          plan_id: dbPlan.id,
+          customer_name: originalOrder.customer_name || '',
+          customer_phone: originalOrder.customer_phone || '',
+          order_type: 'renewal',
+          parent_order_id: orderId,
+          override_amount: finalPrice,
+          discount_code: discountApplied ? discountCode.trim().toUpperCase() : undefined,
+        }),
+      });
+      const data = await res.json();
+      if (data.eligible === false) {
+        toast.error(data.rejectionReason || 'تابي غير قادرة على الموافقة على هذا الطلب');
+        setSubmitting(false);
+        return;
+      }
       if (!res.ok || !data.checkout_url) throw new Error(data.error || 'فشل إنشاء جلسة الدفع');
       window.location.href = data.checkout_url;
     } catch (err: any) {
