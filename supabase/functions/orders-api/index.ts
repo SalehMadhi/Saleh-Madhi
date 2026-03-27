@@ -530,11 +530,8 @@ Deno.serve(async (req) => {
           return new Response(JSON.stringify({ error: "Plan not found" }), { status: 404, headers: corsHeaders });
         }
 
-        const fullPhone = normalizePhone(
-          (country_code || "966").replace(/^\+/, "") === "966"
-            ? (customer_phone || parentOrder.customer_phone)
-            : (country_code || "+966").replace(/^\+/, "") + (customer_phone || "").replace(/^0+/, "")
-        );
+        const cc = (country_code || "966").replace(/^\+/, "");
+        const fullPhone = normalizePhone(customer_phone || parentOrder.customer_phone, cc);
 
         const { data: newOrder, error: orderError } = await supabase
           .from("orders")
