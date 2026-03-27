@@ -5,7 +5,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const IPTV_BASE = "https://neo4kpro.me/api/api.php";
+const IPTV_BASE = "https://4k.cms-only.ru/api/api.php";
 const SITE_URL = "https://supr4k.com";
 
 function monthsLabel(months: number): string {
