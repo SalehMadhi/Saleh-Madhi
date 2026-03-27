@@ -94,11 +94,12 @@ const QuickRegisterPage: React.FC = () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error('غير مصرح');
 
+      const fullPhone = countryCode.replace('+', '') + phone.replace(/^0+/, '');
       const res = await supabase.functions.invoke('admin-api?action=quick_register', {
         headers: { Authorization: `Bearer ${session.access_token}` },
         body: {
           name: name.trim(),
-          phone: phone.trim(),
+          phone: fullPhone,
           salla_order_id: sallaOrderId.trim(),
           duration_months: parseInt(duration),
           bouquet: bouquet || undefined,
