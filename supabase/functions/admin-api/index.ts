@@ -921,7 +921,7 @@ Deno.serve(async (req) => {
         if (!IPTV_API_KEY) throw new Error("IPTV_API_KEY not configured");
 
         const sub = durationVal <= 1 ? "1" : durationVal <= 3 ? "3" : durationVal <= 6 ? "6" : "12";
-        const iptvParams: Record<string, string> = { action: "new", type: "m3u", sub, pack: "42931", notes: normalizedPhone.replace(/^\+/, "") };
+        const iptvParams: Record<string, string> = { action: "new", type: "m3u", sub, pack: "42931", notes: normalizedPhone };
         if (bouquet) iptvParams.bouquet = bouquet;
 
         const iptvResult = await iptvCall(IPTV_API_KEY, iptvParams);
@@ -989,7 +989,7 @@ Deno.serve(async (req) => {
         if (KARZOUN_APP_KEY && KARZOUN_AUTH_KEY) {
           const msg = `✅ تم تفعيل اشتراكك بنجاح!\n\n📋 بيانات الدخول:\n👤 اسم المستخدم: ${username}\n🔑 كلمة المرور: ${password}\n\n🔗 رابط M3U:\n${m3uUrl}\n\n🌐 السيرفر: ${host}\n\n⏰ مدة الاشتراك: ${durationLabel[durationVal] || durationVal + " شهر"}\n\n📱 لمتابعة اشتراكك:\nhttps://supr4k.com/my-account\n\nشكراً لثقتك! 💜`;
           try {
-            await sendKarzounWhatsApp(KARZOUN_APP_KEY, KARZOUN_AUTH_KEY, normalizedPhone.replace(/^\+/, ""), msg);
+            await sendKarzounWhatsApp(KARZOUN_APP_KEY, KARZOUN_AUTH_KEY, normalizedPhone, msg);
           } catch (e) {
             console.error("[quick_register] WhatsApp failed:", e);
           }
