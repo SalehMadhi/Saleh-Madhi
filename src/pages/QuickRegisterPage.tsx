@@ -187,7 +187,7 @@ const QuickRegisterPage: React.FC = () => {
               {/* Phone */}
               <div className="space-y-2">
                 <Label className="text-foreground">رقم الجوال</Label>
-                <CountryPhoneInput value={phone} onChange={setPhone} />
+                <CountryPhoneInput phone={phone} onPhoneChange={setPhone} countryCode={countryCode} onCountryCodeChange={setCountryCode} />
               </div>
 
               {/* Order ID */}
