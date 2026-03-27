@@ -400,11 +400,27 @@ Deno.serve(async (req) => {
             days_remaining = Math.max(0, Math.ceil(diff / 86400000));
             is_expired = days_remaining === 0;
           }
-          // Normalize host & M3U URL — legacy domains → 4k.cms-only.ru
+          // Resolve per-user host & M3U URL
           const CANONICAL_HOST = "http://4k.cms-only.ru";
-          const rawM3u = o.m3u_url || sub?.m3u_link || null;
-          const normalizedM3u = rawM3u ? rawM3u.replace(/https?:\/\/(neo4kpro\.me|supr4k\.org)(:\d+)?/g, CANONICAL_HOST) : null;
-          const resolvedHost = CANONICAL_HOST;
+          const username = o.iptv_username || sub?.username || null;
+          const password = o.iptv_password || sub?.password || null;
+
+          // Get host from order/subscription, normalize legacy domains
+          const rawHost = o.iptv_host || sub?.host || null;
+          const resolvedHost = rawHost
+            ? rawHost.replace(/https?:\/\/(neo4kpro\.me|supr4k\.org)(:\d+)?/g, CANONICAL_HOST)
+            : CANONICAL_HOST;
+
+          // Build per-user M3U URL from their credentials
+          let normalizedM3u: string | null = null;
+          if (username && password) {
+            // Extract host:port from resolvedHost for M3U
+            const m3uHost = resolvedHost.replace(/\/$/, "");
+            normalizedM3u = `${m3uHost}:80/get.php?username=${username}&password=${password}&type=m3u_plus`;
+          } else {
+            const rawM3u = o.m3u_url || sub?.m3u_link || null;
+            normalizedM3u = rawM3u ? rawM3u.replace(/https?:\/\/(neo4kpro\.me|supr4k\.org)(:\d+)?/g, CANONICAL_HOST) : null;
+          }
 
           return {
             id: o.id,
