@@ -94,11 +94,16 @@ export default function AdminCustomers() {
   const handleCreate = async () => {
     setSaving(true);
     try {
-      const fullPhone = createForm.country_code.replace(/^\+/, '') + createForm.phone.replace(/^0+/, '');
-      await apiFetch('create_customer', 'POST', { name: createForm.name, phone: fullPhone });
+      const phoneResult = normalizePhone(createForm.phone, createForm.country_code);
+      if (!phoneResult.valid || !phoneResult.normalized) {
+        toast.error(phoneResult.error || 'الرقم غير صحيح');
+        setSaving(false);
+        return;
+      }
+      await apiFetch('create_customer', 'POST', { name: createForm.name, phone: phoneResult.normalized });
       toast.success('تم الإضافة ✅');
       setShowCreate(false);
-      setCreateForm({ name: '', phone: '', country_code: '+966' });
+      setCreateForm({ name: '', phone: '', country_code: 'SA' });
       loadCustomers();
     } catch (e: any) { toast.error('فشل: ' + e.message); }
     setSaving(false);
