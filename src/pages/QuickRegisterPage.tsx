@@ -7,7 +7,23 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import CountryPhoneInput from '@/components/CountryPhoneInput';
 import { toast } from '@/hooks/use-toast';
-import { Zap, Copy, CheckCircle, RotateCcw, Loader2, LogIn } from 'lucide-react';
+import { Zap, Copy, CheckCircle, RotateCcw, Loader2, LogIn, Shield, LogOut, Menu, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+
+// Admin tabs for sidebar (same as AdminPage)
+const adminTabs = [
+  { id: 'orders', label: 'طلبات العملاء' },
+  { id: 'overview', label: 'نظرة عامة' },
+  { id: 'customers', label: 'العملاء' },
+  { id: 'import', label: 'استيراد العملاء' },
+  { id: 'homepage', label: 'إدارة الواجهة' },
+  { id: 'matches', label: 'المباريات' },
+  { id: 'social', label: 'السوشل ميديا' },
+  { id: 'reports', label: 'التقارير' },
+  { id: 'chatbot', label: 'الشاتبوت' },
+  { id: 'alerts', label: 'التنبيهات' },
+  { id: 'settings', label: 'الإعدادات' },
+];
 
 interface Bouquet {
   id: string;
@@ -24,6 +40,7 @@ interface RegistrationResult {
 }
 
 const QuickRegisterPage: React.FC = () => {
+  const navigate = useNavigate();
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -36,6 +53,7 @@ const QuickRegisterPage: React.FC = () => {
   const [loadingBouquets, setLoadingBouquets] = useState(false);
   const [result, setResult] = useState<RegistrationResult | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   // Check admin auth
   useEffect(() => {
@@ -106,16 +124,30 @@ const QuickRegisterPage: React.FC = () => {
         },
       });
 
-      if (res.error) throw new Error(res.error.message);
+      if (res.error) throw new Error('حدث خطأ في الاتصال بالخادم');
       if (res.data?.error) throw new Error(res.data.error);
 
       setResult(res.data);
       toast({ title: '✅ تم الإنشاء بنجاح!', description: `تم إنشاء اشتراك جديد - ${res.data.order_number}` });
     } catch (err: any) {
-      toast({ title: 'خطأ', description: err.message || 'فشل في إنشاء الاشتراك', variant: 'destructive' });
+      const msg = err.message || 'فشل في إنشاء الاشتراك';
+      // Translate common English errors to Arabic
+      const translated = translateError(msg);
+      toast({ title: 'خطأ', description: translated, variant: 'destructive' });
     } finally {
       setLoading(false);
     }
+  };
+
+  const translateError = (msg: string): string => {
+    if (msg.includes('non-2xx') || msg.includes('Edge Function')) return 'حدث خطأ في الخادم، يرجى المحاولة لاحقاً';
+    if (msg.includes('dns') || msg.includes('DNS') || msg.includes('lookup')) return 'تعذر الاتصال بسيرفر IPTV، يرجى المحاولة لاحقاً';
+    if (msg.includes('timeout') || msg.includes('Timeout')) return 'انتهت مهلة الاتصال، يرجى المحاولة مرة أخرى';
+    if (msg.includes('Unauthorized') || msg.includes('unauthorized')) return 'غير مصرح، يرجى تسجيل الدخول مرة أخرى';
+    if (msg.includes('Forbidden')) return 'ليس لديك صلاحية لهذا الإجراء';
+    if (msg.includes('IPTV_API_KEY')) return 'مفتاح IPTV غير مُعد، تواصل مع المسؤول';
+    if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) return 'خطأ في الاتصال بالإنترنت';
+    return msg;
   };
 
   const copyToClipboard = async (text: string, field: string) => {
@@ -136,6 +168,12 @@ const QuickRegisterPage: React.FC = () => {
     setResult(null);
   };
 
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    setIsAdmin(false);
+    navigate('/admin');
+  };
+
   // Login screen for non-admins
   if (isAdmin === false) {
     return (
@@ -144,7 +182,7 @@ const QuickRegisterPage: React.FC = () => {
           <CardContent className="p-6 text-center space-y-4">
             <LogIn className="w-12 h-12 mx-auto text-muted-foreground" />
             <p className="text-foreground">يرجى تسجيل الدخول كمسؤول</p>
-            <Button onClick={() => window.location.href = '/admin'} className="w-full">
+            <Button onClick={() => navigate('/admin')} className="w-full">
               تسجيل الدخول
             </Button>
           </CardContent>
@@ -162,134 +200,191 @@ const QuickRegisterPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4" dir="rtl">
-      <Card className="w-full max-w-md border-border">
-        <CardHeader className="text-center pb-4">
-          <CardTitle className="flex items-center justify-center gap-2 text-xl text-foreground">
-            <Zap className="w-6 h-6 text-primary" />
-            تسجيل سريع
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          {!result ? (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Name */}
-              <div className="space-y-2">
-                <Label className="text-foreground">اسم المشترك</Label>
-                <Input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="أدخل اسم المشترك"
-                  required
-                  className="text-right"
-                />
-              </div>
+    <div className="min-h-screen bg-background text-foreground flex flex-col" dir="rtl">
+      {/* Mobile top header with hamburger */}
+      <header className="sticky top-0 z-50 bg-card/90 backdrop-blur-sm border-b border-border/50">
+        <div className="flex items-center gap-2 px-3 py-2.5">
+          <button onClick={() => setDrawerOpen(true)} className="h-9 w-9 flex items-center justify-center rounded-lg hover:bg-muted/50 transition-colors">
+            <Menu className="h-5 w-5 text-foreground" />
+          </button>
+          <Zap className="h-4 w-4 text-primary shrink-0" />
+          <h1 className="font-bold text-sm flex-1 truncate">تسجيل سريع</h1>
+        </div>
+      </header>
 
-              {/* Phone */}
-              <div className="space-y-2">
-                <Label className="text-foreground">رقم الجوال</Label>
-                <CountryPhoneInput phone={phone} onPhoneChange={setPhone} countryCode={countryCode} onCountryCodeChange={setCountryCode} />
+      {/* Mobile Drawer Overlay */}
+      {drawerOpen && (
+        <div className="fixed inset-0 z-[80]">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setDrawerOpen(false)} />
+          <aside className="absolute top-0 right-0 h-full w-64 bg-card border-l border-border/50 shadow-2xl flex flex-col animate-in slide-in-from-right duration-200">
+            <div className="p-4 border-b border-border/50 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <Shield className="h-4 w-4 text-primary" />
+                </div>
+                <h2 className="font-bold text-sm">لوحة التحكم</h2>
               </div>
+              <button onClick={() => setDrawerOpen(false)} className="h-8 w-8 flex items-center justify-center rounded-lg hover:bg-muted/50">
+                <X className="h-4 w-4 text-muted-foreground" />
+              </button>
+            </div>
+            <nav className="flex-1 py-2 overflow-y-auto">
+              {/* Quick Register - active */}
+              <button
+                className="w-full flex items-center gap-3 px-4 py-3 text-sm bg-primary/10 text-primary font-semibold border-l-2 border-primary"
+              >
+                <Zap className="h-4 w-4" />
+                تسجيل سريع
+              </button>
+              {adminTabs.map(t => (
+                <button
+                  key={t.id}
+                  onClick={() => { setDrawerOpen(false); navigate(`/admin/${t.id}`); }}
+                  className="w-full flex items-center gap-3 px-4 py-3 text-sm text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-all"
+                >
+                  {t.label}
+                </button>
+              ))}
+            </nav>
+            <div className="p-3 border-t border-border/50">
+              <Button variant="ghost" size="sm" className="w-full justify-start gap-2 text-muted-foreground" onClick={handleLogout}>
+                <LogOut className="h-4 w-4" /> تسجيل الخروج
+              </Button>
+            </div>
+          </aside>
+        </div>
+      )}
 
-              {/* Order ID */}
-              <div className="space-y-2">
-                <Label className="text-foreground">رقم الطلب (سلة)</Label>
-                <Input
-                  value={sallaOrderId}
-                  onChange={(e) => setSallaOrderId(e.target.value)}
-                  placeholder="أدخل رقم الطلب"
-                  required
-                  className="text-right"
-                />
-              </div>
-
-              {/* Duration */}
-              <div className="space-y-2">
-                <Label className="text-foreground">مدة الاشتراك</Label>
-                <Select value={duration} onValueChange={setDuration}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="1">شهر واحد</SelectItem>
-                    <SelectItem value="3">3 أشهر</SelectItem>
-                    <SelectItem value="6">6 أشهر</SelectItem>
-                    <SelectItem value="12">سنة</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Bouquet/Region */}
-              {bouquets.length > 0 && (
+      {/* Content */}
+      <main className="flex-1 flex items-start justify-center p-3 pt-4">
+        <Card className="w-full max-w-md border-border">
+          <CardHeader className="text-center pb-4">
+            <CardTitle className="flex items-center justify-center gap-2 text-xl text-foreground">
+              <Zap className="w-6 h-6 text-primary" />
+              تسجيل سريع
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            {!result ? (
+              <form onSubmit={handleSubmit} className="space-y-4">
+                {/* Name */}
                 <div className="space-y-2">
-                  <Label className="text-foreground">المنطقة</Label>
-                  <Select value={bouquet} onValueChange={setBouquet}>
+                  <Label className="text-foreground">اسم المشترك</Label>
+                  <Input
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="أدخل اسم المشترك"
+                    required
+                    className="text-right"
+                  />
+                </div>
+
+                {/* Phone */}
+                <div className="space-y-2">
+                  <Label className="text-foreground">رقم الجوال</Label>
+                  <CountryPhoneInput phone={phone} onPhoneChange={setPhone} countryCode={countryCode} onCountryCodeChange={setCountryCode} />
+                </div>
+
+                {/* Order ID */}
+                <div className="space-y-2">
+                  <Label className="text-foreground">رقم الطلب (سلة)</Label>
+                  <Input
+                    value={sallaOrderId}
+                    onChange={(e) => setSallaOrderId(e.target.value)}
+                    placeholder="أدخل رقم الطلب"
+                    required
+                    className="text-right"
+                  />
+                </div>
+
+                {/* Duration */}
+                <div className="space-y-2">
+                  <Label className="text-foreground">مدة الاشتراك</Label>
+                  <Select value={duration} onValueChange={setDuration}>
                     <SelectTrigger>
-                      <SelectValue placeholder={loadingBouquets ? 'جاري التحميل...' : 'اختر المنطقة'} />
+                      <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {bouquets.map((b) => (
-                        <SelectItem key={b.id} value={b.id}>
-                          {b.nameAr}
-                        </SelectItem>
-                      ))}
+                      <SelectItem value="1">شهر واحد</SelectItem>
+                      <SelectItem value="3">3 أشهر</SelectItem>
+                      <SelectItem value="6">6 أشهر</SelectItem>
+                      <SelectItem value="12">سنة</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
-              )}
 
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    جاري الإنشاء...
-                  </>
-                ) : (
-                  <>
-                    <Zap className="w-4 h-4" />
-                    إنشاء اشتراك
-                  </>
+                {/* Bouquet/Region */}
+                {bouquets.length > 0 && (
+                  <div className="space-y-2">
+                    <Label className="text-foreground">المنطقة</Label>
+                    <Select value={bouquet} onValueChange={setBouquet}>
+                      <SelectTrigger>
+                        <SelectValue placeholder={loadingBouquets ? 'جاري التحميل...' : 'اختر المنطقة'} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {bouquets.map((b) => (
+                          <SelectItem key={b.id} value={b.id}>
+                            {b.nameAr}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 )}
-              </Button>
-            </form>
-          ) : (
-            <div className="space-y-4">
-              {/* Success */}
-              <div className="flex items-center justify-center gap-2 text-emerald-400 mb-4">
-                <CheckCircle className="w-6 h-6" />
-                <span className="text-lg font-semibold">تم الإنشاء بنجاح!</span>
-              </div>
 
-              <div className="text-sm text-muted-foreground text-center mb-2">
-                رقم الطلب: {result.order_number}
-              </div>
+                <Button type="submit" className="w-full" disabled={loading}>
+                  {loading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      جاري الإنشاء...
+                    </>
+                  ) : (
+                    <>
+                      <Zap className="w-4 h-4" />
+                      إنشاء اشتراك
+                    </>
+                  )}
+                </Button>
+              </form>
+            ) : (
+              <div className="space-y-4">
+                {/* Success */}
+                <div className="flex items-center justify-center gap-2 text-emerald-400 mb-4">
+                  <CheckCircle className="w-6 h-6" />
+                  <span className="text-lg font-semibold">تم الإنشاء بنجاح!</span>
+                </div>
 
-              {/* Credentials */}
-              <div className="space-y-3 bg-secondary/50 rounded-lg p-4">
-                <CredentialRow label="اسم المستخدم" value={result.username} field="username" copiedField={copiedField} onCopy={copyToClipboard} />
-                <CredentialRow label="كلمة المرور" value={result.password} field="password" copiedField={copiedField} onCopy={copyToClipboard} />
-                <CredentialRow label="السيرفر" value={result.host} field="host" copiedField={copiedField} onCopy={copyToClipboard} />
-                <div>
-                  <span className="text-xs text-muted-foreground">رابط M3U</span>
-                  <div className="flex items-center gap-2 mt-1">
-                    <code className="text-xs bg-background rounded px-2 py-1 flex-1 overflow-hidden text-ellipsis text-foreground" dir="ltr">
-                      {result.m3u_url}
-                    </code>
-                    <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={() => copyToClipboard(result.m3u_url, 'm3u')}>
-                      {copiedField === 'm3u' ? <CheckCircle className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                    </Button>
+                <div className="text-sm text-muted-foreground text-center mb-2">
+                  رقم الطلب: {result.order_number}
+                </div>
+
+                {/* Credentials */}
+                <div className="space-y-3 bg-secondary/50 rounded-lg p-4">
+                  <CredentialRow label="اسم المستخدم" value={result.username} field="username" copiedField={copiedField} onCopy={copyToClipboard} />
+                  <CredentialRow label="كلمة المرور" value={result.password} field="password" copiedField={copiedField} onCopy={copyToClipboard} />
+                  <CredentialRow label="السيرفر" value={result.host} field="host" copiedField={copiedField} onCopy={copyToClipboard} />
+                  <div>
+                    <span className="text-xs text-muted-foreground">رابط M3U</span>
+                    <div className="flex items-center gap-2 mt-1">
+                      <code className="text-xs bg-background rounded px-2 py-1 flex-1 overflow-hidden text-ellipsis text-foreground" dir="ltr">
+                        {result.m3u_url}
+                      </code>
+                      <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={() => copyToClipboard(result.m3u_url, 'm3u')}>
+                        {copiedField === 'm3u' ? <CheckCircle className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                      </Button>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <Button onClick={resetForm} variant="outline" className="w-full">
-                <RotateCcw className="w-4 h-4" />
-                تسجيل آخر
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                <Button onClick={resetForm} variant="outline" className="w-full">
+                  <RotateCcw className="w-4 h-4" />
+                  تسجيل آخر
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </main>
     </div>
   );
 };
