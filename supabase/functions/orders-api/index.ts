@@ -7,10 +7,12 @@ const corsHeaders = {
 
 function normalizePhone(phone: string): string {
   let p = phone.replace(/\s+/g, "").replace(/[^\d+]/g, "");
-  if (p.startsWith("05")) p = "966" + p.slice(1);
   if (p.startsWith("+")) p = p.slice(1);
-  if (!p.startsWith("966")) p = "966" + p;
-  return p;
+  if (p.startsWith("00")) p = p.slice(2);
+  if (p.startsWith("05") && p.length === 10) p = "966" + p.slice(1);
+  if (p.startsWith("5") && p.length === 9) p = "966" + p;
+  if (!p.startsWith("966") && !p.startsWith("971") && !p.startsWith("20") && !p.startsWith("965") && !p.startsWith("974") && !p.startsWith("973") && !p.startsWith("968")) p = "966" + p;
+  return "+" + p;
 }
 
 Deno.serve(async (req) => {

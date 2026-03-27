@@ -9,10 +9,12 @@ const TAMARA_URL = Deno.env.get("TAMARA_API_URL") || "https://api-sandbox.tamara
 
 function normalizePhone(phone: string): string {
   let p = phone.replace(/\s+/g, "").replace(/[^\d+]/g, "");
-  if (p.startsWith("05")) p = "966" + p.slice(1);
   if (p.startsWith("+")) p = p.slice(1);
+  if (p.startsWith("00")) p = p.slice(2);
+  if (p.startsWith("05") && p.length === 10) p = "966" + p.slice(1);
+  if (p.startsWith("5") && p.length === 9) p = "966" + p;
   if (!p.startsWith("966")) p = "966" + p;
-  return p;
+  return "+" + p;
 }
 
 Deno.serve(async (req) => {
