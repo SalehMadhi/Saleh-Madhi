@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { type Variant } from './ProductData';
-import CountryPhoneInput from '@/components/CountryPhoneInput';
+import PhoneInput from '@/components/PhoneInput';
 
 interface CheckoutDialogProps {
   open: boolean;
