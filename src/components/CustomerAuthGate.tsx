@@ -131,7 +131,7 @@ const CustomerAuthGate: React.FC<Props> = ({
       return;
     }
 
-    if (hasInvalidPhoneInput(phone)) {
+    if (!phone.trim()) {
       setPhoneError(GENERIC_PHONE_ERROR);
       setAuthError(GENERIC_PHONE_ERROR);
       toast.error(GENERIC_PHONE_ERROR);
