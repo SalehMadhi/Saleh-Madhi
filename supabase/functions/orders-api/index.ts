@@ -114,11 +114,8 @@ Deno.serve(async (req) => {
           );
         }
 
-        const fullPhone = normalizePhone(
-          (country_code || "966").replace(/^\+/, "") === "966"
-            ? customer_phone
-            : (country_code || "+966").replace(/^\+/, "") + customer_phone.replace(/^0+/, "")
-        );
+        const cc = (country_code || "966").replace(/^\+/, "");
+        const fullPhone = normalizePhone(customer_phone, cc);
 
         // Create order
         const { data: order, error: orderError } = await supabase
