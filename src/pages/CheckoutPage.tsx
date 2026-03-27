@@ -27,7 +27,7 @@ const BANK_INFO = {
   accountNumber: '530608010083524',
 };
 
-type PaymentMethod = 'bank_transfer' | 'tamara' | 'paypal';
+type PaymentMethod = 'bank_transfer' | 'tamara' | 'paypal' | 'tabby';
 
 interface PaymentMethodSetting {
   id: string;
