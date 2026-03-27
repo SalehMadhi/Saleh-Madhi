@@ -339,7 +339,7 @@ export default function AdminCustomers() {
             <div className="space-y-1"><label className="text-xs text-muted-foreground">الاسم *</label><Input value={createForm.name} onChange={e => setCreateForm(p => ({ ...p, name: e.target.value }))} /></div>
             <div className="space-y-1">
               <label className="text-xs text-muted-foreground">الجوال *</label>
-              <CountryPhoneInput phone={createForm.phone} onPhoneChange={val => setCreateForm(p => ({ ...p, phone: val }))} countryCode={createForm.country_code} onCountryCodeChange={val => setCreateForm(p => ({ ...p, country_code: val }))} placeholder="رقم الواتس" />
+              <PhoneInput value={createForm.phone} country={createForm.country_code} onChange={(val, c) => setCreateForm(p => ({ ...p, phone: val, country_code: c }))} placeholder="رقم الواتس" />
             </div>
           </div>
           <DialogFooter className="gap-2">
