@@ -1,8 +1,8 @@
 const SITE_URL = "https://supr4k.com";
 
-const IPTV_BASE = "https://neo4kpro.me/api/api.php";
+const IPTV_BASE = "https://4k.cms-only.ru/api/api.php";
 const PACK_ID = "42931";
-const DEFAULT_HOST = "http://neo4kpro.me";
+const DEFAULT_HOST = "http://4k.cms-only.ru";
 const USE_DYNAMIC_HOST = true;
 
 function daysToSub(d: number): string {
