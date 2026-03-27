@@ -1,96 +1,83 @@
 
 
-# صفحة تسجيل سريع (Quick Registration)
+# خطة تكامل Tabby (ادفع لاحقاً)
 
-## الهدف
-صفحة مستقلة على مسار `/quick-register` تتيح إنشاء عميل + طلب + اشتراك IPTV بخطوة واحدة، مصممة للاستخدام السريع من الجوال (PWA).
+## ملخص
+إضافة Tabby كوسيلة دفع "اشترِ الآن وادفع لاحقاً" في صفحتي الدفع (Checkout) والتجديد (Renew)، مع 3 دوال Edge Functions ومتابعة الحالة عبر جدول مخصص.
 
-## الحقول المطلوبة
-1. **اسم المشترك** (نص)
-2. **رقم الجوال** (CountryPhoneInput الموجود)
-3. **رقم الطلب** (يدوي - يُحفظ في `salla_order_id`)
-4. **مدة الاشتراك** (شهر / 3 أشهر / 6 أشهر / سنة)
-5. **المنطقة** (تُجلب من Neo4K API)
+---
 
-## منطق العمل (Backend)
+## المهام
 
-### action: `quick_register` في `admin-api/index.ts`
+### 1. حفظ مفاتيح Tabby كـ Secrets
+- `TABBY_PUBLIC_KEY`
+- `TABBY_SECRET_KEY`
+- `TABBY_MERCHANT_CODE`
 
-1. **تطبيع رقم الهاتف** بصيغة `966XXXXXXXXX`
-2. **فحص العميل**: إذا موجود بنفس الرقم → استخدامه، وإلا → إنشاء عميل جديد
-3. **إنشاء اشتراك IPTV** عبر `createIptvUser()` من `iptv-provision.ts` (يُنشئ username/password جديد فعلياً في السيرفر)
-4. **إنشاء طلب** بحالة `completed` مع ربطه بالاشتراك
-5. **إرسال رسالة WhatsApp** بالبيانات للعميل
-6. **إرجاع البيانات** (username, password, m3u, host) لعرضها في الصفحة
+### 2. إنشاء جدول `tabby_payments`
+Migration SQL:
+- الجدول يحتوي على: `order_id`, `tabby_payment_id`, `tabby_session_id`, `status`, `amount`, `currency`, `created_at`, `updated_at`
+- فهارس على `order_id` و `tabby_payment_id`
+- RLS: service_role فقط
 
-### action: `iptv_bouquets` في `admin-api/index.ts`
-- يستدعي Neo4K API لجلب قائمة الباقات/المناطق المتاحة
-- يُرجع القائمة مترجمة بالعربية (سأستكشف API أولاً لمعرفة الشكل الدقيق)
-- **ملاحظة**: إذا لم يدعم API جلب المناطق مباشرة، سأضع قائمة ثابتة مع توضيح ذلك
+### 3. Edge Function: `tabby-create-session`
+- نفس نمط `tamara-create-session` الموجود
+- يستقبل بيانات الطلب من الفرونت
+- ينشئ طلب بحالة `awaiting_payment` وطريقة دفع `tabby`
+- يرسل طلب checkout لـ Tabby API (`https://api.tabby.sa/api/v2/checkout`)
+- يحفظ في `tabby_payments`
+- يُرجع `checkout_url` للتحويل
+- يرسل إشعار واتساب للأدمن (نفس نمط تمارا)
+- يدعم الطلبات الجديدة والتجديد
 
-## كيف ستبدو الصفحة
+### 4. Edge Function: `tabby-webhook`
+- يستقبل إشعارات Tabby عند تغيّر حالة الدفع
+- عند `authorized`: يرسل طلب capture تلقائي ثم يُفعّل الطلب (provision أو renewal)
+- عند `rejected`/`expired`/`closed`: يحذف أو يحدّث الطلب
+- يسجل في `webhook_logs`
+- يُرجع دائماً HTTP 200
 
-```text
-┌──────────────────────────────────┐
-│         ⚡ تسجيل سريع            │
-├──────────────────────────────────┤
-│  اسم المشترك: [____________]    │
-│  رقم الجوال:  [🇸🇦 +966 _____]  │
-│  رقم الطلب:   [____________]    │
-│  المدة:        [شهر ▾]          │
-│  المنطقة:      [الشرق الأوسط ▾] │
-│                                  │
-│  [     ⚡ إنشاء اشتراك     ]    │
-├──────────────────────────────────┤
-│  ✅ تم الإنشاء بنجاح!           │
-│  Username: abc123                │
-│  Password: xyz789    [📋 نسخ]   │
-│  M3U: http://...     [📋 نسخ]   │
-└──────────────────────────────────┘
-```
+### 5. Edge Function: `tabby-capture-payment`
+- يُستدعى من الـ webhook أو من صفحة النجاح كـ fallback
+- يتحقق من حالة الدفع عبر GET API
+- يرسل capture request
+- يحدّث `tabby_payments` و `orders`
 
-## التغييرات
+### 6. تحديث صفحة Checkout
+- إضافة `tabby` في قائمة الطرق المفعّلة (الشرط `isActive` في السطر 361)
+- إضافة `handleTabbyCheckout` بنفس نمط `handleTamaraCheckout`
+- إضافة معلومات Tabby عند اختيارها (نفس نمط قسم Tamara Info)
+- إضافة زر الدفع في الـ fixed bottom CTA
 
-### 1. صفحة جديدة: `src/pages/QuickRegisterPage.tsx`
-- فورم بسيط مع الحقول الخمسة
-- يتطلب تسجيل دخول Admin (يستخدم نفس نظام auth الموجود)
-- بعد النجاح: يعرض بيانات الاشتراك مع أزرار نسخ
-- زر "تسجيل آخر" لإفراغ الفورم
+### 7. تحديث صفحة Renew
+- نفس التعديلات: تفعيل Tabby + handler + زر الدفع
 
-### 2. مسار جديد في `src/App.tsx`
-- إضافة `/quick-register` كمسار مستقل
+### 8. تحديث PaymentResultPage
+- دعم `method=tabby`: عند النجاح يستدعي `tabby-capture-payment` كـ fallback
+- إضافة رسائل مخصصة لـ Tabby
 
-### 3. Backend: `supabase/functions/admin-api/index.ts`
-- إضافة action `quick_register`:
-  - يستقبل: name, phone, salla_order_id, duration_months, bouquet (اختياري)
-  - يُنشئ customer إذا غير موجود
-  - يستدعي `createIptvUser()` لإنشاء اشتراك حقيقي في السيرفر
-  - يُنشئ order بحالة `completed` + subscription
-  - يرسل WhatsApp
-  - يُرجع البيانات
-- إضافة action `iptv_bouquets` لجلب المناطق من API
+### 9. إعدادات config.toml
+- إضافة `verify_jwt = false` للدوال الثلاث الجديدة
 
-### 4. لا تعديل على أي ملف موجود سوى:
-- `App.tsx` (إضافة route فقط)
-- `admin-api/index.ts` (إضافة actions جديدة فقط)
-
-## ما لن يتأثر
-- صفحة الطلبات الحالية
-- صفحة العملاء
-- نظام الاستيراد من Excel
-- صفحة حسابي
+---
 
 ## التفاصيل التقنية
 
-**الفرق عن create_order الحالي:**
-- `create_order` = يدوي (تكتب username/password موجود)
-- `quick_register` = تلقائي (يُنشئ username/password جديد عبر IPTV API)
+**الملفات الجديدة:**
+- `supabase/functions/tabby-create-session/index.ts`
+- `supabase/functions/tabby-webhook/index.ts`
+- `supabase/functions/tabby-capture-payment/index.ts`
 
-**حماية الصفحة:**
-- تتطلب تسجيل دخول Admin عبر نفس Bearer token
-- الصفحة تتحقق من صلاحية المستخدم قبل العرض
+**الملفات المعدّلة:**
+- `src/pages/CheckoutPage.tsx` — إضافة tabby كطريقة دفع مفعّلة + handler
+- `src/pages/RenewPage.tsx` — نفس التعديلات
+- `src/pages/PaymentResultPage.tsx` — دعم tabby capture fallback
+- `supabase/config.toml` — إضافة 3 دوال جديدة
 
-**رقم الطلب:**
-- يُخزن في `salla_order_id` (طلبات سلة)
-- النظام يُنشئ `order_number` تلقائي أيضاً (ORD-XXXXX) بجانبه
+**تدفق الدفع:**
+```text
+العميل يختار Tabby → tabby-create-session → redirect to Tabby checkout
+→ العميل يُتم الدفع → Tabby webhook (authorized) → capture → provision/renewal
+→ العميل يعود لصفحة النجاح (/payment/success?order_id=...)
+```
 
