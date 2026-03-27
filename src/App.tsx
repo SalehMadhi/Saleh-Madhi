@@ -28,6 +28,7 @@ const PricingPage = lazy(() => import("./pages/PricingPage"));
 const MatchesPage = lazy(() => import("./pages/MatchesPage"));
 const PlayerPage = lazy(() => import("./pages/PlayerPage"));
 const ChannelPlayerPage = lazy(() => import("./pages/ChannelPage"));
+const QuickRegisterPage = lazy(() => import("./pages/QuickRegisterPage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
