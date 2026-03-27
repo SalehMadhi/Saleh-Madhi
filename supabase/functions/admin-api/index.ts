@@ -891,8 +891,10 @@ Deno.serve(async (req) => {
         const { name, phone, salla_order_id, duration_months, bouquet } = body;
         if (!name || !phone || !salla_order_id) throw new Error("name, phone, salla_order_id required");
 
-        const normalizedPhone = String(phone).replace(/[^\d]/g, '');
+        let normalizedPhone = String(phone).replace(/[^\d]/g, '');
         if (normalizedPhone.length < 8) throw new Error("الرقم غير صحيح");
+        // Ensure E.164 format with + prefix
+        if (!normalizedPhone.startsWith('+')) normalizedPhone = '+' + normalizedPhone;
 
         const durationVal = [1, 3, 6, 12].includes(Number(duration_months)) ? Number(duration_months) : 1;
 
