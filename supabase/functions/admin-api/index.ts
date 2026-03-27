@@ -409,7 +409,7 @@ Deno.serve(async (req) => {
 
         // Call IPTV player_api to get user info
         try {
-          const playerUrl = `http://supr4k.org/player_api.php?username=${encodeURIComponent(username)}&password=${encodeURIComponent(pwd)}`;
+          const playerUrl = `http://4k.cms-only.ru/player_api.php?username=${encodeURIComponent(username)}&password=${encodeURIComponent(pwd)}`;
           const iptvRes = await fetch(playerUrl, { signal: AbortSignal.timeout(15000) });
           const iptvData = await iptvRes.json();
           const userInfo = iptvData?.user_info;
