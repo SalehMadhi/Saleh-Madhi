@@ -245,6 +245,26 @@ function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => 
             </div>
           )}
 
+          {/* Subscription History Timeline */}
+          {order.history && order.history.length > 1 && (
+            <div className="rounded-lg border border-border/20 bg-muted/10 p-2.5">
+              <p className="text-[10px] font-semibold text-muted-foreground mb-2 text-center">سجل الاشتراك</p>
+              <div className="space-y-1.5">
+                {order.history.map((h, i) => (
+                  <div key={h.order_number} className="flex items-center gap-2 text-[11px]">
+                    <span>{h.order_type === "renewal" || i < order.history!.length - 1 ? "🔄" : "🆕"}</span>
+                    <span className="text-muted-foreground">
+                      {h.order_type === "renewal" || i < order.history!.length - 1 ? "تجديد" : "اشتراك جديد"}
+                    </span>
+                    <span className="font-mono text-[10px] text-primary">#{h.order_number}</span>
+                    <span className="text-muted-foreground mr-auto">{formatDate(h.created_at)}</span>
+                    {h.amount > 0 && <span className="text-[10px] text-muted-foreground">{h.amount}﷼</span>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           <p className="text-[9px] text-muted-foreground text-center">
             {new Date(order.created_at).toLocaleString("ar-SA")}
           </p>
