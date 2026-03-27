@@ -292,7 +292,7 @@ const RenewPage: React.FC = () => {
           <div className="grid grid-cols-3 gap-2">
             {paymentMethods.map(pm => {
               const img = PM_IMG[pm.id];
-              const isActive = pm.id === 'tamara'; // Only tamara is functional for now
+              const isActive = pm.id === 'tamara' || pm.id === 'tabby';
               return (
                 <div
                   key={pm.id}
