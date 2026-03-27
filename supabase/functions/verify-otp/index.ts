@@ -269,7 +269,7 @@ Deno.serve(async (req) => {
       const { error: updateError } = await supabase
         .from("customers")
         .update(updateData)
-        .eq("phone", normalizedPhone);
+        .in("phone", otpPhones);
 
       if (updateError) throw updateError;
     }
