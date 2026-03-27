@@ -302,6 +302,15 @@ export default function AdminCustomers() {
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <p className="text-sm text-muted-foreground">{filtered.length} عميل</p>
         <div className="flex gap-2">
+          <Button variant="outline" size="sm" className="gap-2" onClick={async () => {
+            setShowDuplicates(true);
+            setLoadingDuplicates(true);
+            try {
+              const data = await apiFetch('find_duplicates');
+              setDuplicates(data.duplicates || []);
+            } catch { toast.error('فشل البحث عن المكررات'); }
+            setLoadingDuplicates(false);
+          }}><Merge className="h-4 w-4" /> المكررات</Button>
           <Button variant="outline" size="sm" className="gap-2" onClick={() => setShowCreate(true)}><Plus className="h-4 w-4" /> إضافة</Button>
           <Button variant="outline" size="sm" className="gap-2" onClick={exportToExcel}><Download className="h-4 w-4" /> تصدير</Button>
         </div>
