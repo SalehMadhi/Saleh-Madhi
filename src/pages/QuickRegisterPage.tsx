@@ -307,7 +307,7 @@ const CredentialRow: React.FC<{
       <p className="font-mono text-sm text-foreground" dir="ltr">{value}</p>
     </div>
     <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => onCopy(value, field)}>
-      {copiedField === field ? <CheckCircle className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
+      {copiedField === field ? <CheckCircle className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
     </Button>
   </div>
 );
