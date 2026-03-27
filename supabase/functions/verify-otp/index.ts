@@ -295,7 +295,7 @@ Deno.serve(async (req) => {
     const { data: subscriptions, error: subscriptionsError } = await supabase
       .from("subscriptions")
       .select("*")
-      .eq("phone", normalizedPhone)
+      .in("phone", otpPhones)
       .order("created_at", { ascending: false });
 
     if (subscriptionsError) throw subscriptionsError;
