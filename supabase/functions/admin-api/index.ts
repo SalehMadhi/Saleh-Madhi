@@ -719,13 +719,13 @@ Deno.serve(async (req) => {
             }
 
             // ── Fetch real data from IPTV server if credentials provided ──
-            let fetchedHost = row.host || "http://supr4k.org";
+            let fetchedHost = row.host || "http://4k.cms-only.ru";
             let fetchedExpiry = row.expiry_date || "";
             let fetchedM3u = row.m3u_url || "";
 
             if (row.username && row.password) {
               try {
-                const playerUrl = `http://supr4k.org/player_api.php?username=${encodeURIComponent(row.username)}&password=${encodeURIComponent(row.password)}`;
+                const playerUrl = `http://4k.cms-only.ru/player_api.php?username=${encodeURIComponent(row.username)}&password=${encodeURIComponent(row.password)}`;
                 const iptvRes = await fetch(playerUrl, { signal: AbortSignal.timeout(10000) });
                 const iptvData = await iptvRes.json();
                 const userInfo = iptvData?.user_info;
@@ -891,10 +891,13 @@ Deno.serve(async (req) => {
         const { name, phone, salla_order_id, duration_months, bouquet } = body;
         if (!name || !phone || !salla_order_id) throw new Error("name, phone, salla_order_id required");
 
-        let normalizedPhone = String(phone).replace(/[^\d]/g, '');
+        let normalizedPhone = String(phone).replace(/[^\d+]/g, '');
+        if (normalizedPhone.startsWith('+')) normalizedPhone = normalizedPhone.slice(1);
+        if (normalizedPhone.startsWith('00')) normalizedPhone = normalizedPhone.slice(2);
+        if (normalizedPhone.startsWith('05') && normalizedPhone.length === 10) normalizedPhone = '966' + normalizedPhone.slice(1);
+        if (normalizedPhone.startsWith('5') && normalizedPhone.length === 9) normalizedPhone = '966' + normalizedPhone;
         if (normalizedPhone.length < 8) throw new Error("الرقم غير صحيح");
-        // Ensure E.164 format with + prefix
-        if (!normalizedPhone.startsWith('+')) normalizedPhone = '+' + normalizedPhone;
+        normalizedPhone = '+' + normalizedPhone;
 
         const durationVal = [1, 3, 6, 12].includes(Number(duration_months)) ? Number(duration_months) : 1;
 

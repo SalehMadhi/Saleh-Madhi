@@ -243,7 +243,7 @@ Deno.serve(async (req) => {
           const params = new URLSearchParams();
           params.append("appkey", KARZOUN_APP_KEY);
           params.append("authkey", KARZOUN_AUTH_KEY);
-          params.append("to", order.customer_phone);
+          params.append("to", order.customer_phone.replace(/^\+/, ""));
           params.append("message", msg);
           await fetch("https://karzoun.app/api/send", {
             method: "POST",

@@ -7,10 +7,12 @@ const corsHeaders = {
 
 function normalizePhone(phone: string): string {
   let p = phone.replace(/\s+/g, "").replace(/[^\d+]/g, "");
-  if (p.startsWith("05")) p = "966" + p.slice(1);
   if (p.startsWith("+")) p = p.slice(1);
-  if (!p.startsWith("966")) p = "966" + p;
-  return p;
+  if (p.startsWith("00")) p = p.slice(2);
+  if (p.startsWith("05") && p.length === 10) p = "966" + p.slice(1);
+  if (p.startsWith("5") && p.length === 9) p = "966" + p;
+  if (!p.startsWith("966") && !p.startsWith("971") && !p.startsWith("20") && !p.startsWith("965") && !p.startsWith("974") && !p.startsWith("973") && !p.startsWith("968")) p = "966" + p;
+  return "+" + p;
 }
 
 Deno.serve(async (req) => {
@@ -356,10 +358,10 @@ Deno.serve(async (req) => {
             days_remaining = Math.max(0, Math.ceil(diff / 86400000));
             is_expired = days_remaining === 0;
           }
-          // Normalize host & M3U URL — legacy domains → supr4k.org
-          const CANONICAL_HOST = "http://supr4k.org";
+          // Normalize host & M3U URL — legacy domains → 4k.cms-only.ru
+          const CANONICAL_HOST = "http://4k.cms-only.ru";
           const rawM3u = o.m3u_url || sub?.m3u_link || null;
-          const normalizedM3u = rawM3u ? rawM3u.replace(/https?:\/\/(neo4kpro\.me|4k\.cms-only\.ru)(:\d+)?/g, CANONICAL_HOST) : null;
+          const normalizedM3u = rawM3u ? rawM3u.replace(/https?:\/\/(neo4kpro\.me|supr4k\.org)(:\d+)?/g, CANONICAL_HOST) : null;
           const resolvedHost = CANONICAL_HOST;
 
           return {
