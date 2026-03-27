@@ -124,10 +124,12 @@ async function renewIptvUser(apiKey: string, opts: { username: string; password:
 }
 
 export async function sendKarzounWhatsApp(appkey: string, authkey: string, to: string, message: string) {
+  // Strip + prefix for Karzoun API
+  const cleanTo = to.replace(/^\+/, "");
   const params = new URLSearchParams();
   params.append("appkey", appkey);
   params.append("authkey", authkey);
-  params.append("to", to);
+  params.append("to", cleanTo);
   params.append("message", message);
 
   const res = await fetch("https://karzoun.app/api/send", {
