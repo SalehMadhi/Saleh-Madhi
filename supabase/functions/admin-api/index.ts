@@ -886,6 +886,182 @@ Deno.serve(async (req) => {
         }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
+      case "quick_register": {
+        const body = await req.json();
+        const { name, phone, salla_order_id, duration_months, bouquet } = body;
+        if (!name || !phone || !salla_order_id) throw new Error("name, phone, salla_order_id required");
+
+        const normalizedPhone = String(phone).replace(/[^\d]/g, '');
+        if (normalizedPhone.length < 8) throw new Error("الرقم غير صحيح");
+
+        const durationVal = [1, 3, 6, 12].includes(Number(duration_months)) ? Number(duration_months) : 1;
+
+        // Get or create customer
+        const { data: existingCust } = await supabase
+          .from("customers")
+          .select("id")
+          .eq("phone", normalizedPhone)
+          .maybeSingle();
+
+        if (!existingCust) {
+          const { error: custErr } = await supabase.from("customers").insert({
+            name,
+            phone: normalizedPhone,
+          });
+          if (custErr) console.warn("[quick_register] customer insert:", custErr.message);
+        }
+
+        // Create IPTV user via API
+        const IPTV_API_KEY = Deno.env.get("IPTV_API_KEY");
+        if (!IPTV_API_KEY) throw new Error("IPTV_API_KEY not configured");
+
+        const sub = durationVal <= 1 ? "1" : durationVal <= 3 ? "3" : durationVal <= 6 ? "6" : "12";
+        const iptvParams: Record<string, string> = { action: "new", type: "m3u", sub, pack: "42931", notes: `${salla_order_id} — ${name}` };
+        if (bouquet) iptvParams.bouquet = bouquet;
+
+        const iptvResult = await iptvCall(IPTV_API_KEY, iptvParams);
+        const m3uUrl = iptvResult.url || "";
+        // Parse credentials from M3U URL
+        let username = "", password = "", host = "http://neo4kpro.me";
+        if (m3uUrl) {
+          try {
+            const u = new URL(m3uUrl.startsWith("http") ? m3uUrl : `http:${m3uUrl}`);
+            username = u.searchParams.get("username") || "";
+            password = u.searchParams.get("password") || "";
+            host = `${u.protocol}//${u.hostname}${u.port ? ':' + u.port : ''}`;
+          } catch {
+            const um = m3uUrl.match(/[?&]username=([^&]+)/);
+            const pm = m3uUrl.match(/[?&]password=([^&]+)/);
+            if (um) username = decodeURIComponent(um[1]);
+            if (pm) password = decodeURIComponent(pm[1]);
+          }
+        }
+        if (!username || !password) throw new Error("فشل في إنشاء بيانات IPTV");
+
+        const now = new Date();
+        const expiresAt = new Date(now);
+        expiresAt.setMonth(expiresAt.getMonth() + durationVal);
+
+        // Create subscription
+        const { data: subData, error: subErr } = await supabase.from("subscriptions").insert({
+          phone: normalizedPhone,
+          username,
+          password,
+          host,
+          m3u_link: m3uUrl,
+          package_name: "الباقة الشاملة",
+          duration_months: durationVal,
+          iptv_sub_id: iptvResult.user_id?.toString() || null,
+          activated_at: now.toISOString(),
+          expires_at: expiresAt.toISOString(),
+          status: "active",
+        }).select("id").single();
+        if (subErr || !subData) throw subErr || new Error("Failed to create subscription");
+
+        // Create order
+        const { data: newOrder, error: orderErr } = await supabase.from("orders").insert({
+          customer_name: name,
+          customer_phone: normalizedPhone,
+          salla_order_id,
+          product_name: "الباقة الشاملة",
+          duration_months: durationVal,
+          status: "completed",
+          payment_method: "manual",
+          order_type: "new",
+          iptv_username: username,
+          iptv_password: password,
+          iptv_host: host,
+          m3u_url: m3uUrl,
+          subscription_id: subData.id,
+          confirmed_at: now.toISOString(),
+        }).select("id, order_number").single();
+        if (orderErr) throw orderErr;
+
+        // Send WhatsApp
+        const KARZOUN_APP_KEY = Deno.env.get("KARZOUN_APP_KEY") || "";
+        const KARZOUN_AUTH_KEY = Deno.env.get("KARZOUN_AUTH_KEY") || "";
+        const durationLabel: Record<number, string> = { 1: "شهر", 3: "3 أشهر", 6: "6 أشهر", 12: "سنة" };
+        if (KARZOUN_APP_KEY && KARZOUN_AUTH_KEY) {
+          const msg = `✅ تم تفعيل اشتراكك بنجاح!\n\n📋 بيانات الدخول:\n👤 اسم المستخدم: ${username}\n🔑 كلمة المرور: ${password}\n\n🔗 رابط M3U:\n${m3uUrl}\n\n🌐 السيرفر: ${host}\n\n⏰ مدة الاشتراك: ${durationLabel[durationVal] || durationVal + " شهر"}\n\n📱 لمتابعة اشتراكك:\nhttps://supr4k.com/my-account\n\nشكراً لثقتك! 💜`;
+          try {
+            await sendKarzounWhatsApp(KARZOUN_APP_KEY, KARZOUN_AUTH_KEY, normalizedPhone, msg);
+          } catch (e) {
+            console.error("[quick_register] WhatsApp failed:", e);
+          }
+        }
+
+        return new Response(JSON.stringify({
+          username,
+          password,
+          m3u_url: m3uUrl,
+          host,
+          order_number: newOrder?.order_number || "",
+        }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      case "iptv_bouquets": {
+        // Fetch bouquets/packages from IPTV API
+        const IPTV_API_KEY = Deno.env.get("IPTV_API_KEY");
+        if (!IPTV_API_KEY) throw new Error("IPTV_API_KEY not configured");
+
+        try {
+          const apiUrl = new URL(IPTV_BASE);
+          apiUrl.searchParams.set("api_key", IPTV_API_KEY);
+          apiUrl.searchParams.set("action", "packages");
+          const res = await fetch(apiUrl.toString(), { signal: AbortSignal.timeout(15000) });
+          const text = await res.text();
+          let data: any;
+          try { data = JSON.parse(text); } catch { data = []; }
+
+          // Arabic translation map for common bouquet/region names
+          const arabicMap: Record<string, string> = {
+            "saudi": "السعودية", "saudi arabia": "السعودية",
+            "uae": "الإمارات", "emirates": "الإمارات",
+            "kuwait": "الكويت",
+            "qatar": "قطر",
+            "bahrain": "البحرين",
+            "oman": "عُمان",
+            "egypt": "مصر",
+            "jordan": "الأردن",
+            "iraq": "العراق",
+            "morocco": "المغرب",
+            "tunisia": "تونس",
+            "algeria": "الجزائر",
+            "libya": "ليبيا",
+            "sudan": "السودان",
+            "syria": "سوريا",
+            "lebanon": "لبنان",
+            "palestine": "فلسطين",
+            "yemen": "اليمن",
+            "middle east": "الشرق الأوسط",
+            "gulf": "الخليج",
+            "arabic": "عربي",
+            "all": "الكل",
+            "full": "كاملة",
+          };
+
+          const translateName = (name: string): string => {
+            const lower = name.toLowerCase().trim();
+            for (const [key, val] of Object.entries(arabicMap)) {
+              if (lower.includes(key)) return val;
+            }
+            return name;
+          };
+
+          const bouquets = (Array.isArray(data) ? data : []).map((item: any) => ({
+            id: String(item.id || item.bouquet_id || item.package_id || ""),
+            name: item.name || item.bouquet_name || item.package_name || "",
+            nameAr: translateName(item.name || item.bouquet_name || item.package_name || ""),
+          })).filter((b: any) => b.id && b.name);
+
+          return new Response(JSON.stringify({ bouquets }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        } catch (e: any) {
+          console.error("[admin-api] iptv_bouquets error:", e.message);
+          // Return empty list on failure (user can still register without bouquet)
+          return new Response(JSON.stringify({ bouquets: [] }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        }
+      }
+
       default:
         return new Response(JSON.stringify({ error: "Invalid action" }), { status: 400, headers: corsHeaders });
     }
