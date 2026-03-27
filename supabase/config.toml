@@ -64,3 +64,12 @@ verify_jwt = false
 
 [functions.stream-control]
 verify_jwt = false
+
+[functions.tabby-create-session]
+verify_jwt = false
+
+[functions.tabby-webhook]
+verify_jwt = false
+
+[functions.tabby-capture-payment]
+verify_jwt = false

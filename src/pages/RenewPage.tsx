@@ -127,7 +127,6 @@ const RenewPage: React.FC = () => {
     if (!selectedPlan) { toast.error('يرجى اختيار المدة'); return; }
     setSubmitting(true);
     try {
-      // Find matching plan from DB by duration for tamara (needs plan_id)
       const { data: dbPlans } = await supabase
         .from('subscription_plans')
         .select('id, duration_months')
@@ -152,6 +151,48 @@ const RenewPage: React.FC = () => {
         }),
       });
       const data = await res.json();
+      if (!res.ok || !data.checkout_url) throw new Error(data.error || 'فشل إنشاء جلسة الدفع');
+      window.location.href = data.checkout_url;
+    } catch (err: any) {
+      toast.error(err.message || 'حدث خطأ');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleTabbyCheckout = async () => {
+    if (!selectedPlan) { toast.error('يرجى اختيار المدة'); return; }
+    setSubmitting(true);
+    try {
+      const { data: dbPlans } = await supabase
+        .from('subscription_plans')
+        .select('id, duration_months')
+        .eq('duration_months', selectedPlan.months)
+        .eq('is_active', true)
+        .limit(1);
+
+      const dbPlan = dbPlans?.[0];
+      if (!dbPlan) { toast.error('الباقة غير متوفرة'); setSubmitting(false); return; }
+
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/tabby-create-session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: ANON_KEY },
+        body: JSON.stringify({
+          plan_id: dbPlan.id,
+          customer_name: originalOrder.customer_name || '',
+          customer_phone: originalOrder.customer_phone || '',
+          order_type: 'renewal',
+          parent_order_id: orderId,
+          override_amount: finalPrice,
+          discount_code: discountApplied ? discountCode.trim().toUpperCase() : undefined,
+        }),
+      });
+      const data = await res.json();
+      if (data.eligible === false) {
+        toast.error(data.rejectionReason || 'تابي غير قادرة على الموافقة على هذا الطلب');
+        setSubmitting(false);
+        return;
+      }
       if (!res.ok || !data.checkout_url) throw new Error(data.error || 'فشل إنشاء جلسة الدفع');
       window.location.href = data.checkout_url;
     } catch (err: any) {
@@ -292,7 +333,7 @@ const RenewPage: React.FC = () => {
           <div className="grid grid-cols-3 gap-2">
             {paymentMethods.map(pm => {
               const img = PM_IMG[pm.id];
-              const isActive = pm.id === 'tamara'; // Only tamara is functional for now
+              const isActive = pm.id === 'tamara' || pm.id === 'tabby';
               return (
                 <div
                   key={pm.id}
@@ -331,23 +372,46 @@ const RenewPage: React.FC = () => {
               <p className="text-[11px] text-muted-foreground">اشترِ الآن وادفع لاحقاً على 3 دفعات بدون فوائد</p>
             </div>
           )}
+
+          {/* Tabby info */}
+          {selectedMethod === 'tabby' && (
+            <div className="rounded-xl bg-[#3bffc1]/10 border border-[#3bffc1]/30 p-3 space-y-1.5 text-right">
+              <p className="text-xs font-bold" style={{ color: '#2d8a6e' }}>ادفع عبر تابي</p>
+              <p className="text-[11px] text-muted-foreground">قسّط على 4 دفعات بدون فوائد — استخدم أي بطاقة</p>
+            </div>
+          )}
         </div>
       </div>
 
       {/* Sticky Submit */}
       <div className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-sm border-t border-border/50 p-4">
         <div className="max-w-lg mx-auto">
-          <button
-            onClick={handleTamaraCheckout}
-            disabled={submitting || !selectedPlan || selectedMethod !== 'tamara'}
-            className="w-full py-4 rounded-xl bg-[#d81e5b] text-white font-display font-bold text-lg hover:bg-[#c01a52] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
-          >
-            {submitting ? (
-              <><div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> جارٍ التحويل لتمارا...</>
-            ) : (
-              <><img src={paymentTamara} alt="" className="h-5 object-contain brightness-0 invert" /> إتمام {isExpired ? 'التجديد' : 'التمديد'} — {finalPrice} ر.س</>
-            )}
-          </button>
+          {selectedMethod === 'tabby' ? (
+            <button
+              onClick={handleTabbyCheckout}
+              disabled={submitting || !selectedPlan}
+              className="w-full py-4 rounded-xl font-display font-bold text-lg transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+              style={{ background: '#3bffc1', color: '#1a1a1a' }}
+            >
+              {submitting ? (
+                <><div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" /> جارٍ التحويل لتابي...</>
+              ) : (
+                <><img src={paymentTabby} alt="" className="h-5 object-contain" /> إتمام {isExpired ? 'التجديد' : 'التمديد'} — {finalPrice} ر.س</>
+              )}
+            </button>
+          ) : (
+            <button
+              onClick={handleTamaraCheckout}
+              disabled={submitting || !selectedPlan || selectedMethod !== 'tamara'}
+              className="w-full py-4 rounded-xl bg-[#d81e5b] text-white font-display font-bold text-lg hover:bg-[#c01a52] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              {submitting ? (
+                <><div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> جارٍ التحويل لتمارا...</>
+              ) : (
+                <><img src={paymentTamara} alt="" className="h-5 object-contain brightness-0 invert" /> إتمام {isExpired ? 'التجديد' : 'التمديد'} — {finalPrice} ر.س</>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </div>

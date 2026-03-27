@@ -807,6 +807,42 @@ export type Database = {
         }
         Relationships: []
       }
+      tabby_payments: {
+        Row: {
+          amount: string
+          created_at: string | null
+          currency: string | null
+          id: string
+          order_id: string
+          status: string | null
+          tabby_payment_id: string | null
+          tabby_session_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          amount: string
+          created_at?: string | null
+          currency?: string | null
+          id?: string
+          order_id: string
+          status?: string | null
+          tabby_payment_id?: string | null
+          tabby_session_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          amount?: string
+          created_at?: string | null
+          currency?: string | null
+          id?: string
+          order_id?: string
+          status?: string | null
+          tabby_payment_id?: string | null
+          tabby_session_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       telegram_ai_instructions: {
         Row: {
           created_at: string

@@ -27,7 +27,7 @@ const BANK_INFO = {
   accountNumber: '530608010083524',
 };
 
-type PaymentMethod = 'bank_transfer' | 'tamara' | 'paypal';
+type PaymentMethod = 'bank_transfer' | 'tamara' | 'paypal' | 'tabby';
 
 interface PaymentMethodSetting {
   id: string;
@@ -235,6 +235,36 @@ const CheckoutContent: React.FC = () => {
     }
   };
 
+  const handleTabbyCheckout = async () => {
+    if (!plan) return;
+    setSubmitting(true);
+    try {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/tabby-create-session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+        body: JSON.stringify({
+          plan_id: plan.id,
+          customer_name: customerName,
+          customer_phone: customerPhone,
+          override_amount: discountApplied ? finalPrice : undefined,
+          discount_code: discountApplied ? discountCode.trim().toUpperCase() : undefined,
+        }),
+      });
+      const data = await res.json();
+      if (data.eligible === false) {
+        toast.error(data.rejectionReason || 'تابي غير قادرة على الموافقة على هذا الطلب');
+        setSubmitting(false);
+        return;
+      }
+      if (!res.ok || !data.checkout_url) throw new Error(data.error || 'فشل إنشاء جلسة الدفع');
+      window.location.href = data.checkout_url;
+    } catch (err: any) {
+      toast.error(err.message || 'حدث خطأ أثناء الاتصال بتابي');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   if (loading || !plan) {
     return <div className="min-h-screen bg-background flex items-center justify-center"><div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" /></div>;
   }
@@ -358,7 +388,7 @@ const CheckoutContent: React.FC = () => {
           <div className="grid grid-cols-2 gap-2">
             {paymentMethods.map((pm, idx) => {
               const img = PM_IMG[pm.id];
-              const isActive = pm.is_enabled && (pm.id === 'bank_transfer' || pm.id === 'tamara' || pm.id === 'paypal');
+              const isActive = pm.is_enabled && (pm.id === 'bank_transfer' || pm.id === 'tamara' || pm.id === 'paypal' || pm.id === 'tabby');
               const isDisabled = !pm.is_enabled;
               const isSelected = selectedMethod === pm.id;
               const isTabby = pm.id === 'tabby';
@@ -440,6 +470,25 @@ const CheckoutContent: React.FC = () => {
             </div>
           )}
 
+          {selectedMethod === 'tabby' && (
+            <div className="rounded-xl p-3.5 space-y-2.5 text-right" style={{ background: '#fff', border: '1px solid #e8e8e8', animation: 'checkoutSlideUp 0.3s ease-out' }}>
+              <div className="flex items-center gap-2">
+                <Check className="h-3.5 w-3.5 shrink-0" style={{ color: '#22c55e' }} />
+                <span className="text-xs" style={{ color: '#333' }}>قسّط فاتورتك على 4 دفعات بدون فوائد!</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Check className="h-3.5 w-3.5 shrink-0" style={{ color: '#22c55e' }} />
+                <span className="text-xs" style={{ color: '#333' }}>استخدم أي بطاقة مدى أو فيزا أو ماستركارد</span>
+              </div>
+              <div className="pt-2.5 space-y-2" style={{ borderTop: '1px solid #f0f0f0' }}>
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" style={{ color: '#999' }} />
+                  <span className="text-[11px]" style={{ color: '#999' }}>دفع آمن ومضمون عبر تابي</span>
+                </div>
+              </div>
+            </div>
+          )}
+
           {selectedMethod === 'paypal' && (
             <p className="text-[11px] text-right" style={{ color: '#999' }}>
               سيتم تحويل مبلغ الدفع في PayPal إلى {PAYPAL_CURRENCY} تلقائياً حسب سعر الصرف الثابت.
@@ -515,6 +564,10 @@ const CheckoutContent: React.FC = () => {
           ) : selectedMethod === 'paypal' ? (
             <button onClick={handlePayPalCheckout} disabled={submitting} className="w-full py-3 rounded-xl font-display font-bold text-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2 active:scale-[0.98]" style={{ background: '#0070ba', color: '#fff' }}>
               {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> جارٍ التحويل لـ PayPal...</> : <><img src={paymentPaypal} alt="PayPal" className="h-4 object-contain brightness-0 invert" /> إتمام الدفع عبر PayPal</>}
+            </button>
+          ) : selectedMethod === 'tabby' ? (
+            <button onClick={handleTabbyCheckout} disabled={submitting} className="w-full py-3 rounded-xl font-display font-bold text-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2 active:scale-[0.98]" style={{ background: '#3bffc1', color: '#1a1a1a' }}>
+              {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> جارٍ التحويل لتابي...</> : <><img src={paymentTabby} alt="تابي" className="h-4 object-contain" /> إتمام الدفع عبر تابي</>}
             </button>
           ) : (
             <button onClick={handleTamaraCheckout} disabled={submitting} className="w-full py-3 rounded-xl font-display font-bold text-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2 active:scale-[0.98]" style={{ background: '#d81e5b', color: '#fff' }}>
