@@ -117,7 +117,9 @@ const PaymentResultPage: React.FC<PaymentResultPageProps> = ({ type }) => {
         ? 'يتم التحقق من الدفع عبر PayPal، يرجى الانتظار لحظات...'
         : method === 'paypal'
           ? 'تم تأكيد الدفع عبر PayPal وتفعيل اشتراكك بنجاح.'
-          : 'جارٍ تأكيد الدفع عبر تمارا، سيتم تفعيل اشتراكك خلال لحظات.',
+          : method === 'tabby'
+            ? 'تم تأكيد الدفع عبر تابي وجارٍ تفعيل اشتراكك.'
+            : 'جارٍ تأكيد الدفع عبر تمارا، سيتم تفعيل اشتراكك خلال لحظات.',
       color: 'text-success',
       bgColor: isPaypalPending ? 'bg-warning/15' : 'bg-success/15',
     },
