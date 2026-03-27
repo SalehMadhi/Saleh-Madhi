@@ -118,11 +118,16 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    // Check customer existence based on mode
+    // Check customer existence - search both with and without + prefix
+    const phonesToSearch = [normalizedPhone];
+    if (!normalizedPhone.startsWith("+")) phonesToSearch.push("+" + normalizedPhone);
+    if (normalizedPhone.startsWith("+")) phonesToSearch.push(normalizedPhone.slice(1));
+
     const { data: existingCustomer, error: customerError } = await supabase
       .from("customers")
-      .select("id")
-      .eq("phone", normalizedPhone)
+      .select("id, phone")
+      .in("phone", phonesToSearch)
+      .limit(1)
       .maybeSingle();
 
     if (customerError) throw customerError;
