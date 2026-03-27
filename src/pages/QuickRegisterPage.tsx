@@ -45,7 +45,7 @@ const QuickRegisterPage: React.FC = () => {
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [countryCode, setCountryCode] = useState('+966');
+  const [countryCode, setCountryCode] = useState('SA');
   const [sallaOrderId, setSallaOrderId] = useState('');
   const [duration, setDuration] = useState('1');
   const [bouquet, setBouquet] = useState('');
