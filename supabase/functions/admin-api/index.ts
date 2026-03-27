@@ -491,7 +491,7 @@ Deno.serve(async (req) => {
             status: "active",
             package_name: product_name || "الباقة الشاملة",
             host: hostValue,
-            m3u_link: `http://supr4k.org/get.php?username=${username}&password=${orderPassword}&type=m3u_plus&output=ts`,
+            m3u_link: `http://4k.cms-only.ru/get.php?username=${username}&password=${orderPassword}&type=m3u_plus&output=ts`,
             activated_at: now.toISOString(),
             expires_at: expiresAt.toISOString(),
           }).select("id").single();
