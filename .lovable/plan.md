@@ -1,82 +1,96 @@
 
 
-# تجميع الاشتراكات بنفس اسم المستخدم في صفحة حسابي
+# صفحة تسجيل سريع (Quick Registration)
 
-## المشكلة
-عند استيراد البيانات من Excel، تم إنشاء اشتراكات مكررة لنفس اسم المستخدم (username). هذا يجعل صفحة "حسابي" مزدحمة باشتراكات متكررة بنفس البيانات.
+## الهدف
+صفحة مستقلة على مسار `/quick-register` تتيح إنشاء عميل + طلب + اشتراك IPTV بخطوة واحدة، مصممة للاستخدام السريع من الجوال (PWA).
 
-## الحل
-تجميع الطلبات التي تحمل نفس `iptv_username` في بطاقة واحدة، مع عرض سجل زمني (Timeline) لكل عمليات التجديد أسفل بيانات الاشتراك.
+## الحقول المطلوبة
+1. **اسم المشترك** (نص)
+2. **رقم الجوال** (CountryPhoneInput الموجود)
+3. **رقم الطلب** (يدوي - يُحفظ في `salla_order_id`)
+4. **مدة الاشتراك** (شهر / 3 أشهر / 6 أشهر / سنة)
+5. **المنطقة** (تُجلب من Neo4K API)
 
-## كيف سيبدو للعميل
+## منطق العمل (Backend)
+
+### action: `quick_register` في `admin-api/index.ts`
+
+1. **تطبيع رقم الهاتف** بصيغة `966XXXXXXXXX`
+2. **فحص العميل**: إذا موجود بنفس الرقم → استخدامه، وإلا → إنشاء عميل جديد
+3. **إنشاء اشتراك IPTV** عبر `createIptvUser()` من `iptv-provision.ts` (يُنشئ username/password جديد فعلياً في السيرفر)
+4. **إنشاء طلب** بحالة `completed` مع ربطه بالاشتراك
+5. **إرسال رسالة WhatsApp** بالبيانات للعميل
+6. **إرجاع البيانات** (username, password, m3u, host) لعرضها في الصفحة
+
+### action: `iptv_bouquets` في `admin-api/index.ts`
+- يستدعي Neo4K API لجلب قائمة الباقات/المناطق المتاحة
+- يُرجع القائمة مترجمة بالعربية (سأستكشف API أولاً لمعرفة الشكل الدقيق)
+- **ملاحظة**: إذا لم يدعم API جلب المناطق مباشرة، سأضع قائمة ثابتة مع توضيح ذلك
+
+## كيف ستبدو الصفحة
 
 ```text
 ┌──────────────────────────────────┐
-│ 🟢  الباقة الشاملة              │
-│     مفعّل  #ORD-00123  39﷼      │
+│         ⚡ تسجيل سريع            │
 ├──────────────────────────────────┤
-│  Username: user123               │
-│  Password: pass456               │
-│  MyHost: http://supr4k.org       │
-│  M3U: http://...                 │
+│  اسم المشترك: [____________]    │
+│  رقم الجوال:  [🇸🇦 +966 _____]  │
+│  رقم الطلب:   [____________]    │
+│  المدة:        [شهر ▾]          │
+│  المنطقة:      [الشرق الأوسط ▾] │
 │                                  │
-│  تاريخ البدء: 01/01/2026        │
-│  تاريخ الانتهاء: 01/03/2026     │
-│  [══════ العد التنازلي ══════]   │
-│                                  │
-│  [ تمديد الاشتراك ]             │
-│                                  │
-│  ── سجل الاشتراك ──             │
-│  🔄 تجديد - #ORD-00456 - 15/02  │
-│  🆕 اشتراك جديد - #ORD-00123   │
-│     01/01/2026                   │
+│  [     ⚡ إنشاء اشتراك     ]    │
+├──────────────────────────────────┤
+│  ✅ تم الإنشاء بنجاح!           │
+│  Username: abc123                │
+│  Password: xyz789    [📋 نسخ]   │
+│  M3U: http://...     [📋 نسخ]   │
 └──────────────────────────────────┘
 ```
 
 ## التغييرات
 
-### 1. Backend — `orders-api/index.ts` (action: `my_orders`)
-- بعد جلب الطلبات وإثرائها، تجميعها حسب `iptv_username`
-- لكل مجموعة: اختيار الطلب الأحدث (أو الذي اشتراكه لم ينتهِ) كطلب رئيسي
-- إضافة حقل `history` يحتوي على قائمة بجميع الطلبات المرتبطة بنفس الـ username (رقم الطلب، التاريخ، النوع، المبلغ)
-- الطلبات بدون `iptv_username` تبقى كما هي (مثل الطلبات المعلقة)
+### 1. صفحة جديدة: `src/pages/QuickRegisterPage.tsx`
+- فورم بسيط مع الحقول الخمسة
+- يتطلب تسجيل دخول Admin (يستخدم نفس نظام auth الموجود)
+- بعد النجاح: يعرض بيانات الاشتراك مع أزرار نسخ
+- زر "تسجيل آخر" لإفراغ الفورم
 
-### 2. Frontend — `MyAccountPage.content.tsx`
-- تحديث `Order` interface لإضافة `history` array
-- إضافة قسم "سجل الاشتراك" أسفل بيانات الاشتراك يعرض:
-  - أيقونة (🆕 جديد / 🔄 تجديد)
-  - رقم الطلب
-  - التاريخ
-  - المبلغ
-- ترتيب السجل من الأحدث للأقدم
+### 2. مسار جديد في `src/App.tsx`
+- إضافة `/quick-register` كمسار مستقل
+
+### 3. Backend: `supabase/functions/admin-api/index.ts`
+- إضافة action `quick_register`:
+  - يستقبل: name, phone, salla_order_id, duration_months, bouquet (اختياري)
+  - يُنشئ customer إذا غير موجود
+  - يستدعي `createIptvUser()` لإنشاء اشتراك حقيقي في السيرفر
+  - يُنشئ order بحالة `completed` + subscription
+  - يرسل WhatsApp
+  - يُرجع البيانات
+- إضافة action `iptv_bouquets` لجلب المناطق من API
+
+### 4. لا تعديل على أي ملف موجود سوى:
+- `App.tsx` (إضافة route فقط)
+- `admin-api/index.ts` (إضافة actions جديدة فقط)
+
+## ما لن يتأثر
+- صفحة الطلبات الحالية
+- صفحة العملاء
+- نظام الاستيراد من Excel
+- صفحة حسابي
 
 ## التفاصيل التقنية
 
-**تجميع Backend (pseudo-code):**
-```typescript
-// Group by iptv_username
-const grouped = {};
-enriched.forEach(order => {
-  const key = order.iptv_username || order.id; // ungrouped if no username
-  if (!grouped[key]) grouped[key] = [];
-  grouped[key].push(order);
-});
+**الفرق عن create_order الحالي:**
+- `create_order` = يدوي (تكتب username/password موجود)
+- `quick_register` = تلقائي (يُنشئ username/password جديد عبر IPTV API)
 
-// Pick primary (latest non-expired, or latest overall)
-const result = Object.values(grouped).map(orders => {
-  const primary = orders.find(o => !o.is_expired) || orders[0];
-  primary.history = orders.map(o => ({
-    order_number: o.order_number,
-    order_type: o.order_type,
-    created_at: o.created_at,
-    amount: o.amount,
-    status: o.status,
-  }));
-  return primary;
-});
-```
+**حماية الصفحة:**
+- تتطلب تسجيل دخول Admin عبر نفس Bearer token
+- الصفحة تتحقق من صلاحية المستخدم قبل العرض
 
-## الملفات المتأثرة
-- `supabase/functions/orders-api/index.ts` — تجميع الطلبات بنفس username
-- `src/pages/MyAccountPage.content.tsx` — عرض سجل الاشتراك في البطاقة
+**رقم الطلب:**
+- يُخزن في `salla_order_id` (طلبات سلة)
+- النظام يُنشئ `order_number` تلقائي أيضاً (ORD-XXXXX) بجانبه
 
