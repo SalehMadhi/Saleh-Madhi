@@ -214,11 +214,10 @@ const BankTransferCheckout: React.FC<BankTransferCheckoutProps> = ({ open, onOpe
             </div>
             <div>
               <label className="font-display text-sm text-foreground mb-1.5 block">رقم الواتساب</label>
-              <CountryPhoneInput
-                phone={phone}
-                onPhoneChange={setPhone}
-                countryCode={countryCode}
-                onCountryCodeChange={setCountryCode}
+              <PhoneInput
+                value={phone}
+                country={countryCode}
+                onChange={(val, c) => { setPhone(val); setCountryCode(c); }}
                 placeholder="رقم الواتس"
               />
             </div>
