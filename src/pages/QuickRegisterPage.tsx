@@ -11,6 +11,27 @@ import { toast } from '@/hooks/use-toast';
 import { Zap, Copy, CheckCircle, RotateCcw, Loader2, LogIn, Shield, LogOut, Menu, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
+// Swap manifest so this page installs as its own PWA "تسجيل سريع"
+const useQuickRegisterManifest = () => {
+  useEffect(() => {
+    const link = document.querySelector('link[rel="manifest"]') as HTMLLinkElement | null;
+    const original = link?.getAttribute('href');
+    if (link) link.setAttribute('href', '/manifest-quick.json');
+    // Also update apple-mobile-web-app-title
+    const appleMeta = document.querySelector('meta[name="apple-mobile-web-app-title"]') as HTMLMetaElement | null;
+    const originalApple = appleMeta?.content;
+    if (appleMeta) appleMeta.content = 'تسجيل سريع';
+    // Update page title
+    const originalTitle = document.title;
+    document.title = 'تسجيل سريع - فليكس برو';
+    return () => {
+      if (link && original) link.setAttribute('href', original);
+      if (appleMeta && originalApple) appleMeta.content = originalApple;
+      document.title = originalTitle;
+    };
+  }, []);
+};
+
 // Admin tabs for sidebar (same as AdminPage)
 const adminTabs = [
   { id: 'orders', label: 'طلبات العملاء' },
