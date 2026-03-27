@@ -278,15 +278,15 @@ const CustomerAuthGate: React.FC<Props> = ({
 
                 <div className="space-y-1.5">
                   <label className="text-sm font-medium text-foreground">رقم الجوال</label>
-                  <CountryPhoneInput
-                    phone={phone}
-                    onPhoneChange={(val) => {
-                      setPhone(val);
-                      setPhoneError(hasInvalidPhoneInput(val) ? GENERIC_PHONE_ERROR : '');
+                  <PhoneInput
+                    value={phone}
+                    country={countryCode}
+                    onChange={(localNumber, c) => {
+                      setPhone(localNumber);
+                      setCountryCode(c);
+                      setPhoneError('');
                       if (authError) setAuthError('');
                     }}
-                    countryCode={countryCode}
-                    onCountryCodeChange={setCountryCode}
                     placeholder="رقم الواتس"
                     error={phoneError}
                   >
@@ -294,7 +294,7 @@ const CustomerAuthGate: React.FC<Props> = ({
                     <p className="text-[11px] text-muted-foreground">
                       ملاحظة: يجب أن يكون رقم الجوال مطابقًا لرقمك المستخدم في سلة حتى يتم جلب بيانات اشتراكك.
                     </p>
-                  </CountryPhoneInput>
+                  </PhoneInput>
                 </div>
 
                 <Button className="w-full h-12 text-base font-bold" onClick={handleSendOtp} disabled={loading}>
