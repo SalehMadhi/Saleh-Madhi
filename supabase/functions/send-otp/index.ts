@@ -146,11 +146,14 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Use the actual phone from DB for OTP storage (to match on verify)
+    const dbPhone = existingCustomer?.phone ?? normalizedPhone;
+
     // Rate limit: max 1 OTP per 60 seconds
     const { data: recentOtp, error: recentOtpError } = await supabase
       .from("otp_codes")
       .select("created_at")
-      .eq("phone", normalizedPhone)
+      .in("phone", [normalizedPhone, "+" + normalizedPhone, normalizedPhone.replace(/^\+/, "")])
       .eq("verified", false)
       .order("created_at", { ascending: false })
       .limit(1)
