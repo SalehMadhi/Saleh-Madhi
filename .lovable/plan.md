@@ -1,73 +1,82 @@
 
 
-# تحسين نظام استيراد العملاء والطلبات
+# تجميع الاشتراكات بنفس اسم المستخدم في صفحة حسابي
 
-## الوضع الحالي
-النظام الحالي يعمل كالتالي عند رفع ملف Excel:
-- يُنشئ العميل (أو يتجاهله إذا موجود)
-- يُنشئ طلباً بحالة `completed_manual`
-- يُنشئ اشتراكاً نشطاً `active` تلقائياً إذا وُجد User/Password
-- **لا يوجد حماية من تكرار الطلبات** عند رفع نفس الملف مرتين
+## المشكلة
+عند استيراد البيانات من Excel، تم إنشاء اشتراكات مكررة لنفس اسم المستخدم (username). هذا يجعل صفحة "حسابي" مزدحمة باشتراكات متكررة بنفس البيانات.
 
-## المشاكل المحتملة
-1. رفع نفس الملف مرتين → طلبات واشتراكات مكررة
-2. لا يتم جلب بيانات السيرفر (Host, تاريخ الانتهاء) تلقائياً من IPTV API
-3. لا يوجد تأكيد نهائي قبل بدء الاستيراد
+## الحل
+تجميع الطلبات التي تحمل نفس `iptv_username` في بطاقة واحدة، مع عرض سجل زمني (Timeline) لكل عمليات التجديد أسفل بيانات الاشتراك.
 
-## الخطة المقترحة
+## كيف سيبدو للعميل
 
-### 1. حماية من التكرار (Backend)
-في `import_customers` action بالـ Edge Function:
-- قبل إنشاء طلب جديد، التحقق إذا يوجد طلب بنفس `customer_phone` + `iptv_username` بحالة `completed_manual`
-- إذا موجود → تخطي الصف وتسجيله كـ "مكرر" بدلاً من إنشاء طلب جديد
-- إضافة عداد `skipped_duplicates` في نتيجة الاستيراد
+```text
+┌──────────────────────────────────┐
+│ 🟢  الباقة الشاملة              │
+│     مفعّل  #ORD-00123  39﷼      │
+├──────────────────────────────────┤
+│  Username: user123               │
+│  Password: pass456               │
+│  MyHost: http://supr4k.org       │
+│  M3U: http://...                 │
+│                                  │
+│  تاريخ البدء: 01/01/2026        │
+│  تاريخ الانتهاء: 01/03/2026     │
+│  [══════ العد التنازلي ══════]   │
+│                                  │
+│  [ تمديد الاشتراك ]             │
+│                                  │
+│  ── سجل الاشتراك ──             │
+│  🔄 تجديد - #ORD-00456 - 15/02  │
+│  🆕 اشتراك جديد - #ORD-00123   │
+│     01/01/2026                   │
+└──────────────────────────────────┘
+```
 
-### 2. جلب بيانات السيرفر تلقائياً (Backend)
-- بعد قراءة User/Password من الملف، استدعاء `player_api` لجلب:
-  - Host الفعلي
-  - تاريخ الانتهاء الفعلي
-  - حالة الاشتراك
-- إذا فشل الاستعلام (مثلاً بيانات خاطئة) → تسجيل تحذير والمتابعة بالبيانات المُدخلة
+## التغييرات
 
-### 3. إضافة تأكيد ملخص قبل الاستيراد (Frontend)
-- عرض نافذة تأكيد تُظهر:
-  - عدد العملاء الجدد vs الموجودين
-  - عدد الطلبات التي ستُنشأ
-  - تحذير واضح: "سيتم إنشاء اشتراكات نشطة لهؤلاء العملاء"
+### 1. Backend — `orders-api/index.ts` (action: `my_orders`)
+- بعد جلب الطلبات وإثرائها، تجميعها حسب `iptv_username`
+- لكل مجموعة: اختيار الطلب الأحدث (أو الذي اشتراكه لم ينتهِ) كطلب رئيسي
+- إضافة حقل `history` يحتوي على قائمة بجميع الطلبات المرتبطة بنفس الـ username (رقم الطلب، التاريخ، النوع، المبلغ)
+- الطلبات بدون `iptv_username` تبقى كما هي (مثل الطلبات المعلقة)
 
-### 4. عرض نتيجة التكرارات (Frontend)
-- إضافة خانة "مكرر" في نتيجة الاستيراد بلون برتقالي
-- عرض الصفوف المتخطاة مع السبب
-
-## الملفات المتأثرة
-- `supabase/functions/admin-api/index.ts` — تعديل `import_customers` action (حماية التكرار + جلب بيانات السيرفر)
-- `src/components/admin/AdminImport.tsx` — إضافة تأكيد + عرض التكرارات
+### 2. Frontend — `MyAccountPage.content.tsx`
+- تحديث `Order` interface لإضافة `history` array
+- إضافة قسم "سجل الاشتراك" أسفل بيانات الاشتراك يعرض:
+  - أيقونة (🆕 جديد / 🔄 تجديد)
+  - رقم الطلب
+  - التاريخ
+  - المبلغ
+- ترتيب السجل من الأحدث للأقدم
 
 ## التفاصيل التقنية
 
-**فحص التكرار (SQL)**:
-```sql
-SELECT id FROM orders 
-WHERE customer_phone = $phone 
-  AND iptv_username = $username 
-  AND status = 'completed_manual'
-LIMIT 1
+**تجميع Backend (pseudo-code):**
+```typescript
+// Group by iptv_username
+const grouped = {};
+enriched.forEach(order => {
+  const key = order.iptv_username || order.id; // ungrouped if no username
+  if (!grouped[key]) grouped[key] = [];
+  grouped[key].push(order);
+});
+
+// Pick primary (latest non-expired, or latest overall)
+const result = Object.values(grouped).map(orders => {
+  const primary = orders.find(o => !o.is_expired) || orders[0];
+  primary.history = orders.map(o => ({
+    order_number: o.order_number,
+    order_type: o.order_type,
+    created_at: o.created_at,
+    amount: o.amount,
+    status: o.status,
+  }));
+  return primary;
+});
 ```
 
-**جلب بيانات السيرفر (IPTV API)**:
-```
-GET http://supr4k.org/player_api.php?username=XXX&password=YYY
-→ user_info.exp_date, server_info.url, server_info.port
-```
-
-**عداد جديد في الاستجابة**:
-```json
-{
-  "new_customers": 5,
-  "existing_customers": 3,
-  "orders_added": 5,
-  "skipped_duplicates": 3,
-  "errors": []
-}
-```
+## الملفات المتأثرة
+- `supabase/functions/orders-api/index.ts` — تجميع الطلبات بنفس username
+- `src/pages/MyAccountPage.content.tsx` — عرض سجل الاشتراك في البطاقة
 
