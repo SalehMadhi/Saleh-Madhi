@@ -8,7 +8,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import { Loader2, Search, Download, Plus, Pencil, Trash2, UserCircle, Eye, Users } from 'lucide-react';
-import CountryPhoneInput from '@/components/CountryPhoneInput';
+import PhoneInput from '@/components/PhoneInput';
+import { normalizePhone } from '@/utils/normalizePhone';
 import { apiFetch, formatDate, statusBadge, CopyButton, type Customer } from './shared';
 
 export default function AdminCustomers() {
