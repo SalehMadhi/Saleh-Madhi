@@ -362,6 +362,87 @@ export default function AdminCustomers() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Duplicates Dialog */}
+      <Dialog open={showDuplicates} onOpenChange={setShowDuplicates}>
+        <DialogContent className="max-w-md max-h-[80vh] overflow-y-auto" dir="rtl">
+          <DialogHeader><DialogTitle>العملاء المكررون</DialogTitle></DialogHeader>
+          {loadingDuplicates ? (
+            <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
+          ) : duplicates.length === 0 ? (
+            <p className="text-center text-muted-foreground py-8">لا توجد حسابات مكررة ✅</p>
+          ) : (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">{duplicates.length} مجموعة مكررة</p>
+              {duplicates.map((group, i) => (
+                <Card key={group.key} className="border-border/30">
+                  <CardContent className="p-3 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-mono text-muted-foreground">...{group.key}</span>
+                      <Badge variant="destructive">{group.customers.length} مكرر</Badge>
+                    </div>
+                    {group.customers.map((c: any) => (
+                      <div key={c.id} className="flex items-center justify-between text-sm bg-muted/30 rounded p-2">
+                        <div>
+                          <p className="font-semibold">{c.name || 'بدون اسم'}</p>
+                          <p className="font-mono text-xs text-muted-foreground" dir="ltr">{c.phone}</p>
+                        </div>
+                        <span className="text-[10px] text-muted-foreground">{c.created_at?.slice(0, 10)}</span>
+                      </div>
+                    ))}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="w-full gap-2"
+                      onClick={() => setMergeTarget(group)}
+                    >
+                      <Merge className="h-3 w-3" /> دمج
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Merge Confirmation */}
+      <AlertDialog open={!!mergeTarget} onOpenChange={(open) => !open && setMergeTarget(null)}>
+        <AlertDialogContent dir="rtl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>تأكيد الدمج</AlertDialogTitle>
+            <AlertDialogDescription>
+              سيتم دمج {mergeTarget?.customers?.length || 0} حسابات في حساب واحد. سيتم الاحتفاظ بالحساب الأقدم ونقل جميع الاشتراكات والطلبات إليه. هذا الإجراء لا يمكن التراجع عنه.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel>إلغاء</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={merging}
+              className="bg-destructive text-destructive-foreground"
+              onClick={async () => {
+                if (!mergeTarget) return;
+                setMerging(true);
+                try {
+                  const sorted = [...mergeTarget.customers].sort((a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+                  const keepId = sorted[0].id;
+                  const mergeIds = sorted.slice(1).map((c: any) => c.id);
+                  await apiFetch('merge_customers', 'POST', { keep_id: keepId, merge_ids: mergeIds });
+                  toast.success('تم الدمج بنجاح ✅');
+                  setMergeTarget(null);
+                  // Refresh duplicates
+                  const data = await apiFetch('find_duplicates');
+                  setDuplicates(data.duplicates || []);
+                  loadCustomers();
+                } catch (e: any) { toast.error('فشل الدمج: ' + e.message); }
+                setMerging(false);
+              }}
+            >
+              {merging ? <Loader2 className="h-4 w-4 animate-spin" /> : 'دمج'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
