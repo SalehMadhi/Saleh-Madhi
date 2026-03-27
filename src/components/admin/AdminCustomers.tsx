@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
-import { Loader2, Search, Download, Plus, Pencil, Trash2, UserCircle, Eye, Users } from 'lucide-react';
+import { Loader2, Search, Download, Plus, Pencil, Trash2, UserCircle, Eye, Users, Merge } from 'lucide-react';
 import PhoneInput from '@/components/PhoneInput';
 import { normalizePhone } from '@/utils/normalizePhone';
 import { apiFetch, formatDate, statusBadge, CopyButton, type Customer } from './shared';
