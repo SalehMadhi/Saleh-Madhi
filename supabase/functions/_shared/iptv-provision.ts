@@ -216,7 +216,7 @@ export async function provisionOrder(supabase: any, order: any) {
       password,
       duration_months: duration,
       base_expires_at: targetSubscription?.expires_at || null,
-      notes: (order.customer_phone || "").replace(/^\+/, "") || [order.order_number, order.customer_name].filter(Boolean).join(" — "),
+      notes: (order.customer_phone || "") || [order.order_number, order.customer_name].filter(Boolean).join(" — "),
     });
 
     m3uLink = renewResult.m3u_url || targetSubscription?.m3u_link || sourceOrder?.m3u_url || `http://4k.cms-only.ru:80/get.php?username=${username}&password=${password}&type=m3u_plus`;
