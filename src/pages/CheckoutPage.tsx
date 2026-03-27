@@ -235,6 +235,36 @@ const CheckoutContent: React.FC = () => {
     }
   };
 
+  const handleTabbyCheckout = async () => {
+    if (!plan) return;
+    setSubmitting(true);
+    try {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/tabby-create-session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+        body: JSON.stringify({
+          plan_id: plan.id,
+          customer_name: customerName,
+          customer_phone: customerPhone,
+          override_amount: discountApplied ? finalPrice : undefined,
+          discount_code: discountApplied ? discountCode.trim().toUpperCase() : undefined,
+        }),
+      });
+      const data = await res.json();
+      if (data.eligible === false) {
+        toast.error(data.rejectionReason || 'تابي غير قادرة على الموافقة على هذا الطلب');
+        setSubmitting(false);
+        return;
+      }
+      if (!res.ok || !data.checkout_url) throw new Error(data.error || 'فشل إنشاء جلسة الدفع');
+      window.location.href = data.checkout_url;
+    } catch (err: any) {
+      toast.error(err.message || 'حدث خطأ أثناء الاتصال بتابي');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   if (loading || !plan) {
     return <div className="min-h-screen bg-background flex items-center justify-center"><div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" /></div>;
   }
