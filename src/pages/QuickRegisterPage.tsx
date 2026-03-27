@@ -113,7 +113,13 @@ const QuickRegisterPage: React.FC = () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error('غير مصرح');
 
-      const fullPhone = countryCode.replace('+', '') + phone.replace(/^0+/, '');
+      const phoneResult = normalizePhone(phone, countryCode);
+      if (!phoneResult.valid || !phoneResult.normalized) {
+        toast({ title: 'خطأ', description: phoneResult.error || 'الرقم غير صحيح', variant: 'destructive' });
+        setLoading(false);
+        return;
+      }
+      const fullPhone = phoneResult.normalized;
       const res = await supabase.functions.invoke('admin-api?action=quick_register', {
         headers: { Authorization: `Bearer ${session.access_token}` },
         body: {
