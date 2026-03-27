@@ -1,0 +1,1 @@
+UPDATE public.iptv_settings SET api_url = 'https://4k.cms-only.ru/api/api.php', default_host = 'http://4k.cms-only.ru', updated_at = now() WHERE id = 1;

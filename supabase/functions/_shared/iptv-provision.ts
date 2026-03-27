@@ -1,8 +1,8 @@
 const SITE_URL = "https://supr4k.com";
 
-const IPTV_BASE = "https://neo4kpro.me/api/api.php";
+const IPTV_BASE = "https://4k.cms-only.ru/api/api.php";
 const PACK_ID = "42931";
-const DEFAULT_HOST = "http://neo4kpro.me";
+const DEFAULT_HOST = "http://4k.cms-only.ru";
 const USE_DYNAMIC_HOST = true;
 
 function daysToSub(d: number): string {
@@ -217,7 +217,7 @@ export async function provisionOrder(supabase: any, order: any) {
       notes: [order.order_number, order.customer_name].filter(Boolean).join(" — "),
     });
 
-    m3uLink = renewResult.m3u_url || targetSubscription?.m3u_link || sourceOrder?.m3u_url || `http://neo4kpro.me:80/get.php?username=${username}&password=${password}&type=m3u_plus`;
+    m3uLink = renewResult.m3u_url || targetSubscription?.m3u_link || sourceOrder?.m3u_url || `http://4k.cms-only.ru:80/get.php?username=${username}&password=${password}&type=m3u_plus`;
     host = renewResult.host || targetSubscription?.host || sourceOrder?.iptv_host || DEFAULT_HOST;
     endDate = renewResult.end_date;
 
@@ -260,7 +260,7 @@ export async function provisionOrder(supabase: any, order: any) {
 
     username = result.username;
     password = result.password;
-    m3uLink = result.m3u_url || `http://neo4kpro.me:80/get.php?username=${username}&password=${password}&type=m3u_plus`;
+    m3uLink = result.m3u_url || `http://4k.cms-only.ru:80/get.php?username=${username}&password=${password}&type=m3u_plus`;
     host = result.host;
     endDate = result.end_date;
     iptvUserId = result.user_id?.toString() || null;

@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { provisionOrder, sendKarzounWhatsApp } from "../_shared/iptv-provision.ts";
 
-const IPTV_BASE = "https://neo4kpro.me/api/api.php";
+const IPTV_BASE = "https://4k.cms-only.ru/api/api.php";
 
 async function iptvCall(apiKey: string, params: Record<string, string>): Promise<any> {
   const url = new URL(IPTV_BASE);
@@ -384,7 +384,7 @@ Deno.serve(async (req) => {
           if (sub) {
             const u = username || sub.username;
             const p = password || sub.password;
-            const h = host || sub.host || "http://neo4kpro.me";
+            const h = host || sub.host || "http://4k.cms-only.ru";
             updates.m3u_link = `${h}/get.php?username=${u}&password=${p}&type=m3u_plus&output=ts`;
           }
         }
@@ -922,7 +922,7 @@ Deno.serve(async (req) => {
         const iptvResult = await iptvCall(IPTV_API_KEY, iptvParams);
         const m3uUrl = iptvResult.url || "";
         // Parse credentials from M3U URL
-        let username = "", password = "", host = "http://neo4kpro.me";
+        let username = "", password = "", host = "http://4k.cms-only.ru";
         if (m3uUrl) {
           try {
             const u = new URL(m3uUrl.startsWith("http") ? m3uUrl : `http:${m3uUrl}`);
