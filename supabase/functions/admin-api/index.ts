@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { provisionOrder } from "../_shared/iptv-provision.ts";
+import { provisionOrder, sendKarzounWhatsApp } from "../_shared/iptv-provision.ts";
 
 const IPTV_BASE = "https://neo4kpro.me/api/api.php";
 
