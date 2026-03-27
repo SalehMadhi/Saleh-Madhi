@@ -285,7 +285,8 @@ Deno.serve(async (req) => {
     const { data: customerData, error: customerError } = await supabase
       .from("customers")
       .select("*")
-      .eq("phone", normalizedPhone)
+      .in("phone", otpPhones)
+      .limit(1)
       .maybeSingle();
 
     if (customerError) throw customerError;
