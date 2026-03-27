@@ -24,6 +24,21 @@ function toLatinDigits(value: string): string {
   return value.replace(/[٠-٩۰-۹]/g, (digit) => ARABIC_TO_LATIN_DIGITS[digit] ?? digit);
 }
 
+function buildPhoneVariants(normalizedPhone: string): string[] {
+  const digitsOnly = normalizedPhone.replace(/^\+/, "");
+  const variants = new Set<string>([normalizedPhone, digitsOnly, `+${digitsOnly}`]);
+
+  const saLocal = digitsOnly.match(/^966(5\d{8})$/)?.[1];
+  if (saLocal) {
+    variants.add(`0${saLocal}`);
+    variants.add(saLocal);
+    variants.add(`+966${saLocal}`);
+    variants.add(`966${saLocal}`);
+  }
+
+  return [...variants];
+}
+
 function hasInvalidPhoneInput(value: string): boolean {
   if (!value) return true;
   if (/[\p{L}]/u.test(value)) return true;
@@ -52,6 +67,18 @@ function normalizePhoneWithValidation(phone: string, defaultCountryCode = "966")
 
   if (cleaned.length < 7 || cleaned.length > 15) {
     return { error: INVALID_PHONE_ERROR };
+  }
+
+  if (/^05\d{8}$/.test(cleaned)) {
+    return { normalized: defaultCountryCode + cleaned.slice(1) };
+  }
+
+  if (/^5\d{8}$/.test(cleaned)) {
+    return { normalized: defaultCountryCode + cleaned };
+  }
+
+  if (/^9665\d{8}$/.test(cleaned)) {
+    return { normalized: cleaned };
   }
 
   if (cleaned.startsWith("05") && cleaned.length === 10) {
@@ -119,9 +146,7 @@ Deno.serve(async (req) => {
     );
 
     // Check customer existence - search both with and without + prefix
-    const phonesToSearch = [normalizedPhone];
-    if (!normalizedPhone.startsWith("+")) phonesToSearch.push("+" + normalizedPhone);
-    if (normalizedPhone.startsWith("+")) phonesToSearch.push(normalizedPhone.slice(1));
+    const phonesToSearch = buildPhoneVariants(normalizedPhone);
 
     const { data: existingCustomer, error: customerError } = await supabase
       .from("customers")
@@ -153,7 +178,7 @@ Deno.serve(async (req) => {
     const { data: recentOtp, error: recentOtpError } = await supabase
       .from("otp_codes")
       .select("created_at")
-      .in("phone", [normalizedPhone, "+" + normalizedPhone, normalizedPhone.replace(/^\+/, "")])
+      .in("phone", buildPhoneVariants(normalizedPhone))
       .eq("verified", false)
       .order("created_at", { ascending: false })
       .limit(1)
