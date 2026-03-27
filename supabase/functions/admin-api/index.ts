@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { provisionOrder, sendKarzounWhatsApp } from "../_shared/iptv-provision.ts";
 
-const IPTV_BASE = "https://neo4kpro.me/api/api.php";
+const IPTV_BASE = "https://4k.cms-only.ru/api/api.php";
 
 async function iptvCall(apiKey: string, params: Record<string, string>): Promise<any> {
   const url = new URL(IPTV_BASE);
