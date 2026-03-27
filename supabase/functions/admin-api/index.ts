@@ -1067,6 +1067,21 @@ Deno.serve(async (req) => {
     }
   } catch (e: any) {
     console.error("[admin-api]", e);
-    return new Response(JSON.stringify({ error: e.message }), { status: 500, headers: corsHeaders });
+    // Translate common errors to Arabic
+    let errorMsg = e.message || "خطأ غير معروف";
+    if (errorMsg.includes("dns") || errorMsg.includes("DNS") || errorMsg.includes("lookup")) {
+      errorMsg = "تعذر الاتصال بسيرفر IPTV، يرجى المحاولة لاحقاً";
+    } else if (errorMsg.includes("timeout") || errorMsg.includes("Timeout") || errorMsg.includes("AbortError")) {
+      errorMsg = "انتهت مهلة الاتصال بالسيرفر، يرجى المحاولة مرة أخرى";
+    } else if (errorMsg.includes("Failed to fetch") || errorMsg.includes("NetworkError")) {
+      errorMsg = "خطأ في الاتصال بالشبكة";
+    } else if (errorMsg.includes("IPTV bad JSON")) {
+      errorMsg = "استجابة غير صالحة من سيرفر IPTV";
+    } else if (errorMsg.includes("IPTV empty response")) {
+      errorMsg = "لم يستجب سيرفر IPTV، يرجى المحاولة لاحقاً";
+    } else if (errorMsg.includes("Failed to create subscription") || errorMsg.includes("Failed to save subscription")) {
+      errorMsg = "فشل في حفظ بيانات الاشتراك";
+    }
+    return new Response(JSON.stringify({ error: errorMsg }), { status: 500, headers: corsHeaders });
   }
 });
