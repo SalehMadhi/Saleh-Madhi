@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import CountryPhoneInput from '@/components/CountryPhoneInput';
+import PhoneInput from '@/components/PhoneInput';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useCustomer } from '@/contexts/CustomerContext';
@@ -39,7 +39,7 @@ const BankTransferCheckout: React.FC<BankTransferCheckoutProps> = ({ open, onOpe
   const [step, setStep] = useState<Step>('info');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [countryCode, setCountryCode] = useState('+966');
+  const [countryCode, setCountryCode] = useState('SA');
   const [loading, setLoading] = useState(false);
   const [orderId, setOrderId] = useState<string | null>(null);
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
@@ -214,11 +214,10 @@ const BankTransferCheckout: React.FC<BankTransferCheckoutProps> = ({ open, onOpe
             </div>
             <div>
               <label className="font-display text-sm text-foreground mb-1.5 block">رقم الواتساب</label>
-              <CountryPhoneInput
-                phone={phone}
-                onPhoneChange={setPhone}
-                countryCode={countryCode}
-                onCountryCodeChange={setCountryCode}
+              <PhoneInput
+                value={phone}
+                country={countryCode}
+                onChange={(val, c) => { setPhone(val); setCountryCode(c); }}
                 placeholder="رقم الواتس"
               />
             </div>

@@ -7,8 +7,9 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
-import { Loader2, Search, Download, Plus, Pencil, Trash2, UserCircle, Eye, Users } from 'lucide-react';
-import CountryPhoneInput from '@/components/CountryPhoneInput';
+import { Loader2, Search, Download, Plus, Pencil, Trash2, UserCircle, Eye, Users, Merge } from 'lucide-react';
+import PhoneInput from '@/components/PhoneInput';
+import { normalizePhone } from '@/utils/normalizePhone';
 import { apiFetch, formatDate, statusBadge, CopyButton, type Customer } from './shared';
 
 export default function AdminCustomers() {
@@ -24,10 +25,15 @@ export default function AdminCustomers() {
   const [deleteOrderTarget, setDeleteOrderTarget] = useState<{ id: string; label: string } | null>(null);
   const [deletingOrder, setDeletingOrder] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
-  const [createForm, setCreateForm] = useState<{ name: string; phone: string; country_code: string }>({ name: '', phone: '', country_code: '+966' });
+  const [createForm, setCreateForm] = useState<{ name: string; phone: string; country_code: string }>({ name: '', phone: '', country_code: 'SA' });
   const [editingSub, setEditingSub] = useState<any>(null);
   const [editSubForm, setEditSubForm] = useState({ username: '', password: '', host: '', expires_at: '' });
   const [savingSub, setSavingSub] = useState(false);
+  const [showDuplicates, setShowDuplicates] = useState(false);
+  const [duplicates, setDuplicates] = useState<any[]>([]);
+  const [loadingDuplicates, setLoadingDuplicates] = useState(false);
+  const [mergeTarget, setMergeTarget] = useState<any>(null);
+  const [merging, setMerging] = useState(false);
 
   const loadCustomers = useCallback(async () => {
     setLoading(true);
@@ -93,11 +99,16 @@ export default function AdminCustomers() {
   const handleCreate = async () => {
     setSaving(true);
     try {
-      const fullPhone = createForm.country_code.replace(/^\+/, '') + createForm.phone.replace(/^0+/, '');
-      await apiFetch('create_customer', 'POST', { name: createForm.name, phone: fullPhone });
+      const phoneResult = normalizePhone(createForm.phone, createForm.country_code);
+      if (!phoneResult.valid || !phoneResult.normalized) {
+        toast.error(phoneResult.error || 'الرقم غير صحيح');
+        setSaving(false);
+        return;
+      }
+      await apiFetch('create_customer', 'POST', { name: createForm.name, phone: phoneResult.normalized });
       toast.success('تم الإضافة ✅');
       setShowCreate(false);
-      setCreateForm({ name: '', phone: '', country_code: '+966' });
+      setCreateForm({ name: '', phone: '', country_code: 'SA' });
       loadCustomers();
     } catch (e: any) { toast.error('فشل: ' + e.message); }
     setSaving(false);
@@ -291,6 +302,15 @@ export default function AdminCustomers() {
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <p className="text-sm text-muted-foreground">{filtered.length} عميل</p>
         <div className="flex gap-2">
+          <Button variant="outline" size="sm" className="gap-2" onClick={async () => {
+            setShowDuplicates(true);
+            setLoadingDuplicates(true);
+            try {
+              const data = await apiFetch('find_duplicates');
+              setDuplicates(data.duplicates || []);
+            } catch { toast.error('فشل البحث عن المكررات'); }
+            setLoadingDuplicates(false);
+          }}><Merge className="h-4 w-4" /> المكررات</Button>
           <Button variant="outline" size="sm" className="gap-2" onClick={() => setShowCreate(true)}><Plus className="h-4 w-4" /> إضافة</Button>
           <Button variant="outline" size="sm" className="gap-2" onClick={exportToExcel}><Download className="h-4 w-4" /> تصدير</Button>
         </div>
@@ -333,7 +353,7 @@ export default function AdminCustomers() {
             <div className="space-y-1"><label className="text-xs text-muted-foreground">الاسم *</label><Input value={createForm.name} onChange={e => setCreateForm(p => ({ ...p, name: e.target.value }))} /></div>
             <div className="space-y-1">
               <label className="text-xs text-muted-foreground">الجوال *</label>
-              <CountryPhoneInput phone={createForm.phone} onPhoneChange={val => setCreateForm(p => ({ ...p, phone: val }))} countryCode={createForm.country_code} onCountryCodeChange={val => setCreateForm(p => ({ ...p, country_code: val }))} placeholder="رقم الواتس" />
+              <PhoneInput value={createForm.phone} country={createForm.country_code} onChange={(val, c) => setCreateForm(p => ({ ...p, phone: val, country_code: c }))} placeholder="رقم الواتس" />
             </div>
           </div>
           <DialogFooter className="gap-2">
@@ -342,6 +362,87 @@ export default function AdminCustomers() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Duplicates Dialog */}
+      <Dialog open={showDuplicates} onOpenChange={setShowDuplicates}>
+        <DialogContent className="max-w-md max-h-[80vh] overflow-y-auto" dir="rtl">
+          <DialogHeader><DialogTitle>العملاء المكررون</DialogTitle></DialogHeader>
+          {loadingDuplicates ? (
+            <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
+          ) : duplicates.length === 0 ? (
+            <p className="text-center text-muted-foreground py-8">لا توجد حسابات مكررة ✅</p>
+          ) : (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">{duplicates.length} مجموعة مكررة</p>
+              {duplicates.map((group, i) => (
+                <Card key={group.key} className="border-border/30">
+                  <CardContent className="p-3 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-mono text-muted-foreground">...{group.key}</span>
+                      <Badge variant="destructive">{group.customers.length} مكرر</Badge>
+                    </div>
+                    {group.customers.map((c: any) => (
+                      <div key={c.id} className="flex items-center justify-between text-sm bg-muted/30 rounded p-2">
+                        <div>
+                          <p className="font-semibold">{c.name || 'بدون اسم'}</p>
+                          <p className="font-mono text-xs text-muted-foreground" dir="ltr">{c.phone}</p>
+                        </div>
+                        <span className="text-[10px] text-muted-foreground">{c.created_at?.slice(0, 10)}</span>
+                      </div>
+                    ))}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="w-full gap-2"
+                      onClick={() => setMergeTarget(group)}
+                    >
+                      <Merge className="h-3 w-3" /> دمج
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Merge Confirmation */}
+      <AlertDialog open={!!mergeTarget} onOpenChange={(open) => !open && setMergeTarget(null)}>
+        <AlertDialogContent dir="rtl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>تأكيد الدمج</AlertDialogTitle>
+            <AlertDialogDescription>
+              سيتم دمج {mergeTarget?.customers?.length || 0} حسابات في حساب واحد. سيتم الاحتفاظ بالحساب الأقدم ونقل جميع الاشتراكات والطلبات إليه. هذا الإجراء لا يمكن التراجع عنه.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel>إلغاء</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={merging}
+              className="bg-destructive text-destructive-foreground"
+              onClick={async () => {
+                if (!mergeTarget) return;
+                setMerging(true);
+                try {
+                  const sorted = [...mergeTarget.customers].sort((a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+                  const keepId = sorted[0].id;
+                  const mergeIds = sorted.slice(1).map((c: any) => c.id);
+                  await apiFetch('merge_customers', 'POST', { keep_id: keepId, merge_ids: mergeIds });
+                  toast.success('تم الدمج بنجاح ✅');
+                  setMergeTarget(null);
+                  // Refresh duplicates
+                  const data = await apiFetch('find_duplicates');
+                  setDuplicates(data.duplicates || []);
+                  loadCustomers();
+                } catch (e: any) { toast.error('فشل الدمج: ' + e.message); }
+                setMerging(false);
+              }}
+            >
+              {merging ? <Loader2 className="h-4 w-4 animate-spin" /> : 'دمج'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

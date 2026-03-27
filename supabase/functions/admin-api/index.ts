@@ -891,8 +891,10 @@ Deno.serve(async (req) => {
         const { name, phone, salla_order_id, duration_months, bouquet } = body;
         if (!name || !phone || !salla_order_id) throw new Error("name, phone, salla_order_id required");
 
-        const normalizedPhone = String(phone).replace(/[^\d]/g, '');
+        let normalizedPhone = String(phone).replace(/[^\d]/g, '');
         if (normalizedPhone.length < 8) throw new Error("الرقم غير صحيح");
+        // Ensure E.164 format with + prefix
+        if (!normalizedPhone.startsWith('+')) normalizedPhone = '+' + normalizedPhone;
 
         const durationVal = [1, 3, 6, 12].includes(Number(duration_months)) ? Number(duration_months) : 1;
 
@@ -916,7 +918,7 @@ Deno.serve(async (req) => {
         if (!IPTV_API_KEY) throw new Error("IPTV_API_KEY not configured");
 
         const sub = durationVal <= 1 ? "1" : durationVal <= 3 ? "3" : durationVal <= 6 ? "6" : "12";
-        const iptvParams: Record<string, string> = { action: "new", type: "m3u", sub, pack: "42931", notes: normalizedPhone };
+        const iptvParams: Record<string, string> = { action: "new", type: "m3u", sub, pack: "42931", notes: normalizedPhone.replace(/^\+/, "") };
         if (bouquet) iptvParams.bouquet = bouquet;
 
         const iptvResult = await iptvCall(IPTV_API_KEY, iptvParams);
@@ -984,7 +986,7 @@ Deno.serve(async (req) => {
         if (KARZOUN_APP_KEY && KARZOUN_AUTH_KEY) {
           const msg = `✅ تم تفعيل اشتراكك بنجاح!\n\n📋 بيانات الدخول:\n👤 اسم المستخدم: ${username}\n🔑 كلمة المرور: ${password}\n\n🔗 رابط M3U:\n${m3uUrl}\n\n🌐 السيرفر: ${host}\n\n⏰ مدة الاشتراك: ${durationLabel[durationVal] || durationVal + " شهر"}\n\n📱 لمتابعة اشتراكك:\nhttps://supr4k.com/my-account\n\nشكراً لثقتك! 💜`;
           try {
-            await sendKarzounWhatsApp(KARZOUN_APP_KEY, KARZOUN_AUTH_KEY, normalizedPhone, msg);
+            await sendKarzounWhatsApp(KARZOUN_APP_KEY, KARZOUN_AUTH_KEY, normalizedPhone.replace(/^\+/, ""), msg);
           } catch (e) {
             console.error("[quick_register] WhatsApp failed:", e);
           }
@@ -1060,6 +1062,79 @@ Deno.serve(async (req) => {
           // Return empty list on failure (user can still register without bouquet)
           return new Response(JSON.stringify({ bouquets: [] }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
         }
+      }
+
+      case "find_duplicates": {
+        // Find customers with duplicate phones (last 9 digits match)
+        const { data: allCustomers, error: dupErr } = await supabase
+          .from("customers")
+          .select("id, phone, name, customer_id, created_at")
+          .order("created_at", { ascending: true });
+        if (dupErr) throw dupErr;
+
+        // Group by last 9 digits
+        const groups: Record<string, any[]> = {};
+        for (const c of allCustomers || []) {
+          const digits = (c.phone || "").replace(/[^\d]/g, "");
+          const key = digits.slice(-9);
+          if (key.length < 9) continue;
+          if (!groups[key]) groups[key] = [];
+          groups[key].push(c);
+        }
+
+        const duplicates = Object.entries(groups)
+          .filter(([, arr]) => arr.length > 1)
+          .map(([key, customers]) => ({ key, customers }));
+
+        return new Response(JSON.stringify({ duplicates }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      case "merge_customers": {
+        const body = await req.json();
+        const { keep_id, merge_ids } = body;
+        if (!keep_id || !merge_ids || !Array.isArray(merge_ids) || merge_ids.length === 0) {
+          throw new Error("keep_id and merge_ids required");
+        }
+
+        // Get the kept customer
+        const { data: keepCustomer } = await supabase
+          .from("customers")
+          .select("phone")
+          .eq("id", keep_id)
+          .single();
+        if (!keepCustomer) throw new Error("Customer not found");
+
+        const keptPhone = keepCustomer.phone;
+
+        // Move subscriptions and orders from duplicates to kept customer
+        for (const mergeId of merge_ids) {
+          const { data: mergeCustomer } = await supabase
+            .from("customers")
+            .select("phone")
+            .eq("id", mergeId)
+            .single();
+          if (!mergeCustomer) continue;
+
+          // Update subscriptions
+          await supabase
+            .from("subscriptions")
+            .update({ phone: keptPhone })
+            .eq("phone", mergeCustomer.phone);
+
+          // Update orders
+          await supabase
+            .from("orders")
+            .update({ customer_phone: keptPhone })
+            .eq("customer_phone", mergeCustomer.phone);
+
+          // Delete the duplicate customer
+          await supabase
+            .from("customers")
+            .delete()
+            .eq("id", mergeId);
+        }
+
+        return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
       default:

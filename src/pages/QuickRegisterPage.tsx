@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import CountryPhoneInput from '@/components/CountryPhoneInput';
+import PhoneInput from '@/components/PhoneInput';
+import { normalizePhone } from '@/utils/normalizePhone';
 import { toast } from '@/hooks/use-toast';
 import { Zap, Copy, CheckCircle, RotateCcw, Loader2, LogIn, Shield, LogOut, Menu, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -44,7 +45,7 @@ const QuickRegisterPage: React.FC = () => {
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [countryCode, setCountryCode] = useState('+966');
+  const [countryCode, setCountryCode] = useState('SA');
   const [sallaOrderId, setSallaOrderId] = useState('');
   const [duration, setDuration] = useState('1');
   const [bouquet, setBouquet] = useState('');
@@ -112,7 +113,13 @@ const QuickRegisterPage: React.FC = () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error('غير مصرح');
 
-      const fullPhone = countryCode.replace('+', '') + phone.replace(/^0+/, '');
+      const phoneResult = normalizePhone(phone, countryCode);
+      if (!phoneResult.valid || !phoneResult.normalized) {
+        toast({ title: 'خطأ', description: phoneResult.error || 'الرقم غير صحيح', variant: 'destructive' });
+        setLoading(false);
+        return;
+      }
+      const fullPhone = phoneResult.normalized;
       const res = await supabase.functions.invoke('admin-api?action=quick_register', {
         headers: { Authorization: `Bearer ${session.access_token}` },
         body: {
@@ -282,7 +289,7 @@ const QuickRegisterPage: React.FC = () => {
                 {/* Phone */}
                 <div className="space-y-2">
                   <Label className="text-foreground">رقم الجوال</Label>
-                  <CountryPhoneInput phone={phone} onPhoneChange={setPhone} countryCode={countryCode} onCountryCodeChange={setCountryCode} />
+                  <PhoneInput value={phone} country={countryCode} onChange={(val, c) => { setPhone(val); setCountryCode(c); }} />
                 </div>
 
                 {/* Order ID */}

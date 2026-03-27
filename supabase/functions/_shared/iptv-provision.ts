@@ -124,10 +124,12 @@ async function renewIptvUser(apiKey: string, opts: { username: string; password:
 }
 
 export async function sendKarzounWhatsApp(appkey: string, authkey: string, to: string, message: string) {
+  // Strip + prefix for Karzoun API
+  const cleanTo = to.replace(/^\+/, "");
   const params = new URLSearchParams();
   params.append("appkey", appkey);
   params.append("authkey", authkey);
-  params.append("to", to);
+  params.append("to", cleanTo);
   params.append("message", message);
 
   const res = await fetch("https://karzoun.app/api/send", {
@@ -214,7 +216,7 @@ export async function provisionOrder(supabase: any, order: any) {
       password,
       duration_months: duration,
       base_expires_at: targetSubscription?.expires_at || null,
-      notes: order.customer_phone || [order.order_number, order.customer_name].filter(Boolean).join(" — "),
+      notes: (order.customer_phone || "").replace(/^\+/, "") || [order.order_number, order.customer_name].filter(Boolean).join(" — "),
     });
 
     m3uLink = renewResult.m3u_url || targetSubscription?.m3u_link || sourceOrder?.m3u_url || `http://4k.cms-only.ru:80/get.php?username=${username}&password=${password}&type=m3u_plus`;
@@ -255,7 +257,7 @@ export async function provisionOrder(supabase: any, order: any) {
   } else {
     const result = await createIptvUser(IPTV_API_KEY, {
       duration_months: duration,
-      notes: order.customer_phone || [order.order_number, order.customer_name].filter(Boolean).join(" — "),
+      notes: (order.customer_phone || "").replace(/^\+/, "") || [order.order_number, order.customer_name].filter(Boolean).join(" — "),
     });
 
     username = result.username;

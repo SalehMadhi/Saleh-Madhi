@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { type Variant } from './ProductData';
-import CountryPhoneInput from '@/components/CountryPhoneInput';
+import PhoneInput from '@/components/PhoneInput';
 
 interface CheckoutDialogProps {
   open: boolean;
@@ -13,7 +13,7 @@ interface CheckoutDialogProps {
 const CheckoutDialog: React.FC<CheckoutDialogProps> = ({ open, onOpenChange, variant }) => {
   const [name, setName] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
-  const [countryCode, setCountryCode] = useState('+966');
+  const [countryCode, setCountryCode] = useState('SA');
 
   if (!variant) return null;
 
@@ -65,11 +65,10 @@ const CheckoutDialog: React.FC<CheckoutDialogProps> = ({ open, onOpenChange, var
           </div>
           <div>
             <label className="font-display text-sm text-foreground mb-1.5 block">رقم الواتساب / رقم العميل</label>
-            <CountryPhoneInput
-              phone={whatsapp}
-              onPhoneChange={setWhatsapp}
-              countryCode={countryCode}
-              onCountryCodeChange={setCountryCode}
+            <PhoneInput
+              value={whatsapp}
+              country={countryCode}
+              onChange={(val, c) => { setWhatsapp(val); setCountryCode(c); }}
               placeholder="رقم الواتس"
             />
           </div>

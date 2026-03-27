@@ -55,29 +55,29 @@ function normalizePhoneWithValidation(phone: string, defaultCountryCode = "966")
   }
 
   if (cleaned.startsWith("05") && cleaned.length === 10) {
-    return { normalized: "966" + cleaned.slice(1) };
+    return { normalized: "+" + defaultCountryCode + cleaned.slice(1) };
   }
 
   if (cleaned.startsWith("5") && cleaned.length === 9) {
-    return { normalized: "966" + cleaned };
+    return { normalized: "+" + defaultCountryCode + cleaned };
   }
 
   for (const code of COUNTRY_CODES) {
     if (!cleaned.startsWith(code)) continue;
     const local = cleaned.slice(code.length);
     if (local.length < 7 || local.length > 12) return { error: INVALID_PHONE_ERROR };
-    return { normalized: cleaned };
+    return { normalized: "+" + cleaned };
   }
 
   if (cleaned.startsWith("01") && cleaned.length === 11) {
-    return { normalized: "20" + cleaned.slice(1) };
+    return { normalized: "+20" + cleaned.slice(1) };
   }
 
   if (cleaned.startsWith("0") && cleaned.length > 1) {
-    return { normalized: defaultCountryCode + cleaned.slice(1) };
+    return { normalized: "+" + defaultCountryCode + cleaned.slice(1) };
   }
 
-  return { normalized: defaultCountryCode + cleaned };
+  return { normalized: "+" + defaultCountryCode + cleaned };
 }
 
 function generateOTP(): string {
@@ -188,7 +188,7 @@ Deno.serve(async (req) => {
     const params = new URLSearchParams();
     params.append("appkey", KARZOUN_APP_KEY);
     params.append("authkey", KARZOUN_AUTH_KEY);
-    params.append("to", normalizedPhone);
+    params.append("to", normalizedPhone.replace(/^\+/, ""));
     params.append("message", message);
 
     const karzounRes = await fetch("https://karzoun.app/api/send", {
