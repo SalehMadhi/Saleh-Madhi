@@ -5,27 +5,58 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-function normalizePhone(phone: string): string {
+// All supported country codes, sorted longest-first
+const SORTED_COUNTRY_CODES = [
+  "966", "971", "970", "968", "967", "965", "964", "963", "962", "961",
+  "880", "254", "252", "251", "249", "234", "222", "218", "216", "213",
+  "212", "92", "91", "90", "63", "62", "61", "60", "55", "49", "46",
+  "44", "33", "31", "27", "20", "1",
+].sort((a, b) => b.length - a.length);
+
+/**
+ * Normalize phone number. countryCode is the dial code digits (e.g. "966", "971").
+ * Does NOT default to any country — the caller must provide the country code.
+ */
+function normalizePhone(phone: string, countryCode = ""): string {
   let p = phone.replace(/\s+/g, "").replace(/[^\d+]/g, "");
   if (p.startsWith("+")) p = p.slice(1);
   if (p.startsWith("00")) p = p.slice(2);
-  if (/^9669665\d{8}$/.test(p)) p = p.slice(3);
-  if (p.startsWith("05") && p.length === 10) p = "966" + p.slice(1);
-  if (p.startsWith("5") && p.length === 9) p = "966" + p;
-  if (!p.startsWith("966") && !p.startsWith("971") && !p.startsWith("20") && !p.startsWith("965") && !p.startsWith("974") && !p.startsWith("973") && !p.startsWith("968")) p = "966" + p;
+
+  // If already starts with a known country code, use as-is
+  for (const code of SORTED_COUNTRY_CODES) {
+    if (p.startsWith(code) && p.length > code.length + 6) {
+      return p;
+    }
+  }
+
+  // Strip leading zero (local format)
+  if (p.startsWith("0") && p.length > 1) p = p.slice(1);
+
+  // Prepend country code
+  if (countryCode) {
+    return countryCode + p;
+  }
+
   return p;
 }
 
 function buildPhoneVariants(phone: string): string[] {
-  const normalized = normalizePhone(phone);
-  const variants = new Set<string>([normalized, `+${normalized}`]);
-  const saLocal = normalized.match(/^966(5\d{8})$/)?.[1];
-  if (saLocal) {
-    variants.add(saLocal);
-    variants.add(`0${saLocal}`);
-    variants.add(`966${saLocal}`);
-    variants.add(`+966${saLocal}`);
+  const digitsOnly = phone.replace(/\D/g, "");
+  const variants = new Set<string>([phone, digitsOnly, `+${digitsOnly}`]);
+
+  for (const code of SORTED_COUNTRY_CODES) {
+    if (digitsOnly.startsWith(code)) {
+      const local = digitsOnly.slice(code.length);
+      if (local.length >= 7 && local.length <= 12) {
+        variants.add(local);
+        variants.add(`0${local}`);
+        variants.add(`${code}${local}`);
+        variants.add(`+${code}${local}`);
+      }
+      break;
+    }
   }
+
   return [...variants];
 }
 

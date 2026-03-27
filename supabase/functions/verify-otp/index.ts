@@ -7,10 +7,12 @@ const corsHeaders = {
 
 const INVALID_PHONE_ERROR = "الرقم غير صحيح";
 
-const COUNTRY_CODES = [
-  "966", "971", "965", "973", "974", "968", "20", "962", "961", "964",
-  "967", "963", "249", "218", "216", "213", "212", "970", "90", "1",
-  "44", "49", "33", "91", "92",
+// All supported country codes, sorted longest-first for greedy matching
+const SORTED_COUNTRY_CODES = [
+  "966", "971", "970", "968", "967", "965", "964", "963", "962", "961",
+  "880", "254", "252", "251", "249", "234", "222", "218", "216", "213",
+  "212", "92", "91", "90", "63", "62", "61", "60", "55", "49", "46",
+  "44", "33", "31", "27", "20", "1",
 ].sort((a, b) => b.length - a.length);
 
 const ARABIC_TO_LATIN_DIGITS: Record<string, string> = {
@@ -24,16 +26,21 @@ function toLatinDigits(value: string): string {
   return value.replace(/[٠-٩۰-۹]/g, (digit) => ARABIC_TO_LATIN_DIGITS[digit] ?? digit);
 }
 
-function buildPhoneVariants(normalizedPhone: string): string[] {
-  const digitsOnly = normalizedPhone.replace(/^\+/, "");
-  const variants = new Set<string>([normalizedPhone, digitsOnly, `+${digitsOnly}`]);
+function buildPhoneVariants(phone: string): string[] {
+  const digitsOnly = phone.replace(/\D/g, "");
+  const variants = new Set<string>([phone, digitsOnly, `+${digitsOnly}`]);
 
-  const saLocal = digitsOnly.match(/^966(5\d{8})$/)?.[1];
-  if (saLocal) {
-    variants.add(`0${saLocal}`);
-    variants.add(saLocal);
-    variants.add(`+966${saLocal}`);
-    variants.add(`966${saLocal}`);
+  for (const code of SORTED_COUNTRY_CODES) {
+    if (digitsOnly.startsWith(code)) {
+      const local = digitsOnly.slice(code.length);
+      if (local.length >= 7 && local.length <= 12) {
+        variants.add(local);
+        variants.add(`0${local}`);
+        variants.add(`${code}${local}`);
+        variants.add(`+${code}${local}`);
+      }
+      break;
+    }
   }
 
   return [...variants];
@@ -45,7 +52,7 @@ function hasInvalidPhoneInput(value: string): boolean {
   return /[^0-9+\s().-]/.test(value);
 }
 
-function normalizePhoneWithValidation(phone: string, defaultCountryCode = "966"): { normalized?: string; error?: string } {
+function normalizePhoneWithValidation(phone: string): { normalized?: string; error?: string } {
   if (!phone || typeof phone !== "string") {
     return { error: "رقم الجوال مطلوب" };
   }
@@ -69,42 +76,16 @@ function normalizePhoneWithValidation(phone: string, defaultCountryCode = "966")
     return { error: INVALID_PHONE_ERROR };
   }
 
-  if (/^05\d{8}$/.test(cleaned)) {
-    return { normalized: defaultCountryCode + cleaned.slice(1) };
+  for (const code of SORTED_COUNTRY_CODES) {
+    if (cleaned.startsWith(code)) {
+      const local = cleaned.slice(code.length);
+      if (local.length >= 7 && local.length <= 12) {
+        return { normalized: cleaned };
+      }
+    }
   }
 
-  if (/^5\d{8}$/.test(cleaned)) {
-    return { normalized: defaultCountryCode + cleaned };
-  }
-
-  if (/^9665\d{8}$/.test(cleaned)) {
-    return { normalized: cleaned };
-  }
-
-  if (cleaned.startsWith("05") && cleaned.length === 10) {
-    return { normalized: defaultCountryCode + cleaned.slice(1) };
-  }
-
-  if (cleaned.startsWith("5") && cleaned.length === 9) {
-    return { normalized: defaultCountryCode + cleaned };
-  }
-
-  for (const code of COUNTRY_CODES) {
-    if (!cleaned.startsWith(code)) continue;
-    const local = cleaned.slice(code.length);
-    if (local.length < 7 || local.length > 12) return { error: INVALID_PHONE_ERROR };
-    return { normalized: cleaned };
-  }
-
-  if (cleaned.startsWith("01") && cleaned.length === 11) {
-    return { normalized: "20" + cleaned.slice(1) };
-  }
-
-  if (cleaned.startsWith("0") && cleaned.length > 1) {
-    return { normalized: defaultCountryCode + cleaned.slice(1) };
-  }
-
-  return { normalized: defaultCountryCode + cleaned };
+  return { error: INVALID_PHONE_ERROR };
 }
 
 // ─── JWT helpers ───
@@ -151,7 +132,7 @@ async function hashToken(token: string): Promise<string> {
   return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-const ACCESS_TOKEN_EXPIRY = 3600; // 1 hour
+const ACCESS_TOKEN_EXPIRY = 3600;
 const REFRESH_TOKEN_DAYS = 30;
 
 Deno.serve(async (req) => {
@@ -196,10 +177,9 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    // Search OTP with both formats
+    // Search OTP with all format variants
     const otpPhones = buildPhoneVariants(normalizedPhone);
 
-    // Find valid OTP
     const { data: otp, error: otpError } = await supabase
       .from("otp_codes")
       .select("*")
@@ -274,7 +254,6 @@ Deno.serve(async (req) => {
 
       if (upsertError) throw upsertError;
     } else {
-      // Search with both formats
       const { data: existingCustomer, error: existingError } = await supabase
         .from("customers")
         .select("id")
@@ -335,7 +314,6 @@ Deno.serve(async (req) => {
     const refreshHash = await hashToken(refreshToken);
     const expiresAt = new Date(Date.now() + REFRESH_TOKEN_DAYS * 24 * 60 * 60 * 1000).toISOString();
 
-    // Store hashed refresh token in DB
     await supabase.from("refresh_tokens").insert({
       phone: normalizedPhone,
       token_hash: refreshHash,
@@ -347,7 +325,7 @@ Deno.serve(async (req) => {
       },
     });
 
-    // Cleanup old expired tokens for this phone
+    // Cleanup old expired tokens
     await supabase
       .from("refresh_tokens")
       .delete()
