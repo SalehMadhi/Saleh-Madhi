@@ -29,6 +29,11 @@ export default function AdminCustomers() {
   const [editingSub, setEditingSub] = useState<any>(null);
   const [editSubForm, setEditSubForm] = useState({ username: '', password: '', host: '', expires_at: '' });
   const [savingSub, setSavingSub] = useState(false);
+  const [showDuplicates, setShowDuplicates] = useState(false);
+  const [duplicates, setDuplicates] = useState<any[]>([]);
+  const [loadingDuplicates, setLoadingDuplicates] = useState(false);
+  const [mergeTarget, setMergeTarget] = useState<any>(null);
+  const [merging, setMerging] = useState(false);
 
   const loadCustomers = useCallback(async () => {
     setLoading(true);
