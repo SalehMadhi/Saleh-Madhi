@@ -62,6 +62,7 @@ interface RegistrationResult {
 }
 
 const QuickRegisterPage: React.FC = () => {
+  useQuickRegisterManifest();
   const navigate = useNavigate();
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [name, setName] = useState('');
