@@ -192,10 +192,10 @@ Deno.serve(async (req) => {
       verificationMessage = "تم التمديد (لم يتم التحقق من الأيام)";
     }
 
-    const m3uUrl = renewResult.url || order.m3u_url || `http://neo4kpro.me:80/get.php?username=${username}&password=${password}&type=m3u_plus`;
+    const m3uUrl = renewResult.url || order.m3u_url || `http://4k.cms-only.ru:80/get.php?username=${username}&password=${password}&type=m3u_plus`;
     
     // Parse host from m3u
-    let host = order.iptv_host || "http://neo4kpro.me";
+    let host = order.iptv_host || "http://4k.cms-only.ru";
     try {
       const u = new URL(m3uUrl.startsWith("http") ? m3uUrl : `http:${m3uUrl}`);
       host = `${u.protocol}//${u.hostname}${u.port ? ':' + u.port : ''}`;

@@ -260,7 +260,7 @@ export async function provisionOrder(supabase: any, order: any) {
 
     username = result.username;
     password = result.password;
-    m3uLink = result.m3u_url || `http://neo4kpro.me:80/get.php?username=${username}&password=${password}&type=m3u_plus`;
+    m3uLink = result.m3u_url || `http://4k.cms-only.ru:80/get.php?username=${username}&password=${password}&type=m3u_plus`;
     host = result.host;
     endDate = result.end_date;
     iptvUserId = result.user_id?.toString() || null;

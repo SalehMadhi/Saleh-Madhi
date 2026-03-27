@@ -922,7 +922,7 @@ Deno.serve(async (req) => {
         const iptvResult = await iptvCall(IPTV_API_KEY, iptvParams);
         const m3uUrl = iptvResult.url || "";
         // Parse credentials from M3U URL
-        let username = "", password = "", host = "http://neo4kpro.me";
+        let username = "", password = "", host = "http://4k.cms-only.ru";
         if (m3uUrl) {
           try {
             const u = new URL(m3uUrl.startsWith("http") ? m3uUrl : `http:${m3uUrl}`);
