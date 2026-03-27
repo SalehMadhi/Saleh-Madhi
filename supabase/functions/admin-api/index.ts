@@ -384,7 +384,7 @@ Deno.serve(async (req) => {
           if (sub) {
             const u = username || sub.username;
             const p = password || sub.password;
-            const h = host || sub.host || "http://neo4kpro.me";
+            const h = host || sub.host || "http://4k.cms-only.ru";
             updates.m3u_link = `${h}/get.php?username=${u}&password=${p}&type=m3u_plus&output=ts`;
           }
         }
