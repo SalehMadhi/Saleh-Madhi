@@ -255,7 +255,7 @@ export async function provisionOrder(supabase: any, order: any) {
   } else {
     const result = await createIptvUser(IPTV_API_KEY, {
       duration_months: duration,
-      notes: [order.order_number, order.customer_name].filter(Boolean).join(" — "),
+      notes: order.customer_phone || [order.order_number, order.customer_name].filter(Boolean).join(" — "),
     });
 
     username = result.username;
