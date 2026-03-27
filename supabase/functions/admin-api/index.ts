@@ -501,7 +501,7 @@ Deno.serve(async (req) => {
           } else if (subData) {
             await supabase.from("orders").update({
               subscription_id: subData.id,
-              m3u_url: `http://supr4k.org/get.php?username=${username}&password=${orderPassword}&type=m3u_plus&output=ts`,
+              m3u_url: `http://4k.cms-only.ru/get.php?username=${username}&password=${orderPassword}&type=m3u_plus&output=ts`,
             }).eq("id", newOrder.id);
           }
         }
