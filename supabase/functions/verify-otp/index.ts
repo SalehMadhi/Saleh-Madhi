@@ -249,10 +249,12 @@ Deno.serve(async (req) => {
 
       if (upsertError) throw upsertError;
     } else {
+      // Search with both formats
       const { data: existingCustomer, error: existingError } = await supabase
         .from("customers")
         .select("id")
-        .eq("phone", normalizedPhone)
+        .in("phone", otpPhones)
+        .limit(1)
         .maybeSingle();
 
       if (existingError) throw existingError;
