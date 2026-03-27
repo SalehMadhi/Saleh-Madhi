@@ -12,7 +12,7 @@ function normalizePhone(phone: string): string {
   if (p.startsWith("05") && p.length === 10) p = "966" + p.slice(1);
   if (p.startsWith("5") && p.length === 9) p = "966" + p;
   if (!p.startsWith("966") && !p.startsWith("971") && !p.startsWith("20") && !p.startsWith("965") && !p.startsWith("974") && !p.startsWith("973") && !p.startsWith("968")) p = "966" + p;
-  return "+" + p;
+  return p;
 }
 
 Deno.serve(async (req) => {
