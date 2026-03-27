@@ -388,6 +388,14 @@ Deno.serve(async (req) => {
           if (subs) subs.forEach(s => { subsMap[s.id] = s; });
         }
 
+        // Fetch dynamic default host from iptv_settings
+        const { data: iptvSettings } = await supabase
+          .from("iptv_settings")
+          .select("default_host")
+          .eq("id", 1)
+          .maybeSingle();
+        const defaultHost = iptvSettings?.default_host || "http://supr4k.org";
+
         // Enrich orders
         const enriched = (ordersData || []).map(o => {
           const sub = o.subscription_id ? subsMap[o.subscription_id] : null;
@@ -400,26 +408,23 @@ Deno.serve(async (req) => {
             days_remaining = Math.max(0, Math.ceil(diff / 86400000));
             is_expired = days_remaining === 0;
           }
-          // Resolve per-user host & M3U URL
-          const CANONICAL_HOST = "http://4k.cms-only.ru";
+
           const username = o.iptv_username || sub?.username || null;
           const password = o.iptv_password || sub?.password || null;
 
-          // Get host from order/subscription, normalize legacy domains
+          // Use stored host per user, fallback to iptv_settings.default_host
           const rawHost = o.iptv_host || sub?.host || null;
-          const resolvedHost = rawHost
-            ? rawHost.replace(/https?:\/\/(neo4kpro\.me|supr4k\.org)(:\d+)?/g, CANONICAL_HOST)
-            : CANONICAL_HOST;
+          // If stored host is the API URL (4k.cms-only.ru), replace with default
+          const isApiUrl = rawHost && /4k\.cms-only\.ru/i.test(rawHost);
+          const resolvedHost = (rawHost && !isApiUrl) ? rawHost : defaultHost;
 
           // Build per-user M3U URL from their credentials
           let normalizedM3u: string | null = null;
           if (username && password) {
-            // Extract host:port from resolvedHost for M3U
             const m3uHost = resolvedHost.replace(/\/$/, "");
             normalizedM3u = `${m3uHost}:80/get.php?username=${username}&password=${password}&type=m3u_plus`;
           } else {
-            const rawM3u = o.m3u_url || sub?.m3u_link || null;
-            normalizedM3u = rawM3u ? rawM3u.replace(/https?:\/\/(neo4kpro\.me|supr4k\.org)(:\d+)?/g, CANONICAL_HOST) : null;
+            normalizedM3u = o.m3u_url || sub?.m3u_link || null;
           }
 
           return {
