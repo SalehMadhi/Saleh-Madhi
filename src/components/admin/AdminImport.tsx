@@ -5,9 +5,17 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { Upload, FileSpreadsheet, CheckCircle, AlertTriangle, Loader2, X, Download } from 'lucide-react';
+import { Upload, FileSpreadsheet, CheckCircle, AlertTriangle, Loader2, X, Download, SkipForward } from 'lucide-react';
 import { apiFetch } from './shared';
 import { normalizePhone } from '@/lib/phoneUtils';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
 
 interface ParsedRow {
   customer_name: string;
@@ -27,6 +35,7 @@ interface ImportResult {
   new_customers: number;
   existing_customers: number;
   orders_added: number;
+  skipped_duplicates: number;
   errors: { row: number; phone: string; reason: string }[];
 }
 
@@ -46,7 +55,6 @@ const EXPECTED_COLUMNS = [
 function parseDate(val: any): string {
   if (!val) return '';
   if (typeof val === 'number') {
-    // Excel date serial number
     const d = new Date((val - 25569) * 86400 * 1000);
     return d.toISOString();
   }
@@ -59,10 +67,11 @@ export default function AdminImport() {
   const [parsedRows, setParsedRows] = useState<ParsedRow[]>([]);
   const [importing, setImporting] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [stage, setStage] = useState<'idle' | 'parsing' | 'importing' | 'done'>('idle');
+  const [stage, setStage] = useState<'idle' | 'parsing' | 'confirm' | 'importing' | 'done'>('idle');
   const [result, setResult] = useState<ImportResult | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   const handleFile = (f: File) => {
     setFile(f);
@@ -81,7 +90,7 @@ export default function AdminImport() {
 
         setProgress(80);
 
-        const rows: ParsedRow[] = json.map((row, idx) => {
+        const rows: ParsedRow[] = json.map((row) => {
           const keys = Object.keys(row);
           const name = String(row[keys[0]] || '').trim();
           const rawPhone = String(row[keys[1]] || '').trim();
@@ -94,7 +103,6 @@ export default function AdminImport() {
           const subDate = parseDate(row[keys[8]]);
           const expDate = parseDate(row[keys[9]]);
 
-          // Normalize phone
           const phoneResult = normalizePhone(rawPhone);
           let error: string | undefined;
           if (!phoneResult.isValid) {
@@ -137,20 +145,25 @@ export default function AdminImport() {
 
   const validRows = parsedRows.filter(r => !r.error);
   const errorRows = parsedRows.filter(r => r.error);
+  const rowsWithCreds = validRows.filter(r => r.username && r.password);
 
-  const startImport = async () => {
+  const handleImportClick = () => {
     if (validRows.length === 0) {
       toast.error('لا توجد صفوف صالحة للاستيراد');
       return;
     }
+    setShowConfirm(true);
+  };
 
+  const startImport = async () => {
+    setShowConfirm(false);
     setImporting(true);
     setStage('importing');
     setProgress(0);
 
     const BATCH_SIZE = 20;
     const totalBatches = Math.ceil(validRows.length / BATCH_SIZE);
-    let totalResult: ImportResult = { new_customers: 0, existing_customers: 0, orders_added: 0, errors: [] };
+    let totalResult: ImportResult = { new_customers: 0, existing_customers: 0, orders_added: 0, skipped_duplicates: 0, errors: [] };
 
     for (let i = 0; i < totalBatches; i++) {
       const batch = validRows.slice(i * BATCH_SIZE, (i + 1) * BATCH_SIZE);
@@ -159,6 +172,7 @@ export default function AdminImport() {
         totalResult.new_customers += res.new_customers || 0;
         totalResult.existing_customers += res.existing_customers || 0;
         totalResult.orders_added += res.orders_added || 0;
+        totalResult.skipped_duplicates += res.skipped_duplicates || 0;
         if (res.errors) totalResult.errors.push(...res.errors);
       } catch (e: any) {
         toast.error(`فشل دفعة ${i + 1}: ${e.message}`);
@@ -166,7 +180,6 @@ export default function AdminImport() {
       setProgress(Math.round(((i + 1) / totalBatches) * 100));
     }
 
-    // Add phone error rows
     errorRows.forEach((r, idx) => {
       totalResult.errors.push({ row: idx + 1, phone: r.customer_phone, reason: r.error || 'رقم غير صحيح' });
     });
@@ -323,13 +336,55 @@ export default function AdminImport() {
                 </div>
               </div>
 
-              <Button className="w-full" onClick={startImport} disabled={validRows.length === 0}>
+              <Button className="w-full" onClick={handleImportClick} disabled={validRows.length === 0}>
                 <Upload className="h-4 w-4 ml-2" /> بدء الاستيراد ({validRows.length} عميل)
               </Button>
             </CardContent>
           </Card>
         </>
       )}
+
+      {/* Confirmation Dialog */}
+      <Dialog open={showConfirm} onOpenChange={setShowConfirm}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>تأكيد الاستيراد</DialogTitle>
+            <DialogDescription>
+              راجع الملخص التالي قبل المتابعة
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <div className="grid grid-cols-2 gap-2 text-sm">
+              <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-center">
+                <p className="text-xl font-bold text-emerald-500">{validRows.length}</p>
+                <p className="text-xs text-muted-foreground">صف صالح</p>
+              </div>
+              <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/20 text-center">
+                <p className="text-xl font-bold text-blue-500">{rowsWithCreds.length}</p>
+                <p className="text-xs text-muted-foreground">بيانات IPTV</p>
+              </div>
+            </div>
+
+            <div className="rounded-lg bg-amber-500/10 border border-amber-500/20 p-3 space-y-1.5">
+              <p className="text-xs font-semibold text-amber-600 flex items-center gap-2">
+                <AlertTriangle className="h-3.5 w-3.5" /> ملاحظات مهمة
+              </p>
+              <ul className="text-xs text-muted-foreground space-y-1 list-disc list-inside">
+                <li>سيتم إنشاء طلبات بحالة "مكتمل يدوياً"</li>
+                {rowsWithCreds.length > 0 && (
+                  <li>سيتم إنشاء اشتراكات نشطة لـ {rowsWithCreds.length} عميل</li>
+                )}
+                <li>الطلبات المكررة (نفس الجوال + اسم المستخدم) ستُتخطى تلقائياً</li>
+                <li>سيتم جلب بيانات السيرفر (Host، تاريخ الانتهاء) تلقائياً من IPTV</li>
+              </ul>
+            </div>
+          </div>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setShowConfirm(false)}>إلغاء</Button>
+            <Button onClick={startImport}>تأكيد الاستيراد</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Importing progress */}
       {stage === 'importing' && (
@@ -369,11 +424,27 @@ export default function AdminImport() {
                 <p className="text-2xl font-bold text-primary">{result.orders_added}</p>
                 <p className="text-xs text-muted-foreground">طلبات مضافة</p>
               </div>
-              <div className="p-4 rounded-lg bg-red-500/10 border border-red-500/20 text-center">
-                <p className="text-2xl font-bold text-red-500">{result.errors.length}</p>
-                <p className="text-xs text-muted-foreground">أخطاء</p>
-              </div>
+              {result.skipped_duplicates > 0 && (
+                <div className="p-4 rounded-lg bg-amber-500/10 border border-amber-500/20 text-center">
+                  <p className="text-2xl font-bold text-amber-500">{result.skipped_duplicates}</p>
+                  <p className="text-xs text-muted-foreground">مكرر (تم تخطيه)</p>
+                </div>
+              )}
+              {result.errors.length > 0 && (
+                <div className="p-4 rounded-lg bg-red-500/10 border border-red-500/20 text-center">
+                  <p className="text-2xl font-bold text-red-500">{result.errors.length}</p>
+                  <p className="text-xs text-muted-foreground">أخطاء</p>
+                </div>
+              )}
             </div>
+
+            {result.skipped_duplicates > 0 && (
+              <div className="rounded-lg bg-amber-500/5 border border-amber-500/20 p-3">
+                <p className="text-xs font-semibold text-amber-600 flex items-center gap-2">
+                  <SkipForward className="h-3.5 w-3.5" /> تم تخطي {result.skipped_duplicates} طلب مكرر (نفس الجوال + اسم المستخدم)
+                </p>
+              </div>
+            )}
 
             {result.errors.length > 0 && (
               <div className="rounded-lg bg-red-500/5 border border-red-500/20 p-3 space-y-2">
