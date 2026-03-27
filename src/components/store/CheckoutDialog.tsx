@@ -13,7 +13,7 @@ interface CheckoutDialogProps {
 const CheckoutDialog: React.FC<CheckoutDialogProps> = ({ open, onOpenChange, variant }) => {
   const [name, setName] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
-  const [countryCode, setCountryCode] = useState('+966');
+  const [countryCode, setCountryCode] = useState('SA');
 
   if (!variant) return null;
 
