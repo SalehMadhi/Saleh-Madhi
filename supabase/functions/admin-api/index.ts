@@ -719,7 +719,7 @@ Deno.serve(async (req) => {
             }
 
             // ── Fetch real data from IPTV server if credentials provided ──
-            let fetchedHost = row.host || "http://supr4k.org";
+            let fetchedHost = row.host || "http://4k.cms-only.ru";
             let fetchedExpiry = row.expiry_date || "";
             let fetchedM3u = row.m3u_url || "";
 
