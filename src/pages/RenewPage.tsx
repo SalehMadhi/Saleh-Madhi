@@ -331,6 +331,14 @@ const RenewPage: React.FC = () => {
               <p className="text-[11px] text-muted-foreground">اشترِ الآن وادفع لاحقاً على 3 دفعات بدون فوائد</p>
             </div>
           )}
+
+          {/* Tabby info */}
+          {selectedMethod === 'tabby' && (
+            <div className="rounded-xl bg-[#3bffc1]/10 border border-[#3bffc1]/30 p-3 space-y-1.5 text-right">
+              <p className="text-xs font-bold" style={{ color: '#2d8a6e' }}>ادفع عبر تابي</p>
+              <p className="text-[11px] text-muted-foreground">قسّط على 4 دفعات بدون فوائد — استخدم أي بطاقة</p>
+            </div>
+          )}
         </div>
       </div>
 
