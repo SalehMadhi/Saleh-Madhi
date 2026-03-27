@@ -180,8 +180,9 @@ Deno.serve(async (req) => {
     const code = generateOTP();
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
 
+    // Store OTP with the DB phone format for consistency
     const { error: insertOtpError } = await supabase.from("otp_codes").insert({
-      phone: normalizedPhone,
+      phone: dbPhone,
       code,
       expires_at: expiresAt.toISOString(),
     });
