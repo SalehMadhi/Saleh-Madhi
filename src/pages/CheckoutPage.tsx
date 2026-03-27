@@ -565,6 +565,10 @@ const CheckoutContent: React.FC = () => {
             <button onClick={handlePayPalCheckout} disabled={submitting} className="w-full py-3 rounded-xl font-display font-bold text-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2 active:scale-[0.98]" style={{ background: '#0070ba', color: '#fff' }}>
               {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> جارٍ التحويل لـ PayPal...</> : <><img src={paymentPaypal} alt="PayPal" className="h-4 object-contain brightness-0 invert" /> إتمام الدفع عبر PayPal</>}
             </button>
+          ) : selectedMethod === 'tabby' ? (
+            <button onClick={handleTabbyCheckout} disabled={submitting} className="w-full py-3 rounded-xl font-display font-bold text-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2 active:scale-[0.98]" style={{ background: '#3bffc1', color: '#1a1a1a' }}>
+              {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> جارٍ التحويل لتابي...</> : <><img src={paymentTabby} alt="تابي" className="h-4 object-contain" /> إتمام الدفع عبر تابي</>}
+            </button>
           ) : (
             <button onClick={handleTamaraCheckout} disabled={submitting} className="w-full py-3 rounded-xl font-display font-bold text-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2 active:scale-[0.98]" style={{ background: '#d81e5b', color: '#fff' }}>
               {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> جارٍ التحويل لتمارا...</> : 'اكمال الدفع'}
