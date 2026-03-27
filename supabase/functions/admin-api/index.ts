@@ -918,7 +918,7 @@ Deno.serve(async (req) => {
         if (!IPTV_API_KEY) throw new Error("IPTV_API_KEY not configured");
 
         const sub = durationVal <= 1 ? "1" : durationVal <= 3 ? "3" : durationVal <= 6 ? "6" : "12";
-        const iptvParams: Record<string, string> = { action: "new", type: "m3u", sub, pack: "42931", notes: normalizedPhone };
+        const iptvParams: Record<string, string> = { action: "new", type: "m3u", sub, pack: "42931", notes: normalizedPhone.replace(/^\+/, "") };
         if (bouquet) iptvParams.bouquet = bouquet;
 
         const iptvResult = await iptvCall(IPTV_API_KEY, iptvParams);
