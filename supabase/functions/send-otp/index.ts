@@ -7,10 +7,12 @@ const corsHeaders = {
 
 const INVALID_PHONE_ERROR = "الرقم غير صحيح";
 
-const COUNTRY_CODES = [
-  "966", "971", "965", "973", "974", "968", "20", "962", "961", "964",
-  "967", "963", "249", "218", "216", "213", "212", "970", "90", "1",
-  "44", "49", "33", "91", "92",
+// All supported country codes, sorted longest-first for greedy matching
+const SORTED_COUNTRY_CODES = [
+  "966", "971", "970", "968", "967", "965", "964", "963", "962", "961",
+  "880", "254", "252", "251", "249", "234", "222", "218", "216", "213",
+  "212", "92", "91", "90", "63", "62", "61", "60", "55", "49", "46",
+  "44", "33", "31", "27", "20", "1",
 ].sort((a, b) => b.length - a.length);
 
 const ARABIC_TO_LATIN_DIGITS: Record<string, string> = {
@@ -24,16 +26,26 @@ function toLatinDigits(value: string): string {
   return value.replace(/[٠-٩۰-۹]/g, (digit) => ARABIC_TO_LATIN_DIGITS[digit] ?? digit);
 }
 
-function buildPhoneVariants(normalizedPhone: string): string[] {
-  const digitsOnly = normalizedPhone.replace(/^\+/, "");
-  const variants = new Set<string>([normalizedPhone, digitsOnly, `+${digitsOnly}`]);
+/**
+ * Build all possible phone format variants for database lookup.
+ * Supports all countries, not just Saudi.
+ */
+function buildPhoneVariants(phone: string): string[] {
+  const digitsOnly = phone.replace(/\D/g, "");
+  const variants = new Set<string>([phone, digitsOnly, `+${digitsOnly}`]);
 
-  const saLocal = digitsOnly.match(/^966(5\d{8})$/)?.[1];
-  if (saLocal) {
-    variants.add(`0${saLocal}`);
-    variants.add(saLocal);
-    variants.add(`+966${saLocal}`);
-    variants.add(`966${saLocal}`);
+  // Detect country code and generate local variants
+  for (const code of SORTED_COUNTRY_CODES) {
+    if (digitsOnly.startsWith(code)) {
+      const local = digitsOnly.slice(code.length);
+      if (local.length >= 7 && local.length <= 12) {
+        variants.add(local);                 // 501153305
+        variants.add(`0${local}`);           // 0501153305
+        variants.add(`${code}${local}`);     // 966501153305
+        variants.add(`+${code}${local}`);    // +966501153305
+      }
+      break;
+    }
   }
 
   return [...variants];
@@ -45,7 +57,12 @@ function hasInvalidPhoneInput(value: string): boolean {
   return /[^0-9+\s().-]/.test(value);
 }
 
-function normalizePhoneWithValidation(phone: string, defaultCountryCode = "966"): { normalized?: string; error?: string } {
+/**
+ * Validate and normalize phone number.
+ * The phone is expected to already be normalized by the frontend (E.164 digits).
+ * This function serves as a safety net.
+ */
+function normalizePhoneWithValidation(phone: string): { normalized?: string; error?: string } {
   if (!phone || typeof phone !== "string") {
     return { error: "رقم الجوال مطلوب" };
   }
@@ -69,42 +86,18 @@ function normalizePhoneWithValidation(phone: string, defaultCountryCode = "966")
     return { error: INVALID_PHONE_ERROR };
   }
 
-  if (/^05\d{8}$/.test(cleaned)) {
-    return { normalized: defaultCountryCode + cleaned.slice(1) };
+  // Try to match a known country code
+  for (const code of SORTED_COUNTRY_CODES) {
+    if (cleaned.startsWith(code)) {
+      const local = cleaned.slice(code.length);
+      if (local.length >= 7 && local.length <= 12) {
+        return { normalized: cleaned };
+      }
+    }
   }
 
-  if (/^5\d{8}$/.test(cleaned)) {
-    return { normalized: defaultCountryCode + cleaned };
-  }
-
-  if (/^9665\d{8}$/.test(cleaned)) {
-    return { normalized: cleaned };
-  }
-
-  if (cleaned.startsWith("05") && cleaned.length === 10) {
-    return { normalized: defaultCountryCode + cleaned.slice(1) };
-  }
-
-  if (cleaned.startsWith("5") && cleaned.length === 9) {
-    return { normalized: defaultCountryCode + cleaned };
-  }
-
-  for (const code of COUNTRY_CODES) {
-    if (!cleaned.startsWith(code)) continue;
-    const local = cleaned.slice(code.length);
-    if (local.length < 7 || local.length > 12) return { error: INVALID_PHONE_ERROR };
-    return { normalized: cleaned };
-  }
-
-  if (cleaned.startsWith("01") && cleaned.length === 11) {
-    return { normalized: "20" + cleaned.slice(1) };
-  }
-
-  if (cleaned.startsWith("0") && cleaned.length > 1) {
-    return { normalized: defaultCountryCode + cleaned.slice(1) };
-  }
-
-  return { normalized: defaultCountryCode + cleaned };
+  // If no country code detected, reject — frontend must provide normalized number
+  return { error: INVALID_PHONE_ERROR };
 }
 
 function generateOTP(): string {
@@ -145,7 +138,7 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    // Check customer existence - search both with and without + prefix
+    // Check customer existence using all format variants
     const phonesToSearch = buildPhoneVariants(normalizedPhone);
 
     const { data: existingCustomer, error: customerError } = await supabase
@@ -245,7 +238,6 @@ Deno.serve(async (req) => {
     }
 
     if (!karzounRes.ok || (karzounData?.status && karzounData.status !== "success")) {
-      // Keep behavior safe: don't expose internal provider errors to end-user.
       return new Response(JSON.stringify({ error: "تعذر إرسال رمز التحقق حالياً، حاول مرة أخرى" }), {
         status: 502,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

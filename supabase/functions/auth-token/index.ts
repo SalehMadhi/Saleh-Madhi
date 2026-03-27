@@ -73,14 +73,29 @@ async function hashToken(token: string): Promise<string> {
 const ACCESS_TOKEN_EXPIRY = 3600; // 1 hour
 const REFRESH_TOKEN_DAYS = 30;
 
+// All supported country codes, sorted longest-first
+const SORTED_COUNTRY_CODES = [
+  "966", "971", "970", "968", "967", "965", "964", "963", "962", "961",
+  "880", "254", "252", "251", "249", "234", "222", "218", "216", "213",
+  "212", "92", "91", "90", "63", "62", "61", "60", "55", "49", "46",
+  "44", "33", "31", "27", "20", "1",
+].sort((a, b) => b.length - a.length);
+
 function buildPhoneVariants(phone: string): string[] {
-  const digitsOnly = phone.replace(/^\+/, "");
+  const digitsOnly = phone.replace(/\D/g, "");
   const variants = new Set<string>([phone, digitsOnly, `+${digitsOnly}`]);
 
-  const saLocal = digitsOnly.match(/^966(5\d{8})$/)?.[1];
-  if (saLocal) {
-    variants.add(`0${saLocal}`);
-    variants.add(saLocal);
+  for (const code of SORTED_COUNTRY_CODES) {
+    if (digitsOnly.startsWith(code)) {
+      const local = digitsOnly.slice(code.length);
+      if (local.length >= 7 && local.length <= 12) {
+        variants.add(local);
+        variants.add(`0${local}`);
+        variants.add(`${code}${local}`);
+        variants.add(`+${code}${local}`);
+      }
+      break;
+    }
   }
 
   return [...variants];

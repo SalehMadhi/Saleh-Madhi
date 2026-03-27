@@ -60,13 +60,16 @@ export function normalizePhone(rawPhone: string, countryHint: string = 'SA'): No
     cleaned = '+' + cleaned.slice(2);
   }
 
-  const inferredSaudi = inferSaudiPhone(cleaned);
-  if (inferredSaudi) {
-    return {
-      normalized: inferredSaudi,
-      valid: true,
-      country: 'SA',
-    };
+  // Only infer Saudi patterns when country hint is SA
+  if (countryHint.toUpperCase() === 'SA') {
+    const inferredSaudi = inferSaudiPhone(cleaned);
+    if (inferredSaudi) {
+      return {
+        normalized: inferredSaudi,
+        valid: true,
+        country: 'SA',
+      };
+    }
   }
 
   // If no +, try to add it based on common patterns
