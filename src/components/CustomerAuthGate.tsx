@@ -66,20 +66,9 @@ const CustomerAuthGate: React.FC<Props> = ({
 
   if (isLoggedIn) return <>{children}</>;
 
-  const getFullPhone = () => {
-    const stripped = phone.replace(/[^0-9]/g, '');
-    const codeDigits = countryCode.replace('+', '');
-    // If user already typed with country code, don't double it
-    if (stripped.startsWith(codeDigits)) return stripped;
-    // If starts with 0 (local), remove leading 0
-    if (stripped.startsWith('0')) return codeDigits + stripped.slice(1);
-    return codeDigits + stripped;
-  };
-
   const validatePhone = () => {
-    const fullPhone = getFullPhone();
-    const result = normalizePhone(fullPhone);
-    if (!result.isValid) {
+    const result = normalizePhone(phone, countryCode);
+    if (!result.valid || !result.normalized) {
       setPhoneError(result.error || GENERIC_PHONE_ERROR);
       return null;
     }
