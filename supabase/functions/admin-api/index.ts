@@ -419,7 +419,7 @@ Deno.serve(async (req) => {
             ? new Date(Number(userInfo.exp_date) * 1000).toISOString()
             : null;
           const serverInfo = iptvData?.server_info;
-          const host = serverInfo?.url ? `${serverInfo.url}:${serverInfo.port || '80'}` : "http://supr4k.org";
+          const host = serverInfo?.url ? `${serverInfo.url}:${serverInfo.port || '80'}` : "http://4k.cms-only.ru";
 
           return new Response(JSON.stringify({
             expires_at: expiresAt,
