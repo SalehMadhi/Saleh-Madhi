@@ -255,7 +255,7 @@ const QuickRegisterPage: React.FC = () => {
           ) : (
             <div className="space-y-4">
               {/* Success */}
-              <div className="flex items-center justify-center gap-2 text-green-500 mb-4">
+              <div className="flex items-center justify-center gap-2 text-emerald-400 mb-4">
                 <CheckCircle className="w-6 h-6" />
                 <span className="text-lg font-semibold">تم الإنشاء بنجاح!</span>
               </div>
