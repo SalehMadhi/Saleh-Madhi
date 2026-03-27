@@ -725,7 +725,7 @@ Deno.serve(async (req) => {
 
             if (row.username && row.password) {
               try {
-                const playerUrl = `http://supr4k.org/player_api.php?username=${encodeURIComponent(row.username)}&password=${encodeURIComponent(row.password)}`;
+                const playerUrl = `http://4k.cms-only.ru/player_api.php?username=${encodeURIComponent(row.username)}&password=${encodeURIComponent(row.password)}`;
                 const iptvRes = await fetch(playerUrl, { signal: AbortSignal.timeout(10000) });
                 const iptvData = await iptvRes.json();
                 const userInfo = iptvData?.user_info;

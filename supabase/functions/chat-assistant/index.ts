@@ -8,7 +8,7 @@ const corsHeaders = {
 
 // System prompt is now loaded from chatbot_settings table
 
-const IPTV_SERVER = 'http://supr4k.org';
+const IPTV_SERVER = 'http://4k.cms-only.ru';
 const IPTV_USERNAME = '9048d6d744';
 const IPTV_PASSWORD = '1b9138e391';
 
