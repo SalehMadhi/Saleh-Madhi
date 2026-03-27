@@ -118,11 +118,16 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    // Check customer existence based on mode
+    // Check customer existence - search both with and without + prefix
+    const phonesToSearch = [normalizedPhone];
+    if (!normalizedPhone.startsWith("+")) phonesToSearch.push("+" + normalizedPhone);
+    if (normalizedPhone.startsWith("+")) phonesToSearch.push(normalizedPhone.slice(1));
+
     const { data: existingCustomer, error: customerError } = await supabase
       .from("customers")
-      .select("id")
-      .eq("phone", normalizedPhone)
+      .select("id, phone")
+      .in("phone", phonesToSearch)
+      .limit(1)
       .maybeSingle();
 
     if (customerError) throw customerError;
@@ -141,11 +146,14 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Use the actual phone from DB for OTP storage (to match on verify)
+    const dbPhone = existingCustomer?.phone ?? normalizedPhone;
+
     // Rate limit: max 1 OTP per 60 seconds
     const { data: recentOtp, error: recentOtpError } = await supabase
       .from("otp_codes")
       .select("created_at")
-      .eq("phone", normalizedPhone)
+      .in("phone", [normalizedPhone, "+" + normalizedPhone, normalizedPhone.replace(/^\+/, "")])
       .eq("verified", false)
       .order("created_at", { ascending: false })
       .limit(1)
@@ -172,8 +180,9 @@ Deno.serve(async (req) => {
     const code = generateOTP();
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
 
+    // Store OTP with the DB phone format for consistency
     const { error: insertOtpError } = await supabase.from("otp_codes").insert({
-      phone: normalizedPhone,
+      phone: dbPhone,
       code,
       expires_at: expiresAt.toISOString(),
     });
@@ -188,7 +197,9 @@ Deno.serve(async (req) => {
     const params = new URLSearchParams();
     params.append("appkey", KARZOUN_APP_KEY);
     params.append("authkey", KARZOUN_AUTH_KEY);
-    params.append("to", normalizedPhone);
+    // Karzoun needs digits only, no + prefix
+    const karzounPhone = normalizedPhone.replace(/^\+/, "");
+    params.append("to", karzounPhone);
     params.append("message", message);
 
     const karzounRes = await fetch("https://karzoun.app/api/send", {
