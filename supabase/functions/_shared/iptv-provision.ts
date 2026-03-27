@@ -217,7 +217,7 @@ export async function provisionOrder(supabase: any, order: any) {
       notes: [order.order_number, order.customer_name].filter(Boolean).join(" — "),
     });
 
-    m3uLink = renewResult.m3u_url || targetSubscription?.m3u_link || sourceOrder?.m3u_url || `http://neo4kpro.me:80/get.php?username=${username}&password=${password}&type=m3u_plus`;
+    m3uLink = renewResult.m3u_url || targetSubscription?.m3u_link || sourceOrder?.m3u_url || `http://4k.cms-only.ru:80/get.php?username=${username}&password=${password}&type=m3u_plus`;
     host = renewResult.host || targetSubscription?.host || sourceOrder?.iptv_host || DEFAULT_HOST;
     endDate = renewResult.end_date;
 
