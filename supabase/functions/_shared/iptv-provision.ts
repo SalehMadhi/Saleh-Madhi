@@ -134,7 +134,7 @@ export async function sendKarzounWhatsApp(appkey: string, authkey: string, to: s
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: params.toString(),
-    signal: AbortSignal.timeout(20000),
+    signal: AbortSignal.timeout(30000),
   });
 
   const raw = await res.text();
