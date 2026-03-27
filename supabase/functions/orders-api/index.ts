@@ -9,10 +9,24 @@ function normalizePhone(phone: string): string {
   let p = phone.replace(/\s+/g, "").replace(/[^\d+]/g, "");
   if (p.startsWith("+")) p = p.slice(1);
   if (p.startsWith("00")) p = p.slice(2);
+  if (/^9669665\d{8}$/.test(p)) p = p.slice(3);
   if (p.startsWith("05") && p.length === 10) p = "966" + p.slice(1);
   if (p.startsWith("5") && p.length === 9) p = "966" + p;
   if (!p.startsWith("966") && !p.startsWith("971") && !p.startsWith("20") && !p.startsWith("965") && !p.startsWith("974") && !p.startsWith("973") && !p.startsWith("968")) p = "966" + p;
   return p;
+}
+
+function buildPhoneVariants(phone: string): string[] {
+  const normalized = normalizePhone(phone);
+  const variants = new Set<string>([normalized, `+${normalized}`]);
+  const saLocal = normalized.match(/^966(5\d{8})$/)?.[1];
+  if (saLocal) {
+    variants.add(saLocal);
+    variants.add(`0${saLocal}`);
+    variants.add(`966${saLocal}`);
+    variants.add(`+966${saLocal}`);
+  }
+  return [...variants];
 }
 
 Deno.serve(async (req) => {
@@ -312,13 +326,13 @@ Deno.serve(async (req) => {
             { status: 400, headers: corsHeaders }
           );
         }
-        const normalizedPhone = normalizePhone(phone);
+        const phoneVariants = buildPhoneVariants(phone);
 
         // Fetch orders with plan info
         const { data: ordersData, error: ordersErr } = await supabase
           .from("orders")
           .select("id, order_number, product_name, amount, duration_months, status, created_at, plan_id, subscription_id, customer_name, iptv_username, iptv_password, iptv_host, m3u_url, order_type")
-          .eq("customer_phone", normalizedPhone)
+          .in("customer_phone", phoneVariants)
           .neq("status", "awaiting_payment")
           .order("created_at", { ascending: false });
 

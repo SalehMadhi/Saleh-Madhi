@@ -15,6 +15,24 @@ function toLatinDigits(input: string): string {
   return input.replace(/[٠-٩۰-۹]/g, (d) => ARABIC_TO_LATIN[d] ?? d);
 }
 
+function inferSaudiPhone(input: string): string | null {
+  const digits = input.replace(/\D/g, '');
+
+  if (/^05\d{8}$/.test(digits)) {
+    return `+966${digits.slice(1)}`;
+  }
+
+  if (/^5\d{8}$/.test(digits)) {
+    return `+966${digits}`;
+  }
+
+  if (/^9665\d{8}$/.test(digits)) {
+    return `+${digits}`;
+  }
+
+  return null;
+}
+
 export interface NormalizeResult {
   normalized: string | null;
   valid: boolean;
@@ -40,6 +58,15 @@ export function normalizePhone(rawPhone: string, countryHint: string = 'SA'): No
   // Handle 00 prefix → +
   if (cleaned.startsWith('00') && !cleaned.startsWith('+')) {
     cleaned = '+' + cleaned.slice(2);
+  }
+
+  const inferredSaudi = inferSaudiPhone(cleaned);
+  if (inferredSaudi) {
+    return {
+      normalized: inferredSaudi,
+      valid: true,
+      country: 'SA',
+    };
   }
 
   // If no +, try to add it based on common patterns

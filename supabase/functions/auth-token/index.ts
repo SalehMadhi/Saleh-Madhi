@@ -73,6 +73,19 @@ async function hashToken(token: string): Promise<string> {
 const ACCESS_TOKEN_EXPIRY = 3600; // 1 hour
 const REFRESH_TOKEN_DAYS = 30;
 
+function buildPhoneVariants(phone: string): string[] {
+  const digitsOnly = phone.replace(/^\+/, "");
+  const variants = new Set<string>([phone, digitsOnly, `+${digitsOnly}`]);
+
+  const saLocal = digitsOnly.match(/^966(5\d{8})$/)?.[1];
+  if (saLocal) {
+    variants.add(`0${saLocal}`);
+    variants.add(saLocal);
+  }
+
+  return [...variants];
+}
+
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -121,10 +134,12 @@ Deno.serve(async (req) => {
       await supabase.from("refresh_tokens").delete().eq("id", stored.id);
 
       // Get customer data
+      const phoneVariants = buildPhoneVariants(stored.phone);
+
       const { data: customer } = await supabase
         .from("customers")
         .select("id, name, phone")
-        .eq("phone", stored.phone)
+        .in("phone", phoneVariants)
         .maybeSingle();
 
       if (!customer) {
@@ -135,7 +150,7 @@ Deno.serve(async (req) => {
       const { data: subscriptions } = await supabase
         .from("subscriptions")
         .select("id, username, password, host, m3u_link, package_name, duration_months, status, activated_at, expires_at")
-        .eq("phone", stored.phone)
+        .in("phone", phoneVariants)
         .order("created_at", { ascending: false });
 
       // Generate new token pair

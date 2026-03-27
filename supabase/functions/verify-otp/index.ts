@@ -24,6 +24,21 @@ function toLatinDigits(value: string): string {
   return value.replace(/[٠-٩۰-۹]/g, (digit) => ARABIC_TO_LATIN_DIGITS[digit] ?? digit);
 }
 
+function buildPhoneVariants(normalizedPhone: string): string[] {
+  const digitsOnly = normalizedPhone.replace(/^\+/, "");
+  const variants = new Set<string>([normalizedPhone, digitsOnly, `+${digitsOnly}`]);
+
+  const saLocal = digitsOnly.match(/^966(5\d{8})$/)?.[1];
+  if (saLocal) {
+    variants.add(`0${saLocal}`);
+    variants.add(saLocal);
+    variants.add(`+966${saLocal}`);
+    variants.add(`966${saLocal}`);
+  }
+
+  return [...variants];
+}
+
 function hasInvalidPhoneInput(value: string): boolean {
   if (!value) return true;
   if (/[\p{L}]/u.test(value)) return true;
@@ -52,6 +67,18 @@ function normalizePhoneWithValidation(phone: string, defaultCountryCode = "966")
 
   if (cleaned.length < 7 || cleaned.length > 15) {
     return { error: INVALID_PHONE_ERROR };
+  }
+
+  if (/^05\d{8}$/.test(cleaned)) {
+    return { normalized: defaultCountryCode + cleaned.slice(1) };
+  }
+
+  if (/^5\d{8}$/.test(cleaned)) {
+    return { normalized: defaultCountryCode + cleaned };
+  }
+
+  if (/^9665\d{8}$/.test(cleaned)) {
+    return { normalized: cleaned };
   }
 
   if (cleaned.startsWith("05") && cleaned.length === 10) {
@@ -170,9 +197,7 @@ Deno.serve(async (req) => {
     );
 
     // Search OTP with both formats
-    const otpPhones = [normalizedPhone];
-    if (!normalizedPhone.startsWith("+")) otpPhones.push("+" + normalizedPhone);
-    if (normalizedPhone.startsWith("+")) otpPhones.push(normalizedPhone.slice(1));
+    const otpPhones = buildPhoneVariants(normalizedPhone);
 
     // Find valid OTP
     const { data: otp, error: otpError } = await supabase
