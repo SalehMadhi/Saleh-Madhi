@@ -470,6 +470,25 @@ const CheckoutContent: React.FC = () => {
             </div>
           )}
 
+          {selectedMethod === 'tabby' && (
+            <div className="rounded-xl p-3.5 space-y-2.5 text-right" style={{ background: '#fff', border: '1px solid #e8e8e8', animation: 'checkoutSlideUp 0.3s ease-out' }}>
+              <div className="flex items-center gap-2">
+                <Check className="h-3.5 w-3.5 shrink-0" style={{ color: '#22c55e' }} />
+                <span className="text-xs" style={{ color: '#333' }}>قسّط فاتورتك على 4 دفعات بدون فوائد!</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Check className="h-3.5 w-3.5 shrink-0" style={{ color: '#22c55e' }} />
+                <span className="text-xs" style={{ color: '#333' }}>استخدم أي بطاقة مدى أو فيزا أو ماستركارد</span>
+              </div>
+              <div className="pt-2.5 space-y-2" style={{ borderTop: '1px solid #f0f0f0' }}>
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" style={{ color: '#999' }} />
+                  <span className="text-[11px]" style={{ color: '#999' }}>دفع آمن ومضمون عبر تابي</span>
+                </div>
+              </div>
+            </div>
+          )}
+
           {selectedMethod === 'paypal' && (
             <p className="text-[11px] text-right" style={{ color: '#999' }}>
               سيتم تحويل مبلغ الدفع في PayPal إلى {PAYPAL_CURRENCY} تلقائياً حسب سعر الصرف الثابت.
