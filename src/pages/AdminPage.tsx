@@ -9,8 +9,9 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import {
   Shield, LogOut, Loader2, XCircle, UserCircle, Mail, Lock,
   BarChart3, ShoppingCart, Users, PieChart, MessageSquare, Bell, Settings, Trophy, Megaphone,
-  Menu, X, Upload, LayoutDashboard
+  Menu, X, Upload, LayoutDashboard, Zap
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 const AdminOverview = lazy(() => import('@/components/admin/AdminOverview'));
 const AdminOrders = lazy(() => import('@/components/admin/AdminOrders'));
