@@ -669,6 +669,7 @@ Deno.serve(async (req) => {
         let new_customers = 0;
         let existing_customers = 0;
         let orders_added = 0;
+        let skipped_duplicates = 0;
         const errors: { row: number; phone: string; reason: string }[] = [];
 
         for (let i = 0; i < rows.length; i++) {
@@ -690,30 +691,71 @@ Deno.serve(async (req) => {
             if (existingCust) {
               existing_customers++;
             } else {
-              // Create customer
               const { error: custErr } = await supabase.from("customers").insert({
                 name: row.customer_name || "عميل مستورد",
                 phone,
               });
               if (custErr) {
-                // Might be duplicate, count as existing
                 existing_customers++;
               } else {
                 new_customers++;
               }
             }
 
+            // ── Duplicate check: skip if order with same phone+username already exists ──
+            if (row.username) {
+              const { data: existingOrder } = await supabase
+                .from("orders")
+                .select("id")
+                .eq("customer_phone", phone)
+                .eq("iptv_username", row.username)
+                .eq("status", "completed_manual")
+                .maybeSingle();
+
+              if (existingOrder) {
+                skipped_duplicates++;
+                continue;
+              }
+            }
+
+            // ── Fetch real data from IPTV server if credentials provided ──
+            let fetchedHost = row.host || "http://supr4k.org";
+            let fetchedExpiry = row.expiry_date || "";
+            let fetchedM3u = row.m3u_url || "";
+
+            if (row.username && row.password) {
+              try {
+                const playerUrl = `http://supr4k.org/player_api.php?username=${encodeURIComponent(row.username)}&password=${encodeURIComponent(row.password)}`;
+                const iptvRes = await fetch(playerUrl, { signal: AbortSignal.timeout(10000) });
+                const iptvData = await iptvRes.json();
+                const userInfo = iptvData?.user_info;
+                const serverInfo = iptvData?.server_info;
+
+                if (userInfo && userInfo.auth === 1) {
+                  if (userInfo.exp_date) {
+                    fetchedExpiry = new Date(Number(userInfo.exp_date) * 1000).toISOString();
+                  }
+                  if (serverInfo?.url) {
+                    fetchedHost = serverInfo.port ? `${serverInfo.url}:${serverInfo.port}` : serverInfo.url;
+                  }
+                  if (!fetchedM3u) {
+                    fetchedM3u = `${fetchedHost}/get.php?username=${row.username}&password=${row.password}&type=m3u_plus&output=ts`;
+                  }
+                }
+              } catch (e: any) {
+                console.warn(`[import] IPTV lookup failed for ${row.username}: ${e.message}`);
+              }
+            }
+
             // Calculate duration_months from dates
             let duration_months = 1;
-            if (row.subscription_date && row.expiry_date) {
+            if (row.subscription_date && fetchedExpiry) {
               const start = new Date(row.subscription_date);
-              const end = new Date(row.expiry_date);
+              const end = new Date(fetchedExpiry);
               if (!isNaN(start.getTime()) && !isNaN(end.getTime())) {
                 duration_months = Math.max(1, Math.round((end.getTime() - start.getTime()) / (30.44 * 24 * 60 * 60 * 1000)));
               }
             }
-
-            const hostValue = row.host || "http://supr4k.org";
 
             // Insert order
             const orderInsert: Record<string, unknown> = {
@@ -727,8 +769,8 @@ Deno.serve(async (req) => {
               order_type: "new",
               iptv_username: row.username || null,
               iptv_password: row.password || null,
-              iptv_host: hostValue,
-              m3u_url: row.m3u_url || null,
+              iptv_host: fetchedHost,
+              m3u_url: fetchedM3u || null,
             };
 
             if (row.order_number) {
@@ -742,17 +784,17 @@ Deno.serve(async (req) => {
             }
             orders_added++;
 
-            // Create subscription if we have credentials
+            // Create subscription if we have credentials (NO new IPTV account created — just storing existing creds)
             if (row.username && row.password) {
               const now = new Date();
               const activatedAt = row.subscription_date ? new Date(row.subscription_date) : now;
-              const expiresAt = row.expiry_date ? new Date(row.expiry_date) : (() => {
+              const expiresAt = fetchedExpiry ? new Date(fetchedExpiry) : (() => {
                 const d = new Date(now);
                 d.setMonth(d.getMonth() + duration_months);
                 return d;
               })();
 
-              const m3uLink = row.m3u_url || `${hostValue}/get.php?username=${row.username}&password=${row.password}&type=m3u_plus&output=ts`;
+              const m3uLink = fetchedM3u || `${fetchedHost}/get.php?username=${row.username}&password=${row.password}&type=m3u_plus&output=ts`;
 
               const { data: subData } = await supabase.from("subscriptions").insert({
                 phone,
@@ -761,7 +803,7 @@ Deno.serve(async (req) => {
                 duration_months,
                 status: "active",
                 package_name: row.platform_name || "الباقة الشاملة",
-                host: hostValue,
+                host: fetchedHost,
                 m3u_link: m3uLink,
                 activated_at: activatedAt.toISOString(),
                 expires_at: expiresAt.toISOString(),
@@ -779,7 +821,7 @@ Deno.serve(async (req) => {
           }
         }
 
-        return new Response(JSON.stringify({ new_customers, existing_customers, orders_added, errors }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        return new Response(JSON.stringify({ new_customers, existing_customers, orders_added, skipped_duplicates, errors }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
       case "order_detail": {
