@@ -276,7 +276,7 @@ const QuickRegisterPage: React.FC = () => {
                       {result.m3u_url}
                     </code>
                     <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={() => copyToClipboard(result.m3u_url, 'm3u')}>
-                      {copiedField === 'm3u' ? <CheckCircle className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
+                      {copiedField === 'm3u' ? <CheckCircle className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                     </Button>
                   </div>
                 </div>
