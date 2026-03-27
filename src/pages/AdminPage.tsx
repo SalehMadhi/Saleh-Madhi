@@ -9,8 +9,9 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import {
   Shield, LogOut, Loader2, XCircle, UserCircle, Mail, Lock,
   BarChart3, ShoppingCart, Users, PieChart, MessageSquare, Bell, Settings, Trophy, Megaphone,
-  Menu, X, Upload, LayoutDashboard
+  Menu, X, Upload, LayoutDashboard, Zap
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 const AdminOverview = lazy(() => import('@/components/admin/AdminOverview'));
 const AdminOrders = lazy(() => import('@/components/admin/AdminOrders'));
@@ -170,6 +171,10 @@ export default function AdminPage() {
           <h1 className="font-bold text-base">لوحة التحكم</h1>
         </div>
         <nav className="flex-1 py-2 overflow-y-auto">
+          <Link to="/quick-register" className="w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold text-primary bg-primary/5 hover:bg-primary/10 transition-all border-b border-border/30">
+            <Zap className="h-4 w-4" />
+            تسجيل سريع
+          </Link>
           {tabs.map(t => (
             <button key={t.id} onClick={() => changeTab(t.id)} className={`w-full flex items-center gap-3 px-4 py-3 text-sm transition-all ${tab === t.id ? 'bg-primary/10 text-primary font-semibold border-l-2 border-primary' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'}`}>
               <t.icon className="h-4 w-4" />
@@ -212,6 +217,10 @@ export default function AdminPage() {
                 </button>
               </div>
               <nav className="flex-1 py-2 overflow-y-auto">
+                <Link to="/quick-register" onClick={() => setDrawerOpen(false)} className="w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold text-primary bg-primary/5 hover:bg-primary/10 transition-all border-b border-border/30">
+                  <Zap className="h-4 w-4" />
+                  تسجيل سريع
+                </Link>
                 {tabs.map(t => (
                   <button
                     key={t.id}
