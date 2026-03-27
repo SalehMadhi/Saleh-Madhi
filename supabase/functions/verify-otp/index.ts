@@ -169,11 +169,16 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
+    // Search OTP with both formats
+    const otpPhones = [normalizedPhone];
+    if (!normalizedPhone.startsWith("+")) otpPhones.push("+" + normalizedPhone);
+    if (normalizedPhone.startsWith("+")) otpPhones.push(normalizedPhone.slice(1));
+
     // Find valid OTP
     const { data: otp, error: otpError } = await supabase
       .from("otp_codes")
       .select("*")
-      .eq("phone", normalizedPhone)
+      .in("phone", otpPhones)
       .eq("code", code)
       .eq("verified", false)
       .gte("expires_at", new Date().toISOString())
