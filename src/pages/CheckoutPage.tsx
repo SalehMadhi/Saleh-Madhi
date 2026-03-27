@@ -358,7 +358,7 @@ const CheckoutContent: React.FC = () => {
           <div className="grid grid-cols-2 gap-2">
             {paymentMethods.map((pm, idx) => {
               const img = PM_IMG[pm.id];
-              const isActive = pm.is_enabled && (pm.id === 'bank_transfer' || pm.id === 'tamara' || pm.id === 'paypal');
+              const isActive = pm.is_enabled && (pm.id === 'bank_transfer' || pm.id === 'tamara' || pm.id === 'paypal' || pm.id === 'tabby');
               const isDisabled = !pm.is_enabled;
               const isSelected = selectedMethod === pm.id;
               const isTabby = pm.id === 'tabby';
