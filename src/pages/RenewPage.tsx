@@ -386,17 +386,32 @@ const RenewPage: React.FC = () => {
       {/* Sticky Submit */}
       <div className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-sm border-t border-border/50 p-4">
         <div className="max-w-lg mx-auto">
-          <button
-            onClick={handleTamaraCheckout}
-            disabled={submitting || !selectedPlan || selectedMethod !== 'tamara'}
-            className="w-full py-4 rounded-xl bg-[#d81e5b] text-white font-display font-bold text-lg hover:bg-[#c01a52] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
-          >
-            {submitting ? (
-              <><div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> جارٍ التحويل لتمارا...</>
-            ) : (
-              <><img src={paymentTamara} alt="" className="h-5 object-contain brightness-0 invert" /> إتمام {isExpired ? 'التجديد' : 'التمديد'} — {finalPrice} ر.س</>
-            )}
-          </button>
+          {selectedMethod === 'tabby' ? (
+            <button
+              onClick={handleTabbyCheckout}
+              disabled={submitting || !selectedPlan}
+              className="w-full py-4 rounded-xl font-display font-bold text-lg transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+              style={{ background: '#3bffc1', color: '#1a1a1a' }}
+            >
+              {submitting ? (
+                <><div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" /> جارٍ التحويل لتابي...</>
+              ) : (
+                <><img src={paymentTabby} alt="" className="h-5 object-contain" /> إتمام {isExpired ? 'التجديد' : 'التمديد'} — {finalPrice} ر.س</>
+              )}
+            </button>
+          ) : (
+            <button
+              onClick={handleTamaraCheckout}
+              disabled={submitting || !selectedPlan || selectedMethod !== 'tamara'}
+              className="w-full py-4 rounded-xl bg-[#d81e5b] text-white font-display font-bold text-lg hover:bg-[#c01a52] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              {submitting ? (
+                <><div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> جارٍ التحويل لتمارا...</>
+              ) : (
+                <><img src={paymentTamara} alt="" className="h-5 object-contain brightness-0 invert" /> إتمام {isExpired ? 'التجديد' : 'التمديد'} — {finalPrice} ر.س</>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </div>

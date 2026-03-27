@@ -78,6 +78,35 @@ const PaymentResultPage: React.FC<PaymentResultPageProps> = ({ type }) => {
     return () => clearInterval(interval);
   }, [type, method, paypalRef]);
 
+  // For Tabby: trigger capture as fallback on success page
+  useEffect(() => {
+    if (type !== 'success' || method !== 'tabby' || !orderId) return;
+
+    const captureTabby = async () => {
+      try {
+        await fetch(`${SUPABASE_URL}/functions/v1/tabby-capture-payment`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+          },
+          body: JSON.stringify({ order_id: orderId }),
+        });
+      } catch {}
+
+      // Then fetch the order number
+      try {
+        const res = await fetch(`${SUPABASE_URL}/functions/v1/orders-api?action=order_status&order_id=${orderId}`, {
+          headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+        });
+        const data = await res.json();
+        if (data.order?.order_number) setOrderNumber(data.order.order_number);
+      } catch {}
+    };
+
+    captureTabby();
+  }, [type, method, orderId]);
+
   const isPaypalPending = type === 'success' && method === 'paypal' && !orderNumber;
 
   const config = {
