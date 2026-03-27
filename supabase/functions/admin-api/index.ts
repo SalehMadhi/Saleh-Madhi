@@ -1064,6 +1064,79 @@ Deno.serve(async (req) => {
         }
       }
 
+      case "find_duplicates": {
+        // Find customers with duplicate phones (last 9 digits match)
+        const { data: allCustomers, error: dupErr } = await supabase
+          .from("customers")
+          .select("id, phone, name, customer_id, created_at")
+          .order("created_at", { ascending: true });
+        if (dupErr) throw dupErr;
+
+        // Group by last 9 digits
+        const groups: Record<string, any[]> = {};
+        for (const c of allCustomers || []) {
+          const digits = (c.phone || "").replace(/[^\d]/g, "");
+          const key = digits.slice(-9);
+          if (key.length < 9) continue;
+          if (!groups[key]) groups[key] = [];
+          groups[key].push(c);
+        }
+
+        const duplicates = Object.entries(groups)
+          .filter(([, arr]) => arr.length > 1)
+          .map(([key, customers]) => ({ key, customers }));
+
+        return new Response(JSON.stringify({ duplicates }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      case "merge_customers": {
+        const body = await req.json();
+        const { keep_id, merge_ids } = body;
+        if (!keep_id || !merge_ids || !Array.isArray(merge_ids) || merge_ids.length === 0) {
+          throw new Error("keep_id and merge_ids required");
+        }
+
+        // Get the kept customer
+        const { data: keepCustomer } = await supabase
+          .from("customers")
+          .select("phone")
+          .eq("id", keep_id)
+          .single();
+        if (!keepCustomer) throw new Error("Customer not found");
+
+        const keptPhone = keepCustomer.phone;
+
+        // Move subscriptions and orders from duplicates to kept customer
+        for (const mergeId of merge_ids) {
+          const { data: mergeCustomer } = await supabase
+            .from("customers")
+            .select("phone")
+            .eq("id", mergeId)
+            .single();
+          if (!mergeCustomer) continue;
+
+          // Update subscriptions
+          await supabase
+            .from("subscriptions")
+            .update({ phone: keptPhone })
+            .eq("phone", mergeCustomer.phone);
+
+          // Update orders
+          await supabase
+            .from("orders")
+            .update({ customer_phone: keptPhone })
+            .eq("customer_phone", mergeCustomer.phone);
+
+          // Delete the duplicate customer
+          await supabase
+            .from("customers")
+            .delete()
+            .eq("id", mergeId);
+        }
+
+        return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
       default:
         return new Response(JSON.stringify({ error: "Invalid action" }), { status: 400, headers: corsHeaders });
     }
