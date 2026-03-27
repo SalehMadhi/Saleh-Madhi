@@ -19,6 +19,16 @@ function extractHost(url: string | null) {
   catch { const m = url.match(/^(https?:\/\/[^/]+)/); return m ? m[1] : ""; }
 }
 
+interface OrderHistory {
+  order_number: string;
+  order_type: string;
+  created_at: string;
+  amount: number;
+  status: string;
+  subscription_start: string | null;
+  subscription_end: string | null;
+}
+
 interface Order {
   id: string;
   order_number: string;
@@ -37,6 +47,7 @@ interface Order {
   created_at: string;
   duration_months: number;
   devices: number;
+  history?: OrderHistory[];
 }
 
 /* ── Live Countdown Component ── */

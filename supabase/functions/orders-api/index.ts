@@ -383,7 +383,35 @@ Deno.serve(async (req) => {
           };
         });
 
-        return new Response(JSON.stringify({ success: true, orders: enriched }), {
+        // Group by iptv_username to consolidate duplicate subscriptions
+        const grouped: Record<string, typeof enriched> = {};
+        enriched.forEach(order => {
+          const key = order.iptv_username || order.id; // ungrouped if no username
+          if (!grouped[key]) grouped[key] = [];
+          grouped[key].push(order);
+        });
+
+        const consolidated = Object.values(grouped).map(orders => {
+          // Sort: non-expired first, then by created_at desc
+          orders.sort((a, b) => {
+            if (a.is_expired !== b.is_expired) return a.is_expired ? 1 : -1;
+            return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+          });
+          const primary = orders[0];
+          // Build history from all orders for this username
+          const history = orders.map(o => ({
+            order_number: o.order_number,
+            order_type: o.order_type,
+            created_at: o.created_at,
+            amount: o.amount,
+            status: o.status,
+            subscription_start: o.subscription_start,
+            subscription_end: o.subscription_end,
+          }));
+          return { ...primary, history };
+        });
+
+        return new Response(JSON.stringify({ success: true, orders: consolidated }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
