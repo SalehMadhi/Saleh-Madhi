@@ -454,13 +454,15 @@ const StorePage: React.FC = () => {
             <p className="font-display text-sm font-bold text-foreground mb-4 text-center">لماذا يختارنا العملاء؟</p>
             <div className="grid grid-cols-2 gap-3">
               {[
-                { icon: '⚡', text: 'تفعيل فوري خلال أقل من دقيقة' },
-                { icon: '🛡️', text: 'ضمان مدة الاشتراك كاملة' },
-                { icon: '📡', text: 'سيرفرات مستقرة بدون تقطيع' },
-                { icon: '📱', text: 'يعمل على جميع الأجهزة' },
+                { Icon: Zap, text: 'تفعيل فوري خلال أقل من دقيقة', color: 'text-yellow-400', bg: 'bg-yellow-500/10', border: 'border-yellow-500/20' },
+                { Icon: ShieldCheck, text: 'ضمان مدة الاشتراك كاملة', color: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20' },
+                { Icon: Signal, text: 'سيرفرات مستقرة بدون تقطيع', color: 'text-blue-400', bg: 'bg-blue-500/10', border: 'border-blue-500/20' },
+                { Icon: Smartphone, text: 'يعمل على جميع الأجهزة', color: 'text-violet-400', bg: 'bg-violet-500/10', border: 'border-violet-500/20' },
               ].map((point, i) => (
                 <div key={i} className="flex items-center gap-2.5 p-3 rounded-xl bg-card border border-border/50">
-                  <span className="text-xl shrink-0">{point.icon}</span>
+                  <div className={`w-9 h-9 rounded-full ${point.bg} border ${point.border} flex items-center justify-center shrink-0`}>
+                    <point.Icon size={17} className={point.color} />
+                  </div>
                   <span className="font-body text-xs text-muted-foreground leading-snug">{point.text}</span>
                 </div>
               ))}
