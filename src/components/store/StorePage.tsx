@@ -416,13 +416,15 @@ const StorePage: React.FC = () => {
           <p className="font-body text-muted-foreground text-center mb-8">مميزات تجعلنا الخيار الأول للعملاء</p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
             {[
-              { icon: '🟢', title: 'سيرفرات مستمرة', desc: 'خوادم تعمل على مدار الساعة بدون توقف' },
-              { icon: '🛠️', title: 'دعم فني 24 ساعة', desc: 'فريق دعم متخصص جاهز لمساعدتك في أي وقت' },
-              { icon: '📡', title: 'بدون تقطيع', desc: 'بث مستقر حتى في أوقات الذروة والمباريات' },
-              { icon: '🔄', title: 'تحديث أولاً بأول', desc: 'محتوى جديد يُضاف يومياً — أفلام ومسلسلات وقنوات' },
+              { Icon: Server, title: 'سيرفرات مستمرة', desc: 'خوادم تعمل على مدار الساعة بدون توقف', color: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20' },
+              { Icon: Headphones, title: 'دعم فني 24 ساعة', desc: 'فريق دعم متخصص جاهز لمساعدتك في أي وقت', color: 'text-blue-400', bg: 'bg-blue-500/10', border: 'border-blue-500/20' },
+              { Icon: Wifi, title: 'بدون تقطيع', desc: 'بث مستقر حتى في أوقات الذروة والمباريات', color: 'text-violet-400', bg: 'bg-violet-500/10', border: 'border-violet-500/20' },
+              { Icon: RefreshCw, title: 'تحديث أولاً بأول', desc: 'محتوى جديد يُضاف يومياً — أفلام ومسلسلات وقنوات', color: 'text-orange-400', bg: 'bg-orange-500/10', border: 'border-orange-500/20' },
             ].map((f, i) => (
               <div key={i} className="group p-6 rounded-2xl bg-card border border-border/50 text-center hover:border-primary/30 transition-all duration-300 hover:shadow-lg hover:shadow-primary/5">
-                <span className="text-4xl mb-4 block group-hover:scale-110 transition-transform">{f.icon}</span>
+                <div className={`w-14 h-14 rounded-full ${f.bg} border ${f.border} flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform`}>
+                  <f.Icon size={26} className={f.color} />
+                </div>
                 <h3 className="font-display text-sm font-bold text-foreground mb-2">{f.title}</h3>
                 <p className="font-body text-xs text-muted-foreground leading-relaxed">{f.desc}</p>
               </div>
