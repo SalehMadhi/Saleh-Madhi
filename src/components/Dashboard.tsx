@@ -74,7 +74,10 @@ const PAGE_SIZE = 40;
 
 const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initialTab }) => {
   const navigate = useNavigate();
-  const { credentials, logout } = useAuth();
+  const { credentials, logout, ensureCredentials } = useAuth();
+
+  // Trigger lazy auto-login on mount
+  useEffect(() => { ensureCredentials(); }, []);
   const [activeTab, setActiveTab] = useState<TabType>(initialTab || 'live');
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
