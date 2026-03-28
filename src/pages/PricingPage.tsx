@@ -112,11 +112,11 @@ const STATS: Stat[] = [
   { value: '4K', label: 'جودة' },
 ];
 
-const TRUST_BADGES: TrustBadge[] = [
-  { icon: '🌐', title: 'سيرفر أجنبي', subtitle: 'استقرار عالمي' },
-  { icon: '🛎️', title: 'خدمة 24/7', subtitle: 'دعم عربي' },
-  { icon: '⚡', title: 'خلال دقائق', subtitle: 'تفعيل فوري' },
-  { icon: '📺', title: 'بدون تقطيع', subtitle: 'جودة 4K' },
+const TRUST_BADGES = [
+  { Icon: Globe, title: 'سيرفر أجنبي', subtitle: 'استقرار عالمي', color: 'text-blue-400', bg: 'bg-blue-500/10', border: 'border-blue-500/20' },
+  { Icon: Headphones, title: 'خدمة 24/7', subtitle: 'دعم عربي', color: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20' },
+  { Icon: Zap, title: 'خلال دقائق', subtitle: 'تفعيل فوري', color: 'text-yellow-400', bg: 'bg-yellow-500/10', border: 'border-yellow-500/20' },
+  { Icon: MonitorPlay, title: 'بدون تقطيع', subtitle: 'جودة 4K', color: 'text-violet-400', bg: 'bg-violet-500/10', border: 'border-violet-500/20' },
 ];
 
 /* ── SUB-COMPONENTS ── */
