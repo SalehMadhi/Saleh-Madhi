@@ -114,7 +114,7 @@ function CartContent() {
                 </div>
                 <div className="text-left shrink-0 flex items-center gap-1">
                   <span className="font-display text-sm text-muted-foreground/70">{cartItem.price}</span>
-                  <img src={sarLogo} alt="ر.س" className="h-3.5 w-3.5 inline object-contain opacity-60" />
+                  <img src={sarLogo} alt="ر.س" className="h-3.5 w-3.5 inline object-contain opacity-60" style={{ filter: 'brightness(0) invert(1)' }} />
                 </div>
               </div>
               <div className="flex items-center justify-end mt-2 pt-2 border-t border-border/20">
@@ -136,7 +136,7 @@ function CartContent() {
                   <span className="font-display text-sm font-bold text-foreground">الإجمالي</span>
                   <div className="flex items-center gap-1">
                     <span className="font-display text-xl font-black text-primary">{cartItem.price}</span>
-                    <img src={sarLogo} alt="ر.س" className="h-4 w-4 object-contain opacity-60" />
+                    <img src={sarLogo} alt="ر.س" className="h-4 w-4 object-contain opacity-60" style={{ filter: 'brightness(0) invert(1)' }} />
                   </div>
                 </div>
               </div>
@@ -180,7 +180,7 @@ function CartContent() {
                     <p className="font-body text-xs text-muted-foreground mt-1">{p.duration_months} {p.duration_months === 1 ? 'شهر' : p.duration_months < 11 ? 'أشهر' : 'شهر'} • {p.devices} جهاز</p>
                     <div className="mt-3 flex items-baseline gap-1">
                       <span className="font-display text-2xl font-black text-primary">{p.price}</span>
-                      <img src={sarLogo} alt="ر.س" className="h-3.5 w-3.5 object-contain opacity-60" />
+                      <img src={sarLogo} alt="ر.س" className="h-3.5 w-3.5 object-contain opacity-60" style={{ filter: 'brightness(0) invert(1)' }} />
                     </div>
                     <ul className="mt-3 space-y-1.5">
                       {['+14,000 قناة', '+62,000 فيلم', 'جودة 4K', 'بث بدون تقطيع'].map((f, i) => (

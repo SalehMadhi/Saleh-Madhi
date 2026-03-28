@@ -280,7 +280,7 @@ const CheckoutContent: React.FC = () => {
           <div className="text-right">
             <h1 className="font-display text-lg font-bold" style={{ color: '#1a1a1a' }}>{customerName}</h1>
             <p className="text-[11px] mt-0.5" style={{ color: '#999' }}>
-              <span style={{ textDecoration: 'underline', cursor: 'pointer' }} onClick={() => navigate('/')}>سلة المشتريات</span>
+              <span style={{ textDecoration: 'underline', cursor: 'pointer' }} onClick={() => navigate('/cart')}>سلة المشتريات</span>
               {' / '}
               <span>إنهاء الطلب</span>
             </p>

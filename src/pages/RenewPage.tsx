@@ -267,7 +267,7 @@ const RenewPage: React.FC = () => {
                 <p className="font-display text-sm font-bold">{plan.label}</p>
                 <div className="flex items-center justify-center gap-1 mt-1.5">
                   <span className="font-display text-lg font-bold text-primary">{plan.price}</span>
-                  <img src={sarLogo} alt="ر.س" className="h-3.5 w-3.5 object-contain opacity-70" />
+                  <img src={sarLogo} alt="ر.س" className="h-3.5 w-3.5 object-contain opacity-70" style={{ filter: 'brightness(0) invert(1)' }} />
                 </div>
               </div>
             ))}
@@ -308,7 +308,7 @@ const RenewPage: React.FC = () => {
               <span className="text-sm text-muted-foreground">المبلغ</span>
               <div className="flex items-center gap-1">
                 <span className="text-sm">{originalPrice}</span>
-                <img src={sarLogo} alt="ر.س" className="h-3 w-3 object-contain opacity-70" />
+                <img src={sarLogo} alt="ر.س" className="h-3 w-3 object-contain opacity-70" style={{ filter: 'brightness(0) invert(1)' }} />
               </div>
             </div>
             {discountApplied && discountAmount > 0 && (
@@ -321,7 +321,7 @@ const RenewPage: React.FC = () => {
               <span className="text-sm font-bold">الإجمالي</span>
               <div className="flex items-center gap-1">
                 <span className="text-lg font-bold text-primary">{finalPrice}</span>
-                <img src={sarLogo} alt="ر.س" className="h-4 w-4 object-contain" />
+                <img src={sarLogo} alt="ر.س" className="h-4 w-4 object-contain" style={{ filter: 'brightness(0) invert(1)' }} />
               </div>
             </div>
           </div>
