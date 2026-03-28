@@ -117,7 +117,7 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         safeRemove('supreme_subscriptions');
       }
     });
-    return unsub;
+    return () => { unsub(); };
   }, []);
 
   // ─── Restore session on mount (runs ONCE) ───
