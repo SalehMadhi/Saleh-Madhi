@@ -186,7 +186,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   return (
-    <AuthContext.Provider value={{ credentials, isAuthenticated: !!credentials, login, logout, loading, error, userInfo, serverInfo }}>
+    <AuthContext.Provider value={{ credentials, isAuthenticated: !!credentials, login, logout, loading, error, userInfo, serverInfo, ensureCredentials }}>
       {children}
     </AuthContext.Provider>
   );
