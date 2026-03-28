@@ -33,6 +33,14 @@ const getStatus = (expiresAt: string | null): 'active' | 'expiring' | 'expired' 
   return 'active';
 };
 
+/** Compute expiry from confirmed_at + duration_months */
+const computeExpiry = (confirmedAt: string | null, durationMonths: number): string | null => {
+  if (!confirmedAt) return null;
+  const d = new Date(confirmedAt);
+  d.setMonth(d.getMonth() + durationMonths);
+  return d.toISOString();
+};
+
 const statusLabel: Record<string, string> = { active: 'فعال', expiring: 'ينتهي قريباً', expired: 'منتهي' };
 const statusColor: Record<string, string> = {
   active: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
@@ -55,51 +63,41 @@ const SubscriberList: React.FC = () => {
   const fetchSubscribers = useCallback(async () => {
     setLoading(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-
-      // Build query on subscriptions table
+      // Query orders table (has public SELECT RLS)
       let query = supabase
-        .from('subscriptions')
-        .select('id, phone, username, password, package_name, expires_at, created_at', { count: 'exact' })
-        .not('username', 'is', null)
-        .neq('username', '');
+        .from('orders')
+        .select('id, customer_phone, customer_name, iptv_username, iptv_password, product_name, confirmed_at, duration_months, created_at, status', { count: 'exact' })
+        .not('iptv_username', 'is', null)
+        .neq('iptv_username', '')
+        .in('status', ['completed', 'completed_manual', 'approved']);
 
-      // Search filter - use OR across fields
+      // Search filter
       if (debouncedSearch.trim()) {
         const s = debouncedSearch.trim();
-        query = query.or(`username.ilike.%${s}%,password.ilike.%${s}%,phone.ilike.%${s}%,package_name.ilike.%${s}%`);
+        query = query.or(`iptv_username.ilike.%${s}%,iptv_password.ilike.%${s}%,customer_phone.ilike.%${s}%,customer_name.ilike.%${s}%,product_name.ilike.%${s}%`);
       }
 
       // Sort
       if (sortFilter === 'newest') query = query.order('created_at', { ascending: false });
       else if (sortFilter === 'oldest') query = query.order('created_at', { ascending: true });
-      // name sort handled client-side after joining
 
       // Pagination
       const from = page * PAGE_SIZE;
       const to = from + PAGE_SIZE - 1;
       query = query.range(from, to);
 
-      const { data: subs, count, error } = await query;
+      const { data: orders, count, error } = await query;
       if (error) throw error;
 
-      // Fetch customer names by phone
-      const phones = [...new Set((subs || []).map(s => s.phone))];
-      let customerMap: Record<string, string> = {};
-      if (phones.length > 0) {
-        const { data: customers } = await supabase
-          .from('customers')
-          .select('phone, name')
-          .in('phone', phones);
-        if (customers) {
-          customers.forEach(c => { customerMap[c.phone] = c.name; });
-        }
-      }
-
-      let rows: SubscriberRow[] = (subs || []).map(s => ({
-        ...s,
-        customer_name: customerMap[s.phone] || null,
+      let rows: SubscriberRow[] = (orders || []).map(o => ({
+        id: o.id,
+        phone: o.customer_phone,
+        username: o.iptv_username,
+        password: o.iptv_password,
+        package_name: o.product_name,
+        expires_at: computeExpiry(o.confirmed_at, o.duration_months),
+        created_at: o.created_at,
+        customer_name: o.customer_name,
       }));
 
       // Client-side status filter
@@ -219,10 +217,9 @@ const SubscriberList: React.FC = () => {
           {subscribers.map((sub) => {
             const status = getStatus(sub.expires_at);
             const m3uLink = sub.username && sub.password ? buildM3ULink(sub.username, sub.password) : null;
-            const cardKey = sub.id;
 
             return (
-              <div key={cardKey} className="bg-card rounded-xl border border-border p-4 space-y-3">
+              <div key={sub.id} className="bg-card rounded-xl border border-border p-4 space-y-3">
                 {/* Name & Status */}
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
