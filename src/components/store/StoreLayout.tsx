@@ -205,21 +205,21 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
           {/* Section: الباقات والمميزات */}
           <SectionHeader label="الباقات والمميزات" />
           <MenuItem
-            icon="📦"
+            lucideIcon={<Home size={17} />}
             label="الشاشة الرئيسية"
             active={activeSection === 'store'}
             onClick={() => handleNav('store')}
           />
           <div className="mx-5 h-px bg-border/20" />
           <MenuItem
-            icon="💎"
+            lucideIcon={<Crown size={17} />}
             label="الباقات"
             active={location.pathname === '/pricing'}
             onClick={() => { navigate('/pricing'); setSidebarOpen(false); }}
           />
           <div className="mx-5 h-px bg-border/20" />
           <MenuItem
-            icon="🎁"
+            lucideIcon={<Gift size={17} />}
             label="تجربة مجانية"
             badge="جديد"
             active={activeSection === 'trial'}
@@ -227,14 +227,14 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
           />
           <div className="mx-5 h-px bg-border/20" />
           <MenuItem
-            icon="🚀"
+            lucideIcon={<Gauge size={17} />}
             label="اختبار سرعة الإنترنت"
             active={activeSection === 'speedtest'}
             onClick={() => handleNav('speedtest')}
           />
           <div className="mx-5 h-px bg-border/20" />
           <MenuItem
-            icon="⚽"
+            lucideIcon={<Trophy size={17} />}
             label="مباريات اليوم"
             active={location.pathname === '/matches'}
             onClick={() => { navigate('/matches'); setSidebarOpen(false); }}
@@ -246,7 +246,7 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
           {/* Section: تصفح المحتوى */}
           <SectionHeader label="تصفح المحتوى" />
           <MenuItem
-            icon="📺"
+            lucideIcon={<Monitor size={17} />}
             label="تصفح المحتوى قبل الاشتراك"
             active={CONTENT_SECTIONS.includes(activeSection)}
             onClick={() => { navigate('/channels'); setSidebarOpen(false); }}
@@ -258,21 +258,21 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
           {/* Section: معلومات */}
           <SectionHeader label="معلومات" />
           <MenuItem
-            icon="❓"
+            lucideIcon={<HelpCircle size={17} />}
             label="الأسئلة الشائعة"
             active={location.pathname === '/faq'}
             onClick={() => { navigate('/faq'); setSidebarOpen(false); }}
           />
           <div className="mx-5 h-px bg-border/20" />
           <MenuItem
-            icon="📄"
+            lucideIcon={<FileText size={17} />}
             label="سياسة الاستخدام"
             active={location.pathname === '/privacy'}
             onClick={() => { navigate('/privacy'); setSidebarOpen(false); }}
           />
           <div className="mx-5 h-px bg-border/20" />
           <MenuItem
-            icon="👤"
+            lucideIcon={<UserCircle size={17} />}
             label="حسابي"
             active={location.pathname === '/my-account'}
             onClick={() => { navigate('/my-account'); setSidebarOpen(false); }}
