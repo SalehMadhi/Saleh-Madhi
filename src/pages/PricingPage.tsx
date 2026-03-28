@@ -2,13 +2,15 @@
  * PricingPage.tsx
  * صفحة الباقات — فليكس برو
  */
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import sarLogo from '@/assets/sar-logo.png';
 import { useNavigate } from 'react-router-dom';
 import StoreLayout from '@/components/store/StoreLayout';
 import { supabase } from '@/integrations/supabase/client';
 import { useCustomer } from '@/contexts/CustomerContext';
 import { toast } from 'sonner';
+import { reviews } from '@/components/store/ProductData';
+import { Globe, Headphones, Zap, MonitorPlay } from 'lucide-react';
 
 /* ── TYPES ── */
 interface Plan {
