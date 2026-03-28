@@ -670,7 +670,7 @@ const StorePage: React.FC = () => {
               </div>
               <div className="flex items-center justify-between">
                 <span className="font-body text-sm text-muted-foreground">إجمالي الاشتراك</span>
-                <span className="font-display text-2xl font-bold text-foreground">{selectedPlan.price} <img src={sarLogo} alt="ر.س" className="h-4 w-4 inline object-contain opacity-60" /></span>
+                <span className="font-display text-2xl font-bold text-foreground">{selectedPlan.price} <img src={sarLogo} alt="ر.س" className="h-4 w-4 inline object-contain opacity-60" style={{ filter: 'brightness(0) invert(1)' }} /></span>
               </div>
               <button
                 onClick={() => navigate(`/pricing`)}
