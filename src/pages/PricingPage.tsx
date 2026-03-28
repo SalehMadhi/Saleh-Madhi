@@ -374,9 +374,18 @@ function PricingContent() {
         </p>
       )}
 
+      {/* REVIEWS CAROUSEL */}
+      <section
+        className="py-8 px-5 relative z-10"
+        style={{ animation: 'fadeIn 0.55s ease 0.25s both' }}
+      >
+        <h2 className="font-display text-lg font-bold text-foreground text-center mb-5">آراء العملاء</h2>
+        <PricingReviewsCarousel />
+      </section>
+
       {/* TRUST BADGES */}
       <footer
-        className="flex justify-center gap-5 md:gap-10 flex-wrap mt-10 px-5 pb-28 pt-6 border-t relative z-10"
+        className="flex justify-center gap-5 md:gap-10 flex-wrap mt-4 px-5 pb-28 pt-6 border-t relative z-10"
         style={{
           borderColor: 'hsl(var(--border) / 0.05)',
           animation: 'fadeIn 0.55s ease 0.28s both',
@@ -384,7 +393,9 @@ function PricingContent() {
       >
         {TRUST_BADGES.map((b) => (
           <div key={b.title} className="text-center">
-            <div className="text-2xl mb-1">{b.icon}</div>
+            <div className={`w-11 h-11 rounded-full ${b.bg} border ${b.border} flex items-center justify-center mx-auto mb-1.5`}>
+              <b.Icon size={22} className={b.color} />
+            </div>
             <div className="font-body text-xs text-muted-foreground font-bold">{b.title}</div>
             <div className="font-body text-[11px] text-muted-foreground/60 mt-0.5">{b.subtitle}</div>
           </div>
