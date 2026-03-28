@@ -104,9 +104,20 @@ export interface PaymentMethodSetting {
   sort_order: number;
 }
 
+let _cachedToken: string | null = null;
+let _tokenExpiry = 0;
+
 export const getToken = async () => {
+  const now = Date.now();
+  if (_cachedToken && _tokenExpiry > now) return _cachedToken;
   const { data } = await supabase.auth.getSession();
-  return data.session?.access_token || '';
+  const token = data.session?.access_token || '';
+  if (token && data.session?.expires_at) {
+    _cachedToken = token;
+    // Cache until 60s before expiry
+    _tokenExpiry = data.session.expires_at * 1000 - 60_000;
+  }
+  return token;
 };
 
 export const apiFetch = async (action: string, method = 'GET', body?: any) => {

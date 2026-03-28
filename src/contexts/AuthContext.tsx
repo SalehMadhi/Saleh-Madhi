@@ -111,35 +111,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  // Auto-login with default credentials if not already authenticated
-  useEffect(() => {
-    if (credentials) return; // Already logged in
-    
-    const autoLogin = async () => {
-      console.log('[Auth] Auto-login with default credentials...');
-      const defaultCreds = getDefaultCredentials();
-      try {
-        const result = await authenticateUser(defaultCreds);
-        if (result.success) {
-          console.log('[Auth] ✅ Auto-login successful');
-          setCredentials(defaultCreds);
-          setUserInfo(result.userInfo || null);
-          setServerInfo(result.serverInfo || null);
-          sessionStorage.setItem('supreme_creds', JSON.stringify(defaultCreds));
-          sessionStorage.setItem('supreme_server_info', JSON.stringify({
-            userInfo: result.userInfo,
-            serverInfo: result.serverInfo,
-          }));
-        } else {
-          console.warn('[Auth] ❌ Auto-login failed:', result.error);
-        }
-      } catch (e) {
-        console.warn('[Auth] ❌ Auto-login error:', e);
-      }
-    };
+  // Lazy auto-login: only triggers when ensureCredentials is called
+  const [autoLoginAttempted, setAutoLoginAttempted] = useState(false);
 
-    autoLogin();
-  }, []);
+  const ensureCredentials = useCallback(async () => {
+    if (credentials) return credentials;
+    if (autoLoginAttempted) return null;
+    setAutoLoginAttempted(true);
+
+    console.log('[Auth] Lazy auto-login with default credentials...');
+    const defaultCreds = getDefaultCredentials();
+    try {
+      const result = await authenticateUser(defaultCreds);
+      if (result.success) {
+        console.log('[Auth] ✅ Auto-login successful');
+        setCredentials(defaultCreds);
+        setUserInfo(result.userInfo || null);
+        setServerInfo(result.serverInfo || null);
+        sessionStorage.setItem('supreme_creds', JSON.stringify(defaultCreds));
+        sessionStorage.setItem('supreme_server_info', JSON.stringify({
+          userInfo: result.userInfo,
+          serverInfo: result.serverInfo,
+        }));
+        return defaultCreds;
+      } else {
+        console.warn('[Auth] ❌ Auto-login failed:', result.error);
+      }
+    } catch (e) {
+      console.warn('[Auth] ❌ Auto-login error:', e);
+    }
+    return null;
+  }, [credentials, autoLoginAttempted]);
 
   const login = useCallback(async (creds: Credentials, remember: boolean) => {
     setLoading(true);

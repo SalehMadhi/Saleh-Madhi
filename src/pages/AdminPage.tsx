@@ -68,18 +68,42 @@ export default function AdminPage() {
   };
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+    let mounted = true;
+
+    // 1. Check existing session first
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (!mounted) return;
       if (session?.user) {
-        const { data } = await supabase.from('user_roles').select('role').eq('user_id', session.user.id).eq('role', 'admin');
-        setIsAdmin(data && data.length > 0 ? true : false);
-        setAuthState('authenticated');
+        const { data } = await supabase.from('user_roles')
+          .select('role').eq('user_id', session.user.id).eq('role', 'admin');
+        if (mounted) {
+          setIsAdmin(data && data.length > 0);
+          setAuthState('authenticated');
+        }
       } else {
-        setAuthState('login');
-        setIsAdmin(false);
+        if (mounted) setAuthState('login');
       }
     });
-    supabase.auth.getSession().then(({ data: { session } }) => { if (!session) setAuthState('login'); });
-    return () => subscription.unsubscribe();
+
+    // 2. Listen for subsequent changes (ignore INITIAL_SESSION)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        if (event === 'INITIAL_SESSION') return;
+        if (!mounted) return;
+        if (session?.user) {
+          const { data } = await supabase.from('user_roles')
+            .select('role').eq('user_id', session.user.id).eq('role', 'admin');
+          if (mounted) {
+            setIsAdmin(data && data.length > 0);
+            setAuthState('authenticated');
+          }
+        } else {
+          if (mounted) { setAuthState('login'); setIsAdmin(false); }
+        }
+      }
+    );
+
+    return () => { mounted = false; subscription.unsubscribe(); };
   }, []);
 
   const handleLogin = async () => {
