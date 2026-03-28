@@ -3,7 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Lock, Loader2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import { useNavigate } from 'react-router-dom';
+
 
 const QuickRegisterForm = React.lazy(() => import('@/components/subscribers/QuickRegisterForm'));
 const SubscriberList = React.lazy(() => import('@/components/subscribers/SubscriberList'));
