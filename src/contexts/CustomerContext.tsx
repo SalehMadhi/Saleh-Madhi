@@ -7,6 +7,7 @@ import {
   authLogout,
   onAuthChange,
 } from '@/lib/apiClient';
+import type { RestoreResult } from '@/lib/apiClient';
 
 export interface Subscription {
   id: string;
@@ -91,30 +92,7 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [isRestoring, setIsRestoring] = useState(() => !!getRefreshToken());
   const restoredRef = useRef(false);
 
-  // Try to restore session from refresh token on mount
-  useEffect(() => {
-    if (restoredRef.current) return;
-    restoredRef.current = true;
-
-    const rt = getRefreshToken();
-
-    if (!rt) {
-      setIsRestoring(false);
-      return;
-    }
-
-    tryRestoreSession().then((success) => {
-      if (!success) {
-        setCustomer(null);
-        setSubscriptionsState([]);
-        localStorage.removeItem('supreme_customer');
-        localStorage.removeItem('supreme_subscriptions');
-      }
-      setIsRestoring(false);
-    });
-  }, []);
-
-  // Listen for auth state changes from apiClient (e.g. refresh success, forced logout)
+  // Listen for auth state changes FIRST (before restore attempt)
   useEffect(() => {
     const unsub = onAuthChange((event, data) => {
       if (event === 'refresh' && data) {
@@ -127,6 +105,7 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           localStorage.setItem('supreme_subscriptions', JSON.stringify(data.subscriptions));
         }
       } else if (event === 'logout') {
+        // Only clear on definitive logout (called from authLogout or invalid token)
         setCustomer(null);
         setSubscriptionsState([]);
         localStorage.removeItem('supreme_customer');
@@ -134,6 +113,45 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     });
     return () => { unsub(); };
+  }, []);
+
+  // Try to restore session from refresh token on mount
+  useEffect(() => {
+    if (restoredRef.current) return;
+    restoredRef.current = true;
+
+    const rt = getRefreshToken();
+
+    if (!rt) {
+      // No refresh token at all — if there's persisted customer data without a token, clean it up
+      if (!customer) {
+        setIsRestoring(false);
+        return;
+      }
+      // Customer data exists but no token — stale data, clear it
+      setCustomer(null);
+      setSubscriptionsState([]);
+      localStorage.removeItem('supreme_customer');
+      localStorage.removeItem('supreme_subscriptions');
+      setIsRestoring(false);
+      return;
+    }
+
+    tryRestoreSession().then((result: RestoreResult) => {
+      if (result === 'invalid') {
+        // Token is definitively invalid — clear everything
+        setCustomer(null);
+        setSubscriptionsState([]);
+        localStorage.removeItem('supreme_customer');
+        localStorage.removeItem('supreme_subscriptions');
+      }
+      // For 'restored': onAuthChange listener already updated state
+      // For 'retry': keep existing persisted data, don't clear
+      if (result === 'retry') {
+        console.log('[Customer] Restore failed temporarily, keeping persisted session');
+      }
+      setIsRestoring(false);
+    });
   }, []);
 
   const login = useCallback((c: Customer, subs?: Subscription[], tokens?: { access_token: string; refresh_token: string }) => {
@@ -161,8 +179,11 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     localStorage.setItem('supreme_subscriptions', JSON.stringify(subs));
   }, []);
 
+  // isLoggedIn is true if we have persisted customer data (even during transient failures)
+  const isLoggedIn = !!customer;
+
   return (
-    <CustomerContext.Provider value={{ customer, subscriptions, isLoggedIn: !!customer, isRestoring, login, logout, setSubscriptions }}>
+    <CustomerContext.Provider value={{ customer, subscriptions, isLoggedIn, isRestoring, login, logout, setSubscriptions }}>
       {children}
     </CustomerContext.Provider>
   );
