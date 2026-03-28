@@ -321,7 +321,7 @@ const RenewPage: React.FC = () => {
               <span className="text-sm font-bold">الإجمالي</span>
               <div className="flex items-center gap-1">
                 <span className="text-lg font-bold text-primary">{finalPrice}</span>
-                <img src={sarLogo} alt="ر.س" className="h-4 w-4 object-contain" />
+                <img src={sarLogo} alt="ر.س" className="h-4 w-4 object-contain" style={{ filter: 'brightness(0) invert(1)' }} />
               </div>
             </div>
           </div>
