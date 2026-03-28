@@ -100,7 +100,7 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // ─── Listen for auth state changes ───
   useEffect(() => {
-    const unsub = onAuthChange((event, data) => {
+    const unsub = onAuthChange((event: string, data?: any) => {
       if (event === 'refresh' && data) {
         if (data.customer) {
           setCustomer(data.customer);
