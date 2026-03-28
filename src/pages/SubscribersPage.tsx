@@ -62,23 +62,6 @@ export default function SubscribersPage() {
     );
   }
 
-  // Admin login required
-  if (authState === 'admin_login') {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4" dir="rtl">
-        <Card className="w-full max-w-sm border-border">
-          <CardContent className="p-6 text-center space-y-4">
-            <LogIn className="w-12 h-12 mx-auto text-muted-foreground" />
-            <p className="text-foreground">يرجى تسجيل الدخول كمسؤول أولاً</p>
-            <Button onClick={() => navigate('/admin')} className="w-full">
-              تسجيل الدخول
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
   // PIN screen
   if (authState === 'pin') {
     return (
