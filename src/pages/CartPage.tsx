@@ -1,20 +1,87 @@
 /**
  * CartPage.tsx — صفحة سلة المشتريات
+ * Uses StoreLayout for unified sidebar/navbar
  */
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import StoreLayout from '@/components/store/StoreLayout';
 import logoIcon from '@/assets/logo-icon-transparent.png';
 import sarLogo from '@/assets/sar-logo.png';
 import telegramBanner from '@/assets/telegram-banner.gif';
 import {
-  ShoppingCart, User, Menu, X, Trash2, ShoppingBag,
-  ArrowRight, HelpCircle, FileText, Smartphone, MessageCircle,
-  Send, CreditCard, ChevronLeft,
+  ShoppingBag, Trash2, ArrowRight, ChevronLeft,
+  HelpCircle, FileText, Smartphone, Send,
+  CreditCard, Check,
 } from 'lucide-react';
 
+/* ── Payment method icons (SVG) ── */
+const PaymentIcons = () => (
+  <div className="flex items-center justify-center gap-3 flex-wrap">
+    {/* Visa */}
+    <div className="w-12 h-8 rounded-md bg-white/10 border border-border/20 flex items-center justify-center">
+      <svg viewBox="0 0 48 32" className="w-8 h-5"><text x="4" y="22" fill="#1A1F71" fontWeight="bold" fontSize="16" fontFamily="Arial">VISA</text></svg>
+    </div>
+    {/* Mastercard */}
+    <div className="w-12 h-8 rounded-md bg-white/10 border border-border/20 flex items-center justify-center">
+      <svg viewBox="0 0 48 32" className="w-8 h-5">
+        <circle cx="18" cy="16" r="10" fill="#EB001B" opacity="0.8"/>
+        <circle cx="30" cy="16" r="10" fill="#F79E1B" opacity="0.8"/>
+      </svg>
+    </div>
+    {/* mada */}
+    <div className="w-12 h-8 rounded-md bg-white/10 border border-border/20 flex items-center justify-center">
+      <span className="text-[9px] font-bold text-muted-foreground">mada</span>
+    </div>
+    {/* Apple Pay */}
+    <div className="w-12 h-8 rounded-md bg-white/10 border border-border/20 flex items-center justify-center">
+      <span className="text-[8px] font-bold text-muted-foreground"> Pay</span>
+    </div>
+    {/* STC Pay */}
+    <div className="w-12 h-8 rounded-md bg-white/10 border border-border/20 flex items-center justify-center">
+      <span className="text-[8px] font-bold text-emerald-400">STC</span>
+    </div>
+    {/* Tabby */}
+    <div className="w-12 h-8 rounded-md bg-white/10 border border-border/20 flex items-center justify-center">
+      <span className="text-[8px] font-bold text-teal-400">tabby</span>
+    </div>
+    {/* Tamara */}
+    <div className="w-12 h-8 rounded-md bg-white/10 border border-border/20 flex items-center justify-center">
+      <span className="text-[8px] font-bold text-blue-400">tamara</span>
+    </div>
+  </div>
+);
+
+/* Social icons — no text labels */
+const SocialIcons = () => (
+  <div className="flex items-center gap-4">
+    {/* WhatsApp */}
+    <a href="https://wa.me/966506936877" target="_blank" rel="noopener noreferrer"
+      className="w-11 h-11 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center hover:bg-emerald-500/20 transition-colors">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" className="text-emerald-500">
+        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
+        <path d="M12 0C5.373 0 0 5.373 0 12c0 2.12.553 4.113 1.519 5.845L.055 23.455a.5.5 0 0 0 .6.6l5.61-1.464A11.948 11.948 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22a9.94 9.94 0 0 1-5.376-1.568l-.386-.23-3.325.868.884-3.234-.252-.4A9.96 9.96 0 0 1 2 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/>
+      </svg>
+    </a>
+    {/* Instagram */}
+    <a href="https://instagram.com/FLIXPRO.KSA" target="_blank" rel="noopener noreferrer"
+      className="w-11 h-11 rounded-full bg-pink-500/10 border border-pink-500/20 flex items-center justify-center hover:bg-pink-500/20 transition-colors">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" className="text-pink-400">
+        <rect x="2" y="2" width="20" height="20" rx="5" stroke="currentColor" strokeWidth="1.5"/>
+        <circle cx="12" cy="12" r="5" stroke="currentColor" strokeWidth="1.5"/>
+        <circle cx="17.5" cy="6.5" r="1.5" fill="currentColor"/>
+      </svg>
+    </a>
+    {/* Telegram */}
+    <a href="https://t.me/suprksa" target="_blank" rel="noopener noreferrer"
+      className="w-11 h-11 rounded-full bg-sky-500/10 border border-sky-500/20 flex items-center justify-center hover:bg-sky-500/20 transition-colors">
+      <Send size={20} className="text-sky-400" />
+    </a>
+  </div>
+);
+
 /* ── Cart Page ── */
-export default function CartPage() {
+function CartContent() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const planId = searchParams.get('plan_id');
@@ -22,7 +89,7 @@ export default function CartPage() {
   const [plan, setPlan] = useState<any>(null);
   const [allPlans, setAllPlans] = useState<any[]>([]);
   const [removed, setRemoved] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
   const carouselRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -39,71 +106,23 @@ export default function CartPage() {
             if (found) setPlan(found);
           }
         }
+        setLoading(false);
       });
   }, [planId]);
 
   const otherPlans = allPlans.filter((p) => p.id !== planId);
   const cartItem = !removed ? plan : null;
 
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-background" dir="rtl">
-      {/* ── Header ── */}
-      <header className="sticky top-0 z-50 border-b border-border/30 bg-card/95 backdrop-blur-md">
-        <div className="flex items-center justify-between px-4 py-3 max-w-2xl mx-auto">
-          {/* Right: menu */}
-          <button onClick={() => setSidebarOpen(true)} className="w-9 h-9 rounded-lg flex items-center justify-center text-foreground/80 hover:bg-muted/50 transition-colors">
-            <Menu size={22} />
-          </button>
-
-          {/* Center: logo */}
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate('/')}>
-            <img src={logoIcon} alt="سوبريم" className="h-8 w-8 object-contain" />
-          </div>
-
-          {/* Left: account + cart */}
-          <div className="flex items-center gap-2">
-            <button onClick={() => navigate('/my-account')} className="w-9 h-9 rounded-full bg-muted/50 border border-border/30 flex items-center justify-center text-muted-foreground hover:text-primary transition-colors">
-              <User size={18} />
-            </button>
-            <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-primary/10 border border-primary/20">
-              <ShoppingCart size={16} className="text-primary" />
-              <span className="font-display text-xs font-bold text-primary">
-                {cartItem ? `${cartItem.price} ر.س` : '0'}
-              </span>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* ── Sidebar Overlay ── */}
-      {sidebarOpen && <div className="fixed inset-0 bg-background/60 backdrop-blur-sm z-[110]" onClick={() => setSidebarOpen(false)} />}
-      <aside className={`fixed top-0 right-0 h-full z-[120] bg-card border-l border-border/50 w-72 transition-transform duration-300 ${sidebarOpen ? 'translate-x-0' : 'translate-x-full'}`}>
-        <div className="p-4 border-b border-border/50 flex items-center justify-between">
-          <div className="flex items-center gap-3 cursor-pointer" onClick={() => { navigate('/'); setSidebarOpen(false); }}>
-            <img src={logoIcon} alt="فليكس برو" className="h-9 w-9 object-contain" />
-            <div>
-              <h2 className="font-display text-lg font-bold text-foreground">فليكس برو</h2>
-              <p className="font-body text-[10px] text-muted-foreground">متجر سوبريم</p>
-            </div>
-          </div>
-          <button onClick={() => setSidebarOpen(false)} className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
-            <X size={16} />
-          </button>
-        </div>
-        <nav className="p-4 space-y-1">
-          {[
-            { label: 'الشاشة الرئيسية', path: '/' },
-            { label: 'الباقات', path: '/pricing' },
-            { label: 'حسابي', path: '/my-account' },
-            { label: 'الأسئلة الشائعة', path: '/faq' },
-          ].map((item) => (
-            <button key={item.path} onClick={() => { navigate(item.path); setSidebarOpen(false); }} className="w-full text-right px-4 py-2.5 rounded-lg font-display text-sm text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-colors">
-              {item.label}
-            </button>
-          ))}
-        </nav>
-      </aside>
-
+    <div className="pt-20">
       {/* ── Main Content ── */}
       <main className="max-w-2xl mx-auto px-4 py-6">
         {/* Breadcrumb */}
@@ -121,55 +140,44 @@ export default function CartPage() {
         {/* ── Cart Item ── */}
         {cartItem ? (
           <div className="mt-5 space-y-4">
-            <div className="p-4 rounded-2xl bg-card border border-border/50">
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-xl bg-muted/40 border border-border/30 flex items-center justify-center shrink-0">
-                  <img src={logoIcon} alt="" className="h-10 w-10 object-contain" />
+            {/* Compact product card */}
+            <div className="p-3 rounded-2xl bg-card border border-border/50">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-xl bg-muted/40 border border-border/30 flex items-center justify-center shrink-0">
+                  <img src={logoIcon} alt="" className="h-8 w-8 object-contain" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-display text-sm font-bold text-foreground truncate">اشتراك فليكس برو — {cartItem.name}</h3>
-                  <p className="font-body text-xs text-muted-foreground mt-1">
-                    {cartItem.duration_months} {cartItem.duration_months === 1 ? 'شهر' : 'أشهر'} • {cartItem.devices} {cartItem.devices === 1 ? 'جهاز' : 'جهاز'}
-                  </p>
+                  <h3 className="font-display text-sm font-bold text-foreground truncate">فليكس برو — {cartItem.name}</h3>
                 </div>
-                <div className="text-left shrink-0">
-                  <span className="font-display text-lg font-bold text-foreground">{cartItem.price}</span>
-                  <img src={sarLogo} alt="ر.س" className="h-3.5 w-3.5 inline object-contain opacity-60 mr-0.5" />
+                <div className="text-left shrink-0 flex items-center gap-1">
+                  <span className="font-display text-sm text-muted-foreground/70">{cartItem.price}</span>
+                  <img src={sarLogo} alt="ر.س" className="h-3 w-3 inline object-contain opacity-40" />
                 </div>
               </div>
-
-              {/* Quantity */}
-              <div className="flex items-center justify-between mt-4 pt-3 border-t border-border/30">
-                <span className="font-body text-xs text-muted-foreground">الكمية</span>
-                <div className="flex items-center gap-2">
-                  <div className="px-4 py-1.5 rounded-lg bg-muted/40 border border-border/30 font-display text-sm font-bold text-foreground">1</div>
-                </div>
-              </div>
-
-              {/* Subtotal + delete */}
-              <div className="flex items-center justify-between mt-3 pt-3 border-t border-border/30">
-                <span className="font-body text-sm text-muted-foreground">المجموع</span>
-                <div className="flex items-center gap-3">
-                  <span className="font-display text-lg font-bold text-foreground">{cartItem.price} <img src={sarLogo} alt="ر.س" className="h-3.5 w-3.5 inline object-contain opacity-60" /></span>
-                  <button onClick={() => setRemoved(true)} className="w-8 h-8 rounded-lg bg-destructive/10 border border-destructive/20 flex items-center justify-center text-destructive hover:bg-destructive/20 transition-colors">
-                    <Trash2 size={15} />
-                  </button>
-                </div>
+              {/* Delete row */}
+              <div className="flex items-center justify-end mt-2 pt-2 border-t border-border/20">
+                <button onClick={() => setRemoved(true)} className="flex items-center gap-1.5 text-destructive/70 hover:text-destructive text-xs font-body transition-colors">
+                  <Trash2 size={13} />
+                  حذف
+                </button>
               </div>
             </div>
 
             {/* ── Order Summary ── */}
             <div className="p-4 rounded-2xl bg-card border border-border/50">
               <h3 className="font-display text-sm font-bold text-foreground mb-3">ملخص الطلب</h3>
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-body text-sm text-muted-foreground">مجموع المنتجات</span>
-                  <span className="font-display text-sm font-bold text-foreground">{cartItem.price} <img src={sarLogo} alt="ر.س" className="h-3 w-3 inline object-contain opacity-60" /></span>
+                  <span className="font-body text-sm text-muted-foreground">الكمية</span>
+                  <span className="font-display text-sm text-foreground">1</span>
                 </div>
                 <div className="h-px bg-border/30" />
                 <div className="flex items-center justify-between">
                   <span className="font-display text-sm font-bold text-foreground">الإجمالي</span>
-                  <span className="font-display text-xl font-black text-primary">{cartItem.price} <img src={sarLogo} alt="ر.س" className="h-4 w-4 inline object-contain opacity-60" /></span>
+                  <div className="flex items-center gap-1">
+                    <span className="font-display text-xl font-black text-primary">{cartItem.price}</span>
+                    <img src={sarLogo} alt="ر.س" className="h-4 w-4 object-contain opacity-60" />
+                  </div>
                 </div>
               </div>
               <button
@@ -209,28 +217,53 @@ export default function CartPage() {
           <img src={telegramBanner} alt="تابعنا على التيليجرام" className="w-full h-auto" />
         </a>
 
-        {/* ── You Might Also Like ── */}
+        {/* ── You Might Also Like — Vertical cards carousel ── */}
         {otherPlans.length > 0 && (
           <section className="mt-8">
             <h3 className="font-display text-lg font-bold text-foreground mb-4">قد يعجبك أيضاً</h3>
-            <div ref={carouselRef} className="flex gap-3 overflow-x-auto pb-3 scrollbar-hide snap-x snap-mandatory" style={{ WebkitOverflowScrolling: 'touch' }}>
-              {otherPlans.map((p) => (
-                <div
-                  key={p.id}
-                  onClick={() => navigate(`/cart?plan_id=${p.id}`)}
-                  className="snap-start shrink-0 w-[200px] p-4 rounded-2xl bg-card border border-border/50 cursor-pointer hover:border-primary/30 transition-all hover:-translate-y-1"
-                >
-                  <div className="w-10 h-10 rounded-lg bg-muted/40 border border-border/30 flex items-center justify-center mb-3">
-                    <img src={logoIcon} alt="" className="h-6 w-6 object-contain" />
+            <div ref={carouselRef} className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide snap-x snap-mandatory" style={{ WebkitOverflowScrolling: 'touch' }}>
+              {otherPlans.map((p) => {
+                const isYearly = p.slug === 'yearly';
+                return (
+                  <div
+                    key={p.id}
+                    onClick={() => navigate(`/cart?plan_id=${p.id}`)}
+                    className={`snap-start shrink-0 w-[220px] p-5 rounded-2xl bg-card border cursor-pointer hover:border-primary/30 transition-all hover:-translate-y-1 ${
+                      isYearly ? 'border-amber-500/30 ring-1 ring-amber-500/20' : 'border-border/50'
+                    }`}
+                  >
+                    {p.badge && (
+                      <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-display font-bold text-white mb-3 ${
+                        isYearly ? 'bg-amber-500' : 'bg-primary'
+                      }`}>
+                        {p.badge}
+                      </span>
+                    )}
+                    <h4 className="font-display text-base font-bold text-foreground">{p.name}</h4>
+                    <p className="font-body text-xs text-muted-foreground mt-1">
+                      {p.duration_months} {p.duration_months === 1 ? 'شهر' : p.duration_months < 11 ? 'أشهر' : 'شهر'} • {p.devices} {p.devices === 1 ? 'جهاز' : 'جهاز'}
+                    </p>
+                    <div className="mt-3 flex items-baseline gap-1">
+                      <span className="font-display text-2xl font-black text-primary">{p.price}</span>
+                      <img src={sarLogo} alt="ر.س" className="h-3.5 w-3.5 object-contain opacity-60" />
+                    </div>
+                    {/* Features */}
+                    <ul className="mt-3 space-y-1.5">
+                      {[
+                        '+14,000 قناة',
+                        '+62,000 فيلم',
+                        'جودة 4K',
+                        'بث بدون تقطيع',
+                      ].map((f, i) => (
+                        <li key={i} className="flex items-center gap-1.5 text-[11px] font-body text-muted-foreground">
+                          <Check size={12} className="text-primary shrink-0" />
+                          {f}
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                  <h4 className="font-display text-sm font-bold text-foreground">{p.name}</h4>
-                  <p className="font-body text-xs text-muted-foreground mt-1">{p.duration_months} {p.duration_months === 1 ? 'شهر' : 'أشهر'}</p>
-                  <div className="mt-2">
-                    <span className="font-display text-xl font-bold text-primary">{p.price}</span>
-                    <img src={sarLogo} alt="ر.س" className="h-3 w-3 inline object-contain opacity-60 mr-0.5" />
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </section>
         )}
@@ -247,8 +280,8 @@ export default function CartPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-8 mb-8">
-            {/* Links */}
+          {/* Links — stacked vertically */}
+          <div className="space-y-6 mb-8">
             <div>
               <h4 className="font-display text-sm font-bold text-foreground mb-3">روابط تهمك</h4>
               <ul className="space-y-2">
@@ -267,45 +300,16 @@ export default function CartPage() {
               </ul>
             </div>
 
-            {/* Customer service */}
             <div>
               <h4 className="font-display text-sm font-bold text-foreground mb-3">خدمة العملاء</h4>
-              <ul className="space-y-2">
-                <li>
-                  <a href="https://wa.me/966506936877" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 font-body text-xs text-muted-foreground hover:text-emerald-400 transition-colors">
-                    <MessageCircle size={14} className="text-emerald-500" />
-                    واتساب
-                  </a>
-                </li>
-                <li>
-                  <a href="https://instagram.com/FLIXPRO.KSA" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 font-body text-xs text-muted-foreground hover:text-pink-400 transition-colors">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="text-pink-400">
-                      <rect x="2" y="2" width="20" height="20" rx="5" stroke="currentColor" strokeWidth="1.5"/>
-                      <circle cx="12" cy="12" r="5" stroke="currentColor" strokeWidth="1.5"/>
-                      <circle cx="17.5" cy="6.5" r="1.5" fill="currentColor"/>
-                    </svg>
-                    إنستجرام
-                  </a>
-                </li>
-                <li>
-                  <a href="https://t.me/suprksa" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 font-body text-xs text-muted-foreground hover:text-sky-400 transition-colors">
-                    <Send size={14} className="text-sky-400" />
-                    تيليجرام
-                  </a>
-                </li>
-              </ul>
+              <SocialIcons />
             </div>
           </div>
 
           {/* Payment methods */}
           <div className="pt-6 border-t border-border/20">
-            <div className="flex items-center justify-center gap-3 flex-wrap">
-              {['مدى', 'Visa', 'Mastercard', 'Apple Pay', 'STC Pay', 'Tabby', 'Tamara'].map((m) => (
-                <span key={m} className="px-2.5 py-1 rounded-md bg-muted/30 border border-border/20 font-body text-[10px] text-muted-foreground">
-                  {m}
-                </span>
-              ))}
-            </div>
+            <p className="font-body text-xs text-muted-foreground/70 text-center mb-3">وسائل الدفع المدعومة</p>
+            <PaymentIcons />
             <div className="flex items-center justify-center gap-1.5 mt-4">
               <CreditCard size={14} className="text-muted-foreground/50" />
               <span className="font-body text-[10px] text-muted-foreground/50">جميع المدفوعات آمنة ومشفرة</span>
@@ -314,5 +318,13 @@ export default function CartPage() {
         </div>
       </footer>
     </div>
+  );
+}
+
+export default function CartPage() {
+  return (
+    <StoreLayout>
+      <CartContent />
+    </StoreLayout>
   );
 }
