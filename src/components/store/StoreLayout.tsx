@@ -90,7 +90,7 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
               {hasItem && cartPrice && (
                 <span className="flex items-center gap-0.5 font-display text-xs font-bold text-primary">
                   {cartPrice}
-                  <img src={sarLogo} alt="ر.س" className="h-3 w-3 object-contain" />
+                  <img src={sarLogo} alt="ر.س" className="h-3 w-3 object-contain" style={{ filter: 'brightness(0) invert(1)' }} />
                 </span>
               )}
             </button>

@@ -123,7 +123,7 @@ function StickyCheckoutBar({ plan, onAddToCart }: { plan: Plan; onAddToCart: () 
     <div className="fixed bottom-0 inset-x-0 z-50 border-t backdrop-blur-xl" style={{ background: 'hsl(var(--card) / 0.95)', borderColor: 'hsl(var(--border) / 0.3)' }}>
       <div className="max-w-lg mx-auto px-4 py-3 flex flex-col items-center gap-2.5">
         <p className="font-display text-sm text-foreground">
-          باقة <span className="font-bold">{plan.name}</span> — <span className="font-bold">{plan.price} <img src={sarLogo} alt="ر.س" className="h-3.5 w-3.5 inline object-contain opacity-60" /></span>
+          باقة <span className="font-bold">{plan.name}</span> — <span className="font-bold">{plan.price} <img src={sarLogo} alt="ر.س" className="h-3.5 w-3.5 inline object-contain opacity-60" style={{ filter: 'brightness(0) invert(1)' }} /></span>
         </p>
         <button onClick={onAddToCart}
           className="w-full max-w-[400px] py-3.5 rounded-xl border-none text-white font-display text-base font-extrabold tracking-wide transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2"
