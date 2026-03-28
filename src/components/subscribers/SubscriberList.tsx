@@ -1,0 +1,364 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Search, X, Copy, CheckCircle, Send, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { toast } from '@/hooks/use-toast';
+import { useDebounce } from '@/hooks/useDebounce';
+import { buildM3ULink, buildWhatsAppURL, buildWhatsAppMessage } from '@/config/xtream';
+
+type StatusFilter = 'all' | 'active' | 'expiring' | 'expired';
+type SortFilter = 'newest' | 'oldest' | 'name';
+
+interface SubscriberRow {
+  id: string;
+  phone: string;
+  username: string | null;
+  password: string | null;
+  package_name: string | null;
+  expires_at: string | null;
+  created_at: string;
+  customer_name: string | null;
+}
+
+const PAGE_SIZE = 10;
+
+const getStatus = (expiresAt: string | null): 'active' | 'expiring' | 'expired' => {
+  if (!expiresAt) return 'expired';
+  const now = new Date();
+  const exp = new Date(expiresAt);
+  if (exp < now) return 'expired';
+  const twoDays = new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000);
+  if (exp <= twoDays) return 'expiring';
+  return 'active';
+};
+
+const statusLabel: Record<string, string> = { active: 'فعال', expiring: 'ينتهي قريباً', expired: 'منتهي' };
+const statusColor: Record<string, string> = {
+  active: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
+  expiring: 'bg-orange-500/20 text-orange-400 border-orange-500/30',
+  expired: 'bg-red-500/20 text-red-400 border-red-500/30',
+};
+
+const SubscriberList: React.FC = () => {
+  const [subscribers, setSubscribers] = useState<SubscriberRow[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [page, setPage] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [sortFilter, setSortFilter] = useState<SortFilter>('newest');
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+
+  const debouncedSearch = useDebounce(searchTerm, 300);
+
+  const fetchSubscribers = useCallback(async () => {
+    setLoading(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+
+      // Build query on subscriptions table
+      let query = supabase
+        .from('subscriptions')
+        .select('id, phone, username, password, package_name, expires_at, created_at', { count: 'exact' })
+        .not('username', 'is', null)
+        .neq('username', '');
+
+      // Search filter - use OR across fields
+      if (debouncedSearch.trim()) {
+        const s = debouncedSearch.trim();
+        query = query.or(`username.ilike.%${s}%,password.ilike.%${s}%,phone.ilike.%${s}%,package_name.ilike.%${s}%`);
+      }
+
+      // Sort
+      if (sortFilter === 'newest') query = query.order('created_at', { ascending: false });
+      else if (sortFilter === 'oldest') query = query.order('created_at', { ascending: true });
+      // name sort handled client-side after joining
+
+      // Pagination
+      const from = page * PAGE_SIZE;
+      const to = from + PAGE_SIZE - 1;
+      query = query.range(from, to);
+
+      const { data: subs, count, error } = await query;
+      if (error) throw error;
+
+      // Fetch customer names by phone
+      const phones = [...new Set((subs || []).map(s => s.phone))];
+      let customerMap: Record<string, string> = {};
+      if (phones.length > 0) {
+        const { data: customers } = await supabase
+          .from('customers')
+          .select('phone, name')
+          .in('phone', phones);
+        if (customers) {
+          customers.forEach(c => { customerMap[c.phone] = c.name; });
+        }
+      }
+
+      let rows: SubscriberRow[] = (subs || []).map(s => ({
+        ...s,
+        customer_name: customerMap[s.phone] || null,
+      }));
+
+      // Client-side status filter
+      if (statusFilter !== 'all') {
+        rows = rows.filter(r => getStatus(r.expires_at) === statusFilter);
+      }
+
+      // Client-side name sort
+      if (sortFilter === 'name') {
+        rows.sort((a, b) => (a.customer_name || a.phone).localeCompare(b.customer_name || b.phone, 'ar'));
+      }
+
+      setSubscribers(rows);
+      setTotalCount(statusFilter === 'all' ? (count || 0) : rows.length);
+    } catch (err: any) {
+      console.error('Failed to fetch subscribers:', err);
+      toast({ title: 'خطأ', description: 'فشل في جلب البيانات', variant: 'destructive' });
+    } finally {
+      setLoading(false);
+    }
+  }, [page, debouncedSearch, statusFilter, sortFilter]);
+
+  useEffect(() => {
+    fetchSubscribers();
+  }, [fetchSubscribers]);
+
+  useEffect(() => {
+    setPage(0);
+  }, [debouncedSearch, statusFilter, sortFilter]);
+
+  const totalPages = Math.ceil(totalCount / PAGE_SIZE);
+
+  const copyToClipboard = async (text: string, key: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedField(key);
+      setTimeout(() => setCopiedField(null), 2000);
+    } catch {
+      toast({ title: 'خطأ', description: 'فشل في النسخ', variant: 'destructive' });
+    }
+  };
+
+  const formatDate = (d: string | null) => {
+    if (!d) return '—';
+    return new Date(d).toLocaleDateString('ar-SA', { year: 'numeric', month: 'short', day: 'numeric' });
+  };
+
+  return (
+    <div className="space-y-4 p-3">
+      {/* Search */}
+      <div className="relative">
+        <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input
+          value={searchTerm}
+          onChange={e => setSearchTerm(e.target.value)}
+          placeholder="بحث بالاسم، رقم الجوال، اليوزر، الباسورد..."
+          className="pr-10 pl-10 h-11 rounded-full bg-card border-border"
+          dir="rtl"
+        />
+        {searchTerm && (
+          <button onClick={() => setSearchTerm('')} className="absolute left-3 top-1/2 -translate-y-1/2">
+            <X className="h-4 w-4 text-muted-foreground" />
+          </button>
+        )}
+      </div>
+
+      {/* Stats badge */}
+      <div className="flex items-center justify-center">
+        <span className="text-xs bg-primary/10 text-primary px-3 py-1 rounded-full font-medium">
+          إجمالي المشتركين: {totalCount}
+        </span>
+      </div>
+
+      {/* Status filters */}
+      <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+        {([['all', 'الكل'], ['active', 'فعال'], ['expiring', 'ينتهي قريباً'], ['expired', 'منتهي']] as const).map(([val, label]) => (
+          <button
+            key={val}
+            onClick={() => setStatusFilter(val)}
+            className={`shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-all min-h-[44px] ${
+              statusFilter === val
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-card text-muted-foreground border border-border hover:bg-muted/50'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* Sort filters */}
+      <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+        {([['newest', 'الأحدث'], ['oldest', 'الأقدم'], ['name', 'الاسم أ-ي']] as const).map(([val, label]) => (
+          <button
+            key={val}
+            onClick={() => setSortFilter(val)}
+            className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-all min-h-[36px] ${
+              sortFilter === val
+                ? 'bg-secondary text-secondary-foreground'
+                : 'bg-card/50 text-muted-foreground border border-border/50 hover:bg-muted/30'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* Loading */}
+      {loading ? (
+        <div className="flex justify-center py-12">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      ) : subscribers.length === 0 ? (
+        <div className="text-center py-12 text-muted-foreground">لا يوجد مشتركين</div>
+      ) : (
+        <div className="space-y-3">
+          {subscribers.map((sub) => {
+            const status = getStatus(sub.expires_at);
+            const m3uLink = sub.username && sub.password ? buildM3ULink(sub.username, sub.password) : null;
+            const cardKey = sub.id;
+
+            return (
+              <div key={cardKey} className="bg-card rounded-xl border border-border p-4 space-y-3">
+                {/* Name & Status */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-semibold text-foreground truncate">{sub.customer_name || sub.phone}</h3>
+                    <p className="text-xs text-muted-foreground mt-0.5" dir="ltr">{sub.phone}</p>
+                  </div>
+                  <span className={`shrink-0 text-[11px] font-medium px-2.5 py-1 rounded-full border ${statusColor[status]}`}>
+                    {statusLabel[status]}
+                  </span>
+                </div>
+
+                {/* Details grid */}
+                <div className="grid grid-cols-2 gap-2 text-sm">
+                  <div>
+                    <span className="text-[10px] text-muted-foreground">اليوزر</span>
+                    <p className="font-mono text-xs text-foreground" dir="ltr">{sub.username || '—'}</p>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-muted-foreground">الباسورد</span>
+                    <p className="font-mono text-xs text-foreground" dir="ltr">{sub.password || '—'}</p>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-muted-foreground">الباقة</span>
+                    <p className="text-xs text-foreground">{sub.package_name || '—'}</p>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-muted-foreground">ينتهي في</span>
+                    <p className="text-xs text-foreground">{formatDate(sub.expires_at)}</p>
+                  </div>
+                </div>
+
+                {/* M3U Link */}
+                {m3uLink && (
+                  <div className="flex items-center gap-2 bg-background/50 rounded-lg px-3 py-2">
+                    <code className="text-[10px] text-muted-foreground flex-1 overflow-hidden text-ellipsis whitespace-nowrap" dir="ltr">
+                      {m3uLink}
+                    </code>
+                    <button
+                      onClick={() => copyToClipboard(m3uLink, `m3u-${sub.id}`)}
+                      className="shrink-0 h-7 w-7 flex items-center justify-center rounded hover:bg-muted/50"
+                    >
+                      {copiedField === `m3u-${sub.id}` ? (
+                        <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5 text-muted-foreground" />
+                      )}
+                    </button>
+                  </div>
+                )}
+
+                {/* Action buttons */}
+                <div className="flex items-center justify-end gap-2">
+                  {sub.phone ? (
+                    <>
+                      <a
+                        href={buildWhatsAppURL(sub.phone)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg text-white text-xs font-medium min-h-[44px] transition-colors"
+                        style={{ backgroundColor: '#25D366' }}
+                      >
+                        <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+                        واتساب
+                      </a>
+                      <a
+                        href={buildWhatsAppURL(sub.phone, buildWhatsAppMessage({
+                          name: sub.customer_name || sub.phone,
+                          xtream_username: sub.username || '',
+                          xtream_password: sub.password || '',
+                        }))}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-primary text-primary-foreground text-xs font-medium min-h-[44px] transition-colors hover:bg-primary/90"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        أرسل المعلومات
+                      </a>
+                    </>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">لا يوجد رقم</span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-1 pt-2 pb-4">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-9 w-9"
+            disabled={page === 0}
+            onClick={() => setPage(p => Math.max(0, p - 1))}
+          >
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+          {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
+            let pageNum: number;
+            if (totalPages <= 5) {
+              pageNum = i;
+            } else if (page < 3) {
+              pageNum = i;
+            } else if (page > totalPages - 4) {
+              pageNum = totalPages - 5 + i;
+            } else {
+              pageNum = page - 2 + i;
+            }
+            return (
+              <button
+                key={pageNum}
+                onClick={() => setPage(pageNum)}
+                className={`h-9 w-9 rounded-lg text-sm font-medium transition-colors ${
+                  page === pageNum ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/50'
+                }`}
+              >
+                {pageNum + 1}
+              </button>
+            );
+          })}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-9 w-9"
+            disabled={page >= totalPages - 1}
+            onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default SubscriberList;

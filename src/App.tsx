@@ -30,6 +30,7 @@ const PlayerPage = lazy(() => import("./pages/PlayerPage"));
 const ChannelPlayerPage = lazy(() => import("./pages/ChannelPage"));
 const QuickRegisterPage = lazy(() => import("./pages/QuickRegisterPage"));
 const CartPage = lazy(() => import("./pages/CartPage"));
+const SubscribersPage = lazy(() => import("./pages/SubscribersPage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
@@ -66,6 +67,7 @@ const AnimatedRoutes = () => {
           <Route path="/channel/:streamId" element={<ChannelPlayerPage />} />
           <Route path="/quick-register" element={<QuickRegisterPage />} />
           <Route path="/cart" element={<CartPage />} />
+          <Route path="/subscribers" element={<SubscribersPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>

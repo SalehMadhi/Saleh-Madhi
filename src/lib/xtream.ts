@@ -1,8 +1,10 @@
 import { Credentials } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 
+import { XTREAM_HOST } from '@/config/xtream';
+
 // ── Default server + credentials ──
-const DEFAULT_SERVER = 'http://supr4k.org';
+const DEFAULT_SERVER = XTREAM_HOST;
 const DEFAULT_USERNAME = '9048d6d744';
 const DEFAULT_PASSWORD = '1b9138e391';
 

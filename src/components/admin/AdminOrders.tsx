@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { XTREAM_HOST } from '@/config/xtream';
 import * as XLSX from 'xlsx';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -334,7 +335,7 @@ export default function AdminOrders() {
     try {
       const data = await apiFetch('lookup_iptv_user', 'POST', { username, password });
       if (data.expires_at) {
-        setCreateOrderForm(p => ({ ...p, iptv_host: data.host || 'http://supr4k.org', iptv_expires_at: data.expires_at, iptv_status: data.status || '' }));
+        setCreateOrderForm(p => ({ ...p, iptv_host: data.host || XTREAM_HOST, iptv_expires_at: data.expires_at, iptv_status: data.status || '' }));
         toast.success('تم جلب البيانات ✅');
       } else { toast.error('لم يتم العثور على بيانات'); }
     } catch (e: any) { toast.error('فشل: ' + e.message); }
