@@ -11,8 +11,11 @@ const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
 // ─── In-memory token store ───
 let accessToken: string | null = null;
-let refreshPromise: Promise<boolean> | null = null;
+let refreshPromise: Promise<RestoreResult> | null = null;
 let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+
+// Restore result types
+export type RestoreResult = 'restored' | 'invalid' | 'retry';
 
 // Listeners for auth state changes
 type AuthListener = (event: 'login' | 'logout' | 'refresh', data?: any) => void;
@@ -81,9 +84,9 @@ export function hasSession(): boolean {
 }
 
 // ─── Refresh logic ───
-async function refreshAccessToken(): Promise<boolean> {
+async function refreshAccessToken(): Promise<RestoreResult> {
   const rt = getRefreshToken();
-  if (!rt) return false;
+  if (!rt) return 'invalid';
 
   try {
     const res = await fetch(`${SUPABASE_URL}/functions/v1/auth-token?action=refresh`, {
@@ -93,11 +96,16 @@ async function refreshAccessToken(): Promise<boolean> {
     });
 
     if (!res.ok) {
+      // Definitive failure: token is invalid/expired
       if (res.status === 401 || res.status === 403) {
         clearTokens();
         notifyListeners('logout');
+        return 'invalid';
       }
-      return false;
+      // Server error (5xx, 429, etc.) — transient, don't clear session
+      console.warn(`[Auth] Refresh returned ${res.status}, treating as transient`);
+      scheduleRefresh(120); // Retry in 2 min
+      return 'retry';
     }
 
     const data = await res.json();
@@ -106,15 +114,17 @@ async function refreshAccessToken(): Promise<boolean> {
       customer: data.customer,
       subscriptions: data.subscriptions,
     });
-    return true;
-  } catch {
-    scheduleRefresh(120); // Retry in 2 min on network error
-    return false;
+    return 'restored';
+  } catch (err) {
+    // Network error — transient failure, keep session data
+    console.warn('[Auth] Refresh network error, will retry', err);
+    scheduleRefresh(120); // Retry in 2 min
+    return 'retry';
   }
 }
 
 // Deduplicated refresh
-function ensureRefresh(): Promise<boolean> {
+function ensureRefresh(): Promise<RestoreResult> {
   if (!refreshPromise) {
     refreshPromise = refreshAccessToken().finally(() => {
       refreshPromise = null;
@@ -138,8 +148,8 @@ export async function authFetch(
   let res = await fetch(url, { ...options, headers });
 
   if (res.status === 401 && getRefreshToken()) {
-    const refreshed = await ensureRefresh();
-    if (refreshed && accessToken) {
+    const result = await ensureRefresh();
+    if (result === 'restored' && accessToken) {
       headers.set('Authorization', `Bearer ${accessToken}`);
       res = await fetch(url, { ...options, headers });
     }
@@ -164,9 +174,9 @@ export async function authLogout(): Promise<void> {
   notifyListeners('logout');
 }
 
-export async function tryRestoreSession(): Promise<boolean> {
-  if (accessToken) return true;
-  if (!getRefreshToken()) return false;
+export async function tryRestoreSession(): Promise<RestoreResult> {
+  if (accessToken) return 'restored';
+  if (!getRefreshToken()) return 'invalid';
   return ensureRefresh();
 }
 
