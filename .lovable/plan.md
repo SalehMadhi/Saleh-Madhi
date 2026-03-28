@@ -1,25 +1,30 @@
 
 
-# تعديلات رمز الريال السعودي + ربط سلة المشتريات
+# إرسال رسالة المعلومات تلقائياً عبر كرازون (من رقم المتجر)
 
-## المشكلة
-1. رمز الريال السعودي (SAR logo) لونه أسود فلا يظهر على الخلفيات الداكنة في الموقع
-2. في صفحة الدفع، رابط "سلة المشتريات" في الأعلى لا ينقل إلى صفحة السلة
+## المشكلة الحالية
+زر "أرسل المعلومات" يفتح رابط واتساب ويب — أي يرسل الرسالة من رقم المستخدم الشخصي وليس من رقم المتجر. المطلوب أن تُرسل الرسالة تلقائياً من رقم المتجر عبر Karzoun API.
 
 ## الحل
 
-### 1. تعديل لون رمز الريال — إضافة `filter: brightness(0) invert(1)` في الصفحات الداكنة
+### 1. إنشاء Edge Function جديدة: `send-subscriber-info`
+- تستقبل: `phone` + `name` + `username` + `password`
+- تبني رسالة المعلومات بنفس القالب العربي الموجود في `buildWhatsAppMessage`
+- ترسلها عبر `sendKarzounWhatsApp` (الدالة الموجودة في `_shared/iptv-provision.ts`)
+- تستخدم KARZOUN_APP_KEY و KARZOUN_AUTH_KEY من الـ secrets
+- ترجع `{ success: true }` أو خطأ
 
-**الملفات المتأثرة:**
-- `src/pages/CartPage.tsx` — إضافة `brightness(0) invert(1)` لكل `sarLogo`
-- `src/pages/PricingPage.tsx` — نفس الشيء
-- `src/components/store/StorePage.tsx` — نفس الشيء
-- `src/components/store/StoreLayout.tsx` — نفس الشيء (السلة في الهيدر)
-- `src/pages/RenewPage.tsx` — نفس الشيء
+### 2. تعديل `SubscriberList.tsx`
+- زر "أرسل المعلومات" يتحول من رابط `<a>` إلى `<button>`
+- عند الضغط: يستدعي `supabase.functions.invoke('send-subscriber-info', { body: {...} })`
+- يظهر حالة تحميل (spinner) أثناء الإرسال
+- عند النجاح: toast "تم إرسال المعلومات بنجاح"
+- عند الفشل: toast "فشل إرسال الرسالة"
 
-**استثناء:** `src/pages/CheckoutPage.tsx` — يبقى أسود لأن خلفية صفحة الدفع بيضاء
+### الملفات المتأثرة
 
-### 2. ربط "سلة المشتريات" في صفحة الدفع بصفحة `/cart`
-
-في `CheckoutPage.tsx` سطر 283، الرابط موجود بالفعل كـ `onClick={() => navigate('/')}` — سيتم تغييره إلى `navigate('/cart')`.
+| الملف | التغيير |
+|-------|---------|
+| `supabase/functions/send-subscriber-info/index.ts` | **جديد** — Edge Function للإرسال عبر كرازون |
+| `src/components/subscribers/SubscriberList.tsx` | تحويل زر "أرسل المعلومات" لاستدعاء الـ Edge Function |
 
