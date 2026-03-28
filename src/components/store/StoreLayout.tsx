@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import logoIcon from '@/assets/logo-icon-transparent.png';
+import {
+  Home, Crown, Gift, Gauge, Trophy, Monitor,
+  HelpCircle, FileText, UserCircle,
+} from 'lucide-react';
 
 /* ═══════════════════════════════════════════
    STORE LAYOUT — Route-aware sidebar + navbar
@@ -44,14 +48,15 @@ const SectionHeader: React.FC<{ label: string }> = ({ label }) => (
 
 /* ── Sidebar Menu Item ── */
 const MenuItem: React.FC<{
-  icon: string;
+  icon?: string;
   label: string;
   active?: boolean;
   badge?: string;
   accent?: boolean;
   customIcon?: React.ReactNode;
+  lucideIcon?: React.ReactNode;
   onClick: () => void;
-}> = ({ icon, label, active, badge, accent, customIcon, onClick }) => (
+}> = ({ icon, label, active, badge, accent, customIcon, lucideIcon, onClick }) => (
   <button
     onClick={onClick}
     className={`w-full flex items-center gap-2.5 px-5 py-2 font-display text-[13px] transition-all ${
@@ -62,7 +67,9 @@ const MenuItem: React.FC<{
         : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
     }`}
   >
-    {customIcon ? (
+    {lucideIcon ? (
+      <span className="w-5 text-center flex items-center justify-center">{lucideIcon}</span>
+    ) : customIcon ? (
       <span className="w-5 text-center flex items-center justify-center">{customIcon}</span>
     ) : (
       <span className="text-base w-5 text-center">{icon}</span>
@@ -198,21 +205,21 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
           {/* Section: الباقات والمميزات */}
           <SectionHeader label="الباقات والمميزات" />
           <MenuItem
-            icon="📦"
+            lucideIcon={<Home size={17} />}
             label="الشاشة الرئيسية"
             active={activeSection === 'store'}
             onClick={() => handleNav('store')}
           />
           <div className="mx-5 h-px bg-border/20" />
           <MenuItem
-            icon="💎"
+            lucideIcon={<Crown size={17} />}
             label="الباقات"
             active={location.pathname === '/pricing'}
             onClick={() => { navigate('/pricing'); setSidebarOpen(false); }}
           />
           <div className="mx-5 h-px bg-border/20" />
           <MenuItem
-            icon="🎁"
+            lucideIcon={<Gift size={17} />}
             label="تجربة مجانية"
             badge="جديد"
             active={activeSection === 'trial'}
@@ -220,14 +227,14 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
           />
           <div className="mx-5 h-px bg-border/20" />
           <MenuItem
-            icon="🚀"
+            lucideIcon={<Gauge size={17} />}
             label="اختبار سرعة الإنترنت"
             active={activeSection === 'speedtest'}
             onClick={() => handleNav('speedtest')}
           />
           <div className="mx-5 h-px bg-border/20" />
           <MenuItem
-            icon="⚽"
+            lucideIcon={<Trophy size={17} />}
             label="مباريات اليوم"
             active={location.pathname === '/matches'}
             onClick={() => { navigate('/matches'); setSidebarOpen(false); }}
@@ -239,7 +246,7 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
           {/* Section: تصفح المحتوى */}
           <SectionHeader label="تصفح المحتوى" />
           <MenuItem
-            icon="📺"
+            lucideIcon={<Monitor size={17} />}
             label="تصفح المحتوى قبل الاشتراك"
             active={CONTENT_SECTIONS.includes(activeSection)}
             onClick={() => { navigate('/channels'); setSidebarOpen(false); }}
@@ -251,21 +258,21 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
           {/* Section: معلومات */}
           <SectionHeader label="معلومات" />
           <MenuItem
-            icon="❓"
+            lucideIcon={<HelpCircle size={17} />}
             label="الأسئلة الشائعة"
             active={location.pathname === '/faq'}
             onClick={() => { navigate('/faq'); setSidebarOpen(false); }}
           />
           <div className="mx-5 h-px bg-border/20" />
           <MenuItem
-            icon="📄"
+            lucideIcon={<FileText size={17} />}
             label="سياسة الاستخدام"
             active={location.pathname === '/privacy'}
             onClick={() => { navigate('/privacy'); setSidebarOpen(false); }}
           />
           <div className="mx-5 h-px bg-border/20" />
           <MenuItem
-            icon="👤"
+            lucideIcon={<UserCircle size={17} />}
             label="حسابي"
             active={location.pathname === '/my-account'}
             onClick={() => { navigate('/my-account'); setSidebarOpen(false); }}

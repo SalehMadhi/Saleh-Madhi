@@ -4,6 +4,11 @@ import { product, faqs, reviews } from './ProductData';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import sarLogo from '@/assets/sar-logo.png';
+import {
+  Satellite, Film, Tv, Package, Users, Star,
+  Server, Headphones, Wifi, RefreshCw,
+  Zap, ShieldCheck, Signal, Smartphone,
+} from 'lucide-react';
 
 import ContentShowcase from './ContentShowcase';
 import {
@@ -285,12 +290,12 @@ const StorePage: React.FC = () => {
             {/* Stats row — channels, movies, series */}
             <div className="flex items-center justify-center gap-6 md:gap-10 animate-fade-in" style={{ animationDelay: '0.3s', animationFillMode: 'both' }}>
               {[
-                { number: '+14,903', label: 'قناة', icon: '📡' },
-                { number: '+63,576', label: 'فيلم', icon: '🎬' },
-                { number: '+14,793', label: 'مسلسل', icon: '🍿' },
+                { number: '+14,903', label: 'قناة', Icon: Satellite },
+                { number: '+63,576', label: 'فيلم', Icon: Film },
+                { number: '+14,793', label: 'مسلسل', Icon: Tv },
               ].map((s, i) => (
                 <div key={i} className="text-center">
-                  <span className="text-lg md:text-xl">{s.icon}</span>
+                  <s.Icon size={22} className="text-primary mx-auto mb-1" />
                   <p className="font-display text-lg md:text-2xl font-black" style={{ color: '#e0e0e0' }}>{s.number}</p>
                   <p className="font-body text-xs md:text-sm" style={{ color: '#999' }}>{s.label}</p>
                 </div>
@@ -338,12 +343,14 @@ const StorePage: React.FC = () => {
         <div className="max-w-6xl mx-auto px-4">
           <div className="grid grid-cols-3 gap-4 md:gap-8 text-center">
             {[
-              { target: 7000, label: 'طلب مكتمل', icon: '📦', prefix: '+' },
-              { target: 6000, label: 'عميل نشط', icon: '👥', prefix: '+' },
-              { target: 94, label: 'نسبة رضا العملاء', icon: '⭐', suffix: '%', prefix: '+' },
+              { target: 7000, label: 'طلب مكتمل', Icon: Package, prefix: '+' },
+              { target: 6000, label: 'عميل نشط', Icon: Users, prefix: '+' },
+              { target: 94, label: 'نسبة رضا العملاء', Icon: Star, suffix: '%', prefix: '+' },
             ].map((stat, i) => (
               <div key={i} className="space-y-1.5">
-                <span className="text-2xl">{stat.icon}</span>
+                <div className="w-10 h-10 rounded-full bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mx-auto">
+                  <stat.Icon size={20} className="text-amber-400" />
+                </div>
                 <AnimatedCounter target={stat.target} suffix={stat.suffix} prefix={stat.prefix} />
                 <p className="font-body text-xs md:text-sm text-muted-foreground">{stat.label}</p>
               </div>
@@ -409,13 +416,15 @@ const StorePage: React.FC = () => {
           <p className="font-body text-muted-foreground text-center mb-8">مميزات تجعلنا الخيار الأول للعملاء</p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
             {[
-              { icon: '🟢', title: 'سيرفرات مستمرة', desc: 'خوادم تعمل على مدار الساعة بدون توقف' },
-              { icon: '🛠️', title: 'دعم فني 24 ساعة', desc: 'فريق دعم متخصص جاهز لمساعدتك في أي وقت' },
-              { icon: '📡', title: 'بدون تقطيع', desc: 'بث مستقر حتى في أوقات الذروة والمباريات' },
-              { icon: '🔄', title: 'تحديث أولاً بأول', desc: 'محتوى جديد يُضاف يومياً — أفلام ومسلسلات وقنوات' },
+              { Icon: Server, title: 'سيرفرات مستمرة', desc: 'خوادم تعمل على مدار الساعة بدون توقف', color: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20' },
+              { Icon: Headphones, title: 'دعم فني 24 ساعة', desc: 'فريق دعم متخصص جاهز لمساعدتك في أي وقت', color: 'text-blue-400', bg: 'bg-blue-500/10', border: 'border-blue-500/20' },
+              { Icon: Wifi, title: 'بدون تقطيع', desc: 'بث مستقر حتى في أوقات الذروة والمباريات', color: 'text-violet-400', bg: 'bg-violet-500/10', border: 'border-violet-500/20' },
+              { Icon: RefreshCw, title: 'تحديث أولاً بأول', desc: 'محتوى جديد يُضاف يومياً — أفلام ومسلسلات وقنوات', color: 'text-orange-400', bg: 'bg-orange-500/10', border: 'border-orange-500/20' },
             ].map((f, i) => (
               <div key={i} className="group p-6 rounded-2xl bg-card border border-border/50 text-center hover:border-primary/30 transition-all duration-300 hover:shadow-lg hover:shadow-primary/5">
-                <span className="text-4xl mb-4 block group-hover:scale-110 transition-transform">{f.icon}</span>
+                <div className={`w-14 h-14 rounded-full ${f.bg} border ${f.border} flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform`}>
+                  <f.Icon size={26} className={f.color} />
+                </div>
                 <h3 className="font-display text-sm font-bold text-foreground mb-2">{f.title}</h3>
                 <p className="font-body text-xs text-muted-foreground leading-relaxed">{f.desc}</p>
               </div>
@@ -445,13 +454,15 @@ const StorePage: React.FC = () => {
             <p className="font-display text-sm font-bold text-foreground mb-4 text-center">لماذا يختارنا العملاء؟</p>
             <div className="grid grid-cols-2 gap-3">
               {[
-                { icon: '⚡', text: 'تفعيل فوري خلال أقل من دقيقة' },
-                { icon: '🛡️', text: 'ضمان مدة الاشتراك كاملة' },
-                { icon: '📡', text: 'سيرفرات مستقرة بدون تقطيع' },
-                { icon: '📱', text: 'يعمل على جميع الأجهزة' },
+                { Icon: Zap, text: 'تفعيل فوري خلال أقل من دقيقة', color: 'text-yellow-400', bg: 'bg-yellow-500/10', border: 'border-yellow-500/20' },
+                { Icon: ShieldCheck, text: 'ضمان مدة الاشتراك كاملة', color: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20' },
+                { Icon: Signal, text: 'سيرفرات مستقرة بدون تقطيع', color: 'text-blue-400', bg: 'bg-blue-500/10', border: 'border-blue-500/20' },
+                { Icon: Smartphone, text: 'يعمل على جميع الأجهزة', color: 'text-violet-400', bg: 'bg-violet-500/10', border: 'border-violet-500/20' },
               ].map((point, i) => (
                 <div key={i} className="flex items-center gap-2.5 p-3 rounded-xl bg-card border border-border/50">
-                  <span className="text-xl shrink-0">{point.icon}</span>
+                  <div className={`w-9 h-9 rounded-full ${point.bg} border ${point.border} flex items-center justify-center shrink-0`}>
+                    <point.Icon size={17} className={point.color} />
+                  </div>
                   <span className="font-body text-xs text-muted-foreground leading-snug">{point.text}</span>
                 </div>
               ))}

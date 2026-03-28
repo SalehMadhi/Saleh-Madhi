@@ -2,13 +2,15 @@
  * PricingPage.tsx
  * صفحة الباقات — فليكس برو
  */
-import { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import sarLogo from '@/assets/sar-logo.png';
 import { useNavigate } from 'react-router-dom';
 import StoreLayout from '@/components/store/StoreLayout';
 import { supabase } from '@/integrations/supabase/client';
 import { useCustomer } from '@/contexts/CustomerContext';
 import { toast } from 'sonner';
+import { reviews } from '@/components/store/ProductData';
+import { Globe, Headphones, Zap, MonitorPlay } from 'lucide-react';
 
 /* ── TYPES ── */
 interface Plan {
@@ -27,11 +29,6 @@ interface Stat {
   label: string;
 }
 
-interface TrustBadge {
-  icon: string;
-  title: string;
-  subtitle: string;
-}
 
 /* ── DATA ── */
 const PLANS: Plan[] = [
@@ -110,14 +107,70 @@ const STATS: Stat[] = [
   { value: '4K', label: 'جودة' },
 ];
 
-const TRUST_BADGES: TrustBadge[] = [
-  { icon: '🌐', title: 'سيرفر أجنبي', subtitle: 'استقرار عالمي' },
-  { icon: '🛎️', title: 'خدمة 24/7', subtitle: 'دعم عربي' },
-  { icon: '⚡', title: 'خلال دقائق', subtitle: 'تفعيل فوري' },
-  { icon: '📺', title: 'بدون تقطيع', subtitle: 'جودة 4K' },
+const TRUST_BADGES = [
+  { Icon: Globe, title: 'سيرفر أجنبي', subtitle: 'استقرار عالمي', color: 'text-blue-400', bg: 'bg-blue-500/10', border: 'border-blue-500/20' },
+  { Icon: Headphones, title: 'خدمة 24/7', subtitle: 'دعم عربي', color: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20' },
+  { Icon: Zap, title: 'خلال دقائق', subtitle: 'تفعيل فوري', color: 'text-yellow-400', bg: 'bg-yellow-500/10', border: 'border-yellow-500/20' },
+  { Icon: MonitorPlay, title: 'بدون تقطيع', subtitle: 'جودة 4K', color: 'text-violet-400', bg: 'bg-violet-500/10', border: 'border-violet-500/20' },
 ];
 
 /* ── SUB-COMPONENTS ── */
+
+/* ── Reviews Carousel for Pricing ── */
+const PricingReviewsCarousel: React.FC = () => {
+  const [current, setCurrent] = useState(0);
+  const [animating, setAnimating] = useState(false);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const total = reviews.length;
+
+  const next = useCallback(() => {
+    if (animating) return;
+    setAnimating(true);
+    setTimeout(() => {
+      setCurrent((c) => (c + 1) % total);
+      setTimeout(() => setAnimating(false), 50);
+    }, 300);
+  }, [animating, total]);
+
+  useEffect(() => {
+    intervalRef.current = setInterval(next, 3500);
+    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
+  }, [next]);
+
+  const r = reviews[current];
+
+  return (
+    <div className="max-w-md mx-auto">
+      <div className="overflow-hidden rounded-2xl bg-card border border-border/50 p-6 min-h-[140px] flex items-center justify-center">
+        <div
+          key={current}
+          className="text-center w-full transition-all duration-300 ease-out"
+          style={{ opacity: animating ? 0 : 1, transform: animating ? 'translateY(8px)' : 'translateY(0)' }}
+        >
+          <div className="flex justify-center gap-1 mb-3">
+            {Array.from({ length: r.rating }).map((_, j) => (
+              <svg key={j} width="14" height="14" viewBox="0 0 24 24" fill="currentColor" className="text-amber-400">
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+              </svg>
+            ))}
+          </div>
+          <p className="font-body text-sm text-muted-foreground mb-3 leading-relaxed">"{r.text}"</p>
+          <p className="font-display text-xs font-bold text-foreground">{r.name}</p>
+        </div>
+      </div>
+      <div className="flex justify-center gap-1.5 mt-3">
+        {reviews.map((_, i) => (
+          <button
+            key={i}
+            onClick={() => { setCurrent(i); if (intervalRef.current) clearInterval(intervalRef.current); intervalRef.current = setInterval(next, 3500); }}
+            className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${i === current ? 'bg-primary w-4' : 'bg-muted-foreground/30'}`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+};
+
 
 function StatItem({ value, label }: Stat) {
   return (
@@ -291,7 +344,7 @@ function PricingContent() {
     const duration = durationMap[selectedPlan.id] || 0;
     const dbPlan = dbPlans.find((dp) => Number(dp.duration_months) === duration);
     if (dbPlan) {
-      navigate(`/checkout?plan_id=${dbPlan.id}`);
+      navigate(`/cart?plan_id=${dbPlan.id}`);
     } else {
       toast.error('الباقة غير متوفرة حالياً');
     }
@@ -372,9 +425,18 @@ function PricingContent() {
         </p>
       )}
 
+      {/* REVIEWS CAROUSEL */}
+      <section
+        className="py-8 px-5 relative z-10"
+        style={{ animation: 'fadeIn 0.55s ease 0.25s both' }}
+      >
+        <h2 className="font-display text-lg font-bold text-foreground text-center mb-5">آراء العملاء</h2>
+        <PricingReviewsCarousel />
+      </section>
+
       {/* TRUST BADGES */}
       <footer
-        className="flex justify-center gap-5 md:gap-10 flex-wrap mt-10 px-5 pb-28 pt-6 border-t relative z-10"
+        className="flex justify-center gap-5 md:gap-10 flex-wrap mt-4 px-5 pb-28 pt-6 border-t relative z-10"
         style={{
           borderColor: 'hsl(var(--border) / 0.05)',
           animation: 'fadeIn 0.55s ease 0.28s both',
@@ -382,7 +444,9 @@ function PricingContent() {
       >
         {TRUST_BADGES.map((b) => (
           <div key={b.title} className="text-center">
-            <div className="text-2xl mb-1">{b.icon}</div>
+            <div className={`w-11 h-11 rounded-full ${b.bg} border ${b.border} flex items-center justify-center mx-auto mb-1.5`}>
+              <b.Icon size={22} className={b.color} />
+            </div>
             <div className="font-body text-xs text-muted-foreground font-bold">{b.title}</div>
             <div className="font-body text-[11px] text-muted-foreground/60 mt-0.5">{b.subtitle}</div>
           </div>
