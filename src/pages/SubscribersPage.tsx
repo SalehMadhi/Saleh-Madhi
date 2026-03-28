@@ -15,7 +15,6 @@ const PIN_CODE = '38088';
 export default function SubscribersPage() {
   const [authState, setAuthState] = useState<'loading' | 'pin' | 'authenticated'>('loading');
   const [pin, setPin] = useState('');
-  const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>('register');
   const contentRef = useRef<HTMLDivElement>(null);
