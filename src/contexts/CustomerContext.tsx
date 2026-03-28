@@ -57,16 +57,40 @@ export const useCustomer = () => {
 };
 
 // Persist customer info in localStorage for 30-day session persistence
+const readStoredValue = (keys: string[]) => {
+  for (const key of keys) {
+    try {
+      const localValue = localStorage.getItem(key);
+      if (localValue) return localValue;
+    } catch {}
+    try {
+      const sessionValue = sessionStorage.getItem(key);
+      if (sessionValue) return sessionValue;
+    } catch {}
+  }
+  return null;
+};
+
+const writeStoredValue = (keys: string[], value: string) => {
+  for (const key of keys) {
+    try { localStorage.setItem(key, value); } catch {}
+    try { sessionStorage.setItem(key, value); } catch {}
+  }
+};
+
+const removeStoredValue = (keys: string[]) => {
+  for (const key of keys) {
+    try { localStorage.removeItem(key); } catch {}
+    try { sessionStorage.removeItem(key); } catch {}
+  }
+};
+
 const getSavedCustomer = (): Customer | null => {
   try {
-    const saved = localStorage.getItem('supreme_customer');
-    if (saved) return JSON.parse(saved);
-    // Migrate from sessionStorage
-    const legacy = sessionStorage.getItem('supreme_customer');
-    if (legacy) {
-      localStorage.setItem('supreme_customer', legacy);
-      sessionStorage.removeItem('supreme_customer');
-      return JSON.parse(legacy);
+    const saved = readStoredValue(['supreme_customer']);
+    if (saved) {
+      writeStoredValue(['supreme_customer'], saved);
+      return JSON.parse(saved);
     }
   } catch {}
   return null;
@@ -74,13 +98,10 @@ const getSavedCustomer = (): Customer | null => {
 
 const getSavedSubscriptions = (): Subscription[] => {
   try {
-    const saved = localStorage.getItem('supreme_subscriptions');
-    if (saved) return JSON.parse(saved);
-    const legacy = sessionStorage.getItem('supreme_subscriptions');
-    if (legacy) {
-      localStorage.setItem('supreme_subscriptions', legacy);
-      sessionStorage.removeItem('supreme_subscriptions');
-      return JSON.parse(legacy);
+    const saved = readStoredValue(['supreme_subscriptions']);
+    if (saved) {
+      writeStoredValue(['supreme_subscriptions'], saved);
+      return JSON.parse(saved);
     }
   } catch {}
   return [];
