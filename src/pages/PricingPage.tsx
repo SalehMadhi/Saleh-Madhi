@@ -29,11 +29,6 @@ interface Stat {
   label: string;
 }
 
-interface TrustBadge {
-  icon: string;
-  title: string;
-  subtitle: string;
-}
 
 /* ── DATA ── */
 const PLANS: Plan[] = [
