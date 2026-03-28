@@ -1,5 +1,4 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,7 +6,6 @@ import { toast } from 'sonner';
 import { Loader2, Phone, Shield, ArrowRight, MessageCircle, UserPlus } from 'lucide-react';
 import { useCustomer } from '@/contexts/CustomerContext';
 import { normalizePhone } from '@/utils/normalizePhone';
-import logoIcon from '@/assets/logo-icon-transparent.png';
 import PhoneInput from '@/components/PhoneInput';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -19,26 +17,13 @@ interface Props {
   description?: string;
 }
 
-const NAV_ITEMS = [
-  { icon: '🏠', label: 'الرئيسية', path: '/' },
-  { icon: '📺', label: 'القنوات', path: '/channels' },
-  { icon: '🎬', label: 'الأفلام', path: '/movies' },
-  { icon: '🍿', label: 'المسلسلات', path: '/series' },
-  { icon: '🚀', label: 'اختبار السرعة', path: '/speed' },
-  { icon: '🎁', label: 'التجربة المجانية', path: '/free-trial' },
-  { icon: '👤', label: 'حسابي', path: '/my-account' },
-  { icon: '❓', label: 'الأسئلة الشائعة', path: '/faq' },
-];
-
 const CustomerAuthGate: React.FC<Props> = ({
   children,
   title = 'تسجيل الدخول',
   description = 'أدخل رقم جوالك للمتابعة',
 }) => {
-  const navigate = useNavigate();
   const { isLoggedIn, isRestoring, login } = useCustomer();
 
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [step, setStep] = useState<'info' | 'otp'>('info');
   const [name, setName] = useState('');
@@ -49,6 +34,8 @@ const CustomerAuthGate: React.FC<Props> = ({
   const [cooldown, setCooldown] = useState(0);
   const [phoneError, setPhoneError] = useState('');
   const [authError, setAuthError] = useState('');
+
+  const isTouchSafari = useMemo(() => isTouchSafariBrowser(), []);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -235,15 +222,22 @@ const CustomerAuthGate: React.FC<Props> = ({
     }
   };
 
+  const cardClassName = isTouchSafari
+    ? 'w-full max-w-md border-border/60 bg-card shadow-lg'
+    : 'w-full max-w-md border-border/50 bg-card/90 backdrop-blur-xl shadow-2xl';
+
+  const pageClassName = isTouchSafari
+    ? 'min-h-screen flex items-center justify-center px-4 py-8 pt-20'
+    : 'min-h-screen flex items-center justify-center px-4 py-12 pt-20';
+
   return (
     <div className="min-h-screen bg-background" dir="rtl">
-      {/* Auth content */}
-      <div className="min-h-screen flex items-center justify-center px-4 py-12 pt-20">
-        <Card className="w-full max-w-md border-border/50 bg-card/90 backdrop-blur-xl shadow-2xl">
+      <div className={pageClassName}>
+        <Card className={cardClassName}>
           {step === 'info' ? (
             <>
               <CardHeader className="text-center pb-2">
-                <div className="mx-auto w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mb-4 ring-4 ring-primary/5">
+                <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-primary/10 ring-4 ring-primary/5">
                   {mode === 'login' ? (
                     <Phone className="h-9 w-9 text-primary" />
                   ) : (
@@ -253,7 +247,7 @@ const CustomerAuthGate: React.FC<Props> = ({
                 <CardTitle className="text-2xl font-display">
                   {mode === 'login' ? title : 'إنشاء حساب جديد'}
                 </CardTitle>
-                <p className="text-muted-foreground mt-2 text-sm">
+                <p className="mt-2 text-sm text-muted-foreground">
                   {mode === 'login' ? description : 'أدخل اسمك ورقم جوالك لإنشاء حساب'}
                 </p>
               </CardHeader>
@@ -270,7 +264,7 @@ const CustomerAuthGate: React.FC<Props> = ({
                         setName(e.target.value);
                         if (authError) setAuthError('');
                       }}
-                      className="text-right"
+                      className="text-right text-base md:text-base"
                       maxLength={50}
                     />
                   </div>
@@ -289,6 +283,7 @@ const CustomerAuthGate: React.FC<Props> = ({
                     }}
                     placeholder="رقم الواتس"
                     error={phoneError}
+                    safariSafe={isTouchSafari}
                   >
                     {authError && <p className="text-xs text-destructive text-center">{authError}</p>}
                     <p className="text-[11px] text-muted-foreground">
@@ -313,7 +308,7 @@ const CustomerAuthGate: React.FC<Props> = ({
                   <span>سيصلك رمز التحقق عبر واتساب</span>
                 </div>
 
-                <div className="text-center pt-1">
+                <div className="pt-1 text-center">
                   <button
                     onClick={() => {
                       setMode(mode === 'login' ? 'register' : 'login');
@@ -321,7 +316,7 @@ const CustomerAuthGate: React.FC<Props> = ({
                       setOtp('');
                       setAuthError('');
                     }}
-                    className="text-xs text-primary hover:text-primary/80 underline underline-offset-4 transition-colors"
+                    className="text-xs text-primary underline underline-offset-4 transition-colors hover:text-primary/80"
                   >
                     {mode === 'login' ? 'إنشاء حساب جديد' : 'لديك حساب؟ تسجيل الدخول'}
                   </button>
@@ -331,11 +326,11 @@ const CustomerAuthGate: React.FC<Props> = ({
           ) : (
             <>
               <CardHeader className="text-center pb-2">
-                <div className="mx-auto w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mb-4 ring-4 ring-primary/5">
+                <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-primary/10 ring-4 ring-primary/5">
                   <Shield className="h-9 w-9 text-primary" />
                 </div>
                 <CardTitle className="text-2xl font-display">رمز التحقق</CardTitle>
-                <p className="text-muted-foreground mt-2 text-sm">
+                <p className="mt-2 text-sm text-muted-foreground">
                   أدخل الرمز المرسل عبر واتساب إلى{' '}
                   <span className="font-mono text-foreground" dir="ltr">
                     {countryCode} {phone}
@@ -353,10 +348,10 @@ const CustomerAuthGate: React.FC<Props> = ({
                     setOtp(e.target.value.replace(/\D/g, '').slice(0, 4));
                     if (authError) setAuthError('');
                   }}
-                  className="text-center text-3xl tracking-[0.6em] font-mono h-14"
+                  className="h-14 text-center text-3xl tracking-[0.6em] font-mono text-base md:text-base"
                   dir="ltr"
                   maxLength={4}
-                  autoFocus
+                  autoFocus={!isTouchSafari}
                 />
 
                 {authError && <p className="text-xs text-destructive text-center">{authError}</p>}
@@ -399,6 +394,16 @@ function getDeviceOS(): string {
   if (/Linux/i.test(ua)) return 'Linux';
   if (/CrOS/i.test(ua)) return 'ChromeOS';
   return 'Unknown';
+}
+
+function isTouchSafariBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false;
+
+  const ua = navigator.userAgent;
+  const isSafari = /Safari/i.test(ua) && !/Chrome|CriOS|EdgiOS|FxiOS|Firefox|Android/i.test(ua);
+  const isAppleTouchDevice = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  return isSafari && isAppleTouchDevice;
 }
 
 export default CustomerAuthGate;

@@ -3,7 +3,6 @@ import { Input } from '@/components/ui/input';
 import { normalizePhone } from '@/utils/normalizePhone';
 import { cn } from '@/lib/utils';
 
-// Country data: flag, ISO code, dial code, Arabic name
 interface CountryEntry {
   iso: string;
   flag: string;
@@ -12,14 +11,12 @@ interface CountryEntry {
 }
 
 const COUNTRIES: CountryEntry[] = [
-  // Gulf
   { iso: 'SA', flag: '🇸🇦', dial: '+966', nameAr: 'السعودية' },
   { iso: 'AE', flag: '🇦🇪', dial: '+971', nameAr: 'الإمارات' },
   { iso: 'KW', flag: '🇰🇼', dial: '+965', nameAr: 'الكويت' },
   { iso: 'QA', flag: '🇶🇦', dial: '+974', nameAr: 'قطر' },
   { iso: 'BH', flag: '🇧🇭', dial: '+973', nameAr: 'البحرين' },
   { iso: 'OM', flag: '🇴🇲', dial: '+968', nameAr: 'عُمان' },
-  // Arab
   { iso: 'EG', flag: '🇪🇬', dial: '+20', nameAr: 'مصر' },
   { iso: 'JO', flag: '🇯🇴', dial: '+962', nameAr: 'الأردن' },
   { iso: 'IQ', flag: '🇮🇶', dial: '+964', nameAr: 'العراق' },
@@ -34,7 +31,6 @@ const COUNTRIES: CountryEntry[] = [
   { iso: 'MA', flag: '🇲🇦', dial: '+212', nameAr: 'المغرب' },
   { iso: 'MR', flag: '🇲🇷', dial: '+222', nameAr: 'موريتانيا' },
   { iso: 'SO', flag: '🇸🇴', dial: '+252', nameAr: 'الصومال' },
-  // Other popular
   { iso: 'TR', flag: '🇹🇷', dial: '+90', nameAr: 'تركيا' },
   { iso: 'PK', flag: '🇵🇰', dial: '+92', nameAr: 'باكستان' },
   { iso: 'IN', flag: '🇮🇳', dial: '+91', nameAr: 'الهند' },
@@ -66,6 +62,7 @@ export interface PhoneInputProps {
   disabled?: boolean;
   className?: string;
   children?: React.ReactNode;
+  safariSafe?: boolean;
 }
 
 const PhoneInput: React.FC<PhoneInputProps> = ({
@@ -78,6 +75,7 @@ const PhoneInput: React.FC<PhoneInputProps> = ({
   disabled,
   className,
   children,
+  safariSafe = false,
 }) => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -98,7 +96,6 @@ const PhoneInput: React.FC<PhoneInputProps> = ({
     );
   }, [search]);
 
-  // Validate and fire onNormalized when value changes
   useEffect(() => {
     if (!value) {
       setValidationError('');
@@ -115,7 +112,6 @@ const PhoneInput: React.FC<PhoneInputProps> = ({
     }
   }, [value, country, onNormalized]);
 
-  // Close dropdown on outside click
   useEffect(() => {
     if (!dropdownOpen) return;
     const handler = (e: MouseEvent) => {
@@ -134,15 +130,13 @@ const PhoneInput: React.FC<PhoneInputProps> = ({
   }, [dropdownOpen]);
 
   const handleInputChange = (raw: string) => {
-    // Strip non-digit chars (allow user to paste full numbers)
     let digits = raw.replace(/[^\d]/g, '');
 
-    // Detect if user pasted a full number with country code
     const dialDigits = selectedCountry.dial.replace('+', '');
     if (digits.startsWith(dialDigits) && digits.length > dialDigits.length + 4) {
       digits = digits.slice(dialDigits.length);
     }
-    // Strip leading zero (local format)
+
     if (digits.startsWith('0') && digits.length > 1) {
       digits = digits.slice(1);
     }
@@ -157,23 +151,25 @@ const PhoneInput: React.FC<PhoneInputProps> = ({
   };
 
   const displayError = error || validationError;
+  const selectorClassName = safariSafe
+    ? 'h-11 min-w-[100px] rounded-md border border-input bg-background px-2.5 text-base flex items-center gap-1.5 disabled:opacity-50'
+    : 'h-10 min-w-[100px] rounded-md border border-input bg-background px-2.5 text-sm flex items-center gap-1.5 transition-colors hover:bg-accent/50 disabled:opacity-50';
 
   return (
     <div className={cn('space-y-1', className)}>
       <div className="flex gap-2" dir="ltr">
-        {/* Country selector */}
         <div className="relative">
           <button
             ref={triggerRef}
             type="button"
             disabled={disabled}
             onClick={() => setDropdownOpen(!dropdownOpen)}
-            className="h-10 px-2.5 rounded-md border border-input bg-background text-sm flex items-center gap-1.5 hover:bg-accent/50 transition-colors min-w-[100px] disabled:opacity-50"
+            className={selectorClassName}
           >
             <span className="text-base">{selectedCountry.flag}</span>
-            <span className="text-muted-foreground font-mono text-xs">{selectedCountry.dial}</span>
+            <span className="font-mono text-xs text-muted-foreground">{selectedCountry.dial}</span>
             <svg
-              className={cn('h-3 w-3 text-muted-foreground transition-transform ml-auto', dropdownOpen && 'rotate-180')}
+              className={cn('ml-auto h-3 w-3 text-muted-foreground transition-transform', dropdownOpen && 'rotate-180')}
               viewBox="0 0 12 12"
               fill="none"
             >
@@ -184,27 +180,27 @@ const PhoneInput: React.FC<PhoneInputProps> = ({
           {dropdownOpen && (
             <div
               ref={dropdownRef}
-              className="absolute z-50 top-full mt-1 left-0 w-64 bg-popover border border-border rounded-lg shadow-xl max-h-64 overflow-hidden"
+              className="absolute left-0 top-full z-50 mt-1 max-h-64 w-64 overflow-hidden rounded-lg border border-border bg-popover shadow-xl"
             >
-              <div className="p-2 border-b border-border">
+              <div className="border-b border-border p-2">
                 <input
                   type="text"
                   placeholder="بحث..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full bg-transparent text-sm px-2 py-1.5 outline-none placeholder:text-muted-foreground"
+                  className="w-full bg-transparent px-2 py-1.5 text-base outline-none placeholder:text-muted-foreground"
                   dir="rtl"
-                  autoFocus
+                  autoFocus={!safariSafe}
                 />
               </div>
-              <div className="overflow-y-auto max-h-48">
+              <div className="max-h-48 overflow-y-auto">
                 {filtered.map((c) => (
                   <button
                     key={c.iso}
                     type="button"
                     onClick={() => selectCountry(c)}
                     className={cn(
-                      'w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-accent/50 transition-colors',
+                      'flex w-full items-center gap-2 px-3 py-2 text-sm transition-colors hover:bg-accent/50',
                       c.iso === country && 'bg-accent text-accent-foreground',
                     )}
                     dir="rtl"
@@ -215,23 +211,25 @@ const PhoneInput: React.FC<PhoneInputProps> = ({
                   </button>
                 ))}
                 {filtered.length === 0 && (
-                  <p className="text-center text-sm text-muted-foreground py-4">لا توجد نتائج</p>
+                  <p className="py-4 text-center text-sm text-muted-foreground">لا توجد نتائج</p>
                 )}
               </div>
             </div>
           )}
         </div>
 
-        {/* Phone input */}
         <Input
           type="tel"
           inputMode="numeric"
           placeholder={placeholder}
           value={value}
           onChange={(e) => handleInputChange(e.target.value)}
-          className="flex-1"
+          className="flex-1 text-base md:text-base"
           disabled={disabled}
           dir="ltr"
+          autoCorrect="off"
+          autoCapitalize="off"
+          spellCheck={false}
         />
       </div>
       {displayError && <p className="text-xs text-destructive">{displayError}</p>}
