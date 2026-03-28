@@ -57,6 +57,7 @@ const SubscriberList: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [sortFilter, setSortFilter] = useState<SortFilter>('newest');
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [sendingId, setSendingId] = useState<string | null>(null);
 
   const debouncedSearch = useDebounce(searchTerm, 300);
 
