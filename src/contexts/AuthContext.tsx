@@ -60,6 +60,7 @@ interface AuthContextType {
   error: string | null;
   userInfo: UserInfo | null;
   serverInfo: ServerInfo | null;
+  ensureCredentials: () => Promise<Credentials | null>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
