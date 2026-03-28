@@ -121,6 +121,62 @@ const TRUST_BADGES = [
 
 /* ── SUB-COMPONENTS ── */
 
+/* ── Reviews Carousel for Pricing ── */
+const PricingReviewsCarousel: React.FC = () => {
+  const [current, setCurrent] = useState(0);
+  const [animating, setAnimating] = useState(false);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const total = reviews.length;
+
+  const next = useCallback(() => {
+    if (animating) return;
+    setAnimating(true);
+    setTimeout(() => {
+      setCurrent((c) => (c + 1) % total);
+      setTimeout(() => setAnimating(false), 50);
+    }, 300);
+  }, [animating, total]);
+
+  useEffect(() => {
+    intervalRef.current = setInterval(next, 3500);
+    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
+  }, [next]);
+
+  const r = reviews[current];
+
+  return (
+    <div className="max-w-md mx-auto">
+      <div className="overflow-hidden rounded-2xl bg-card border border-border/50 p-6 min-h-[140px] flex items-center justify-center">
+        <div
+          key={current}
+          className="text-center w-full transition-all duration-300 ease-out"
+          style={{ opacity: animating ? 0 : 1, transform: animating ? 'translateY(8px)' : 'translateY(0)' }}
+        >
+          <div className="flex justify-center gap-1 mb-3">
+            {Array.from({ length: r.rating }).map((_, j) => (
+              <svg key={j} width="14" height="14" viewBox="0 0 24 24" fill="currentColor" className="text-amber-400">
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+              </svg>
+            ))}
+          </div>
+          <p className="font-body text-sm text-muted-foreground mb-3 leading-relaxed">"{r.text}"</p>
+          <p className="font-display text-xs font-bold text-foreground">{r.name}</p>
+        </div>
+      </div>
+      <div className="flex justify-center gap-1.5 mt-3">
+        {reviews.map((_, i) => (
+          <button
+            key={i}
+            onClick={() => { setCurrent(i); if (intervalRef.current) clearInterval(intervalRef.current); intervalRef.current = setInterval(next, 3500); }}
+            className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${i === current ? 'bg-primary w-4' : 'bg-muted-foreground/30'}`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+};
+
+
 function StatItem({ value, label }: Stat) {
   return (
     <>
