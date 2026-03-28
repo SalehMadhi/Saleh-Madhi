@@ -114,7 +114,7 @@ function CartContent() {
                 </div>
                 <div className="text-left shrink-0 flex items-center gap-1">
                   <span className="font-display text-sm text-muted-foreground/70">{cartItem.price}</span>
-                  <img src={sarLogo} alt="ر.س" className="h-3.5 w-3.5 inline object-contain opacity-60" />
+                  <img src={sarLogo} alt="ر.س" className="h-3.5 w-3.5 inline object-contain opacity-60" style={{ filter: 'brightness(0) invert(1)' }} />
                 </div>
               </div>
               <div className="flex items-center justify-end mt-2 pt-2 border-t border-border/20">
