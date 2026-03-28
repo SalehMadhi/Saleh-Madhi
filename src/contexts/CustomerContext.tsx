@@ -56,116 +56,104 @@ export const useCustomer = () => {
   return ctx;
 };
 
-// Persist customer info in localStorage for 30-day session persistence
-const readStoredValue = (keys: string[]) => {
-  for (const key of keys) {
-    try {
-      const localValue = localStorage.getItem(key);
-      if (localValue) return localValue;
-    } catch {}
-    try {
-      const sessionValue = sessionStorage.getItem(key);
-      if (sessionValue) return sessionValue;
-    } catch {}
-  }
+// ─── Storage helpers with triple redundancy ───
+function safeRead(key: string): string | null {
+  try { const v = localStorage.getItem(key); if (v) return v; } catch {}
+  try { const v = sessionStorage.getItem(key); if (v) return v; } catch {}
   return null;
-};
+}
 
-const writeStoredValue = (keys: string[], value: string) => {
-  for (const key of keys) {
-    try { localStorage.setItem(key, value); } catch {}
-    try { sessionStorage.setItem(key, value); } catch {}
-  }
-};
+function safeWrite(key: string, value: string) {
+  try { localStorage.setItem(key, value); } catch {}
+  try { sessionStorage.setItem(key, value); } catch {}
+}
 
-const removeStoredValue = (keys: string[]) => {
-  for (const key of keys) {
-    try { localStorage.removeItem(key); } catch {}
-    try { sessionStorage.removeItem(key); } catch {}
-  }
-};
+function safeRemove(key: string) {
+  try { localStorage.removeItem(key); } catch {}
+  try { sessionStorage.removeItem(key); } catch {}
+}
 
-const getSavedCustomer = (): Customer | null => {
+function getSavedCustomer(): Customer | null {
   try {
-    const saved = readStoredValue(['supreme_customer']);
-    if (saved) {
-      writeStoredValue(['supreme_customer'], saved);
-      return JSON.parse(saved);
-    }
+    const raw = safeRead('supreme_customer');
+    if (raw) return JSON.parse(raw);
   } catch {}
   return null;
-};
+}
 
-const getSavedSubscriptions = (): Subscription[] => {
+function getSavedSubscriptions(): Subscription[] {
   try {
-    const saved = readStoredValue(['supreme_subscriptions']);
-    if (saved) {
-      writeStoredValue(['supreme_subscriptions'], saved);
-      return JSON.parse(saved);
-    }
+    const raw = safeRead('supreme_subscriptions');
+    if (raw) return JSON.parse(raw);
   } catch {}
   return [];
-};
+}
 
 export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [customer, setCustomer] = useState<Customer | null>(getSavedCustomer());
-  const [subscriptions, setSubscriptionsState] = useState<Subscription[]>(getSavedSubscriptions());
+  // Initialize state SYNCHRONOUSLY from localStorage (no async, no flicker)
+  const [customer, setCustomer] = useState<Customer | null>(getSavedCustomer);
+  const [subscriptions, setSubscriptionsState] = useState<Subscription[]>(getSavedSubscriptions);
+
+  // isRestoring = true ONLY if we have a refresh token to try
   const [isRestoring, setIsRestoring] = useState(() => !!getRefreshToken());
   const restoredRef = useRef(false);
 
-  // Listen for auth state changes FIRST (before restore attempt)
+  // ─── Listen for auth state changes ───
   useEffect(() => {
-    const unsub = onAuthChange((event, data) => {
+    const unsub = onAuthChange((event: string, data?: any) => {
       if (event === 'refresh' && data) {
         if (data.customer) {
           setCustomer(data.customer);
-          writeStoredValue(['supreme_customer'], JSON.stringify(data.customer));
+          safeWrite('supreme_customer', JSON.stringify(data.customer));
         }
         if (data.subscriptions) {
           setSubscriptionsState(data.subscriptions);
-          writeStoredValue(['supreme_subscriptions'], JSON.stringify(data.subscriptions));
+          safeWrite('supreme_subscriptions', JSON.stringify(data.subscriptions));
         }
       } else if (event === 'logout') {
         setCustomer(null);
         setSubscriptionsState([]);
-        removeStoredValue(['supreme_customer', 'supreme_subscriptions']);
+        safeRemove('supreme_customer');
+        safeRemove('supreme_subscriptions');
       }
     });
     return () => { unsub(); };
   }, []);
 
-  // Try to restore session from refresh token on mount
+  // ─── Restore session on mount (runs ONCE) ───
   useEffect(() => {
     if (restoredRef.current) return;
     restoredRef.current = true;
 
     const rt = getRefreshToken();
-
     if (!rt) {
-      // If storage briefly loses token but customer data exists, keep local session instead of forcing logout.
+      // No refresh token — if customer data exists locally, keep showing it
+      // (stale but better than kicking user out)
       setIsRestoring(false);
       return;
     }
 
+    // Try to refresh the token
     tryRestoreSession().then((result: RestoreResult) => {
       if (result === 'invalid') {
+        // Token is definitively expired/revoked — clear everything
         setCustomer(null);
         setSubscriptionsState([]);
-        removeStoredValue(['supreme_customer', 'supreme_subscriptions']);
+        safeRemove('supreme_customer');
+        safeRemove('supreme_subscriptions');
       }
-      if (result === 'retry') {
-        console.log('[Customer] Restore failed temporarily, keeping persisted session');
-      }
+      // 'retry' = transient failure → keep local data, don't log out
+      // 'restored' = success → data already updated via onAuthChange listener
       setIsRestoring(false);
     });
   }, []);
 
   const login = useCallback((c: Customer, subs?: Subscription[], tokens?: { access_token: string; refresh_token: string }) => {
     setCustomer(c);
-    writeStoredValue(['supreme_customer'], JSON.stringify(c));
+    safeWrite('supreme_customer', JSON.stringify(c));
     if (subs) {
       setSubscriptionsState(subs);
-      writeStoredValue(['supreme_subscriptions'], JSON.stringify(subs));
+      safeWrite('supreme_subscriptions', JSON.stringify(subs));
     }
     if (tokens) {
       setTokens(tokens.access_token, tokens.refresh_token);
@@ -176,15 +164,15 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     authLogout();
     setCustomer(null);
     setSubscriptionsState([]);
-    removeStoredValue(['supreme_customer', 'supreme_subscriptions']);
+    safeRemove('supreme_customer');
+    safeRemove('supreme_subscriptions');
   }, []);
 
   const setSubscriptions = useCallback((subs: Subscription[]) => {
     setSubscriptionsState(subs);
-    writeStoredValue(['supreme_subscriptions'], JSON.stringify(subs));
+    safeWrite('supreme_subscriptions', JSON.stringify(subs));
   }, []);
 
-  // isLoggedIn is true if we have persisted customer data (even during transient failures)
   const isLoggedIn = !!customer;
 
   return (

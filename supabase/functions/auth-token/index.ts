@@ -72,6 +72,9 @@ async function hashToken(token: string): Promise<string> {
 // ─── Constants ───
 const ACCESS_TOKEN_EXPIRY = 3600; // 1 hour
 const REFRESH_TOKEN_DAYS = 30;
+// Grace period: keep old refresh token valid for 2 minutes after rotation
+// This prevents race conditions when page refreshes before new token is saved
+const GRACE_PERIOD_SECONDS = 120;
 
 // All supported country codes, sorted longest-first
 const SORTED_COUNTRY_CODES = [
@@ -145,8 +148,16 @@ Deno.serve(async (req) => {
         return json({ error: "جلسة منتهية، يرجى تسجيل الدخول مجدداً" }, 401);
       }
 
-      // Delete old token (rotation)
-      await supabase.from("refresh_tokens").delete().eq("id", stored.id);
+      // ── GRACE PERIOD ROTATION ──
+      // Instead of deleting the old token immediately, we set its expiry to
+      // GRACE_PERIOD_SECONDS from now. This way, if the client crashes or
+      // refreshes before saving the new token, the old token still works
+      // for a brief window.
+      const graceExpiry = new Date(Date.now() + GRACE_PERIOD_SECONDS * 1000).toISOString();
+      await supabase
+        .from("refresh_tokens")
+        .update({ expires_at: graceExpiry })
+        .eq("id", stored.id);
 
       // Get customer data
       const phoneVariants = buildPhoneVariants(stored.phone);
@@ -185,7 +196,7 @@ Deno.serve(async (req) => {
         device_info: stored.device_info,
       });
 
-      // Cleanup expired tokens for this user
+      // Cleanup expired tokens for this user (excluding the grace-period one)
       await supabase
         .from("refresh_tokens")
         .delete()
