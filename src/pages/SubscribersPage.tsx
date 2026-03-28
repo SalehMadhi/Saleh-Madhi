@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Lock, Loader2, LogIn, Shield } from 'lucide-react';
+import { Lock, Loader2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import { useNavigate } from 'react-router-dom';
+
 
 const QuickRegisterForm = React.lazy(() => import('@/components/subscribers/QuickRegisterForm'));
 const SubscriberList = React.lazy(() => import('@/components/subscribers/SubscriberList'));
@@ -14,42 +13,20 @@ type ActiveTab = 'register' | 'subscribers';
 const PIN_CODE = '38088';
 
 export default function SubscribersPage() {
-  const navigate = useNavigate();
-  const [authState, setAuthState] = useState<'loading' | 'pin' | 'admin_login' | 'authenticated'>('loading');
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [authState, setAuthState] = useState<'loading' | 'pin' | 'authenticated'>('loading');
   const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>('register');
   const contentRef = useRef<HTMLDivElement>(null);
   const touchStartX = useRef(0);
 
-  // Check admin auth & PIN
+  // Check PIN only
   useEffect(() => {
-    const init = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        setAuthState('admin_login');
-        return;
-      }
-      const { data } = await supabase
-        .from('user_roles')
-        .select('role')
-        .eq('user_id', session.user.id)
-        .eq('role', 'admin')
-        .maybeSingle();
-      if (!data) {
-        setAuthState('admin_login');
-        return;
-      }
-      setIsAdmin(true);
-      // Check sessionStorage for PIN
-      if (sessionStorage.getItem('sub_auth') === 'true') {
-        setAuthState('authenticated');
-      } else {
-        setAuthState('pin');
-      }
-    };
-    init();
+    if (sessionStorage.getItem('sub_auth') === 'true') {
+      setAuthState('authenticated');
+    } else {
+      setAuthState('pin');
+    }
   }, []);
 
   const handlePinSubmit = () => {
@@ -80,23 +57,6 @@ export default function SubscribersPage() {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  // Admin login required
-  if (authState === 'admin_login') {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4" dir="rtl">
-        <Card className="w-full max-w-sm border-border">
-          <CardContent className="p-6 text-center space-y-4">
-            <LogIn className="w-12 h-12 mx-auto text-muted-foreground" />
-            <p className="text-foreground">يرجى تسجيل الدخول كمسؤول أولاً</p>
-            <Button onClick={() => navigate('/admin')} className="w-full">
-              تسجيل الدخول
-            </Button>
-          </CardContent>
-        </Card>
       </div>
     );
   }
