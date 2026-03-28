@@ -48,14 +48,15 @@ const SectionHeader: React.FC<{ label: string }> = ({ label }) => (
 
 /* ── Sidebar Menu Item ── */
 const MenuItem: React.FC<{
-  icon: string;
+  icon?: string;
   label: string;
   active?: boolean;
   badge?: string;
   accent?: boolean;
   customIcon?: React.ReactNode;
+  lucideIcon?: React.ReactNode;
   onClick: () => void;
-}> = ({ icon, label, active, badge, accent, customIcon, onClick }) => (
+}> = ({ icon, label, active, badge, accent, customIcon, lucideIcon, onClick }) => (
   <button
     onClick={onClick}
     className={`w-full flex items-center gap-2.5 px-5 py-2 font-display text-[13px] transition-all ${
@@ -66,7 +67,9 @@ const MenuItem: React.FC<{
         : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
     }`}
   >
-    {customIcon ? (
+    {lucideIcon ? (
+      <span className="w-5 text-center flex items-center justify-center">{lucideIcon}</span>
+    ) : customIcon ? (
       <span className="w-5 text-center flex items-center justify-center">{customIcon}</span>
     ) : (
       <span className="text-base w-5 text-center">{icon}</span>
