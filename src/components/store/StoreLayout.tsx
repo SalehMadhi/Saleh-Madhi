@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import logoIcon from '@/assets/logo-icon-transparent.png';
+import {
+  Home, Crown, Gift, Gauge, Trophy, Monitor,
+  HelpCircle, FileText, UserCircle,
+} from 'lucide-react';
 
 /* ═══════════════════════════════════════════
    STORE LAYOUT — Route-aware sidebar + navbar
