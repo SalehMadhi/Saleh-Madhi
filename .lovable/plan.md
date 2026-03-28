@@ -1,37 +1,82 @@
 
 
-# إصلاح خطأ Service Worker: "Returned response is null"
+# إصلاح مشاكل لوحة التحكم: فقدان الجلسة والبطء
 
-## المشكلة
-الخطأ في ملف `public/sw.js` — تحديداً في السطر 34. عندما يفشل `fetch` (مثلاً: لا يوجد إنترنت أو timeout)، يتم استدعاء `caches.match(event.request)` الذي قد يُرجع `undefined` إذا لم يكن الطلب موجوداً في الكاش. و `event.respondWith()` لا يقبل `undefined` — يجب أن يستلم `Response` صالحاً دائماً.
+## المشكلة الأولى: تسجيل الخروج عند تحديث الصفحة
 
-صفحة `/pricing` ليست ضمن `PRECACHE_URLS`، فعند فشل الشبكة لا يوجد لها نسخة مخزنة، فيرجع `null`/`undefined` → الخطأ.
+**السبب الجذري:** في `AdminPage.tsx` السطر 70-83، يوجد Race Condition:
 
-## الحل
-تعديل `sw.js` بحيث إذا لم يوجد شيء في الكاش، يُرجع Response فارغ بدلاً من `null`:
-
-```javascript
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-        return response;
-      })
-      .catch(() =>
-        caches.match(event.request).then((cached) =>
-          cached || new Response('Offline', { status: 503, statusText: 'Service Unavailable' })
-        )
-      )
-  );
-});
+```text
+1. onAuthStateChange يُسجّل أولاً
+2. Supabase يُطلق حدث INITIAL_SESSION مع session = null (قبل استعادة الجلسة من التخزين)
+3. الكود يضع authState = 'login' فوراً
+4. بعدها getSession يجد الجلسة لكن الشاشة انتقلت للـ login بالفعل
 ```
 
-## الملفات المعدّلة
-- `public/sw.js` — إضافة fallback response عند عدم وجود الصفحة في الكاش
+**الحل:** إعادة كتابة منطق التحقق من الجلسة بحيث يتم استدعاء `getSession()` أولاً ثم `onAuthStateChange` — مع تجاهل حدث `INITIAL_SESSION` لأن `getSession` يغطيه:
 
-## ملاحظة
-بعد النشر، قد يحتاج المستخدم لمسح كاش المتصفح أو إعادة تحميل الصفحة مرتين حتى يتم تحديث الـ Service Worker القديم.
+```typescript
+useEffect(() => {
+  let mounted = true;
+  
+  // 1. Check existing session first
+  supabase.auth.getSession().then(async ({ data: { session } }) => {
+    if (!mounted) return;
+    if (session?.user) {
+      const { data } = await supabase.from('user_roles')
+        .select('role').eq('user_id', session.user.id).eq('role', 'admin');
+      if (mounted) {
+        setIsAdmin(data && data.length > 0);
+        setAuthState('authenticated');
+      }
+    } else {
+      if (mounted) setAuthState('login');
+    }
+  });
+
+  // 2. Listen for subsequent changes (ignore INITIAL_SESSION)
+  const { data: { subscription } } = supabase.auth.onAuthStateChange(
+    async (event, session) => {
+      if (event === 'INITIAL_SESSION') return; // Already handled above
+      if (!mounted) return;
+      if (session?.user) {
+        const { data } = await supabase.from('user_roles')
+          .select('role').eq('user_id', session.user.id).eq('role', 'admin');
+        if (mounted) {
+          setIsAdmin(data && data.length > 0);
+          setAuthState('authenticated');
+        }
+      } else {
+        if (mounted) { setAuthState('login'); setIsAdmin(false); }
+      }
+    }
+  );
+
+  return () => { mounted = false; subscription.unsubscribe(); };
+}, []);
+```
+
+## المشكلة الثانية: بطء عام في فتح الصفحات
+
+**السبب:** `AuthContext` يقوم بـ auto-login عبر Edge Function (`default-creds`) عند كل تحميل للتطبيق حتى لو المستخدم لا يحتاج محتوى IPTV. هذا يُبطئ التحميل الأولي لكل صفحة.
+
+**الحل:** جعل auto-login يعمل فقط عند الحاجة — أي في الصفحات التي تحتاج بيانات IPTV (القنوات، الأفلام، المسلسلات). إضافة خاصية `lazy` بحيث لا يُستدعى auto-login فوراً بل يتم تشغيله عند أول طلب للبيانات.
+
+## المشكلة الثالثة: بطء لوحة التحكم
+
+**السبب:** عند فتح لوحة التحكم، يتم تحميل التبويب الأول (الطلبات) الذي يجلب بيانات كثيرة. بالإضافة لذلك، `getToken()` في `shared.tsx` يستدعي `getSession()` مع كل API call (وهي عملية async).
+
+**الحل:**
+1. تخزين التوكن مؤقتاً في `getToken()` بدلاً من استدعاء `getSession()` كل مرة
+2. تحسين `AdminOrders` بتأخير تحميل البيانات الثقيلة
+
+---
+
+## الملفات المعدّلة
+
+| الملف | التغيير |
+|-------|---------|
+| `src/pages/AdminPage.tsx` | إصلاح Race Condition في منطق الجلسة |
+| `src/contexts/AuthContext.tsx` | جعل auto-login كسول (lazy) — لا يعمل حتى يُطلب |
+| `src/components/admin/shared.tsx` | تخزين مؤقت للتوكن في `getToken()` |
 
