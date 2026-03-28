@@ -67,6 +67,7 @@ const AnimatedRoutes = () => {
           <Route path="/channel/:streamId" element={<ChannelPlayerPage />} />
           <Route path="/quick-register" element={<QuickRegisterPage />} />
           <Route path="/cart" element={<CartPage />} />
+          <Route path="/subscribers" element={<SubscribersPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
