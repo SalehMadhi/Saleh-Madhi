@@ -2,7 +2,7 @@
  * PricingPage.tsx
  * صفحة الباقات — فليكس برو
  */
-import { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import sarLogo from '@/assets/sar-logo.png';
 import { useNavigate } from 'react-router-dom';
 import StoreLayout from '@/components/store/StoreLayout';
