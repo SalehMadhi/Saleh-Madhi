@@ -394,7 +394,8 @@ Deno.serve(async (req) => {
           .select("default_host")
           .eq("id", 1)
           .maybeSingle();
-        const defaultHost = iptvSettings?.default_host || "http://supr4k.org";
+        const XTREAM_HOST_FALLBACK = "http://supr4k.org"; // must match src/config/xtream.ts
+        const defaultHost = iptvSettings?.default_host || XTREAM_HOST_FALLBACK;
 
         // Enrich orders
         const enriched = (ordersData || []).map(o => {
