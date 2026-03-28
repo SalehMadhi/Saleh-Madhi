@@ -308,7 +308,7 @@ const RenewPage: React.FC = () => {
               <span className="text-sm text-muted-foreground">المبلغ</span>
               <div className="flex items-center gap-1">
                 <span className="text-sm">{originalPrice}</span>
-                <img src={sarLogo} alt="ر.س" className="h-3 w-3 object-contain opacity-70" />
+                <img src={sarLogo} alt="ر.س" className="h-3 w-3 object-contain opacity-70" style={{ filter: 'brightness(0) invert(1)' }} />
               </div>
             </div>
             {discountApplied && discountAmount > 0 && (
