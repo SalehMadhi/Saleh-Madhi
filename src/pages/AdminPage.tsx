@@ -195,10 +195,10 @@ export default function AdminPage() {
           <h1 className="font-bold text-base">لوحة التحكم</h1>
         </div>
         <nav className="flex-1 py-2 overflow-y-auto">
-          <Link to="/quick-register" className="w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold text-primary bg-primary/5 hover:bg-primary/10 transition-all border-b border-border/30">
+          <a href="/subscribers" target="_blank" rel="noopener noreferrer" className="w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold text-primary bg-primary/5 hover:bg-primary/10 transition-all border-b border-border/30">
             <Zap className="h-4 w-4" />
-            تسجيل سريع
-          </Link>
+            قائمة المشتركين
+          </a>
           {tabs.map(t => (
             <button key={t.id} onClick={() => changeTab(t.id)} className={`w-full flex items-center gap-3 px-4 py-3 text-sm transition-all ${tab === t.id ? 'bg-primary/10 text-primary font-semibold border-l-2 border-primary' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'}`}>
               <t.icon className="h-4 w-4" />
