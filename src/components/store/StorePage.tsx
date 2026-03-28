@@ -290,12 +290,12 @@ const StorePage: React.FC = () => {
             {/* Stats row — channels, movies, series */}
             <div className="flex items-center justify-center gap-6 md:gap-10 animate-fade-in" style={{ animationDelay: '0.3s', animationFillMode: 'both' }}>
               {[
-                { number: '+14,903', label: 'قناة', icon: '📡' },
-                { number: '+63,576', label: 'فيلم', icon: '🎬' },
-                { number: '+14,793', label: 'مسلسل', icon: '🍿' },
+                { number: '+14,903', label: 'قناة', Icon: Satellite },
+                { number: '+63,576', label: 'فيلم', Icon: Film },
+                { number: '+14,793', label: 'مسلسل', Icon: Tv },
               ].map((s, i) => (
                 <div key={i} className="text-center">
-                  <span className="text-lg md:text-xl">{s.icon}</span>
+                  <s.Icon size={22} className="text-primary mx-auto mb-1" />
                   <p className="font-display text-lg md:text-2xl font-black" style={{ color: '#e0e0e0' }}>{s.number}</p>
                   <p className="font-body text-xs md:text-sm" style={{ color: '#999' }}>{s.label}</p>
                 </div>
