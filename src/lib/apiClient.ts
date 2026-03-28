@@ -56,26 +56,47 @@ export function getAccessToken(): string | null {
 
 export function setTokens(access: string, refresh: string, expiresIn?: number) {
   accessToken = access;
-  localStorage.setItem('_srt', refresh);
+  try { localStorage.setItem('_srt', refresh); } catch {}
   try { sessionStorage.setItem('_srt', refresh); } catch {}
+  try { localStorage.setItem('supreme_refresh_token', refresh); } catch {}
+  try { sessionStorage.setItem('supreme_refresh_token', refresh); } catch {}
   scheduleRefresh(expiresIn || 3600);
 }
 
 export function clearTokens() {
   accessToken = null;
   localStorage.removeItem('_srt');
-  try { sessionStorage.removeItem('_srt'); } catch {}
+  localStorage.removeItem('supreme_refresh_token');
+  try {
+    sessionStorage.removeItem('_srt');
+    sessionStorage.removeItem('supreme_refresh_token');
+  } catch {}
   clearRefreshTimer();
 }
 
 export function getRefreshToken(): string | null {
-  const rt = localStorage.getItem('_srt');
-  if (rt) return rt;
-  const fallback = sessionStorage.getItem('_srt');
-  if (fallback) {
-    try { localStorage.setItem('_srt', fallback); } catch {}
-    return fallback;
+  const candidates = [
+    () => localStorage.getItem('_srt'),
+    () => localStorage.getItem('supreme_refresh_token'),
+    () => sessionStorage.getItem('_srt'),
+    () => sessionStorage.getItem('supreme_refresh_token'),
+  ];
+
+  for (const read of candidates) {
+    try {
+      const token = read();
+      if (token) {
+        try {
+          localStorage.setItem('_srt', token);
+          localStorage.setItem('supreme_refresh_token', token);
+          sessionStorage.setItem('_srt', token);
+          sessionStorage.setItem('supreme_refresh_token', token);
+        } catch {}
+        return token;
+      }
+    } catch {}
   }
+
   return null;
 }
 
