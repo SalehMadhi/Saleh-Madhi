@@ -1,82 +1,117 @@
 
+# إصلاح مشكلة خروج العميل بعد تحديث الصفحة
 
-# إصلاح مشاكل لوحة التحكم: فقدان الجلسة والبطء
+## ما المشكلة فعلياً
+نعم، هذه المشكلة تخص تسجيل دخول العميل أيضاً، وليست خاصة بلوحة تحكم الأدمن.
 
-## المشكلة الأولى: تسجيل الخروج عند تحديث الصفحة
+من مراجعة الكود، السبب الأقرب والواضح هو في مسار استعادة جلسة العميل داخل:
+- `src/contexts/CustomerContext.tsx`
+- `src/lib/apiClient.ts`
 
-**السبب الجذري:** في `AdminPage.tsx` السطر 70-83، يوجد Race Condition:
-
+حالياً التطبيق يفعل التالي:
 ```text
-1. onAuthStateChange يُسجّل أولاً
-2. Supabase يُطلق حدث INITIAL_SESSION مع session = null (قبل استعادة الجلسة من التخزين)
-3. الكود يضع authState = 'login' فوراً
-4. بعدها getSession يجد الجلسة لكن الشاشة انتقلت للـ login بالفعل
+تحميل الصفحة
+→ يوجد refresh token في localStorage
+→ CustomerContext يستدعي tryRestoreSession()
+→ إذا فشلت المحاولة لأي سبب يعاملها كأن الجلسة منتهية
+→ يمسح بيانات العميل من localStorage
+→ تظهر شاشة تسجيل الدخول من جديد
 ```
 
-**الحل:** إعادة كتابة منطق التحقق من الجلسة بحيث يتم استدعاء `getSession()` أولاً ثم `onAuthStateChange` — مع تجاهل حدث `INITIAL_SESSION` لأن `getSession` يغطيه:
+وهذا خطير لأن `tryRestoreSession()` يرجع `false` ليس فقط عند انتهاء الجلسة، بل أيضاً عند:
+- تأخر/فشل مؤقت في الشبكة
+- تأخر تشغيل backend function
+- أي خطأ fetch عابر
 
-```typescript
-useEffect(() => {
-  let mounted = true;
-  
-  // 1. Check existing session first
-  supabase.auth.getSession().then(async ({ data: { session } }) => {
-    if (!mounted) return;
-    if (session?.user) {
-      const { data } = await supabase.from('user_roles')
-        .select('role').eq('user_id', session.user.id).eq('role', 'admin');
-      if (mounted) {
-        setIsAdmin(data && data.length > 0);
-        setAuthState('authenticated');
-      }
-    } else {
-      if (mounted) setAuthState('login');
-    }
-  });
+بالتالي يحصل "تسجيل خروج كاذب" عند تحديث الصفحة.
 
-  // 2. Listen for subsequent changes (ignore INITIAL_SESSION)
-  const { data: { subscription } } = supabase.auth.onAuthStateChange(
-    async (event, session) => {
-      if (event === 'INITIAL_SESSION') return; // Already handled above
-      if (!mounted) return;
-      if (session?.user) {
-        const { data } = await supabase.from('user_roles')
-          .select('role').eq('user_id', session.user.id).eq('role', 'admin');
-        if (mounted) {
-          setIsAdmin(data && data.length > 0);
-          setAuthState('authenticated');
-        }
-      } else {
-        if (mounted) { setAuthState('login'); setIsAdmin(false); }
-      }
-    }
-  );
-
-  return () => { mounted = false; subscription.unsubscribe(); };
-}, []);
-```
-
-## المشكلة الثانية: بطء عام في فتح الصفحات
-
-**السبب:** `AuthContext` يقوم بـ auto-login عبر Edge Function (`default-creds`) عند كل تحميل للتطبيق حتى لو المستخدم لا يحتاج محتوى IPTV. هذا يُبطئ التحميل الأولي لكل صفحة.
-
-**الحل:** جعل auto-login يعمل فقط عند الحاجة — أي في الصفحات التي تحتاج بيانات IPTV (القنوات، الأفلام، المسلسلات). إضافة خاصية `lazy` بحيث لا يُستدعى auto-login فوراً بل يتم تشغيله عند أول طلب للبيانات.
-
-## المشكلة الثالثة: بطء لوحة التحكم
-
-**السبب:** عند فتح لوحة التحكم، يتم تحميل التبويب الأول (الطلبات) الذي يجلب بيانات كثيرة. بالإضافة لذلك، `getToken()` في `shared.tsx` يستدعي `getSession()` مع كل API call (وهي عملية async).
-
-**الحل:**
-1. تخزين التوكن مؤقتاً في `getToken()` بدلاً من استدعاء `getSession()` كل مرة
-2. تحسين `AdminOrders` بتأخير تحميل البيانات الثقيلة
+## ملاحظة مهمة من البيانات الحالية
+وجدت أن جدول `refresh_tokens` يحتوي توكنات حديثة وصالحة، وهذا يقوي فرضية أن المشكلة ليست انتهاء الجلسة فعلاً، بل أن الواجهة الأمامية تمسح الجلسة عند أول فشل مؤقت أثناء الاستعادة.
 
 ---
 
-## الملفات المعدّلة
+## الخطة
 
-| الملف | التغيير |
-|-------|---------|
-| `src/pages/AdminPage.tsx` | إصلاح Race Condition في منطق الجلسة |
-| `src/contexts/AuthContext.tsx` | جعل auto-login كسول (lazy) — لا يعمل حتى يُطلب |
-| `src/components/admin/shared.tsx` | تخزين مؤقت للتوكن في `getToken()` |
+### 1) تعديل منطق الاستعادة في `apiClient`
+سأفصل بين نوعين من الفشل:
+- **فشل نهائي**: مثل 401/403 أو refresh token غير صالح → هنا فقط يتم تسجيل الخروج
+- **فشل مؤقت**: مثل network error / cold start / 5xx → لا يتم مسح الجلسة، وتبقى بيانات العميل محفوظة
 
+وسيتم إرجاع نتيجة أوضح من `tryRestoreSession()` بدل boolean عام فقط، مثل:
+```text
+restored | invalid | retry
+```
+
+### 2) تعديل `CustomerContext`
+سأجعل `CustomerContext` لا يمسح:
+- `supreme_customer`
+- `supreme_subscriptions`
+
+إلا إذا كانت النتيجة **invalid session** بشكل مؤكد.
+
+أما إذا كان الفشل مؤقتاً:
+- يبقي العميل مسجلاً محلياً
+- ينهي حالة `isRestoring`
+- لا يرمي المستخدم مباشرة إلى شاشة OTP
+
+### 3) منع ضياع حدث التحديث أثناء التهيئة
+حالياً `tryRestoreSession()` قد يطلق `refresh` event مبكراً بينما المستمع `onAuthChange` يُسجل في effect آخر.  
+سأرتب التهيئة بحيث:
+- يتم تسجيل المستمع أولاً أو
+- يتم تحديث الحالة مباشرة من نتيجة الاستعادة نفسها
+
+حتى لا تضيع بيانات `customer/subscriptions` في أول تحميل.
+
+### 4) تحسين حالة الدخول
+حالياً `isLoggedIn` يعتمد فقط على `!!customer`.  
+سأجعل حالة الجلسة أوضح:
+- `isRestoring`
+- `hasPersistedSession`
+- `isLoggedIn`
+
+حتى لا تظهر شاشة تسجيل الدخول لمستخدم ما زالت جلسته محفوظة ولكن الاستعادة لم تكتمل بعد.
+
+### 5) مراجعة نقاط الحماية المرتبطة بالعميل
+سأراجع الصفحات/المكونات التي تعتمد على `useCustomer()` خصوصاً:
+- `src/components/CustomerAuthGate.tsx`
+- `src/pages/MyAccountPage.tsx`
+- `src/pages/CheckoutPage.tsx`
+- `src/components/store/BankTransferCheckout.tsx`
+
+للتأكد أنها لا تفسر الفشل المؤقت كخروج فعلي.
+
+---
+
+## الملفات التي سأعدلها
+- `src/lib/apiClient.ts`
+- `src/contexts/CustomerContext.tsx`
+- `src/components/CustomerAuthGate.tsx` (إذا احتاجت تحسين عرض الحالة)
+- وربما أي صفحة عميل مرتبطة إذا لزم ضبط سلوك التحميل
+
+## النتيجة المتوقعة بعد الإصلاح
+```text
+العميل يسجل الدخول
+→ يتم حفظ refresh token + بيانات العميل
+→ عند تحديث الصفحة:
+   - إذا الجلسة صالحة: تستعاد تلقائياً ويبقى داخل الحساب
+   - إذا هناك خطأ مؤقت: لا يتم رميه خارج الحساب
+   - فقط إذا التوكن منتهي/غير صالح فعلاً: يطلب تسجيل الدخول من جديد
+```
+
+## تفاصيل تقنية مختصرة
+- السبب هنا ليس نفس Race Condition الخاص بالأدمن
+- الأدمن يعتمد على نظام auth مختلف
+- العميل يعتمد على OTP + access/refresh tokens مخصصين
+- الخلل الأساسي هنا هو أن منطق الاستعادة الحالي يساوي بين:
+  - invalid token
+  - transient failure
+
+وهذا ما يجب فصله بوضوح
+
+## تحقق بعد التنفيذ
+سأختبر هذا السيناريو:
+1. تسجيل دخول عميل
+2. فتح `/my-account`
+3. تحديث الصفحة عدة مرات
+4. التأكد أن الحساب لا يعود إلى شاشة OTP
+5. التأكد أن الخروج يحدث فقط عند انتهاء الجلسة فعلاً أو تسجيل الخروج اليدوي
