@@ -241,10 +241,10 @@ export default function AdminPage() {
                 </button>
               </div>
               <nav className="flex-1 py-2 overflow-y-auto">
-                <Link to="/quick-register" onClick={() => setDrawerOpen(false)} className="w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold text-primary bg-primary/5 hover:bg-primary/10 transition-all border-b border-border/30">
+                <a href="/subscribers" target="_blank" rel="noopener noreferrer" onClick={() => setDrawerOpen(false)} className="w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold text-primary bg-primary/5 hover:bg-primary/10 transition-all border-b border-border/30">
                   <Zap className="h-4 w-4" />
-                  تسجيل سريع
-                </Link>
+                  قائمة المشتركين
+                </a>
                 {tabs.map(t => (
                   <button
                     key={t.id}
