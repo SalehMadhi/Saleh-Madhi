@@ -23,33 +23,13 @@ export default function SubscribersPage() {
   const contentRef = useRef<HTMLDivElement>(null);
   const touchStartX = useRef(0);
 
-  // Check admin auth & PIN
+  // Check PIN only
   useEffect(() => {
-    const init = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        setAuthState('admin_login');
-        return;
-      }
-      const { data } = await supabase
-        .from('user_roles')
-        .select('role')
-        .eq('user_id', session.user.id)
-        .eq('role', 'admin')
-        .maybeSingle();
-      if (!data) {
-        setAuthState('admin_login');
-        return;
-      }
-      setIsAdmin(true);
-      // Check sessionStorage for PIN
-      if (sessionStorage.getItem('sub_auth') === 'true') {
-        setAuthState('authenticated');
-      } else {
-        setAuthState('pin');
-      }
-    };
-    init();
+    if (sessionStorage.getItem('sub_auth') === 'true') {
+      setAuthState('authenticated');
+    } else {
+      setAuthState('pin');
+    }
   }, []);
 
   const handlePinSubmit = () => {
