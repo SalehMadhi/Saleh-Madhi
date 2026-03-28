@@ -102,7 +102,7 @@ function PlanCard({ plan, isSelected, onSelect }: { plan: Plan; isSelected: bool
       <h3 className="font-display text-base font-bold text-foreground mb-3">{plan.name}</h3>
       <div className="flex items-baseline gap-1 mb-1">
         <span className="font-display text-3xl font-black" style={{ color: plan.accentColor }}>{plan.price}</span>
-        <img src={sarLogo} alt="ر.س" className="h-4 w-4 object-contain opacity-60 inline" />
+        <img src={sarLogo} alt="ر.س" className="h-4 w-4 object-contain opacity-60 inline" style={{ filter: 'brightness(0) invert(1)' }} />
       </div>
       <p className="font-body text-xs text-muted-foreground mb-4">لـ {plan.period}</p>
       <p className={`font-display text-xs mb-3 ${isYearly ? 'text-amber-400 font-bold' : 'text-muted-foreground'}`}>{plan.devices === 1 ? 'جهاز واحد' : 'جهازان'}</p>
