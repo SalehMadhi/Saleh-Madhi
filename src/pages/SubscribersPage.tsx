@@ -13,9 +13,8 @@ type ActiveTab = 'register' | 'subscribers';
 const PIN_CODE = '38088';
 
 export default function SubscribersPage() {
-  const navigate = useNavigate();
-  const [authState, setAuthState] = useState<'loading' | 'pin' | 'admin_login' | 'authenticated'>('loading');
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [authState, setAuthState] = useState<'loading' | 'pin' | 'authenticated'>('loading');
+  const [pin, setPin] = useState('');
   const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>('register');
