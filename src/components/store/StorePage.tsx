@@ -4,6 +4,11 @@ import { product, faqs, reviews } from './ProductData';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import sarLogo from '@/assets/sar-logo.png';
+import {
+  Satellite, Film, Tv, Package, Users, Star,
+  Server, Headphones, Wifi, RefreshCw,
+  Zap, ShieldCheck, Signal, Smartphone,
+} from 'lucide-react';
 
 import ContentShowcase from './ContentShowcase';
 import {
