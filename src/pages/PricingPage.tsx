@@ -293,7 +293,7 @@ function PricingContent() {
     const duration = durationMap[selectedPlan.id] || 0;
     const dbPlan = dbPlans.find((dp) => Number(dp.duration_months) === duration);
     if (dbPlan) {
-      navigate(`/checkout?plan_id=${dbPlan.id}`);
+      navigate(`/cart?plan_id=${dbPlan.id}`);
     } else {
       toast.error('الباقة غير متوفرة حالياً');
     }
