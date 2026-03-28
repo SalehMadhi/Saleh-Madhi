@@ -77,6 +77,7 @@ export const useAuth = () => {
       error: null,
       userInfo: null,
       serverInfo: null,
+      ensureCredentials: async () => null,
     } as AuthContextType;
   }
   return ctx;
