@@ -302,7 +302,7 @@ function StickyCheckoutBar({
             boxShadow: `0 8px 28px ${plan.accentColor}40`,
           }}
         >
-          🚀 إتمام الاشتراك — ابدأ المشاهدة فوراً
+          انتقل إلى السلة
         </button>
 
         <div className="flex gap-4 flex-wrap justify-center">

@@ -123,30 +123,18 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
               </div>
             </div>
 
-            {/* Circular action icons */}
+            {/* Cart icon */}
             {activeSection === 'store' && (
               <div className="flex items-center gap-2">
-                {/* Speed test icon */}
                 <button
-                  onClick={() => navigate('/speed')}
-                  className="w-9 h-9 rounded-full bg-muted/60 backdrop-blur-sm border border-border/30 flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 hover:border-primary/30 transition-all"
-                  title="اختبار السرعة"
+                  onClick={() => navigate('/cart')}
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-muted/60 backdrop-blur-sm border border-border/30 hover:text-primary hover:bg-primary/10 hover:border-primary/30 transition-all"
+                  title="سلة المشتريات"
                 >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M12 2a10 10 0 1 0 10 10" />
-                    <path d="M12 12l6-6" />
-                    <circle cx="12" cy="12" r="2" />
-                  </svg>
-                </button>
-                {/* Account icon */}
-                <button
-                  onClick={() => navigate('/my-account')}
-                  className="w-9 h-9 rounded-full bg-muted/60 backdrop-blur-sm border border-border/30 flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 hover:border-primary/30 transition-all"
-                  title="حسابي"
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="8" r="4" />
-                    <path d="M20 21a8 8 0 1 0-16 0" />
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground">
+                    <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+                    <line x1="3" y1="6" x2="21" y2="6"/>
+                    <path d="M16 10a4 4 0 0 1-8 0"/>
                   </svg>
                 </button>
               </div>
