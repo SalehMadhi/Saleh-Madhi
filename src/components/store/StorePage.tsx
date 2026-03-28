@@ -343,12 +343,14 @@ const StorePage: React.FC = () => {
         <div className="max-w-6xl mx-auto px-4">
           <div className="grid grid-cols-3 gap-4 md:gap-8 text-center">
             {[
-              { target: 7000, label: 'طلب مكتمل', icon: '📦', prefix: '+' },
-              { target: 6000, label: 'عميل نشط', icon: '👥', prefix: '+' },
-              { target: 94, label: 'نسبة رضا العملاء', icon: '⭐', suffix: '%', prefix: '+' },
+              { target: 7000, label: 'طلب مكتمل', Icon: Package, prefix: '+' },
+              { target: 6000, label: 'عميل نشط', Icon: Users, prefix: '+' },
+              { target: 94, label: 'نسبة رضا العملاء', Icon: Star, suffix: '%', prefix: '+' },
             ].map((stat, i) => (
               <div key={i} className="space-y-1.5">
-                <span className="text-2xl">{stat.icon}</span>
+                <div className="w-10 h-10 rounded-full bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mx-auto">
+                  <stat.Icon size={20} className="text-amber-400" />
+                </div>
                 <AnimatedCounter target={stat.target} suffix={stat.suffix} prefix={stat.prefix} />
                 <p className="font-body text-xs md:text-sm text-muted-foreground">{stat.label}</p>
               </div>
