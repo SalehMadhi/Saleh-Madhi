@@ -6,13 +6,13 @@ import { useCart } from '@/hooks/useCart';
 import { supabase } from '@/integrations/supabase/client';
 import {
   Home, Crown, Gift, Gauge, Trophy, Monitor,
-  HelpCircle, FileText, UserCircle,
+  HelpCircle, FileText, UserCircle, Smartphone,
 } from 'lucide-react';
 
 const ROUTE_MAP: Record<string, string> = {
   '/': 'store', '/channels': 'live', '/movies': 'vod', '/series': 'series',
   '/speed': 'speedtest', '/free-trial': 'trial', '/faq': 'store',
-  '/privacy': 'store', '/pricing': 'store', '/cart': 'store',
+  '/privacy': 'store', '/pricing': 'store', '/cart': 'store', '/apps': 'apps',
 };
 const SECTION_ROUTE: Record<string, string> = {
   store: '/', live: '/channels', vod: '/movies', series: '/series',
@@ -134,6 +134,8 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
           <MenuItem lucideIcon={<Gift size={17} />} label="تجربة مجانية" badge="جديد" active={activeSection === 'trial'} onClick={() => handleNav('trial')} />
           <div className="mx-5 h-px bg-border/20" />
           <MenuItem lucideIcon={<Gauge size={17} />} label="اختبار سرعة الإنترنت" active={activeSection === 'speedtest'} onClick={() => handleNav('speedtest')} />
+          <div className="mx-5 h-px bg-border/20" />
+          <MenuItem lucideIcon={<Smartphone size={17} />} label="تطبيقاتنا" active={activeSection === 'apps'} onClick={() => { navigate('/apps'); setSidebarOpen(false); }} />
           <div className="mx-5 h-px bg-border/20" />
           <MenuItem lucideIcon={<Trophy size={17} />} label="مباريات اليوم" active={location.pathname === '/matches'} onClick={() => { navigate('/matches'); setSidebarOpen(false); }} />
           <div className="mx-5 my-1.5 h-px bg-border/30" />
