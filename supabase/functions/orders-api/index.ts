@@ -40,6 +40,77 @@ function normalizePhone(phone: string, countryCode = ""): string {
   return p;
 }
 
+const IPTV_BASE = "https://4k.cms-only.ru/api/api.php";
+
+async function iptvCallSync(apiKey: string, params: Record<string, string>): Promise<any> {
+  const url = new URL(IPTV_BASE);
+  url.searchParams.set("api_key", apiKey);
+  Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, String(v)));
+  const res = await fetch(url.toString(), { signal: AbortSignal.timeout(15000) });
+  const text = await res.text();
+  let data: any;
+  try { data = JSON.parse(text); } catch { return null; }
+  const result = Array.isArray(data) ? data[0] : data;
+  if (!result || result.status === "false" || result.status === false) return null;
+  return result;
+}
+
+async function getDeviceInfo(apiKey: string, username: string, password: string): Promise<{ daysRemaining: number; expiresAt: string | null } | null> {
+  try {
+    const result = await iptvCallSync(apiKey, { action: "device_info", username, password });
+    if (!result) return null;
+    const expDate = result.expire || result.exp_date || result.expires || result.expiry || null;
+    if (!expDate) return null;
+    let expTs: number;
+    if (/^\d+$/.test(String(expDate))) {
+      expTs = parseInt(String(expDate)) * 1000;
+    } else {
+      expTs = new Date(expDate).getTime();
+    }
+    if (isNaN(expTs)) return null;
+    const daysRemaining = Math.max(0, Math.ceil((expTs - Date.now()) / 86400000));
+    return { daysRemaining, expiresAt: new Date(expTs).toISOString() };
+  } catch {
+    return null;
+  }
+}
+
+/** Sync subscription expiry from Neo 4K for a batch of usernames */
+async function syncSubscriptions(supabase: any, usernames: { username: string; password: string; subscriptionId?: string }[]): Promise<Record<string, { expiresAt: string; daysRemaining: number }>> {
+  const IPTV_API_KEY = Deno.env.get("IPTV_API_KEY");
+  if (!IPTV_API_KEY || usernames.length === 0) return {};
+
+  const results: Record<string, { expiresAt: string; daysRemaining: number }> = {};
+
+  // Process in parallel with concurrency limit of 5
+  const chunks: typeof usernames[] = [];
+  for (let i = 0; i < usernames.length; i += 5) {
+    chunks.push(usernames.slice(i, i + 5));
+  }
+
+  for (const chunk of chunks) {
+    const promises = chunk.map(async ({ username, password, subscriptionId }) => {
+      const info = await getDeviceInfo(IPTV_API_KEY, username, password);
+      if (!info || !info.expiresAt) return;
+
+      results[username] = { expiresAt: info.expiresAt, daysRemaining: info.daysRemaining };
+
+      // Update subscriptions table with real expiry
+      if (subscriptionId) {
+        await supabase.from("subscriptions").update({
+          expires_at: info.expiresAt,
+          status: info.daysRemaining > 0 ? "active" : "expired",
+          updated_at: new Date().toISOString(),
+        }).eq("id", subscriptionId);
+      }
+    });
+    await Promise.allSettled(promises);
+  }
+
+  console.log(`[orders-api] Synced ${Object.keys(results).length}/${usernames.length} subscriptions from Neo 4K`);
+  return results;
+}
+
 function buildPhoneVariants(phone: string): string[] {
   const digitsOnly = phone.replace(/\D/g, "");
   const variants = new Set<string>([phone, digitsOnly, `+${digitsOnly}`]);
