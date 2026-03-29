@@ -198,10 +198,10 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
       setLoadProgress(100);
       if (hasAnyData) {
         setLoadMessage('تم جلب البيانات بنجاح!');
-        showBottomToast('تم جلب المحتوى بنجاح ✓', { duration: 3000 });
+        showBottomToast('تم جلب المحتوى بنجاح ✓');
       } else if (hasError) {
         setLoadMessage('تعذر الاتصال بالخادم — حاول مرة أخرى');
-        showBottomToast('تعذر الاتصال بالخادم — تحقق من اتصالك بالإنترنت', { duration: 5000 });
+        showBottomToast('تعذر الاتصال بالخادم — تحقق من اتصالك بالإنترنت');
       } else {
         setLoadMessage('لا توجد بيانات متاحة حالياً');
       }

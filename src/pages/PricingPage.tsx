@@ -170,7 +170,7 @@ function PricingContent() {
     const dbPlan = dbPlans.find((dp) => Number(dp.duration_months) === duration);
     if (dbPlan) {
       addToCart(dbPlan.id);
-      showBottomToast('تم إضافة الباقة إلى السلة', { description: `باقة ${selectedPlan.name} — ${selectedPlan.price} ر.س` });
+      showBottomToast('✓ تم إضافة الباقة إلى السلة');
     } else {
       showBottomToast('الباقة غير متوفرة حالياً');
     }
