@@ -88,6 +88,7 @@ const App = () => (
           <BrowserRouter>
             <AnimatedRoutes />
             {/* <ChatBot /> */}
+            <BottomToastProvider />
           </BrowserRouter>
         </CustomerProvider>
       </AuthProvider>
