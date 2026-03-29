@@ -4,10 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { toast } from "sonner";
 import { Loader2, Send, Eye, Trophy, Zap, FileText, Settings2, Sparkles, Save, RotateCcw, MessageCircle, Bell, Megaphone, Star, Clock, Trash2, Plus, Pencil, List } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import ReactMarkdown from "react-markdown";
+import { showBottomToast } from '@/components/ui/BottomToast';
 
 const PROJECT_ID = import.meta.env.VITE_SUPABASE_PROJECT_ID;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -83,8 +83,8 @@ function AiInstructionsPanel() {
     if (!newInstruction.trim()) return;
     setSaving(true);
     const { error } = await supabase.from('telegram_ai_instructions').insert({ instruction: newInstruction.trim() } as any);
-    if (error) toast.error("فشل الإضافة");
-    else { toast.success("تمت إضافة الأمر"); setNewInstruction(""); fetchInstructions(); }
+    if (error) showBottomToast("فشل الإضافة");
+    else { showBottomToast("تمت إضافة الأمر"); setNewInstruction(""); fetchInstructions(); }
     setSaving(false);
   };
 
@@ -92,8 +92,8 @@ function AiInstructionsPanel() {
     if (!editText.trim()) return;
     setSaving(true);
     const { error } = await supabase.from('telegram_ai_instructions').update({ instruction: editText.trim(), updated_at: new Date().toISOString() } as any).eq('id', id);
-    if (error) toast.error("فشل التحديث");
-    else { toast.success("تم التحديث"); setEditingId(null); fetchInstructions(); }
+    if (error) showBottomToast("فشل التحديث");
+    else { showBottomToast("تم التحديث"); setEditingId(null); fetchInstructions(); }
     setSaving(false);
   };
 
@@ -104,8 +104,8 @@ function AiInstructionsPanel() {
 
   const deleteInstruction = async (id: string) => {
     const { error } = await supabase.from('telegram_ai_instructions').delete().eq('id', id);
-    if (error) toast.error("فشل الحذف");
-    else { toast.success("تم حذف الأمر"); fetchInstructions(); }
+    if (error) showBottomToast("فشل الحذف");
+    else { showBottomToast("تم حذف الأمر"); fetchInstructions(); }
   };
 
   if (loading) return <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
@@ -225,7 +225,7 @@ function TabAiAssistant() {
       });
 
       if (res.status === 429) {
-        toast.error("تم تجاوز حد الطلبات، حاول لاحقاً");
+        showBottomToast("تم تجاوز حد الطلبات، حاول لاحقاً");
         setLoading(false);
         return;
       }
@@ -369,7 +369,7 @@ function TabSendMessage() {
   const [result, setResult] = useState<SendResult | null>(null);
 
   const handleSend = useCallback(async () => {
-    if (!messageText.trim()) { toast.error("أدخل نص الرسالة"); return; }
+    if (!messageText.trim()) { showBottomToast("أدخل نص الرسالة"); return; }
     setLoading(true); setResult(null);
     try {
       const res = await fetch(edgeFnUrl("telegram-daily-matches"), {
@@ -540,7 +540,7 @@ function TabAutoMessages() {
   const toggleEnabled = (id: string) => {
     setAutoMessages(prev => prev.map(m => m.id === id ? { ...m, enabled: !m.enabled } : m));
     const msg = autoMessages.find(m => m.id === id);
-    toast.success(msg?.enabled ? `تم إيقاف "${msg.label}"` : `تم تفعيل "${msg?.label}"`);
+    showBottomToast(msg?.enabled ? `تم إيقاف "${msg.label}"` : `تم تفعيل "${msg?.label}"`);
   };
 
   const startEdit = (msg: AutoMessage) => {
@@ -577,7 +577,7 @@ function TabAutoMessages() {
         } as any, { onConflict: 'id' });
       
       if (upsertError) {
-        toast.error("فشل حفظ القالب في قاعدة البيانات");
+        showBottomToast("فشل حفظ القالب في قاعدة البيانات");
         setSaving(false);
         return;
       }
@@ -585,7 +585,7 @@ function TabAutoMessages() {
     
     // Update local state
     setAutoMessages(prev => prev.map(m => m.id === editingId ? { ...m, template: editTemplate, schedule: editSchedule } : m));
-    toast.success("تم حفظ القالب بنجاح ✅");
+    showBottomToast("تم حفظ القالب بنجاح ✅");
     setEditingId(null);
     setSaving(false);
   };
@@ -753,9 +753,9 @@ function TabTemplates() {
       .update({ template: editText, label: editLabel, updated_at: new Date().toISOString() } as any)
       .eq('id', editingId);
     if (error) {
-      toast.error("فشل حفظ القالب");
+      showBottomToast("فشل حفظ القالب");
     } else {
-      toast.success("تم حفظ القالب بنجاح");
+      showBottomToast("تم حفظ القالب بنجاح");
       setEditingId(null);
       fetchTemplates();
     }
@@ -763,7 +763,7 @@ function TabTemplates() {
   };
 
   const handleSendCustom = useCallback(async () => {
-    if (!customText.trim()) { toast.error("أدخل نص الرسالة"); return; }
+    if (!customText.trim()) { showBottomToast("أدخل نص الرسالة"); return; }
     setLoading(true); setResult(null);
     try {
       const res = await fetch(edgeFnUrl("telegram-daily-matches"), {
@@ -875,7 +875,7 @@ function TabSettings() {
 
   const handleSave = () => {
     setSaved(true);
-    toast.success("تم حفظ الإعدادات");
+    showBottomToast("تم حفظ الإعدادات");
     setTimeout(() => setSaved(false), 2000);
   };
 

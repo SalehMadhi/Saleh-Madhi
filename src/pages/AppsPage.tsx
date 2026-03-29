@@ -1,9 +1,9 @@
 import StoreLayout from '@/components/store/StoreLayout';
-import { toast } from '@/hooks/use-toast';
 import { ArrowLeft, Globe, Monitor, Download } from 'lucide-react';
 import splayerLogo from '@/assets/splayer-logo.png';
 import iplayLogo from '@/assets/iplay-logo.jpeg';
 import castoraLogo from '@/assets/castora-logo.jpeg';
+import { showBottomToast } from '@/components/ui/BottomToast';
 
 /* ── SVG Icons ── */
 const AppleIcon = ({ size = 20 }: { size?: number }) => (
@@ -45,7 +45,7 @@ const DownloaderIcon = ({ size = 20 }: { size?: number }) => (
 
 const copyToClipboard = (text: string, msg: string) => {
   navigator.clipboard.writeText(text);
-  toast({ title: msg });
+  showBottomToast(msg);
 };
 
 /* ── App Button ── */

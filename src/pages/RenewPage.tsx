@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
 import logoIcon from '@/assets/logo-icon-transparent.png';
 import sarLogo from '@/assets/sar-logo.png';
 import paymentMada from '@/assets/payment-mada.png';
@@ -9,6 +8,7 @@ import paymentVisa from '@/assets/payment-visa.png';
 import paymentApplePay from '@/assets/payment-applepay.png';
 import paymentTabby from '@/assets/payment-tabby.png';
 import paymentTamara from '@/assets/payment-tamara.png';
+import { showBottomToast } from '@/components/ui/BottomToast';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -52,7 +52,7 @@ const RenewPage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!orderId) { toast.error('لم يتم تحديد الطلب'); navigate('/'); return; }
+    if (!orderId) { showBottomToast('لم يتم تحديد الطلب'); navigate('/'); return; }
 
     const load = async () => {
       try {
@@ -64,7 +64,7 @@ const RenewPage: React.FC = () => {
         ]);
 
         const orderData = await orderRes.json();
-        if (!orderRes.ok || !orderData.order) { toast.error('الطلب غير موجود'); navigate('/'); return; }
+        if (!orderRes.ok || !orderData.order) { showBottomToast('الطلب غير موجود'); navigate('/'); return; }
 
         setOriginalOrder(orderData.order);
 
@@ -77,7 +77,7 @@ const RenewPage: React.FC = () => {
         if (tamara) setSelectedMethod('tamara');
         else if (pmData.length > 0) setSelectedMethod(pmData[0].id);
       } catch {
-        toast.error('فشل تحميل البيانات');
+        showBottomToast('فشل تحميل البيانات');
         navigate('/');
       } finally {
         setLoading(false);
@@ -96,7 +96,7 @@ const RenewPage: React.FC = () => {
     : false;
 
   const handleApplyDiscount = async () => {
-    if (!discountCode.trim()) { toast.error('أدخل كود الخصم'); return; }
+    if (!discountCode.trim()) { showBottomToast('أدخل كود الخصم'); return; }
     setApplyingDiscount(true);
     try {
       const { data, error } = await supabase
@@ -108,23 +108,23 @@ const RenewPage: React.FC = () => {
 
       if (error) throw error;
       if (!data) {
-        toast.error('كود الخصم غير صالح');
+        showBottomToast('كود الخصم غير صالح');
         setDiscountApplied(false);
         setDiscountPercent(0);
       } else {
         setDiscountPercent(data.percentage);
         setDiscountApplied(true);
-        toast.success(`تم تطبيق خصم ${data.percentage}%`);
+        showBottomToast(`تم تطبيق خصم ${data.percentage}%`);
       }
     } catch {
-      toast.error('فشل التحقق من الكود');
+      showBottomToast('فشل التحقق من الكود');
     } finally {
       setApplyingDiscount(false);
     }
   };
 
   const handleTamaraCheckout = async () => {
-    if (!selectedPlan) { toast.error('يرجى اختيار المدة'); return; }
+    if (!selectedPlan) { showBottomToast('يرجى اختيار المدة'); return; }
     setSubmitting(true);
     try {
       const { data: dbPlans } = await supabase
@@ -135,7 +135,7 @@ const RenewPage: React.FC = () => {
         .limit(1);
 
       const dbPlan = dbPlans?.[0];
-      if (!dbPlan) { toast.error('الباقة غير متوفرة'); setSubmitting(false); return; }
+      if (!dbPlan) { showBottomToast('الباقة غير متوفرة'); setSubmitting(false); return; }
 
       const res = await fetch(`${SUPABASE_URL}/functions/v1/tamara-create-session`, {
         method: 'POST',
@@ -154,14 +154,14 @@ const RenewPage: React.FC = () => {
       if (!res.ok || !data.checkout_url) throw new Error(data.error || 'فشل إنشاء جلسة الدفع');
       window.location.href = data.checkout_url;
     } catch (err: any) {
-      toast.error(err.message || 'حدث خطأ');
+      showBottomToast(err.message || 'حدث خطأ');
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleTabbyCheckout = async () => {
-    if (!selectedPlan) { toast.error('يرجى اختيار المدة'); return; }
+    if (!selectedPlan) { showBottomToast('يرجى اختيار المدة'); return; }
     setSubmitting(true);
     try {
       const { data: dbPlans } = await supabase
@@ -172,7 +172,7 @@ const RenewPage: React.FC = () => {
         .limit(1);
 
       const dbPlan = dbPlans?.[0];
-      if (!dbPlan) { toast.error('الباقة غير متوفرة'); setSubmitting(false); return; }
+      if (!dbPlan) { showBottomToast('الباقة غير متوفرة'); setSubmitting(false); return; }
 
       const res = await fetch(`${SUPABASE_URL}/functions/v1/tabby-create-session`, {
         method: 'POST',
@@ -189,14 +189,14 @@ const RenewPage: React.FC = () => {
       });
       const data = await res.json();
       if (data.eligible === false) {
-        toast.error(data.rejectionReason || 'تابي غير قادرة على الموافقة على هذا الطلب');
+        showBottomToast(data.rejectionReason || 'تابي غير قادرة على الموافقة على هذا الطلب');
         setSubmitting(false);
         return;
       }
       if (!res.ok || !data.checkout_url) throw new Error(data.error || 'فشل إنشاء جلسة الدفع');
       window.location.href = data.checkout_url;
     } catch (err: any) {
-      toast.error(err.message || 'حدث خطأ');
+      showBottomToast(err.message || 'حدث خطأ');
     } finally {
       setSubmitting(false);
     }

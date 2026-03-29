@@ -3,8 +3,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { toast } from 'sonner';
 import { Plus, Trash2, GripVertical, Loader2, Image as ImageIcon, Upload } from 'lucide-react';
+import { showBottomToast } from '@/components/ui/BottomToast';
 
 type Section = 'live' | 'vod';
 
@@ -41,18 +41,18 @@ export default function AdminHomepage() {
       .from('homepage_content')
       .select('*')
       .order('sort_order', { ascending: true });
-    if (error) toast.error('فشل تحميل البيانات');
+    if (error) showBottomToast('فشل تحميل البيانات');
     else setItems((data as any[]) || []);
     setLoading(false);
   };
 
   const uploadFile = async (section: Section, file: File) => {
     if (!file.type.startsWith('image/')) {
-      toast.error('يرجى اختيار صورة');
+      showBottomToast('يرجى اختيار صورة');
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      toast.error('حجم الصورة يجب أن يكون أقل من 5MB');
+      showBottomToast('حجم الصورة يجب أن يكون أقل من 5MB');
       return;
     }
 
@@ -65,21 +65,21 @@ export default function AdminHomepage() {
       .upload(path, file, { cacheControl: '31536000', upsert: false });
 
     if (error) {
-      toast.error('فشل رفع الصورة');
+      showBottomToast('فشل رفع الصورة');
       setUploading(prev => ({ ...prev, [section]: false }));
       return;
     }
 
     const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/homepage-logos/${path}`;
     setNewLogo(prev => ({ ...prev, [section]: publicUrl }));
-    toast.success('تم رفع الصورة ✅');
+    showBottomToast('تم رفع الصورة ✅');
     setUploading(prev => ({ ...prev, [section]: false }));
   };
 
   const addItem = async (section: Section) => {
     const name = newName[section].trim();
     const logo_url = newLogo[section].trim();
-    if (!name) { toast.error('أدخل الاسم'); return; }
+    if (!name) { showBottomToast('أدخل الاسم'); return; }
 
     setSaving(true);
     const sectionItems = items.filter(i => i.section === section);
@@ -92,22 +92,22 @@ export default function AdminHomepage() {
       .single();
 
     if (error) {
-      toast.error('فشل الإضافة');
+      showBottomToast('فشل الإضافة');
     } else {
       setItems(prev => [...prev, data as any]);
       setNewName(prev => ({ ...prev, [section]: '' }));
       setNewLogo(prev => ({ ...prev, [section]: '' }));
-      toast.success('تمت الإضافة ✅');
+      showBottomToast('تمت الإضافة ✅');
     }
     setSaving(false);
   };
 
   const deleteItem = async (id: string) => {
     const { error } = await supabase.from('homepage_content').delete().eq('id', id);
-    if (error) toast.error('فشل الحذف');
+    if (error) showBottomToast('فشل الحذف');
     else {
       setItems(prev => prev.filter(i => i.id !== id));
-      toast.success('تم الحذف');
+      showBottomToast('تم الحذف');
     }
   };
 

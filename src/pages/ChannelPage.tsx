@@ -2,8 +2,8 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { Loader2, ArrowRight, Maximize, Minimize, Radio, MonitorPlay, Copy, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { toast } from 'sonner';
 import Hls from 'hls.js';
+import { showBottomToast } from '@/components/ui/BottomToast';
 
 interface XtreamCredentials {
   server: string;
@@ -250,9 +250,9 @@ export default function ChannelPage() {
     if (!directChannelUrl) return;
     try {
       await navigator.clipboard.writeText(directChannelUrl);
-      toast.success('تم نسخ رابط القناة');
+      showBottomToast('تم نسخ رابط القناة');
     } catch {
-      toast.error('تعذر نسخ الرابط');
+      showBottomToast('تعذر نسخ الرابط');
     }
   };
 

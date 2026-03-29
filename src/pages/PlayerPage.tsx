@@ -11,8 +11,8 @@ import { Loader2, Search, ArrowRight, LogOut, Tv, Film, Clapperboard, ChevronDow
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { toast } from 'sonner';
 import { useDebounce } from '@/hooks/useDebounce';
+import { showBottomToast } from '@/components/ui/BottomToast';
 
 // ── Types ──
 interface XtreamCredentials {
@@ -483,7 +483,7 @@ export default function PlayerPage() {
       const firstEpisode = firstSeason ? seriesInfo?.episodes?.[firstSeason]?.[0] : undefined;
 
       if (!firstEpisode?.id) {
-        toast.error('تعذر العثور على حلقة قابلة للتشغيل لهذا المسلسل');
+        showBottomToast('تعذر العثور على حلقة قابلة للتشغيل لهذا المسلسل');
         return;
       }
 

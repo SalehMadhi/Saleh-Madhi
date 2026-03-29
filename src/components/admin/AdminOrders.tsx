@@ -12,7 +12,6 @@ import { Switch } from '@/components/ui/switch';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { toast } from 'sonner';
 import {
   Loader2, Search, Download, Plus, Pencil, Trash2, Activity,
   CheckCircle, ChevronLeft, ChevronRight, ChevronsUpDown, Check,
@@ -21,6 +20,7 @@ import {
   ChevronDown
 } from 'lucide-react';
 import { apiFetch, formatDate, paymentMethodLabel, statusBadge, statusOptions, CopyButton, type Order } from './shared';
+import { showBottomToast } from '@/components/ui/BottomToast';
 
 const PAGE_SIZE = 20;
 
@@ -179,7 +179,7 @@ export default function AdminOrders() {
       setOrders(data.orders || []);
       setTotalCount(data.total || data.orders?.length || 0);
     } catch (e: any) {
-      toast.error('فشل تحميل الطلبات');
+      showBottomToast('فشل تحميل الطلبات');
     }
     setLoading(false);
   }, [page, orderFilter, searchQuery]);
@@ -222,7 +222,7 @@ export default function AdminOrders() {
     setDetailLoading(true);
     apiFetch(`order_detail&order_id=${selectedOrderId}`)
       .then(data => setOrderDetail(data))
-      .catch(() => toast.error('فشل تحميل تفاصيل الطلب'))
+      .catch(() => showBottomToast('فشل تحميل تفاصيل الطلب'))
       .finally(() => setDetailLoading(false));
   }, [selectedOrderId]);
 
@@ -231,8 +231,8 @@ export default function AdminOrders() {
     try {
       await apiFetch('update_admin_settings', 'POST', { auto_approve: checked });
       setAutoApprove(checked);
-      toast.success(checked ? 'تم تفعيل التفعيل التلقائي ⚡' : 'تم إيقاف التفعيل التلقائي');
-    } catch (e: any) { toast.error('فشل: ' + e.message); }
+      showBottomToast(checked ? 'تم تفعيل التفعيل التلقائي ⚡' : 'تم إيقاف التفعيل التلقائي');
+    } catch (e: any) { showBottomToast('فشل: ' + e.message); }
     setAutoApproveLoading(false);
   };
 
@@ -241,9 +241,9 @@ export default function AdminOrders() {
     setAutoApproveMethods(updated);
     try {
       await apiFetch('update_admin_settings', 'POST', { auto_approve_methods: updated });
-      toast.success(enabled ? `تم تفعيل التفعيل التلقائي لـ ${paymentMethodLabel(method)} ✅` : `تم إيقاف التفعيل التلقائي لـ ${paymentMethodLabel(method)}`);
+      showBottomToast(enabled ? `تم تفعيل التفعيل التلقائي لـ ${paymentMethodLabel(method)} ✅` : `تم إيقاف التفعيل التلقائي لـ ${paymentMethodLabel(method)}`);
     } catch (e: any) {
-      toast.error('فشل: ' + e.message);
+      showBottomToast('فشل: ' + e.message);
       setAutoApproveMethods(prev => ({ ...prev, [method]: !enabled }));
     }
   };
@@ -252,17 +252,17 @@ export default function AdminOrders() {
     setApproving(orderId);
     try {
       const result = await apiFetch('approve_order', 'POST', { order_id: orderId });
-      toast.success(`تم تفعيل الاشتراك ✅ ${result.isRenewal ? '(تجديد)' : '(جديد)'}`);
+      showBottomToast(`تم تفعيل الاشتراك ✅ ${result.isRenewal ? '(تجديد)' : '(جديد)'}`);
       loadOrders();
       if (selectedOrderId === orderId) setSelectedOrderId(orderId);
-    } catch (e: any) { toast.error('فشل التفعيل: ' + e.message); }
+    } catch (e: any) { showBottomToast('فشل التفعيل: ' + e.message); }
     setApproving(null);
   };
 
   const handleQuickStatusChange = async (orderId: string, newStatus: string) => {
     try {
       await apiFetch('update_order', 'POST', { order_id: orderId, status: newStatus });
-      toast.success('تم تحديث الحالة ✅');
+      showBottomToast('تم تحديث الحالة ✅');
       loadOrders();
       // Refresh detail
       if (selectedOrderId === orderId) {
@@ -271,7 +271,7 @@ export default function AdminOrders() {
           .then(data => setOrderDetail(data))
           .finally(() => setDetailLoading(false));
       }
-    } catch (e: any) { toast.error('فشل: ' + e.message); }
+    } catch (e: any) { showBottomToast('فشل: ' + e.message); }
   };
 
   const handleRejectOrder = async () => {
@@ -279,11 +279,11 @@ export default function AdminOrders() {
     setSaving(true);
     try {
       await apiFetch('reject_order', 'POST', { order_id: rejectDialogOrder.id, reason: rejectReason || 'لم يتم التحقق من الدفع' });
-      toast.success('تم رفض الطلب ✅');
+      showBottomToast('تم رفض الطلب ✅');
       setRejectDialogOrder(null);
       setRejectReason('');
       loadOrders();
-    } catch (e: any) { toast.error('فشل: ' + e.message); }
+    } catch (e: any) { showBottomToast('فشل: ' + e.message); }
     setSaving(false);
   };
 
@@ -302,10 +302,10 @@ export default function AdminOrders() {
     setSaving(true);
     try {
       await apiFetch('update_order', 'POST', { order_id: editingOrder.id, ...editOrderForm });
-      toast.success('تم تحديث الطلب ✅');
+      showBottomToast('تم تحديث الطلب ✅');
       setEditingOrder(null);
       loadOrders();
-    } catch (e: any) { toast.error('فشل: ' + e.message); }
+    } catch (e: any) { showBottomToast('فشل: ' + e.message); }
     setSaving(false);
   };
 
@@ -314,11 +314,11 @@ export default function AdminOrders() {
     setDeleting(true);
     try {
       await apiFetch('delete_order', 'POST', { order_id: deleteTarget.id });
-      toast.success('تم الحذف ✅');
+      showBottomToast('تم الحذف ✅');
       setDeleteTarget(null);
       if (selectedOrderId === deleteTarget.id) setSelectedOrderId(null);
       loadOrders();
-    } catch (e: any) { toast.error('فشل: ' + e.message); }
+    } catch (e: any) { showBottomToast('فشل: ' + e.message); }
     setDeleting(false);
   };
 
@@ -330,37 +330,37 @@ export default function AdminOrders() {
 
   const handleFetchIptvInfo = async () => {
     const { username, password } = createOrderForm;
-    if (!username || !password) { toast.error('أدخل اليوزر والباسوورد أولاً'); return; }
+    if (!username || !password) { showBottomToast('أدخل اليوزر والباسوورد أولاً'); return; }
     setFetchingIptv(true);
     try {
       const data = await apiFetch('lookup_iptv_user', 'POST', { username, password });
       if (data.expires_at) {
         setCreateOrderForm(p => ({ ...p, iptv_host: data.host || XTREAM_HOST, iptv_expires_at: data.expires_at, iptv_status: data.status || '' }));
-        toast.success('تم جلب البيانات ✅');
-      } else { toast.error('لم يتم العثور على بيانات'); }
-    } catch (e: any) { toast.error('فشل: ' + e.message); }
+        showBottomToast('تم جلب البيانات ✅');
+      } else { showBottomToast('لم يتم العثور على بيانات'); }
+    } catch (e: any) { showBottomToast('فشل: ' + e.message); }
     setFetchingIptv(false);
   };
 
   const handleCreateOrder = async () => {
-    if (!createOrderForm.customer_phone) { toast.error('يرجى اختيار عميل'); return; }
+    if (!createOrderForm.customer_phone) { showBottomToast('يرجى اختيار عميل'); return; }
     if (createOrderForm.status === 'completed_manual' && (!createOrderForm.username || !createOrderForm.password)) {
-      toast.error('اليوزر والباسوورد مطلوبان للحالة "مكتمل يدوياً"'); return;
+      showBottomToast('اليوزر والباسوورد مطلوبان للحالة "مكتمل يدوياً"'); return;
     }
     setSaving(true);
     try {
       await apiFetch('create_order', 'POST', { ...createOrderForm, amount: createOrderForm.amount === '' ? null : createOrderForm.amount });
-      toast.success('تم إنشاء الطلب ✅');
+      showBottomToast('تم إنشاء الطلب ✅');
       setShowCreateOrder(false);
       setCreateOrderForm({ customer_name: '', customer_phone: '', product_name: '', amount: '', status: 'completed_manual', username: '', password: '' });
       setCustomerSearch('');
       loadOrders();
-    } catch (e: any) { toast.error('فشل: ' + e.message); }
+    } catch (e: any) { showBottomToast('فشل: ' + e.message); }
     setSaving(false);
   };
 
   const exportOrdersToExcel = () => {
-    if (orders.length === 0) { toast.error('لا توجد طلبات للتصدير'); return; }
+    if (orders.length === 0) { showBottomToast('لا توجد طلبات للتصدير'); return; }
     const rows = orders.map(o => ({
       'رقم الطلب': formatOrderNumber(o.order_number), 'العميل': o.customer_name || '-',
       'الجوال': o.customer_phone, 'الباقة': o.product_name || '-', 'المبلغ': o.amount,

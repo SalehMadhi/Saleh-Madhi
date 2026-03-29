@@ -2,10 +2,10 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchCategories, fetchStreams, fetchAllStreams, fetchSeriesInfo, buildStreamUrl, searchAllContent, onFailoverStatus } from '@/lib/xtream';
-import { toast } from 'sonner';
 import VideoPlayer from './VideoPlayer';
 import { useDebounce } from '@/hooks/useDebounce';
 import { buildSmartIndex, smartSearch, type SmartSearchEntry } from '@/lib/smartSearch';
+import { showBottomToast } from '@/components/ui/BottomToast';
 
 type TabType = 'live' | 'vod' | 'series';
 
@@ -198,10 +198,10 @@ const Dashboard: React.FC<{ initialTab?: 'live' | 'vod' | 'series' }> = ({ initi
       setLoadProgress(100);
       if (hasAnyData) {
         setLoadMessage('تم جلب البيانات بنجاح!');
-        toast.success('تم جلب المحتوى بنجاح ✓', { duration: 3000 });
+        showBottomToast('تم جلب المحتوى بنجاح ✓', { duration: 3000 });
       } else if (hasError) {
         setLoadMessage('تعذر الاتصال بالخادم — حاول مرة أخرى');
-        toast.error('تعذر الاتصال بالخادم — تحقق من اتصالك بالإنترنت', { duration: 5000 });
+        showBottomToast('تعذر الاتصال بالخادم — تحقق من اتصالك بالإنترنت', { duration: 5000 });
       } else {
         setLoadMessage('لا توجد بيانات متاحة حالياً');
       }

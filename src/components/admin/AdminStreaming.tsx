@@ -3,7 +3,6 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { toast } from 'sonner';
 import {
   Loader2, Copy, Plus, Radio, Tv, ChevronRight, ArrowRight, FolderOpen, Trash2, Play, Square, RefreshCw,
 } from 'lucide-react';
@@ -11,6 +10,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
+import { showBottomToast } from '@/components/ui/BottomToast';
 
 const IPTV_SERVER = 'http://cf.supr4k.org';
 const IPTV_USER = 'fef762571741';
@@ -83,7 +83,7 @@ export default function AdminStreaming() {
       if (error) throw error;
       setChannels(data || []);
     } catch (err: any) {
-      toast.error(`فشل جلب القنوات: ${err.message || 'خطأ غير معروف'}`);
+      showBottomToast(`فشل جلب القنوات: ${err.message || 'خطأ غير معروف'}`);
     } finally {
       setLoadingChannels(false);
     }
@@ -105,12 +105,12 @@ export default function AdminStreaming() {
         );
         // Update status in Supabase too
         await supabase.from('streams').update({ status: newStatus }).eq('id', ch.id);
-        toast.success(ch.status === 'running' ? 'تم إيقاف البث' : 'تم تشغيل البث');
+        showBottomToast(ch.status === 'running' ? 'تم إيقاف البث' : 'تم تشغيل البث');
       } else {
         throw new Error(data?.error || 'فشلت العملية');
       }
     } catch (err: any) {
-      toast.error(err.message || 'خطأ غير معروف');
+      showBottomToast(err.message || 'خطأ غير معروف');
     } finally {
       setTogglingId(null);
     }
@@ -125,9 +125,9 @@ export default function AdminStreaming() {
       const { error } = await supabase.from('streams').delete().eq('id', ch.id);
       if (error) throw error;
       setChannels((prev) => prev.filter((c) => c.id !== ch.id));
-      toast.success(`تم حذف "${ch.display_name}"`);
+      showBottomToast(`تم حذف "${ch.display_name}"`);
     } catch (err: any) {
-      toast.error(`فشل الحذف: ${err.message || 'خطأ غير معروف'}`);
+      showBottomToast(`فشل الحذف: ${err.message || 'خطأ غير معروف'}`);
     } finally {
       setDeletingId(null);
     }
@@ -135,7 +135,7 @@ export default function AdminStreaming() {
 
   const copyUrl = (url: string) => {
     navigator.clipboard.writeText(url);
-    toast.success('تم نسخ الرابط');
+    showBottomToast('تم نسخ الرابط');
   };
 
   // ─── Add channel flow ───
@@ -144,9 +144,9 @@ export default function AdminStreaming() {
     try {
       const data = await iptvApi('get_live_categories');
       if (Array.isArray(data)) setCategories(data);
-      else toast.error('فشل جلب الفئات');
+      else showBottomToast('فشل جلب الفئات');
     } catch {
-      toast.error('فشل الاتصال بخادم IPTV');
+      showBottomToast('فشل الاتصال بخادم IPTV');
     } finally {
       setLoadingCategories(false);
     }
@@ -159,9 +159,9 @@ export default function AdminStreaming() {
     try {
       const data = await iptvApi('get_live_streams', `&category_id=${cat.category_id}`);
       if (Array.isArray(data)) setIptvChannels(data);
-      else toast.error('فشل جلب القنوات');
+      else showBottomToast('فشل جلب القنوات');
     } catch {
-      toast.error('فشل جلب القنوات');
+      showBottomToast('فشل جلب القنوات');
     } finally {
       setLoadingIptvChannels(false);
     }
@@ -169,7 +169,7 @@ export default function AdminStreaming() {
 
   const handleAddChannel = async (ch: IPTVChannel) => {
     if (channels.some((c) => c.display_name === ch.name)) {
-      toast.error('هذه القناة مضافة مسبقاً');
+      showBottomToast('هذه القناة مضافة مسبقاً');
       return;
     }
 
@@ -194,11 +194,11 @@ export default function AdminStreaming() {
       if (insertError) throw insertError;
 
       await fetchChannels();
-      toast.success(`تمت إضافة "${ch.name}" ✅`);
+      showBottomToast(`تمت إضافة "${ch.name}" ✅`);
       setShowAdd(false);
       resetModal();
     } catch (err: any) {
-      toast.error(`فشل إضافة القناة: ${err.message || 'خطأ غير معروف'}`);
+      showBottomToast(`فشل إضافة القناة: ${err.message || 'خطأ غير معروف'}`);
     } finally {
       setAddingChannel(null);
     }

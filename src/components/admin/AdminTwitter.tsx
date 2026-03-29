@@ -4,10 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { toast } from "sonner";
 import { Loader2, Send, Eye, Trophy, Zap, FileText, Settings2, Sparkles, Save, RotateCcw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import ReactMarkdown from "react-markdown";
+import { showBottomToast } from '@/components/ui/BottomToast';
 
 const PROJECT_ID = import.meta.env.VITE_SUPABASE_PROJECT_ID;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -104,7 +104,7 @@ function TabAiAssistant() {
       });
 
       if (res.status === 429) {
-        toast.error("تم تجاوز حد الطلبات، حاول لاحقاً");
+        showBottomToast("تم تجاوز حد الطلبات، حاول لاحقاً");
         setLoading(false);
         return;
       }
@@ -289,7 +289,7 @@ function TabLeagueMatches() {
   const [result, setResult] = useState<SendResult | null>(null);
 
   const handleSend = useCallback(async () => {
-    if (!selectedLeague) { toast.error("اختر دوري أولاً"); return; }
+    if (!selectedLeague) { showBottomToast("اختر دوري أولاً"); return; }
     setLoading(true); setResult(null);
     try {
       const res = await fetch(edgeFnUrl("x-daily-matches"), {
@@ -337,7 +337,7 @@ function TabSingleMatch() {
   const [result, setResult] = useState<SendResult | null>(null);
 
   const handleSend = useCallback(async () => {
-    if (!fixtureId) { toast.error("أدخل رقم المباراة"); return; }
+    if (!fixtureId) { showBottomToast("أدخل رقم المباراة"); return; }
     setLoading(true); setResult(null);
     try {
       const res = await fetch(edgeFnUrl("x-custom-tweet"), {
@@ -378,7 +378,7 @@ function TabLineup() {
   const [result, setResult] = useState<SendResult | null>(null);
 
   const handleSend = useCallback(async () => {
-    if (!fixtureId) { toast.error("أدخل رقم المباراة"); return; }
+    if (!fixtureId) { showBottomToast("أدخل رقم المباراة"); return; }
     setLoading(true); setResult(null);
     try {
       const res = await fetch(edgeFnUrl("x-lineup-tweet"), {
@@ -446,9 +446,9 @@ function TabTemplates() {
       .update({ template: editText, updated_at: new Date().toISOString() })
       .eq("id", editingId);
     if (error) {
-      toast.error("فشل حفظ القالب");
+      showBottomToast("فشل حفظ القالب");
     } else {
-      toast.success("تم حفظ القالب بنجاح");
+      showBottomToast("تم حفظ القالب بنجاح");
       setTemplates((prev) => ({ ...prev, [editingId]: { ...prev[editingId], template: editText } }));
       setEditingId(null);
     }
@@ -456,7 +456,7 @@ function TabTemplates() {
   };
 
   const handleSendCustom = useCallback(async () => {
-    if (!customText.trim()) { toast.error("أدخل نص التغريدة"); return; }
+    if (!customText.trim()) { showBottomToast("أدخل نص التغريدة"); return; }
     setLoading(true); setResult(null);
     try {
       const res = await fetch(edgeFnUrl("x-custom-tweet"), {
@@ -581,7 +581,7 @@ function TabSettings() {
 
   const handleSave = () => {
     setSaved(true);
-    toast.success("تم حفظ الإعدادات");
+    showBottomToast("تم حفظ الإعدادات");
     setTimeout(() => setSaved(false), 2000);
   };
 

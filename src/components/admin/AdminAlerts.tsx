@@ -3,8 +3,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, Bell, AlertTriangle, CheckCircle } from 'lucide-react';
-import { toast } from 'sonner';
 import { apiFetch, formatDate, alertTypeLabel, type Alert } from './shared';
+import { showBottomToast } from '@/components/ui/BottomToast';
 
 export default function AdminAlerts() {
   const [alerts, setAlerts] = useState<Alert[]>([]);
@@ -26,8 +26,8 @@ export default function AdminAlerts() {
     try {
       await apiFetch('resolve_alert', 'POST', { alert_id: id });
       setAlerts(prev => prev.map(a => a.id === id ? { ...a, resolved: true } : a));
-      toast.success('تم حل التنبيه ✅');
-    } catch { toast.error('فشل'); }
+      showBottomToast('تم حل التنبيه ✅');
+    } catch { showBottomToast('فشل'); }
   };
 
   if (loading) return <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;

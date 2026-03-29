@@ -7,9 +7,9 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import PhoneInput from '@/components/PhoneInput';
 import { normalizePhone } from '@/utils/normalizePhone';
-import { toast } from '@/hooks/use-toast';
 import { Zap, Copy, CheckCircle, RotateCcw, Loader2, LogIn, Shield, LogOut, Menu, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { showBottomToast } from '@/components/ui/BottomToast';
 
 // Swap manifest so this page installs as its own PWA "تسجيل سريع"
 const useQuickRegisterManifest = () => {
@@ -126,7 +126,7 @@ const QuickRegisterPage: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !phone.trim() || !sallaOrderId.trim()) {
-      toast({ title: 'خطأ', description: 'يرجى ملء جميع الحقول المطلوبة', variant: 'destructive' });
+      showBottomToast("خطأ");
       return;
     }
     setLoading(true);
@@ -137,7 +137,7 @@ const QuickRegisterPage: React.FC = () => {
 
       const phoneResult = normalizePhone(phone, countryCode);
       if (!phoneResult.valid || !phoneResult.normalized) {
-        toast({ title: 'خطأ', description: phoneResult.error || 'الرقم غير صحيح', variant: 'destructive' });
+        showBottomToast('خطأ');
         setLoading(false);
         return;
       }
@@ -162,7 +162,7 @@ const QuickRegisterPage: React.FC = () => {
       const msg = err.message || 'فشل في إنشاء الاشتراك';
       // Translate common English errors to Arabic
       const translated = translateError(msg);
-      toast({ title: 'خطأ', description: translated, variant: 'destructive' });
+      showBottomToast('خطأ');
     } finally {
       setLoading(false);
     }
@@ -185,7 +185,7 @@ const QuickRegisterPage: React.FC = () => {
       setCopiedField(field);
       setTimeout(() => setCopiedField(null), 2000);
     } catch {
-      toast({ title: 'خطأ', description: 'فشل في النسخ', variant: 'destructive' });
+      showBottomToast("خطأ");
     }
   };
 

@@ -4,9 +4,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { toast } from 'sonner';
 import { Loader2, Save, Megaphone, Eye, Timer, LayoutList, CreditCard, Target } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { showBottomToast } from '@/components/ui/BottomToast';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -190,7 +190,7 @@ export default function AdminMatchAds() {
       if (error) throw error;
       setSettings(data as any);
     } catch {
-      toast.error('فشل تحميل إعدادات الإعلانات');
+      showBottomToast('فشل تحميل إعدادات الإعلانات');
     } finally {
       setLoading(false);
     }
@@ -237,9 +237,9 @@ export default function AdminMatchAds() {
         .update({ ...settings, updated_at: new Date().toISOString() } as any)
         .eq('id', 1);
       if (error) throw error;
-      toast.success('تم حفظ إعدادات الإعلانات ✅');
+      showBottomToast('تم حفظ إعدادات الإعلانات ✅');
     } catch {
-      toast.error('فشل الحفظ');
+      showBottomToast('فشل الحفظ');
     } finally {
       setSaving(false);
     }

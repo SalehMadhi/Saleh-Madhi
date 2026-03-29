@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
 import { useCustomer } from '@/contexts/CustomerContext';
 import CustomerAuthGate from '@/components/CustomerAuthGate';
 import { Input } from '@/components/ui/input';
@@ -15,6 +14,7 @@ import paymentTabby from '@/assets/payment-tabby.png';
 import paymentTamara from '@/assets/payment-tamara.png';
 import paymentPaypal from '@/assets/payment-paypal.svg';
 import sarLogo from '@/assets/sar-logo.png';
+import { showBottomToast } from '@/components/ui/BottomToast';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const PAYPAL_CURRENCY = 'USD';
@@ -84,7 +84,7 @@ const CheckoutContent: React.FC = () => {
         });
         const data = await res.json();
         const found = (data.plans || []).find((p: any) => p.id === planId);
-        if (!found) { toast.error('الباقة غير موجودة'); navigate('/'); return; }
+        if (!found) { showBottomToast('الباقة غير موجودة'); navigate('/'); return; }
         setPlan(found);
       } catch {
         navigate('/');
@@ -111,18 +111,18 @@ const CheckoutContent: React.FC = () => {
 
   const handleApplyDiscount = async () => {
     const code = discountCode.trim().toUpperCase();
-    if (!code) { toast.error('أدخل كود الخصم'); return; }
+    if (!code) { showBottomToast('أدخل كود الخصم'); return; }
     setCheckingDiscount(true);
     const { data, error } = await supabase.from('discount_codes').select('*').eq('code', code).eq('is_active', true).maybeSingle();
     if (error || !data) {
-      toast.error('كود الخصم غير صحيح أو منتهي');
+      showBottomToast('كود الخصم غير صحيح أو منتهي');
       setDiscountApplied(false);
       setDiscountPercentage(0);
     } else {
       const d = data as unknown as { percentage: number };
       setDiscountPercentage(d.percentage);
       setDiscountApplied(true);
-      toast.success(`تم تطبيق خصم ${d.percentage}% ✅`);
+      showBottomToast(`تم تطبيق خصم ${d.percentage}% ✅`);
     }
     setCheckingDiscount(false);
   };
@@ -136,15 +136,15 @@ const CheckoutContent: React.FC = () => {
 
   const copyToClipboard = (text: string, label: string) => {
     navigator.clipboard.writeText(text);
-    toast.success(`تم نسخ ${label}`);
+    showBottomToast(`تم نسخ ${label}`);
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 10 * 1024 * 1024) { toast.error('حجم الملف كبير جداً (الحد الأقصى 10MB)'); return; }
+    if (file.size > 10 * 1024 * 1024) { showBottomToast('حجم الملف كبير جداً (الحد الأقصى 10MB)'); return; }
     const allowed = ['image/jpeg', 'image/png', 'image/jpg', 'application/pdf'];
-    if (!allowed.includes(file.type)) { toast.error('يرجى رفع صورة (JPG/PNG) أو ملف PDF فقط'); return; }
+    if (!allowed.includes(file.type)) { showBottomToast('يرجى رفع صورة (JPG/PNG) أو ملف PDF فقط'); return; }
     setReceiptFile(file);
     if (file.type.startsWith('image/')) {
       setReceiptPreview(URL.createObjectURL(file));
@@ -154,7 +154,7 @@ const CheckoutContent: React.FC = () => {
   };
 
   const handleBankSubmit = async () => {
-    if (!receiptFile) { toast.error('يرجى رفع إيصال التحويل'); return; }
+    if (!receiptFile) { showBottomToast('يرجى رفع إيصال التحويل'); return; }
     if (!plan) return;
     setSubmitting(true);
     try {
@@ -177,7 +177,7 @@ const CheckoutContent: React.FC = () => {
       if (!uploadRes.ok) throw new Error(uploadData.error || 'فشل رفع الإيصال');
       navigate(`/order-success?order_number=${encodeURIComponent(createData.order_number)}`);
     } catch (err: any) {
-      toast.error(err.message || 'حدث خطأ');
+      showBottomToast(err.message || 'حدث خطأ');
     } finally {
       setSubmitting(false);
     }
@@ -202,7 +202,7 @@ const CheckoutContent: React.FC = () => {
       if (!res.ok || !data.checkout_url) throw new Error(data.error || 'فشل إنشاء جلسة الدفع');
       window.location.href = data.checkout_url;
     } catch (err: any) {
-      toast.error(err.message || 'حدث خطأ أثناء الاتصال بتمارا');
+      showBottomToast(err.message || 'حدث خطأ أثناء الاتصال بتمارا');
     } finally {
       setSubmitting(false);
     }
@@ -230,7 +230,7 @@ const CheckoutContent: React.FC = () => {
       paypalUrl.searchParams.set('charset', 'utf-8');
       window.location.href = paypalUrl.toString();
     } catch (err: any) {
-      toast.error(err.message || 'حدث خطأ');
+      showBottomToast(err.message || 'حدث خطأ');
       setSubmitting(false);
     }
   };
@@ -252,14 +252,14 @@ const CheckoutContent: React.FC = () => {
       });
       const data = await res.json();
       if (data.eligible === false) {
-        toast.error(data.rejectionReason || 'تابي غير قادرة على الموافقة على هذا الطلب');
+        showBottomToast(data.rejectionReason || 'تابي غير قادرة على الموافقة على هذا الطلب');
         setSubmitting(false);
         return;
       }
       if (!res.ok || !data.checkout_url) throw new Error(data.error || 'فشل إنشاء جلسة الدفع');
       window.location.href = data.checkout_url;
     } catch (err: any) {
-      toast.error(err.message || 'حدث خطأ أثناء الاتصال بتابي');
+      showBottomToast(err.message || 'حدث خطأ أثناء الاتصال بتابي');
     } finally {
       setSubmitting(false);
     }

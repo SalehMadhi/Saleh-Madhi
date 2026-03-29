@@ -2,8 +2,8 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Loader2, Upload, X, Plus } from 'lucide-react';
-import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { showBottomToast } from '@/components/ui/BottomToast';
 
 interface Broadcaster {
   id: string;
@@ -77,7 +77,7 @@ export default function BroadcasterSelect({ value, logoValue, onSelect }: Broadc
 
       return publicUrl;
     } catch (err: any) {
-      toast.error('فشل رفع الشعار: ' + (err.message || ''));
+      showBottomToast('فشل رفع الشعار: ' + (err.message || ''));
       return null;
     } finally {
       setUploading(false);
@@ -101,7 +101,7 @@ export default function BroadcasterSelect({ value, logoValue, onSelect }: Broadc
 
       if (error) {
         if (error.code === '23505') {
-          toast.error('هذا الناقل موجود مسبقاً');
+          showBottomToast('هذا الناقل موجود مسبقاً');
         } else {
           throw error;
         }
@@ -111,10 +111,10 @@ export default function BroadcasterSelect({ value, logoValue, onSelect }: Broadc
       const newB = data as Broadcaster;
       setBroadcasters(prev => [...prev, newB].sort((a, b) => a.name.localeCompare(b.name)));
       onSelect(newB.name, newB.logo_url || '');
-      toast.success(`تم إضافة "${newB.name}" ✅`);
+      showBottomToast(`تم إضافة "${newB.name}" ✅`);
       setShowDropdown(false);
     } catch (err: any) {
-      toast.error('فشل الإضافة: ' + (err.message || ''));
+      showBottomToast('فشل الإضافة: ' + (err.message || ''));
     } finally {
       setAddingNew(false);
     }
@@ -132,7 +132,7 @@ export default function BroadcasterSelect({ value, logoValue, onSelect }: Broadc
         await supabase.from('broadcasters').update({ logo_url: publicUrl }).eq('id', existing.id);
         setBroadcasters(prev => prev.map(b => b.id === existing.id ? { ...b, logo_url: publicUrl } : b));
         onSelect(existing.name, publicUrl);
-        toast.success('تم تحديث الشعار ✅');
+        showBottomToast('تم تحديث الشعار ✅');
       }
     }
     // Reset file input

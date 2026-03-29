@@ -4,11 +4,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
-import { toast } from 'sonner';
 import { Upload, FileSpreadsheet, CheckCircle, AlertTriangle, Loader2, X, Download, SkipForward } from 'lucide-react';
 import { apiFetch } from './shared';
 import { normalizePhone } from '@/lib/phoneUtils';
 import {
+import { showBottomToast } from '@/components/ui/BottomToast';
   Dialog,
   DialogContent,
   DialogHeader,
@@ -128,7 +128,7 @@ export default function AdminImport() {
         setProgress(100);
         setStage('idle');
       } catch (err: any) {
-        toast.error('فشل قراءة الملف: ' + err.message);
+        showBottomToast('فشل قراءة الملف: ' + err.message);
         setStage('idle');
         setProgress(0);
       }
@@ -149,7 +149,7 @@ export default function AdminImport() {
 
   const handleImportClick = () => {
     if (validRows.length === 0) {
-      toast.error('لا توجد صفوف صالحة للاستيراد');
+      showBottomToast('لا توجد صفوف صالحة للاستيراد');
       return;
     }
     setShowConfirm(true);
@@ -175,7 +175,7 @@ export default function AdminImport() {
         totalResult.skipped_duplicates += res.skipped_duplicates || 0;
         if (res.errors) totalResult.errors.push(...res.errors);
       } catch (e: any) {
-        toast.error(`فشل دفعة ${i + 1}: ${e.message}`);
+        showBottomToast(`فشل دفعة ${i + 1}: ${e.message}`);
       }
       setProgress(Math.round(((i + 1) / totalBatches) * 100));
     }

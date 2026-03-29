@@ -4,9 +4,9 @@ import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Loader2, CreditCard, Ticket, Trash2, Plus } from 'lucide-react';
-import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { apiFetch, type PaymentMethodSetting } from './shared';
+import { showBottomToast } from '@/components/ui/BottomToast';
 
 interface DiscountCode {
   id: string;
@@ -53,23 +53,23 @@ export default function AdminSettings() {
     try {
       await apiFetch('update_payment_method', 'POST', { method_id: id, is_enabled: enabled });
       setMethods(prev => prev.map(m => m.id === id ? { ...m, is_enabled: enabled } : m));
-      toast.success(enabled ? 'تم التفعيل ✅' : 'تم التعطيل');
-    } catch (e: any) { toast.error('فشل: ' + e.message); }
+      showBottomToast(enabled ? 'تم التفعيل ✅' : 'تم التعطيل');
+    } catch (e: any) { showBottomToast('فشل: ' + e.message); }
     setToggling(null);
   };
 
   const handleAddCode = async () => {
     const code = newCode.trim().toUpperCase();
     const pct = parseInt(newPercentage);
-    if (!code) { toast.error('أدخل كود الخصم'); return; }
-    if (!pct || pct < 1 || pct > 100) { toast.error('أدخل نسبة صحيحة (1-100)'); return; }
+    if (!code) { showBottomToast('أدخل كود الخصم'); return; }
+    if (!pct || pct < 1 || pct > 100) { showBottomToast('أدخل نسبة صحيحة (1-100)'); return; }
 
     setAddingCode(true);
     const { error } = await supabase.from('discount_codes').insert({ code, percentage: pct } as any);
     if (error) {
-      toast.error(error.code === '23505' ? 'الكود موجود مسبقاً' : error.message);
+      showBottomToast(error.code === '23505' ? 'الكود موجود مسبقاً' : error.message);
     } else {
-      toast.success('تم إضافة الكود ✅');
+      showBottomToast('تم إضافة الكود ✅');
       setNewCode('');
       setNewPercentage('');
       fetchCodes();
@@ -79,14 +79,14 @@ export default function AdminSettings() {
 
   const handleDeleteCode = async (id: string) => {
     const { error } = await supabase.from('discount_codes').delete().eq('id', id);
-    if (error) { toast.error(error.message); return; }
+    if (error) { showBottomToast(error.message); return; }
     setCodes(prev => prev.filter(c => c.id !== id));
-    toast.success('تم حذف الكود');
+    showBottomToast('تم حذف الكود');
   };
 
   const handleToggleCode = async (id: string, active: boolean) => {
     const { error } = await supabase.from('discount_codes').update({ is_active: active } as any).eq('id', id);
-    if (error) { toast.error(error.message); return; }
+    if (error) { showBottomToast(error.message); return; }
     setCodes(prev => prev.map(c => c.id === id ? { ...c, is_active: active } : c));
   };
 

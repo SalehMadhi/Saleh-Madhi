@@ -1,6 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { toast } from '@/hooks/use-toast';
-
+import { showBottomToast } from '@/components/ui/BottomToast';
 /* ═══════════════════════════════════════════════════════════════
    SPEED TEST PAGE — Premium SVG gauge with accurate measurements
    Smooth rAF animations, parallel downloads, retry logic,
@@ -469,11 +468,7 @@ const SpeedTestPage: React.FC = () => {
       if (signal.aborted) return;
 
       /* Show error toast */
-      toast({
-        title: 'فشل في الاختبار',
-        description: 'تعذّر إكمال اختبار السرعة. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.',
-        variant: 'destructive',
-      });
+      showBottomToast('فشل في الاختبار');
       resetTest();
     }
   }, [smoothSetValue]);

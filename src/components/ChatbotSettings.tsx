@@ -8,8 +8,8 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
 import { Label } from '@/components/ui/label';
-import { toast } from 'sonner';
 import {
+import { showBottomToast } from '@/components/ui/BottomToast';
   Settings, Bot, Target, MessageSquare, BarChart3,
   Loader2, Save, X, Plus, RefreshCw, ThumbsUp, ThumbsDown, Clock, Zap
 } from 'lucide-react';
@@ -87,7 +87,7 @@ export default function ChatbotSettings({ getToken }: Props) {
       if (settingsRes.success) setSettings(settingsRes.settings);
       if (statsRes.success) setStats(statsRes.stats);
     }).catch((e) => {
-      toast.error('فشل تحميل الإعدادات: ' + e.message);
+      showBottomToast('فشل تحميل الإعدادات: ' + e.message);
     }).finally(() => setLoading(false));
   }, [apiFetch]);
 
@@ -100,10 +100,10 @@ export default function ChatbotSettings({ getToken }: Props) {
     setSaving(true);
     try {
       const res = await apiFetch('chatbot_settings', 'POST', settings);
-      if (res.success) toast.success('تم حفظ الإعدادات بنجاح ✓');
-      else toast.error(res.error || 'فشل الحفظ');
+      if (res.success) showBottomToast('تم حفظ الإعدادات بنجاح ✓');
+      else showBottomToast(res.error || 'فشل الحفظ');
     } catch (e: any) {
-      toast.error('خطأ في الاتصال: ' + e.message);
+      showBottomToast('خطأ في الاتصال: ' + e.message);
     } finally {
       setSaving(false);
     }
