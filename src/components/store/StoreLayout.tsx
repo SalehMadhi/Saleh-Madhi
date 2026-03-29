@@ -60,11 +60,11 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
       if (window.scrollY > 10) {
         navbar.style.background = 'rgba(0,0,0,0.85)';
         navbar.style.backdropFilter = 'blur(16px)';
-        navbar.style.webkitBackdropFilter = 'blur(16px)';
+        (navbar.style as any).webkitBackdropFilter = 'blur(16px)';
       } else {
         navbar.style.background = 'transparent';
         navbar.style.backdropFilter = 'none';
-        navbar.style.webkitBackdropFilter = 'none';
+        (navbar.style as any).webkitBackdropFilter = 'none';
       }
     };
     handleScroll();

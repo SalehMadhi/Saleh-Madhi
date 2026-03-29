@@ -212,23 +212,6 @@ const StorePage: React.FC = () => {
     return () => observer.disconnect();
   }, []);
 
-  /* ── Navbar scroll transparency ── */
-  useEffect(() => {
-    const handleScroll = () => {
-      const navbar = document.querySelector('.navbar-scroll') as HTMLElement;
-      if (!navbar) return;
-      if (window.scrollY > 50) {
-        navbar.style.background = 'rgba(0,0,0,0.85)';
-        navbar.style.backdropFilter = 'blur(12px)';
-      } else {
-        navbar.style.background = 'transparent';
-        navbar.style.backdropFilter = 'none';
-      }
-    };
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
 
   /* ── Show summary bar when package selected ── */
   useEffect(() => {
