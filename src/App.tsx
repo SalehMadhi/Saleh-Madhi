@@ -14,6 +14,7 @@ const ChannelsPage = lazy(() => import("./pages/ChannelsPage"));
 const MoviesPage = lazy(() => import("./pages/MoviesPage"));
 const SeriesPage = lazy(() => import("./pages/SeriesPage"));
 const SpeedPage = lazy(() => import("./pages/SpeedPage"));
+const AppsPage = lazy(() => import("./pages/AppsPage"));
 const FreeTrialPage = lazy(() => import("./pages/FreeTrialPage"));
 const FaqPage = lazy(() => import("./pages/FaqPage"));
 const PrivacyPage = lazy(() => import("./pages/PrivacyPage"));
