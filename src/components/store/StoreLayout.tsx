@@ -6,7 +6,7 @@ import { useCart } from '@/hooks/useCart';
 import { supabase } from '@/integrations/supabase/client';
 import {
   Home, Crown, Gift, Gauge, Trophy, Monitor,
-  HelpCircle, FileText, UserCircle,
+  HelpCircle, FileText, UserCircle, Smartphone,
 } from 'lucide-react';
 
 const ROUTE_MAP: Record<string, string> = {
