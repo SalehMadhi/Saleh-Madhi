@@ -52,6 +52,26 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
   const activeSection = ROUTE_MAP[location.pathname] || 'store';
   const isContentSection = CONTENT_SECTIONS.includes(activeSection);
 
+  /* ── Navbar blur on scroll (global) ── */
+  useEffect(() => {
+    const handleScroll = () => {
+      const navbar = document.querySelector('.navbar-scroll') as HTMLElement;
+      if (!navbar) return;
+      if (window.scrollY > 10) {
+        navbar.style.background = 'rgba(0,0,0,0.85)';
+        navbar.style.backdropFilter = 'blur(16px)';
+        (navbar.style as any).webkitBackdropFilter = 'blur(16px)';
+      } else {
+        navbar.style.background = 'transparent';
+        navbar.style.backdropFilter = 'none';
+        (navbar.style as any).webkitBackdropFilter = 'none';
+      }
+    };
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
   // Fetch cart item price
   useEffect(() => {
     if (!planId) { setCartPrice(null); return; }
