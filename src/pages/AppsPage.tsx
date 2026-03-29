@@ -4,6 +4,8 @@ import splayerLogo from '@/assets/splayer-logo.png';
 import iplayLogo from '@/assets/iplay-logo.jpeg';
 import castoraLogo from '@/assets/castora-logo.jpeg';
 import flixproLogo from '@/assets/flixpro-logo.png';
+import samsungLogo from '@/assets/samsung-logo.png';
+import lgLogo from '@/assets/lg-logo.jpeg';
 import { showBottomToast } from '@/components/ui/BottomToast';
 
 /* ── SVG Icons ── */
