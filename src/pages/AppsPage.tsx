@@ -100,14 +100,14 @@ const AppsPage = () => (
       {/* Apple */}
       <SectionCard title="أجهزة Apple" icon={<span className="text-blue-400"><AppleIcon size={18} /></span>}>
         <AppButton name="iPlay Hub" label="متاح على App Store" color="#007AFF" url="https://apps.apple.com/us/app/iplay-hub/id6751518936" icon={<AppleIcon size={18} />} />
-        <AppButton name="S Player Pro" label="متاح على App Store" color="#34C759" url="https://apps.apple.com/sa/app/s-player-pro/id1616174252" icon={<span className="text-lg">🟢</span>} />
-        <AppButton name="CASTORA" label="متاح على App Store" color="#5AC8FA" url="https://apps.apple.com/us/app/castora/id6760588570" icon={<span className="text-lg">🔵</span>} />
+        <AppButton name="S Player Pro" label="متاح على App Store" color="#34C759" url="https://apps.apple.com/sa/app/s-player-pro/id1616174252" icon={<SPlayerIcon size={20} />} />
+        <AppButton name="CASTORA" label="متاح على App Store" color="#5AC8FA" url="https://apps.apple.com/us/app/castora/id6760588570" icon={<CastoraIcon size={20} />} />
       </SectionCard>
 
       {/* Android */}
       <SectionCard title="أجهزة Android" icon={<span className="text-lg">🤖</span>}>
-        <AppButton name="S Player Pro" label="تحميل من Google Play" color="#34C759" url="https://play.google.com/store/apps/details?id=com.player.iptv" icon={<span className="text-lg">🟢</span>} />
-        <AppButton name="تحميل عبر Downloader" label="استخدم كود التحميل" color="#FF9500" url="http://aftv.news/6913771" icon={<span className="text-lg">🟠</span>} />
+        <AppButton name="S Player Pro" label="تحميل من Google Play" color="#34C759" url="https://play.google.com/store/apps/details?id=com.player.iptv" icon={<PlayStoreIcon size={20} />} />
+        <AppButton name="تحميل عبر Downloader" label="استخدم كود التحميل" color="#FF9500" url="http://aftv.news/6913771" icon={<DownloaderIcon size={20} />} />
         <CopyBox label="كود Downloader" value="6913771" hint="اضغط للنسخ" />
       </SectionCard>
 
