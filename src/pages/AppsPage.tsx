@@ -132,7 +132,7 @@ const AppsPage = () => (
       </SectionCard>
 
       {/* Samsung TV */}
-      <SectionCard title="تلفزيونات Samsung" icon={<span className="text-blue-500"><SamsungIcon size={18} /></span>}>
+      <SectionCard title="تلفزيونات Samsung" icon={<img src={samsungLogo} alt="Samsung" className="w-5 h-5 rounded object-cover" />}>
         <AppButton name="FLIX PRO" label="متاح على Samsung TV" color="transparent" url="https://www.samsung.com/us/tvs/smart-tv/samsung-tv-apps-detail/?appId=3202410037061" icon={<img src={flixproLogo} alt="FLIX PRO" className="w-10 h-10 rounded-xl object-cover" />} />
       </SectionCard>
 
