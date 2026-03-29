@@ -73,3 +73,6 @@ verify_jwt = false
 
 [functions.tabby-capture-payment]
 verify_jwt = false
+
+[functions.admin-renew-subscription]
+verify_jwt = false
