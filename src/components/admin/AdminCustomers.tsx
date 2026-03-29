@@ -6,11 +6,11 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { toast } from 'sonner';
 import { Loader2, Search, Download, Plus, Pencil, Trash2, UserCircle, Eye, Users, Merge } from 'lucide-react';
 import PhoneInput from '@/components/PhoneInput';
 import { normalizePhone } from '@/utils/normalizePhone';
 import { apiFetch, formatDate, statusBadge, CopyButton, type Customer } from './shared';
+import { showBottomToast } from '@/components/ui/BottomToast';
 
 export default function AdminCustomers() {
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -40,7 +40,7 @@ export default function AdminCustomers() {
     try {
       const data = await apiFetch('customers');
       setCustomers(data.customers || []);
-    } catch { toast.error('فشل تحميل العملاء'); }
+    } catch { showBottomToast('فشل تحميل العملاء'); }
     setLoading(false);
   }, []);
 
@@ -57,11 +57,11 @@ export default function AdminCustomers() {
     setSaving(true);
     try {
       await apiFetch('update_customer', 'POST', { customer_id: editingCustomer.id, ...editForm });
-      toast.success('تم التحديث ✅');
+      showBottomToast('تم التحديث ✅');
       setEditingCustomer(null);
       setSelectedCustomer(null);
       loadCustomers();
-    } catch (e: any) { toast.error('فشل: ' + e.message); }
+    } catch (e: any) { showBottomToast('فشل: ' + e.message); }
     setSaving(false);
   };
 
@@ -70,11 +70,11 @@ export default function AdminCustomers() {
     setDeleting(true);
     try {
       await apiFetch('delete_customer', 'POST', { customer_id: deleteTarget.id });
-      toast.success('تم الحذف ✅');
+      showBottomToast('تم الحذف ✅');
       setDeleteTarget(null);
       setSelectedCustomer(null);
       loadCustomers();
-    } catch (e: any) { toast.error('فشل: ' + e.message); }
+    } catch (e: any) { showBottomToast('فشل: ' + e.message); }
     setDeleting(false);
   };
 
@@ -83,7 +83,7 @@ export default function AdminCustomers() {
     setDeletingOrder(true);
     try {
       await apiFetch('delete_subscription', 'POST', { subscription_id: deleteOrderTarget.id });
-      toast.success('تم حذف الاشتراك ✅');
+      showBottomToast('تم حذف الاشتراك ✅');
       setDeleteOrderTarget(null);
       loadCustomers();
       // Refresh selected customer
@@ -92,7 +92,7 @@ export default function AdminCustomers() {
         const updated = (data.customers || []).find((c: Customer) => c.phone === selectedCustomer.phone);
         if (updated) setSelectedCustomer(updated);
       }
-    } catch (e: any) { toast.error('فشل: ' + e.message); }
+    } catch (e: any) { showBottomToast('فشل: ' + e.message); }
     setDeletingOrder(false);
   };
 
@@ -101,16 +101,16 @@ export default function AdminCustomers() {
     try {
       const phoneResult = normalizePhone(createForm.phone, createForm.country_code);
       if (!phoneResult.valid || !phoneResult.normalized) {
-        toast.error(phoneResult.error || 'الرقم غير صحيح');
+        showBottomToast(phoneResult.error || 'الرقم غير صحيح');
         setSaving(false);
         return;
       }
       await apiFetch('create_customer', 'POST', { name: createForm.name, phone: phoneResult.normalized });
-      toast.success('تم الإضافة ✅');
+      showBottomToast('تم الإضافة ✅');
       setShowCreate(false);
       setCreateForm({ name: '', phone: '', country_code: 'SA' });
       loadCustomers();
-    } catch (e: any) { toast.error('فشل: ' + e.message); }
+    } catch (e: any) { showBottomToast('فشل: ' + e.message); }
     setSaving(false);
   };
 
@@ -125,19 +125,19 @@ export default function AdminCustomers() {
         host: editSubForm.host,
         expires_at: editSubForm.expires_at ? new Date(editSubForm.expires_at).toISOString() : undefined,
       });
-      toast.success('تم تحديث الاشتراك ✅');
+      showBottomToast('تم تحديث الاشتراك ✅');
       setEditingSub(null);
       // Refresh
       const data = await apiFetch('customers');
       const updated = (data.customers || []).find((c: Customer) => c.phone === selectedCustomer?.phone);
       if (updated) setSelectedCustomer(updated);
       loadCustomers();
-    } catch (e: any) { toast.error('فشل: ' + e.message); }
+    } catch (e: any) { showBottomToast('فشل: ' + e.message); }
     setSavingSub(false);
   };
 
   const exportToExcel = () => {
-    if (filtered.length === 0) { toast.error('لا توجد بيانات'); return; }
+    if (filtered.length === 0) { showBottomToast('لا توجد بيانات'); return; }
     const rows = filtered.map(c => ({ 'المعرّف': c.customer_id || '', 'الاسم': c.name || '', 'الجوال': c.phone, 'الدولة': c.country || '', 'اشتراكات': c.total_subs, 'نشطة': c.active_subs }));
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
@@ -308,7 +308,7 @@ export default function AdminCustomers() {
             try {
               const data = await apiFetch('find_duplicates');
               setDuplicates(data.duplicates || []);
-            } catch { toast.error('فشل البحث عن المكررات'); }
+            } catch { showBottomToast('فشل البحث عن المكررات'); }
             setLoadingDuplicates(false);
           }}><Merge className="h-4 w-4" /> المكررات</Button>
           <Button variant="outline" size="sm" className="gap-2" onClick={() => setShowCreate(true)}><Plus className="h-4 w-4" /> إضافة</Button>
@@ -428,13 +428,13 @@ export default function AdminCustomers() {
                   const keepId = sorted[0].id;
                   const mergeIds = sorted.slice(1).map((c: any) => c.id);
                   await apiFetch('merge_customers', 'POST', { keep_id: keepId, merge_ids: mergeIds });
-                  toast.success('تم الدمج بنجاح ✅');
+                  showBottomToast('تم الدمج بنجاح ✅');
                   setMergeTarget(null);
                   // Refresh duplicates
                   const data = await apiFetch('find_duplicates');
                   setDuplicates(data.duplicates || []);
                   loadCustomers();
-                } catch (e: any) { toast.error('فشل الدمج: ' + e.message); }
+                } catch (e: any) { showBottomToast('فشل الدمج: ' + e.message); }
                 setMerging(false);
               }}
             >

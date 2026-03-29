@@ -7,8 +7,8 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import PhoneInput from '@/components/PhoneInput';
 import { normalizePhone } from '@/utils/normalizePhone';
-import { toast } from '@/hooks/use-toast';
 import { Zap, Copy, CheckCircle, RotateCcw, Loader2 } from 'lucide-react';
+import { showBottomToast } from '@/components/ui/BottomToast';
 
 interface Bouquet {
   id: string;
@@ -64,7 +64,7 @@ const QuickRegisterForm: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !phone.trim() || !sallaOrderId.trim()) {
-      toast({ title: 'خطأ', description: 'يرجى ملء جميع الحقول المطلوبة', variant: 'destructive' });
+      showBottomToast("خطأ");
       return;
     }
     setLoading(true);
@@ -75,7 +75,7 @@ const QuickRegisterForm: React.FC = () => {
 
       const phoneResult = normalizePhone(phone, countryCode);
       if (!phoneResult.valid || !phoneResult.normalized) {
-        toast({ title: 'خطأ', description: phoneResult.error || 'الرقم غير صحيح', variant: 'destructive' });
+        showBottomToast('خطأ');
         setLoading(false);
         return;
       }
@@ -95,11 +95,11 @@ const QuickRegisterForm: React.FC = () => {
       if (res.data?.error) throw new Error(res.data.error);
 
       setResult(res.data);
-      toast({ title: '✅ تم الإنشاء بنجاح!', description: `تم إنشاء اشتراك جديد - ${res.data.order_number}` });
+      showBottomToast('✅ تم الإنشاء بنجاح!');
     } catch (err: any) {
       const msg = err.message || 'فشل في إنشاء الاشتراك';
       const translated = translateError(msg);
-      toast({ title: 'خطأ', description: translated, variant: 'destructive' });
+      showBottomToast('خطأ');
     } finally {
       setLoading(false);
     }
@@ -122,7 +122,7 @@ const QuickRegisterForm: React.FC = () => {
       setCopiedField(field);
       setTimeout(() => setCopiedField(null), 2000);
     } catch {
-      toast({ title: 'خطأ', description: 'فشل في النسخ', variant: 'destructive' });
+      showBottomToast("خطأ");
     }
   };
 

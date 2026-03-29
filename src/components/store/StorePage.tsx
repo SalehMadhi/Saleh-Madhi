@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { product, faqs, reviews } from './ProductData';
 import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
 import sarLogo from '@/assets/sar-logo.png';
 import {
   Satellite, Film, Tv, Package, Users, Star,
@@ -18,6 +17,7 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
+import { showBottomToast } from '@/components/ui/BottomToast';
 
 // Hero background image path
 const HERO_BG = '/images/hero-bg.jpeg';

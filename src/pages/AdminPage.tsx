@@ -4,8 +4,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { toast } from 'sonner';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { showBottomToast } from '@/components/ui/BottomToast';
 import {
   Shield, LogOut, Loader2, XCircle, UserCircle, Mail, Lock,
   BarChart3, ShoppingCart, Users, PieChart, MessageSquare, Bell, Settings, Trophy, Megaphone,
@@ -111,7 +111,7 @@ export default function AdminPage() {
     try {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
-    } catch (e: any) { toast.error(e.message || 'فشل تسجيل الدخول'); }
+    } catch (e: any) { showBottomToast(e.message || 'فشل تسجيل الدخول'); }
     setAuthLoading(false);
   };
 
@@ -120,9 +120,9 @@ export default function AdminPage() {
     try {
       const { error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName }, emailRedirectTo: window.location.origin + '/admin' } });
       if (error) throw error;
-      toast.success('تم إنشاء الحساب! تحقق من بريدك الإلكتروني ✅');
+      showBottomToast('تم إنشاء الحساب! تحقق من بريدك الإلكتروني ✅');
       setAuthState('login');
-    } catch (e: any) { toast.error(e.message); }
+    } catch (e: any) { showBottomToast(e.message); }
     setAuthLoading(false);
   };
 

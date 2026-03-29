@@ -3,8 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Copy } from 'lucide-react';
-import { toast } from 'sonner';
-
+import { showBottomToast } from '@/components/ui/BottomToast';
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
 export interface Order {
@@ -173,7 +172,7 @@ export const statusOptions = [
 ];
 
 export const CopyButton: React.FC<{ text: string; label: string }> = ({ text, label }) => (
-  <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText(text); toast.success(`تم نسخ ${label}`); }}>
+  <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText(text); showBottomToast(`تم نسخ ${label}`); }}>
     <Copy className="h-3 w-3" />
   </Button>
 );

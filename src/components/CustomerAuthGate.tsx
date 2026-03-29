@@ -2,11 +2,11 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { toast } from 'sonner';
 import { Loader2, Phone, Shield, ArrowRight, MessageCircle, UserPlus } from 'lucide-react';
 import { useCustomer } from '@/contexts/CustomerContext';
 import { normalizePhone } from '@/utils/normalizePhone';
 import PhoneInput from '@/components/PhoneInput';
+import { showBottomToast } from '@/components/ui/BottomToast';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const GENERIC_PHONE_ERROR = 'الرقم غير صحيح';
@@ -114,21 +114,21 @@ const CustomerAuthGate: React.FC<Props> = ({
     if (mode === 'register' && (!name.trim() || name.trim().length < 2)) {
       const message = 'يرجى إدخال الاسم';
       setAuthError(message);
-      toast.error(message);
+      showBottomToast(message);
       return;
     }
 
     if (!phone.trim()) {
       setPhoneError(GENERIC_PHONE_ERROR);
       setAuthError(GENERIC_PHONE_ERROR);
-      toast.error(GENERIC_PHONE_ERROR);
+      showBottomToast(GENERIC_PHONE_ERROR);
       return;
     }
 
     const phoneResult = validatePhone();
     if (!phoneResult) {
       setAuthError(GENERIC_PHONE_ERROR);
-      toast.error(GENERIC_PHONE_ERROR);
+      showBottomToast(GENERIC_PHONE_ERROR);
       return;
     }
 
@@ -145,18 +145,18 @@ const CustomerAuthGate: React.FC<Props> = ({
         if (typeof data.wait === 'number') setCooldown(data.wait);
         const message = mapApiError(res.status, data, 'تعذر إرسال رمز التحقق');
         setAuthError(message);
-        toast.error(message);
+        showBottomToast(message);
         return;
       }
 
       setAuthError('');
-      toast.success('تم إرسال رمز التحقق عبر واتساب ✅');
+      showBottomToast('تم إرسال رمز التحقق عبر واتساب ✅');
       setStep('otp');
       setCooldown(60);
     } catch (error) {
       const message = mapClientError(error, 'حدث خطأ');
       setAuthError(message);
-      toast.error(message);
+      showBottomToast(message);
     } finally {
       setLoading(false);
     }
@@ -170,7 +170,7 @@ const CustomerAuthGate: React.FC<Props> = ({
     if (!otp || otp.length !== 4) {
       const message = 'يرجى إدخال رمز التحقق المكون من 4 أرقام';
       setAuthError(message);
-      toast.error(message);
+      showBottomToast(message);
       return;
     }
 
@@ -179,7 +179,7 @@ const CustomerAuthGate: React.FC<Props> = ({
       const message = phoneResult.error || GENERIC_PHONE_ERROR;
       setPhoneError(message);
       setAuthError(message);
-      toast.error(message);
+      showBottomToast(message);
       return;
     }
 
@@ -196,14 +196,14 @@ const CustomerAuthGate: React.FC<Props> = ({
       if (!res.ok) {
         const message = mapApiError(res.status, data, 'رمز التحقق غير صحيح');
         setAuthError(message);
-        toast.error(message);
+        showBottomToast(message);
         return;
       }
 
       if (!data.customer) {
         const message = 'تعذر تحميل بيانات الحساب، حاول مرة أخرى';
         setAuthError(message);
-        toast.error(message);
+        showBottomToast(message);
         return;
       }
 
@@ -212,11 +212,11 @@ const CustomerAuthGate: React.FC<Props> = ({
         ? { access_token: data.access_token, refresh_token: data.refresh_token }
         : undefined;
       login(data.customer, data.subscriptions || [], tokens);
-      toast.success('تم تسجيل الدخول بنجاح ✅');
+      showBottomToast('تم تسجيل الدخول بنجاح ✅');
     } catch (error) {
       const message = mapClientError(error, 'حدث خطأ أثناء التحقق');
       setAuthError(message);
-      toast.error(message);
+      showBottomToast(message);
     } finally {
       setLoading(false);
     }

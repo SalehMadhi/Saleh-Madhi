@@ -3,11 +3,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { toast } from 'sonner';
 import { Loader2, Save, Trophy, RefreshCw, Megaphone, Radio } from 'lucide-react';
 import BroadcasterSelect from './BroadcasterSelect';
 import AdminMatchAds from './AdminMatchAds';
 import { supabase } from '@/integrations/supabase/client';
+import { showBottomToast } from '@/components/ui/BottomToast';
 
 const AdminStreaming = lazy(() => import('./AdminStreaming'));
 
@@ -78,7 +78,7 @@ export default function AdminMatches({ initialSubTab }: { initialSubTab?: SubTab
         setEdits(initialEdits);
       }
     } catch {
-      toast.error("فشل تحميل المباريات");
+      showBottomToast("فشل تحميل المباريات");
     } finally {
       setLoading(false);
     }
@@ -113,12 +113,12 @@ export default function AdminMatches({ initialSubTab }: { initialSubTab?: SubTab
       });
       const data = await res.json();
       if (data.ok) {
-        toast.success("تم الحفظ ✅");
+        showBottomToast("تم الحفظ ✅");
       } else {
         throw new Error(data.error || "فشل الحفظ");
       }
     } catch (e: any) {
-      toast.error(e.message || "فشل الحفظ");
+      showBottomToast(e.message || "فشل الحفظ");
     } finally {
       setSaving(null);
     }

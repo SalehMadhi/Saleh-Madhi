@@ -8,9 +8,9 @@ import StoreLayout from '@/components/store/StoreLayout';
 import { supabase } from '@/integrations/supabase/client';
 import { useCustomer } from '@/contexts/CustomerContext';
 import { useCart } from '@/hooks/useCart';
-import { toast } from 'sonner';
 import { reviews } from '@/components/store/ProductData';
 import { Globe, Headphones, Zap, MonitorPlay, ShoppingBag } from 'lucide-react';
+import { showBottomToast } from '@/components/ui/BottomToast';
 
 interface Plan {
   id: string; name: string; price: number; period: string; devices: number;
@@ -170,9 +170,9 @@ function PricingContent() {
     const dbPlan = dbPlans.find((dp) => Number(dp.duration_months) === duration);
     if (dbPlan) {
       addToCart(dbPlan.id);
-      toast.success('تم إضافة الباقة إلى السلة', { description: `باقة ${selectedPlan.name} — ${selectedPlan.price} ر.س` });
+      showBottomToast('✓ تم إضافة الباقة إلى السلة');
     } else {
-      toast.error('الباقة غير متوفرة حالياً');
+      showBottomToast('الباقة غير متوفرة حالياً');
     }
   }, [selectedPlan, dbPlans, addToCart]);
 

@@ -2,9 +2,9 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import PhoneInput from '@/components/PhoneInput';
-import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useCustomer } from '@/contexts/CustomerContext';
+import { showBottomToast } from '@/components/ui/BottomToast';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
@@ -107,7 +107,7 @@ const BankTransferCheckout: React.FC<BankTransferCheckoutProps> = ({ open, onOpe
       setOrderNumber(data.order_number);
       setStep('bank');
     } catch (err: any) {
-      toast.error(err.message || 'حدث خطأ');
+      showBottomToast(err.message || 'حدث خطأ');
     } finally {
       setLoading(false);
     }
@@ -117,7 +117,7 @@ const BankTransferCheckout: React.FC<BankTransferCheckoutProps> = ({ open, onOpe
   const handleSubmitInfo = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !phone.trim()) {
-      toast.error('يرجى تعبئة جميع الحقول');
+      showBottomToast('يرجى تعبئة جميع الحقول');
       return;
     }
     await submitOrder(name.trim(), phone.trim(), countryCode);
@@ -125,14 +125,14 @@ const BankTransferCheckout: React.FC<BankTransferCheckoutProps> = ({ open, onOpe
 
   const copyToClipboard = (text: string, label: string) => {
     navigator.clipboard.writeText(text);
-    toast.success(`تم نسخ ${label}`);
+    showBottomToast(`تم نسخ ${label}`);
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 10 * 1024 * 1024) {
-      toast.error('حجم الملف كبير جداً (الحد الأقصى 10MB)');
+      showBottomToast('حجم الملف كبير جداً (الحد الأقصى 10MB)');
       return;
     }
     setReceiptFile(file);
@@ -155,9 +155,9 @@ const BankTransferCheckout: React.FC<BankTransferCheckoutProps> = ({ open, onOpe
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'فشل رفع الإيصال');
       setStep('done');
-      toast.success('تم رفع الإيصال بنجاح ✅');
+      showBottomToast('تم رفع الإيصال بنجاح ✅');
     } catch (err: any) {
-      toast.error(err.message || 'فشل رفع الإيصال');
+      showBottomToast(err.message || 'فشل رفع الإيصال');
     } finally {
       setUploading(false);
     }

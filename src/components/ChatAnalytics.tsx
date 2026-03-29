@@ -8,8 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { MessageSquare, ThumbsUp, ThumbsDown, Clock, Search, TrendingUp, AlertTriangle, Loader2, Download } from 'lucide-react';
 import * as XLSX from 'xlsx';
-import { toast } from 'sonner';
-
+import { showBottomToast } from '@/components/ui/BottomToast';
 interface ChatLog {
   id: number;
   user_id: string | null;
@@ -51,7 +50,7 @@ export default function ChatAnalytics() {
       if (error) throw error;
       setLogs(data || []);
     } catch (e: any) {
-      toast.error('فشل تحميل سجلات المحادثات: ' + e.message);
+      showBottomToast('فشل تحميل سجلات المحادثات: ' + e.message);
     } finally {
       setLoading(false);
     }
@@ -108,7 +107,7 @@ export default function ChatAnalytics() {
   }, [stats.dailyCounts]);
 
   const exportToExcel = () => {
-    if (filteredLogs.length === 0) { toast.error('لا توجد بيانات للتصدير'); return; }
+    if (filteredLogs.length === 0) { showBottomToast('لا توجد بيانات للتصدير'); return; }
     const rows = filteredLogs.map(l => ({
       'ID': l.id,
       'الجلسة': l.session_id,
@@ -123,7 +122,7 @@ export default function ChatAnalytics() {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'ChatLogs');
     XLSX.writeFile(wb, `chat-logs-${new Date().toISOString().slice(0, 10)}.xlsx`);
-    toast.success('تم تصدير السجلات بنجاح ✅');
+    showBottomToast('تم تصدير السجلات بنجاح ✅');
   };
 
   const formatDate = (d: string) => new Date(d).toLocaleDateString('ar-SA', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });

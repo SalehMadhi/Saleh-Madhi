@@ -4,9 +4,9 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Search, X, Copy, CheckCircle, Send, Loader2, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
-import { toast } from '@/hooks/use-toast';
 import { useDebounce } from '@/hooks/useDebounce';
 import { buildM3ULink, buildWhatsAppURL } from '@/config/xtream';
+import { showBottomToast } from '@/components/ui/BottomToast';
 
 type StatusFilter = 'all' | 'active' | 'expiring' | 'expired';
 type SortFilter = 'newest' | 'oldest' | 'name';
@@ -163,7 +163,7 @@ const SubscriberList: React.FC = () => {
       return;
     } catch (err: any) {
       console.error('Failed to fetch subscribers:', err);
-      toast({ title: 'خطأ', description: 'فشل في جلب البيانات', variant: 'destructive' });
+      showBottomToast("خطأ");
       setLoading(false);
     }
   }, [page, debouncedSearch, statusFilter, sortFilter]);
@@ -184,7 +184,7 @@ const SubscriberList: React.FC = () => {
       setCopiedField(key);
       setTimeout(() => setCopiedField(null), 2000);
     } catch {
-      toast({ title: 'خطأ', description: 'فشل في النسخ', variant: 'destructive' });
+      showBottomToast("خطأ");
     }
   };
 
@@ -228,7 +228,7 @@ const SubscriberList: React.FC = () => {
       ));
 
       setRenewTarget(null);
-      toast({ title: `✅ تم تجديد اشتراك ${renewTarget.customer_name || renewTarget.phone} حتى ${formatDate(data.new_expires_at)}` });
+      showBottomToast(`✅ تم التجديد حتى ${formatDate(data.new_expires_at)}`);
     } catch (err: any) {
       setRenewError(err.message || '❌ فشل التجديد — تحقق من اليوزر والباسورد');
     } finally {
@@ -389,10 +389,10 @@ const SubscriberList: React.FC = () => {
                               },
                             });
                             if (error) throw error;
-                            toast({ title: '✅ تم إرسال المعلومات بنجاح' });
+                            showBottomToast("✅ تم إرسال المعلومات بنجاح");
                           } catch (err: any) {
                             console.error('Send info failed:', err);
-                            toast({ title: 'فشل إرسال الرسالة', description: err.message, variant: 'destructive' });
+                            showBottomToast('فشل إرسال الرسالة');
                           } finally {
                             setSendingId(null);
                           }
