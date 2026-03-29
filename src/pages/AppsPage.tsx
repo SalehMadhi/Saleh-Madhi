@@ -3,6 +3,7 @@ import { ArrowLeft, Globe, Monitor, Download } from 'lucide-react';
 import splayerLogo from '@/assets/splayer-logo.png';
 import iplayLogo from '@/assets/iplay-logo.jpeg';
 import castoraLogo from '@/assets/castora-logo.jpeg';
+import flixproLogo from '@/assets/flixpro-logo.png';
 import { showBottomToast } from '@/components/ui/BottomToast';
 
 /* ── SVG Icons ── */
@@ -112,6 +113,12 @@ const AppsPage = () => (
         <AppButton name="S Player Pro" label="تحميل من Google Play" color="transparent" url="https://play.google.com/store/apps/details?id=com.player.iptv" icon={<img src={splayerLogo} alt="S Player Pro" className="w-10 h-10 rounded-xl object-cover" />} />
         <AppButton name="تحميل عبر Downloader" label="استخدم كود التحميل" color="#FF9500" url="http://aftv.news/6913771" icon={<DownloaderIcon size={20} />} />
         <CopyBox label="كود Downloader" value="6913771" hint="اضغط للنسخ" />
+      </SectionCard>
+
+      {/* Smart TV */}
+      <SectionCard title="أجهزة Smart TV" icon={<span className="text-lg">📺</span>}>
+        <AppButton name="FLIX PRO — Samsung TV" label="متاح على Samsung TV" color="transparent" url="https://www.samsung.com/us/tvs/smart-tv/samsung-tv-apps-detail/?appId=3202410037061" icon={<img src={flixproLogo} alt="FLIX PRO" className="w-10 h-10 rounded-xl object-cover" />} />
+        <AppButton name="FLIX PRO — LG TV" label="متاح على LG Content Store" color="transparent" url="https://us.lgappstv.com/main/tvapp/detail?appId=1248437" icon={<img src={flixproLogo} alt="FLIX PRO" className="w-10 h-10 rounded-xl object-cover" />} />
       </SectionCard>
 
       {/* Web / PC */}
