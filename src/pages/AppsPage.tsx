@@ -115,6 +115,12 @@ const AppsPage = () => (
         <CopyBox label="كود Downloader" value="6913771" hint="اضغط للنسخ" />
       </SectionCard>
 
+      {/* Smart TV */}
+      <SectionCard title="أجهزة Smart TV" icon={<span className="text-lg">📺</span>}>
+        <AppButton name="FLIX PRO — Samsung TV" label="متاح على Samsung TV" color="transparent" url="https://www.samsung.com/us/tvs/smart-tv/samsung-tv-apps-detail/?appId=3202410037061" icon={<img src={flixproLogo} alt="FLIX PRO" className="w-10 h-10 rounded-xl object-cover" />} />
+        <AppButton name="FLIX PRO — LG TV" label="متاح على LG Content Store" color="transparent" url="https://us.lgappstv.com/main/tvapp/detail?appId=1248437" icon={<img src={flixproLogo} alt="FLIX PRO" className="w-10 h-10 rounded-xl object-cover" />} />
+      </SectionCard>
+
       {/* Web / PC */}
       <SectionCard title="تشغيل عبر المتصفح والكمبيوتر" icon={<Monitor size={18} className="text-purple-400" />}>
         <AppButton name="تشغيل عبر المتصفح" label="Web Player" color="#AF52DE" url="https://my.splayer.in" icon={<Globe size={18} />} />
