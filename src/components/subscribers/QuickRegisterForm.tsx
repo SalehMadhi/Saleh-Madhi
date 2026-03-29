@@ -95,7 +95,7 @@ const QuickRegisterForm: React.FC = () => {
       if (res.data?.error) throw new Error(res.data.error);
 
       setResult(res.data);
-      toast({ title: '✅ تم الإنشاء بنجاح!', description: `تم إنشاء اشتراك جديد - ${res.data.order_number}` });
+      showBottomToast('✅ تم الإنشاء بنجاح!');
     } catch (err: any) {
       const msg = err.message || 'فشل في إنشاء الاشتراك';
       const translated = translateError(msg);
