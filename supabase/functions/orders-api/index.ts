@@ -459,6 +459,31 @@ Deno.serve(async (req) => {
           if (subs) subs.forEach(s => { subsMap[s.id] = s; });
         }
 
+        // ── Auto-sync with Neo 4K: get real expiry for completed subscriptions ──
+        const toSync: { username: string; password: string; subscriptionId?: string }[] = [];
+        const seenUsernames = new Set<string>();
+        (ordersData || []).forEach(o => {
+          const isCompleted = ["completed", "completed_manual", "renewal_completed"].includes(o.status);
+          const username = o.iptv_username || (o.subscription_id && subsMap[o.subscription_id]?.username);
+          const password = o.iptv_password || (o.subscription_id && subsMap[o.subscription_id]?.password);
+          if (isCompleted && username && password && !seenUsernames.has(username)) {
+            seenUsernames.add(username);
+            toSync.push({ username, password, subscriptionId: o.subscription_id || undefined });
+          }
+        });
+
+        const syncResults = await syncSubscriptions(supabase, toSync);
+
+        // Update subsMap with synced data
+        Object.entries(syncResults).forEach(([username, info]) => {
+          Object.values(subsMap).forEach((sub: any) => {
+            if (sub.username === username) {
+              sub.expires_at = info.expiresAt;
+              sub.status = info.daysRemaining > 0 ? "active" : "expired";
+            }
+          });
+        });
+
         // Fetch dynamic default host from iptv_settings
         const { data: iptvSettings } = await supabase
           .from("iptv_settings")
@@ -475,8 +500,14 @@ Deno.serve(async (req) => {
           let days_remaining: number | null = null;
           let is_expired = false;
           const isCompleted = ["completed", "completed_manual", "renewal_completed"].includes(o.status);
-          if (isCompleted && sub?.expires_at) {
-            const diff = new Date(sub.expires_at).getTime() - Date.now();
+
+          // Use synced data if available
+          const username = o.iptv_username || sub?.username || null;
+          const syncedInfo = username ? syncResults[username] : null;
+
+          if (isCompleted && (syncedInfo || sub?.expires_at)) {
+            const expiresAt = syncedInfo?.expiresAt || sub?.expires_at;
+            const diff = new Date(expiresAt).getTime() - Date.now();
             days_remaining = Math.max(0, Math.ceil(diff / 86400000));
             is_expired = days_remaining === 0;
           }
