@@ -228,7 +228,7 @@ const SubscriberList: React.FC = () => {
       ));
 
       setRenewTarget(null);
-      toast({ title: `✅ تم تجديد اشتراك ${renewTarget.customer_name || renewTarget.phone} حتى ${formatDate(data.new_expires_at)}` });
+      showBottomToast(`✅ تم التجديد حتى ${formatDate(data.new_expires_at)}`);
     } catch (err: any) {
       setRenewError(err.message || '❌ فشل التجديد — تحقق من اليوزر والباسورد');
     } finally {
