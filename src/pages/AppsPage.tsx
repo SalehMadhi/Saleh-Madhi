@@ -3,6 +3,7 @@ import { ArrowLeft, Globe, Monitor, Download } from 'lucide-react';
 import splayerLogo from '@/assets/splayer-logo.png';
 import iplayLogo from '@/assets/iplay-logo.jpeg';
 import castoraLogo from '@/assets/castora-logo.jpeg';
+import flixproLogo from '@/assets/flixpro-logo.png';
 import { showBottomToast } from '@/components/ui/BottomToast';
 
 /* ── SVG Icons ── */
