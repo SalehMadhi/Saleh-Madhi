@@ -101,7 +101,7 @@ const AppsPage = () => (
       {/* Apple */}
       <SectionCard title="أجهزة Apple" icon={<span className="text-blue-400"><AppleIcon size={18} /></span>}>
         <AppButton name="iPlay Hub" label="متاح على App Store" color="#007AFF" url="https://apps.apple.com/us/app/iplay-hub/id6751518936" icon={<AppleIcon size={18} />} />
-        <AppButton name="S Player Pro" label="متاح على App Store" color="#34C759" url="https://apps.apple.com/sa/app/s-player-pro/id1616174252" icon={<SPlayerIcon size={20} />} />
+        <AppButton name="S Player Pro" label="متاح على App Store" color="#34C759" url="https://apps.apple.com/sa/app/s-player-pro/id1616174252" icon={<img src={splayerLogo} alt="S Player Pro" className="w-5 h-5 object-contain" />} />
         <AppButton name="CASTORA" label="متاح على App Store" color="#5AC8FA" url="https://apps.apple.com/us/app/castora/id6760588570" icon={<CastoraIcon size={20} />} />
       </SectionCard>
 
