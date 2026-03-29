@@ -115,10 +115,14 @@ const AppsPage = () => (
         <CopyBox label="كود Downloader" value="6913771" hint="اضغط للنسخ" />
       </SectionCard>
 
-      {/* Smart TV */}
-      <SectionCard title="أجهزة Smart TV" icon={<span className="text-lg">📺</span>}>
-        <AppButton name="FLIX PRO — Samsung TV" label="متاح على Samsung TV" color="transparent" url="https://www.samsung.com/us/tvs/smart-tv/samsung-tv-apps-detail/?appId=3202410037061" icon={<img src={flixproLogo} alt="FLIX PRO" className="w-10 h-10 rounded-xl object-cover" />} />
-        <AppButton name="FLIX PRO — LG TV" label="متاح على LG Content Store" color="transparent" url="https://us.lgappstv.com/main/tvapp/detail?appId=1248437" icon={<img src={flixproLogo} alt="FLIX PRO" className="w-10 h-10 rounded-xl object-cover" />} />
+      {/* Samsung TV */}
+      <SectionCard title="تلفزيونات Samsung" icon={<span className="text-lg">📺</span>}>
+        <AppButton name="FLIX PRO" label="متاح على Samsung TV" color="transparent" url="https://www.samsung.com/us/tvs/smart-tv/samsung-tv-apps-detail/?appId=3202410037061" icon={<img src={flixproLogo} alt="FLIX PRO" className="w-10 h-10 rounded-xl object-cover" />} />
+      </SectionCard>
+
+      {/* LG TV */}
+      <SectionCard title="تلفزيونات LG" icon={<span className="text-lg">📺</span>}>
+        <AppButton name="FLIX PRO" label="متاح على LG Content Store" color="transparent" url="https://us.lgappstv.com/main/tvapp/detail?appId=1248437" icon={<img src={flixproLogo} alt="FLIX PRO" className="w-10 h-10 rounded-xl object-cover" />} />
       </SectionCard>
 
       {/* Web / PC */}
