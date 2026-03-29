@@ -70,7 +70,7 @@ const SubscriberList: React.FC = () => {
         .select('id, customer_phone, customer_name, iptv_username, iptv_password, product_name, confirmed_at, duration_months, created_at, status', { count: 'exact' })
         .not('iptv_username', 'is', null)
         .neq('iptv_username', '')
-        .in('status', ['completed', 'completed_manual', 'approved']);
+        .in('status', ['completed', 'completed_manual', 'renewal_completed']);
 
       // Search filter
       if (debouncedSearch.trim()) {
