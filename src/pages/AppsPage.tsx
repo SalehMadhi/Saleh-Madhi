@@ -107,7 +107,7 @@ const AppsPage = () => (
 
       {/* Android */}
       <SectionCard title="أجهزة Android" icon={<span className="text-lg">🤖</span>}>
-        <AppButton name="S Player Pro" label="تحميل من Google Play" color="#34C759" url="https://play.google.com/store/apps/details?id=com.player.iptv" icon={<img src={splayerLogo} alt="S Player Pro" className="w-5 h-5 object-contain" />} />
+        <AppButton name="S Player Pro" label="تحميل من Google Play" color="#34C759" url="https://play.google.com/store/apps/details?id=com.player.iptv" icon={<img src={splayerLogo} alt="S Player Pro" className="w-full h-full object-contain p-1" />} />
         <AppButton name="تحميل عبر Downloader" label="استخدم كود التحميل" color="#FF9500" url="http://aftv.news/6913771" icon={<DownloaderIcon size={20} />} />
         <CopyBox label="كود Downloader" value="6913771" hint="اضغط للنسخ" />
       </SectionCard>
