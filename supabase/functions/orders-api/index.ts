@@ -512,7 +512,6 @@ Deno.serve(async (req) => {
             is_expired = days_remaining === 0;
           }
 
-          const username = o.iptv_username || sub?.username || null;
           const password = o.iptv_password || sub?.password || null;
 
           // Use stored host per user, fallback to iptv_settings.default_host
@@ -530,6 +529,9 @@ Deno.serve(async (req) => {
             normalizedM3u = o.m3u_url || sub?.m3u_link || null;
           }
 
+          // Use synced expiry if available
+          const realExpiresAt = syncedInfo?.expiresAt || sub?.expires_at || null;
+
           return {
             id: o.id,
             order_number: o.order_number,
@@ -540,7 +542,7 @@ Deno.serve(async (req) => {
             m3u_url: normalizedM3u,
             host: resolvedHost,
             subscription_start: sub?.activated_at || null,
-            subscription_end: sub?.expires_at || null,
+            subscription_end: realExpiresAt,
             days_remaining,
             is_expired,
             amount: o.amount,
