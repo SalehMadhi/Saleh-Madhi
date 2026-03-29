@@ -2,10 +2,11 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, X, Copy, CheckCircle, Send, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Search, X, Copy, CheckCircle, Send, Loader2, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useDebounce } from '@/hooks/useDebounce';
-import { buildM3ULink, buildWhatsAppURL, buildWhatsAppMessage } from '@/config/xtream';
+import { buildM3ULink, buildWhatsAppURL } from '@/config/xtream';
 
 type StatusFilter = 'all' | 'active' | 'expiring' | 'expired';
 type SortFilter = 'newest' | 'oldest' | 'name';
@@ -33,7 +34,6 @@ const getStatus = (expiresAt: string | null): 'active' | 'expiring' | 'expired' 
   return 'active';
 };
 
-/** Compute expiry from confirmed_at + duration_months */
 const computeExpiry = (confirmedAt: string | null, durationMonths: number): string | null => {
   if (!confirmedAt) return null;
   const d = new Date(confirmedAt);
@@ -48,6 +48,13 @@ const statusColor: Record<string, string> = {
   expired: 'bg-red-500/20 text-red-400 border-red-500/30',
 };
 
+const DURATION_OPTIONS = [
+  { days: 30, label: 'شهر واحد', desc: '30 يوم' },
+  { days: 90, label: '3 أشهر', desc: '90 يوم' },
+  { days: 180, label: '6 أشهر', desc: '180 يوم' },
+  { days: 365, label: 'سنة كاملة', desc: '365 يوم' },
+];
+
 const SubscriberList: React.FC = () => {
   const [subscribers, setSubscribers] = useState<SubscriberRow[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -59,12 +66,18 @@ const SubscriberList: React.FC = () => {
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [sendingId, setSendingId] = useState<string | null>(null);
 
+  // Renewal modal state
+  const [renewTarget, setRenewTarget] = useState<SubscriberRow | null>(null);
+  const [renewDuration, setRenewDuration] = useState<number | null>(null);
+  const [sallaOrderNumber, setSallaOrderNumber] = useState('');
+  const [renewLoading, setRenewLoading] = useState(false);
+  const [renewError, setRenewError] = useState<string | null>(null);
+
   const debouncedSearch = useDebounce(searchTerm, 300);
 
   const fetchSubscribers = useCallback(async () => {
     setLoading(true);
     try {
-      // Query orders table with subscription data for real expiry
       let query = supabase
         .from('orders')
         .select('id, customer_phone, customer_name, iptv_username, iptv_password, product_name, confirmed_at, duration_months, created_at, status, subscription_id, subscriptions(expires_at)', { count: 'exact' })
@@ -72,17 +85,14 @@ const SubscriberList: React.FC = () => {
         .neq('iptv_username', '')
         .in('status', ['completed', 'completed_manual', 'renewal_completed']);
 
-      // Search filter
       if (debouncedSearch.trim()) {
         const s = debouncedSearch.trim();
         query = query.or(`iptv_username.ilike.%${s}%,iptv_password.ilike.%${s}%,customer_phone.ilike.%${s}%,customer_name.ilike.%${s}%,product_name.ilike.%${s}%`);
       }
 
-      // Sort
       if (sortFilter === 'newest') query = query.order('created_at', { ascending: false });
       else if (sortFilter === 'oldest') query = query.order('created_at', { ascending: true });
 
-      // Pagination
       const from = page * PAGE_SIZE;
       const to = from + PAGE_SIZE - 1;
       query = query.range(from, to);
@@ -90,7 +100,6 @@ const SubscriberList: React.FC = () => {
       const { data: orders, count, error } = await query;
       if (error) throw error;
 
-      // Trigger Neo 4K sync for visible subscribers (fire & update)
       const toSync = (orders || [])
         .filter((o: any) => o.iptv_username && o.iptv_password)
         .reduce((acc: { username: string; password: string; subscriptionId?: string }[], o: any) => {
@@ -100,7 +109,6 @@ const SubscriberList: React.FC = () => {
           return acc;
         }, []);
 
-      // Build initial rows
       const buildRows = (ordersData: any[], syncedMap?: Record<string, { expiresAt: string }>) => {
         return ordersData.map((o: any) => {
           const synced = syncedMap?.[o.iptv_username];
@@ -128,13 +136,11 @@ const SubscriberList: React.FC = () => {
         return filtered;
       };
 
-      // Show data immediately with local expiry
       let rows = applyFilters(buildRows(orders || []));
       setSubscribers(rows);
       setTotalCount(statusFilter === 'all' ? (count || 0) : rows.length);
       setLoading(false);
 
-      // Sync with Neo 4K in background, then update rows
       if (toSync.length > 0) {
         try {
           const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
@@ -154,7 +160,7 @@ const SubscriberList: React.FC = () => {
           console.warn('[SubscriberList] Neo 4K sync failed (non-blocking):', syncErr);
         }
       }
-      return; // already handled setLoading(false) above
+      return;
     } catch (err: any) {
       console.error('Failed to fetch subscribers:', err);
       toast({ title: 'خطأ', description: 'فشل في جلب البيانات', variant: 'destructive' });
@@ -185,6 +191,49 @@ const SubscriberList: React.FC = () => {
   const formatDate = (d: string | null) => {
     if (!d) return '—';
     return new Date(d).toLocaleDateString('ar-SA', { year: 'numeric', month: 'short', day: 'numeric' });
+  };
+
+  const openRenewModal = (sub: SubscriberRow) => {
+    setRenewTarget(sub);
+    setRenewDuration(null);
+    setSallaOrderNumber('');
+    setRenewLoading(false);
+    setRenewError(null);
+  };
+
+  const handleRenew = async () => {
+    if (!renewTarget || !renewDuration || !renewTarget.username || !renewTarget.password) return;
+    setRenewLoading(true);
+    setRenewError(null);
+
+    try {
+      const { data, error } = await supabase.functions.invoke('admin-renew-subscription', {
+        body: {
+          username: renewTarget.username,
+          password: renewTarget.password,
+          duration_days: renewDuration,
+          order_id: renewTarget.id,
+          salla_order_number: sallaOrderNumber.trim() || null,
+        },
+      });
+
+      if (error) throw new Error(error.message || 'فشل الاتصال');
+      if (!data?.success) throw new Error(data?.message || data?.error || 'فشل التجديد');
+
+      // Update local state
+      setSubscribers(prev => prev.map(s =>
+        s.id === renewTarget.id
+          ? { ...s, expires_at: data.new_expires_at }
+          : s
+      ));
+
+      setRenewTarget(null);
+      toast({ title: `✅ تم تجديد اشتراك ${renewTarget.customer_name || renewTarget.phone} حتى ${formatDate(data.new_expires_at)}` });
+    } catch (err: any) {
+      setRenewError(err.message || '❌ فشل التجديد — تحقق من اليوزر والباسورد');
+    } finally {
+      setRenewLoading(false);
+    }
   };
 
   return (
@@ -313,7 +362,7 @@ const SubscriberList: React.FC = () => {
                 )}
 
                 {/* Action buttons */}
-                <div className="flex items-center justify-end gap-2">
+                <div className="flex items-center justify-end gap-2 flex-wrap">
                   {sub.phone ? (
                     <>
                       <a
@@ -361,6 +410,14 @@ const SubscriberList: React.FC = () => {
                   ) : (
                     <span className="text-xs text-muted-foreground">لا يوجد رقم</span>
                   )}
+                  {/* Renewal button */}
+                  <button
+                    onClick={() => openRenewModal(sub)}
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-accent text-accent-foreground text-xs font-medium min-h-[44px] transition-colors hover:bg-accent/80 border border-border"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    تجديد
+                  </button>
                 </div>
               </div>
             );
@@ -414,6 +471,99 @@ const SubscriberList: React.FC = () => {
           </Button>
         </div>
       )}
+
+      {/* Renewal Modal */}
+      <Dialog open={!!renewTarget} onOpenChange={(open) => { if (!open) setRenewTarget(null); }}>
+        <DialogContent className="sm:max-w-md" dir="rtl">
+          <DialogHeader>
+            <DialogTitle className="text-center text-lg">تجديد اشتراك</DialogTitle>
+          </DialogHeader>
+
+          {renewTarget && (
+            <div className="space-y-4">
+              {/* Subscriber info */}
+              <div className="bg-muted/50 rounded-lg p-3 space-y-1.5 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">الاسم:</span>
+                  <span className="font-medium text-foreground">{renewTarget.customer_name || renewTarget.phone}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">اليوزر:</span>
+                  <span className="font-mono text-foreground" dir="ltr">{renewTarget.username}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">تاريخ الانتهاء الحالي:</span>
+                  <span className="text-foreground">{formatDate(renewTarget.expires_at)}</span>
+                </div>
+              </div>
+
+              {/* Salla order number */}
+              <div>
+                <label className="text-sm text-muted-foreground mb-1.5 block">رقم طلب سلة (اختياري)</label>
+                <Input
+                  value={sallaOrderNumber}
+                  onChange={e => setSallaOrderNumber(e.target.value)}
+                  placeholder="مثال: 12345"
+                  dir="ltr"
+                  className="h-11"
+                />
+              </div>
+
+              {/* Duration selection */}
+              <div>
+                <label className="text-sm text-muted-foreground mb-2 block">مدة التجديد</label>
+                <div className="grid grid-cols-2 gap-2">
+                  {DURATION_OPTIONS.map(opt => (
+                    <button
+                      key={opt.days}
+                      onClick={() => setRenewDuration(opt.days)}
+                      className={`flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all min-h-[60px] ${
+                        renewDuration === opt.days
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-border bg-card text-foreground hover:border-primary/50'
+                      }`}
+                    >
+                      <span className="font-semibold text-sm">{opt.label}</span>
+                      <span className="text-[11px] text-muted-foreground mt-0.5">({opt.desc})</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Error */}
+              {renewError && (
+                <div className="bg-destructive/10 text-destructive text-sm rounded-lg p-3 text-center">
+                  {renewError}
+                </div>
+              )}
+
+              {/* Actions */}
+              <div className="flex gap-2 pt-1">
+                <Button
+                  onClick={handleRenew}
+                  disabled={!renewDuration || renewLoading}
+                  className="flex-1 min-h-[44px] gap-2"
+                >
+                  {renewLoading ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <RefreshCw className="w-4 h-4" />
+                  )}
+                  {renewLoading ? 'جاري التجديد...' : 'تجديد'}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setRenewTarget(null)}
+                  disabled={renewLoading}
+                  className="min-h-[44px]"
+                >
+                  إلغاء
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
