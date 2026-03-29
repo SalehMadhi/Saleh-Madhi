@@ -135,6 +135,8 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
           <div className="mx-5 h-px bg-border/20" />
           <MenuItem lucideIcon={<Gauge size={17} />} label="اختبار سرعة الإنترنت" active={activeSection === 'speedtest'} onClick={() => handleNav('speedtest')} />
           <div className="mx-5 h-px bg-border/20" />
+          <MenuItem lucideIcon={<Smartphone size={17} />} label="تطبيقاتنا" active={activeSection === 'apps'} onClick={() => { navigate('/apps'); setSidebarOpen(false); }} />
+          <div className="mx-5 h-px bg-border/20" />
           <MenuItem lucideIcon={<Trophy size={17} />} label="مباريات اليوم" active={location.pathname === '/matches'} onClick={() => { navigate('/matches'); setSidebarOpen(false); }} />
           <div className="mx-5 my-1.5 h-px bg-border/30" />
           <SectionHeader label="تصفح المحتوى" />
