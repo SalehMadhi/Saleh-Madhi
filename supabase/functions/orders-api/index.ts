@@ -707,6 +707,21 @@ Deno.serve(async (req) => {
         }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
+      // ── Sync subscriptions from Neo 4K (for admin/subscribers pages) ──
+      case "sync_subscriptions": {
+        const body = await req.json();
+        const { usernames } = body; // Array of { username, password, subscriptionId? }
+        if (!Array.isArray(usernames) || usernames.length === 0) {
+          return new Response(JSON.stringify({ error: "usernames array required" }), { status: 400, headers: corsHeaders });
+        }
+        // Limit to 20 at a time
+        const limited = usernames.slice(0, 20);
+        const results = await syncSubscriptions(supabase, limited);
+        return new Response(JSON.stringify({ success: true, synced: results }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
       default:
         return new Response(
           JSON.stringify({ error: "Unknown action" }),
