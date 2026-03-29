@@ -135,7 +135,7 @@ const AppsPage = () => (
       </SectionCard>
 
       {/* LG TV */}
-      <SectionCard title="تلفزيونات LG" icon={<span className="text-lg">📺</span>}>
+      <SectionCard title="تلفزيونات LG" icon={<span className="text-red-400"><LGIcon size={18} /></span>}>
         <AppButton name="FLIX PRO" label="متاح على LG Content Store" color="transparent" url="https://us.lgappstv.com/main/tvapp/detail?appId=1248437" icon={<img src={flixproLogo} alt="FLIX PRO" className="w-10 h-10 rounded-xl object-cover" />} />
       </SectionCard>
 
