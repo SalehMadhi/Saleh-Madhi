@@ -90,34 +90,74 @@ const SubscriberList: React.FC = () => {
       const { data: orders, count, error } = await query;
       if (error) throw error;
 
-      let rows: SubscriberRow[] = (orders || []).map((o: any) => ({
-        id: o.id,
-        phone: o.customer_phone,
-        username: o.iptv_username,
-        password: o.iptv_password,
-        package_name: o.product_name,
-        // Use real expiry from subscriptions table if available, otherwise compute
-        expires_at: o.subscriptions?.expires_at || computeExpiry(o.confirmed_at, o.duration_months),
-        created_at: o.created_at,
-        customer_name: o.customer_name,
-      }));
+      // Trigger Neo 4K sync for visible subscribers (fire & update)
+      const toSync = (orders || [])
+        .filter((o: any) => o.iptv_username && o.iptv_password)
+        .reduce((acc: { username: string; password: string; subscriptionId?: string }[], o: any) => {
+          if (!acc.some(x => x.username === o.iptv_username)) {
+            acc.push({ username: o.iptv_username, password: o.iptv_password, subscriptionId: o.subscription_id || undefined });
+          }
+          return acc;
+        }, []);
 
-      // Client-side status filter
-      if (statusFilter !== 'all') {
-        rows = rows.filter(r => getStatus(r.expires_at) === statusFilter);
-      }
+      // Build initial rows
+      const buildRows = (ordersData: any[], syncedMap?: Record<string, { expiresAt: string }>) => {
+        return ordersData.map((o: any) => {
+          const synced = syncedMap?.[o.iptv_username];
+          return {
+            id: o.id,
+            phone: o.customer_phone,
+            username: o.iptv_username,
+            password: o.iptv_password,
+            package_name: o.product_name,
+            expires_at: synced?.expiresAt || o.subscriptions?.expires_at || computeExpiry(o.confirmed_at, o.duration_months),
+            created_at: o.created_at,
+            customer_name: o.customer_name,
+          };
+        });
+      };
 
-      // Client-side name sort
-      if (sortFilter === 'name') {
-        rows.sort((a, b) => (a.customer_name || a.phone).localeCompare(b.customer_name || b.phone, 'ar'));
-      }
+      const applyFilters = (rows: SubscriberRow[]) => {
+        let filtered = rows;
+        if (statusFilter !== 'all') {
+          filtered = filtered.filter(r => getStatus(r.expires_at) === statusFilter);
+        }
+        if (sortFilter === 'name') {
+          filtered.sort((a, b) => (a.customer_name || a.phone).localeCompare(b.customer_name || b.phone, 'ar'));
+        }
+        return filtered;
+      };
 
+      // Show data immediately with local expiry
+      let rows = applyFilters(buildRows(orders || []));
       setSubscribers(rows);
       setTotalCount(statusFilter === 'all' ? (count || 0) : rows.length);
+      setLoading(false);
+
+      // Sync with Neo 4K in background, then update rows
+      if (toSync.length > 0) {
+        try {
+          const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+          const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+          const syncRes = await fetch(`${supabaseUrl}/functions/v1/orders-api?action=sync_subscriptions`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'apikey': anonKey, 'Authorization': `Bearer ${anonKey}` },
+            body: JSON.stringify({ usernames: toSync.slice(0, 20) }),
+          });
+          const syncResult = await syncRes.json();
+          if (syncResult?.synced && Object.keys(syncResult.synced).length > 0) {
+            const updatedRows = applyFilters(buildRows(orders || [], syncResult.synced));
+            setSubscribers(updatedRows);
+            setTotalCount(statusFilter === 'all' ? (count || 0) : updatedRows.length);
+          }
+        } catch (syncErr) {
+          console.warn('[SubscriberList] Neo 4K sync failed (non-blocking):', syncErr);
+        }
+      }
+      return; // already handled setLoading(false) above
     } catch (err: any) {
       console.error('Failed to fetch subscribers:', err);
       toast({ title: 'خطأ', description: 'فشل في جلب البيانات', variant: 'destructive' });
-    } finally {
       setLoading(false);
     }
   }, [page, debouncedSearch, statusFilter, sortFilter]);
