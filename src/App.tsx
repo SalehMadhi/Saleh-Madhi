@@ -48,6 +48,7 @@ const AnimatedRoutes = () => {
           <Route path="/movies" element={<MoviesPage />} />
           <Route path="/series" element={<SeriesPage />} />
           <Route path="/speed" element={<SpeedPage />} />
+          <Route path="/apps" element={<AppsPage />} />
           <Route path="/free-trial" element={<FreeTrialPage />} />
           <Route path="/faq" element={<FaqPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
