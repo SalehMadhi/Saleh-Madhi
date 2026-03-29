@@ -2,10 +2,41 @@ import StoreLayout from '@/components/store/StoreLayout';
 import { toast } from '@/hooks/use-toast';
 import { ArrowLeft, Globe, Monitor, Download } from 'lucide-react';
 
-/* ── Apple icon SVG ── */
+/* ── SVG Icons ── */
 const AppleIcon = ({ size = 20 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
     <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" />
+  </svg>
+);
+
+const SPlayerIcon = ({ size = 20 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <circle cx="12" cy="12" r="10" fill="#34C759" />
+    <path d="M10 8l6 4-6 4V8z" fill="white" />
+  </svg>
+);
+
+const CastoraIcon = ({ size = 20 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <rect x="2" y="2" width="20" height="20" rx="6" fill="#5AC8FA" />
+    <path d="M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0z" stroke="white" strokeWidth="2" fill="none" />
+    <path d="M14.2 9.8A3.5 3.5 0 0 0 8.5 12" stroke="white" strokeWidth="2" strokeLinecap="round" fill="none" />
+  </svg>
+);
+
+const PlayStoreIcon = ({ size = 20 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <path d="M4 2.5v19l8.5-9.5L4 2.5z" fill="#4285F4" />
+    <path d="M4 2.5l8.5 9.5 3-3.4L7.2 1.5c-.6-.3-1.3-.3-1.8 0L4 2.5z" fill="#EA4335" />
+    <path d="M4 21.5l8.5-9.5 3 3.4-8.3 7.1c-.6.3-1.3.3-1.8 0L4 21.5z" fill="#34A853" />
+    <path d="M15.5 8.6L12.5 12l3 3.4 4.2-3c.7-.4.7-1.4 0-1.8l-4.2-2z" fill="#FBBC05" />
+  </svg>
+);
+
+const DownloaderIcon = ({ size = 20 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <rect x="2" y="2" width="20" height="20" rx="6" fill="#FF9500" />
+    <path d="M12 7v7m0 0l-3-3m3 3l3-3M8 17h8" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
@@ -69,14 +100,14 @@ const AppsPage = () => (
       {/* Apple */}
       <SectionCard title="أجهزة Apple" icon={<span className="text-blue-400"><AppleIcon size={18} /></span>}>
         <AppButton name="iPlay Hub" label="متاح على App Store" color="#007AFF" url="https://apps.apple.com/us/app/iplay-hub/id6751518936" icon={<AppleIcon size={18} />} />
-        <AppButton name="S Player Pro" label="متاح على App Store" color="#34C759" url="https://apps.apple.com/sa/app/s-player-pro/id1616174252" icon={<span className="text-lg">🟢</span>} />
-        <AppButton name="CASTORA" label="متاح على App Store" color="#5AC8FA" url="https://apps.apple.com/us/app/castora/id6760588570" icon={<span className="text-lg">🔵</span>} />
+        <AppButton name="S Player Pro" label="متاح على App Store" color="#34C759" url="https://apps.apple.com/sa/app/s-player-pro/id1616174252" icon={<SPlayerIcon size={20} />} />
+        <AppButton name="CASTORA" label="متاح على App Store" color="#5AC8FA" url="https://apps.apple.com/us/app/castora/id6760588570" icon={<CastoraIcon size={20} />} />
       </SectionCard>
 
       {/* Android */}
       <SectionCard title="أجهزة Android" icon={<span className="text-lg">🤖</span>}>
-        <AppButton name="S Player Pro" label="تحميل من Google Play" color="#34C759" url="https://play.google.com/store/apps/details?id=com.player.iptv" icon={<span className="text-lg">🟢</span>} />
-        <AppButton name="تحميل عبر Downloader" label="استخدم كود التحميل" color="#FF9500" url="http://aftv.news/6913771" icon={<span className="text-lg">🟠</span>} />
+        <AppButton name="S Player Pro" label="تحميل من Google Play" color="#34C759" url="https://play.google.com/store/apps/details?id=com.player.iptv" icon={<PlayStoreIcon size={20} />} />
+        <AppButton name="تحميل عبر Downloader" label="استخدم كود التحميل" color="#FF9500" url="http://aftv.news/6913771" icon={<DownloaderIcon size={20} />} />
         <CopyBox label="كود Downloader" value="6913771" hint="اضغط للنسخ" />
       </SectionCard>
 
