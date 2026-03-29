@@ -137,12 +137,6 @@ const SubscriberList: React.FC = () => {
       // Sync with Neo 4K in background, then update rows
       if (toSync.length > 0) {
         try {
-          const { data: syncData } = await supabase.functions.invoke('orders-api', {
-            body: { usernames: toSync.slice(0, 20) },
-            headers: { 'Content-Type': 'application/json' },
-            method: 'POST',
-          });
-          // The function URL needs the action param — use fetch directly
           const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
           const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
           const syncRes = await fetch(`${supabaseUrl}/functions/v1/orders-api?action=sync_subscriptions`, {
