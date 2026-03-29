@@ -654,6 +654,42 @@ export type Database = {
         }
         Relationships: []
       }
+      renewals: {
+        Row: {
+          created_at: string | null
+          duration_days: number
+          id: string
+          iptv_username: string | null
+          new_end_date: string | null
+          old_end_date: string | null
+          order_id: string | null
+          renewed_by: string | null
+          salla_order_number: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          duration_days: number
+          id?: string
+          iptv_username?: string | null
+          new_end_date?: string | null
+          old_end_date?: string | null
+          order_id?: string | null
+          renewed_by?: string | null
+          salla_order_number?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          duration_days?: number
+          id?: string
+          iptv_username?: string | null
+          new_end_date?: string | null
+          old_end_date?: string | null
+          order_id?: string | null
+          renewed_by?: string | null
+          salla_order_number?: string | null
+        }
+        Relationships: []
+      }
       stream_channels: {
         Row: {
           created_at: string
