@@ -912,6 +912,19 @@ async function syncSubscriptionFromNeo4K(supabase: any, username: string, passwo
           }).slice(0, 5);
         }
 
+        // ── Auto-sync with Neo 4K ──
+        const isCompleted = ["completed", "completed_manual", "renewal_completed"].includes(order.status);
+        const syncUsername = order.iptv_username || subscription?.username;
+        const syncPassword = order.iptv_password || subscription?.password;
+        let syncedExpiresAt: string | null = null;
+        if (isCompleted && syncUsername && syncPassword) {
+          const syncResult = await syncSubscriptionFromNeo4K(supabase, syncUsername, syncPassword, order.subscription_id);
+          if (syncResult?.expiresAt) {
+            syncedExpiresAt = syncResult.expiresAt;
+            if (subscription) subscription.expires_at = syncResult.expiresAt;
+          }
+        }
+
         return new Response(JSON.stringify({
           order: {
             ...order,
@@ -919,7 +932,7 @@ async function syncSubscriptionFromNeo4K(supabase: any, username: string, passwo
             iptv_password: order.iptv_password || subscription?.password || null,
             m3u_url: order.m3u_url || subscription?.m3u_link || null,
             subscription_start: subscription?.activated_at || null,
-            subscription_end: subscription?.expires_at || null,
+            subscription_end: syncedExpiresAt || subscription?.expires_at || null,
           },
           subscription,
           customer,
