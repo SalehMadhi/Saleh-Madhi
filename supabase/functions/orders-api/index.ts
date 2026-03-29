@@ -40,6 +40,77 @@ function normalizePhone(phone: string, countryCode = ""): string {
   return p;
 }
 
+const IPTV_BASE = "https://4k.cms-only.ru/api/api.php";
+
+async function iptvCallSync(apiKey: string, params: Record<string, string>): Promise<any> {
+  const url = new URL(IPTV_BASE);
+  url.searchParams.set("api_key", apiKey);
+  Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, String(v)));
+  const res = await fetch(url.toString(), { signal: AbortSignal.timeout(15000) });
+  const text = await res.text();
+  let data: any;
+  try { data = JSON.parse(text); } catch { return null; }
+  const result = Array.isArray(data) ? data[0] : data;
+  if (!result || result.status === "false" || result.status === false) return null;
+  return result;
+}
+
+async function getDeviceInfo(apiKey: string, username: string, password: string): Promise<{ daysRemaining: number; expiresAt: string | null } | null> {
+  try {
+    const result = await iptvCallSync(apiKey, { action: "device_info", username, password });
+    if (!result) return null;
+    const expDate = result.expire || result.exp_date || result.expires || result.expiry || null;
+    if (!expDate) return null;
+    let expTs: number;
+    if (/^\d+$/.test(String(expDate))) {
+      expTs = parseInt(String(expDate)) * 1000;
+    } else {
+      expTs = new Date(expDate).getTime();
+    }
+    if (isNaN(expTs)) return null;
+    const daysRemaining = Math.max(0, Math.ceil((expTs - Date.now()) / 86400000));
+    return { daysRemaining, expiresAt: new Date(expTs).toISOString() };
+  } catch {
+    return null;
+  }
+}
+
+/** Sync subscription expiry from Neo 4K for a batch of usernames */
+async function syncSubscriptions(supabase: any, usernames: { username: string; password: string; subscriptionId?: string }[]): Promise<Record<string, { expiresAt: string; daysRemaining: number }>> {
+  const IPTV_API_KEY = Deno.env.get("IPTV_API_KEY");
+  if (!IPTV_API_KEY || usernames.length === 0) return {};
+
+  const results: Record<string, { expiresAt: string; daysRemaining: number }> = {};
+
+  // Process in parallel with concurrency limit of 5
+  const chunks: typeof usernames[] = [];
+  for (let i = 0; i < usernames.length; i += 5) {
+    chunks.push(usernames.slice(i, i + 5));
+  }
+
+  for (const chunk of chunks) {
+    const promises = chunk.map(async ({ username, password, subscriptionId }) => {
+      const info = await getDeviceInfo(IPTV_API_KEY, username, password);
+      if (!info || !info.expiresAt) return;
+
+      results[username] = { expiresAt: info.expiresAt, daysRemaining: info.daysRemaining };
+
+      // Update subscriptions table with real expiry
+      if (subscriptionId) {
+        await supabase.from("subscriptions").update({
+          expires_at: info.expiresAt,
+          status: info.daysRemaining > 0 ? "active" : "expired",
+          updated_at: new Date().toISOString(),
+        }).eq("id", subscriptionId);
+      }
+    });
+    await Promise.allSettled(promises);
+  }
+
+  console.log(`[orders-api] Synced ${Object.keys(results).length}/${usernames.length} subscriptions from Neo 4K`);
+  return results;
+}
+
 function buildPhoneVariants(phone: string): string[] {
   const digitsOnly = phone.replace(/\D/g, "");
   const variants = new Set<string>([phone, digitsOnly, `+${digitsOnly}`]);
@@ -388,6 +459,31 @@ Deno.serve(async (req) => {
           if (subs) subs.forEach(s => { subsMap[s.id] = s; });
         }
 
+        // ── Auto-sync with Neo 4K: get real expiry for completed subscriptions ──
+        const toSync: { username: string; password: string; subscriptionId?: string }[] = [];
+        const seenUsernames = new Set<string>();
+        (ordersData || []).forEach(o => {
+          const isCompleted = ["completed", "completed_manual", "renewal_completed"].includes(o.status);
+          const username = o.iptv_username || (o.subscription_id && subsMap[o.subscription_id]?.username);
+          const password = o.iptv_password || (o.subscription_id && subsMap[o.subscription_id]?.password);
+          if (isCompleted && username && password && !seenUsernames.has(username)) {
+            seenUsernames.add(username);
+            toSync.push({ username, password, subscriptionId: o.subscription_id || undefined });
+          }
+        });
+
+        const syncResults = await syncSubscriptions(supabase, toSync);
+
+        // Update subsMap with synced data
+        Object.entries(syncResults).forEach(([username, info]) => {
+          Object.values(subsMap).forEach((sub: any) => {
+            if (sub.username === username) {
+              sub.expires_at = info.expiresAt;
+              sub.status = info.daysRemaining > 0 ? "active" : "expired";
+            }
+          });
+        });
+
         // Fetch dynamic default host from iptv_settings
         const { data: iptvSettings } = await supabase
           .from("iptv_settings")
@@ -404,13 +500,18 @@ Deno.serve(async (req) => {
           let days_remaining: number | null = null;
           let is_expired = false;
           const isCompleted = ["completed", "completed_manual", "renewal_completed"].includes(o.status);
-          if (isCompleted && sub?.expires_at) {
-            const diff = new Date(sub.expires_at).getTime() - Date.now();
+
+          // Use synced data if available
+          const username = o.iptv_username || sub?.username || null;
+          const syncedInfo = username ? syncResults[username] : null;
+
+          if (isCompleted && (syncedInfo || sub?.expires_at)) {
+            const expiresAt = syncedInfo?.expiresAt || sub?.expires_at;
+            const diff = new Date(expiresAt).getTime() - Date.now();
             days_remaining = Math.max(0, Math.ceil(diff / 86400000));
             is_expired = days_remaining === 0;
           }
 
-          const username = o.iptv_username || sub?.username || null;
           const password = o.iptv_password || sub?.password || null;
 
           // Use stored host per user, fallback to iptv_settings.default_host
@@ -428,6 +529,9 @@ Deno.serve(async (req) => {
             normalizedM3u = o.m3u_url || sub?.m3u_link || null;
           }
 
+          // Use synced expiry if available
+          const realExpiresAt = syncedInfo?.expiresAt || sub?.expires_at || null;
+
           return {
             id: o.id,
             order_number: o.order_number,
@@ -438,7 +542,7 @@ Deno.serve(async (req) => {
             m3u_url: normalizedM3u,
             host: resolvedHost,
             subscription_start: sub?.activated_at || null,
-            subscription_end: sub?.expires_at || null,
+            subscription_end: realExpiresAt,
             days_remaining,
             is_expired,
             amount: o.amount,
@@ -601,6 +705,21 @@ Deno.serve(async (req) => {
           order_id: newOrder.id,
           order_number: newOrder.order_number,
         }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      // ── Sync subscriptions from Neo 4K (for admin/subscribers pages) ──
+      case "sync_subscriptions": {
+        const body = await req.json();
+        const { usernames } = body; // Array of { username, password, subscriptionId? }
+        if (!Array.isArray(usernames) || usernames.length === 0) {
+          return new Response(JSON.stringify({ error: "usernames array required" }), { status: 400, headers: corsHeaders });
+        }
+        // Limit to 20 at a time
+        const limited = usernames.slice(0, 20);
+        const results = await syncSubscriptions(supabase, limited);
+        return new Response(JSON.stringify({ success: true, synced: results }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
       }
 
       default:

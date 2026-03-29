@@ -64,10 +64,10 @@ const SubscriberList: React.FC = () => {
   const fetchSubscribers = useCallback(async () => {
     setLoading(true);
     try {
-      // Query orders table (has public SELECT RLS)
+      // Query orders table with subscription data for real expiry
       let query = supabase
         .from('orders')
-        .select('id, customer_phone, customer_name, iptv_username, iptv_password, product_name, confirmed_at, duration_months, created_at, status', { count: 'exact' })
+        .select('id, customer_phone, customer_name, iptv_username, iptv_password, product_name, confirmed_at, duration_months, created_at, status, subscription_id, subscriptions(expires_at)', { count: 'exact' })
         .not('iptv_username', 'is', null)
         .neq('iptv_username', '')
         .in('status', ['completed', 'completed_manual', 'renewal_completed']);
@@ -90,13 +90,14 @@ const SubscriberList: React.FC = () => {
       const { data: orders, count, error } = await query;
       if (error) throw error;
 
-      let rows: SubscriberRow[] = (orders || []).map(o => ({
+      let rows: SubscriberRow[] = (orders || []).map((o: any) => ({
         id: o.id,
         phone: o.customer_phone,
         username: o.iptv_username,
         password: o.iptv_password,
         package_name: o.product_name,
-        expires_at: computeExpiry(o.confirmed_at, o.duration_months),
+        // Use real expiry from subscriptions table if available, otherwise compute
+        expires_at: o.subscriptions?.expires_at || computeExpiry(o.confirmed_at, o.duration_months),
         created_at: o.created_at,
         customer_name: o.customer_name,
       }));

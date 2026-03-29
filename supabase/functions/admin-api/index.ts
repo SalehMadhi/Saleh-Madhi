@@ -31,6 +31,48 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
   );
 
+/** Silently fetch device_info from Neo 4K and update subscription expiry */
+async function syncSubscriptionFromNeo4K(supabase: any, username: string, password: string, subscriptionId?: string | null): Promise<{ expiresAt: string | null; daysRemaining: number } | null> {
+  const IPTV_API_KEY = Deno.env.get("IPTV_API_KEY");
+  if (!IPTV_API_KEY || !username || !password) return null;
+  try {
+    const url = new URL(IPTV_BASE);
+    url.searchParams.set("api_key", IPTV_API_KEY);
+    url.searchParams.set("action", "device_info");
+    url.searchParams.set("username", username);
+    url.searchParams.set("password", password);
+    const res = await fetch(url.toString(), { signal: AbortSignal.timeout(15000) });
+    const text = await res.text();
+    let data: any;
+    try { data = JSON.parse(text); } catch { return null; }
+    const result = Array.isArray(data) ? data[0] : data;
+    if (!result || result.status === "false" || result.status === false) return null;
+    const expDate = result.expire || result.exp_date || result.expires || result.expiry || null;
+    if (!expDate) return null;
+    let expTs: number;
+    if (/^\d+$/.test(String(expDate))) {
+      expTs = parseInt(String(expDate)) * 1000;
+    } else {
+      expTs = new Date(expDate).getTime();
+    }
+    if (isNaN(expTs)) return null;
+    const daysRemaining = Math.max(0, Math.ceil((expTs - Date.now()) / 86400000));
+    const expiresAt = new Date(expTs).toISOString();
+
+    // Update subscription in DB
+    if (subscriptionId) {
+      await supabase.from("subscriptions").update({
+        expires_at: expiresAt,
+        status: daysRemaining > 0 ? "active" : "expired",
+        updated_at: new Date().toISOString(),
+      }).eq("id", subscriptionId);
+    }
+
+    return { expiresAt, daysRemaining };
+  } catch {
+    return null;
+  }
+}
 
   const url = new URL(req.url);
   const action = url.searchParams.get("action");
@@ -870,6 +912,19 @@ Deno.serve(async (req) => {
           }).slice(0, 5);
         }
 
+        // ── Auto-sync with Neo 4K ──
+        const isCompleted = ["completed", "completed_manual", "renewal_completed"].includes(order.status);
+        const syncUsername = order.iptv_username || subscription?.username;
+        const syncPassword = order.iptv_password || subscription?.password;
+        let syncedExpiresAt: string | null = null;
+        if (isCompleted && syncUsername && syncPassword) {
+          const syncResult = await syncSubscriptionFromNeo4K(supabase, syncUsername, syncPassword, order.subscription_id);
+          if (syncResult?.expiresAt) {
+            syncedExpiresAt = syncResult.expiresAt;
+            if (subscription) subscription.expires_at = syncResult.expiresAt;
+          }
+        }
+
         return new Response(JSON.stringify({
           order: {
             ...order,
@@ -877,7 +932,7 @@ Deno.serve(async (req) => {
             iptv_password: order.iptv_password || subscription?.password || null,
             m3u_url: order.m3u_url || subscription?.m3u_link || null,
             subscription_start: subscription?.activated_at || null,
-            subscription_end: subscription?.expires_at || null,
+            subscription_end: syncedExpiresAt || subscription?.expires_at || null,
           },
           subscription,
           customer,
