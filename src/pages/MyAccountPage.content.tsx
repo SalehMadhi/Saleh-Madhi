@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
-import { Copy, Loader2, ChevronDown, MessageCircle, Tv, LogOut } from "lucide-react";
+import { Copy, Loader2, ChevronDown, MessageCircle, Tv, LogOut, User } from "lucide-react";
 import { useCustomer } from "@/contexts/CustomerContext";
+import { showBottomToast } from "@/components/ui/BottomToast";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
@@ -48,6 +48,58 @@ interface Order {
   duration_months: number;
   devices: number;
   history?: OrderHistory[];
+}
+
+/* ── Progress Bar Component ── */
+function SubscriptionProgressBar({ order }: { order: Order }) {
+  const start = order.subscription_start ? new Date(order.subscription_start).getTime() : null;
+  const end = order.subscription_end ? new Date(order.subscription_end).getTime() : null;
+  if (!start || !end) return null;
+
+  const now = Date.now();
+  const totalDays = Math.max(1, (end - start) / 86400000);
+  const remaining = Math.max(0, (end - now) / 86400000);
+  const remainingInt = Math.floor(remaining);
+  const percentage = Math.min(100, Math.max(0, (remaining / totalDays) * 100));
+  const isExpired = remainingInt <= 0;
+
+  let barColor: string;
+  let textColor: string;
+  let label: string;
+
+  if (isExpired) {
+    barColor = "rgba(255,59,92,0.4)";
+    textColor = "#ff3b5c";
+    label = "منتهي";
+  } else if (remainingInt <= 7) {
+    barColor = "#ffb800";
+    textColor = "#ffb800";
+    label = remainingInt === 1 ? "يوم واحد متبقي" : remainingInt === 2 ? "يومان متبقيان" : `${remainingInt} أيام متبقية`;
+  } else {
+    barColor = "linear-gradient(to left, hsl(var(--primary)), #ec4899)";
+    textColor = "#00d084";
+    label = `${remainingInt} يوم متبقي`;
+  }
+
+  return (
+    <div className="mb-2">
+      <div className="flex items-center justify-between mb-1.5 px-0.5">
+        <span className="text-[11px] font-bold" style={{ color: textColor }}>{label}</span>
+        <span className="text-[10px] text-muted-foreground">
+          {isExpired ? `انتهى: ${formatDate(order.subscription_end)}` : `ينتهي: ${formatDate(order.subscription_end)}`}
+        </span>
+      </div>
+      <div className="w-full h-[5px] rounded-full bg-muted/30 overflow-hidden">
+        <div
+          className="h-full rounded-full transition-all duration-500"
+          style={{
+            width: isExpired ? "100%" : `${percentage}%`,
+            background: barColor,
+          }}
+        />
+      </div>
+    </div>
+  );
 }
 
 /* ── Live Countdown Component ── */
@@ -116,7 +168,7 @@ function CopyField({ label, value }: { label: string; value: string }) {
   const copy = () => {
     navigator.clipboard.writeText(value);
     setCopied(true);
-    toast.success(`تم نسخ ${label}`);
+    showBottomToast(`✓ تم نسخ ${label}`);
     setTimeout(() => setCopied(false), 2000);
   };
   return (
@@ -183,6 +235,11 @@ function OrderCard({ order, onExtend }: { order: Order; onExtend: (o: Order) => 
 
       {expanded && (
         <div className="p-3 border-t border-border/20 space-y-2.5">
+          {/* Progress Bar */}
+          {(order.status === "completed" || order.status === "completed_manual" || order.status === "renewal_completed") && order.subscription_end && (
+            <SubscriptionProgressBar order={order} />
+          )}
+
           {(order.status === "completed" || order.status === "completed_manual" || order.status === "renewal_completed") && order.iptv_username && (
             <div className="space-y-1.5">
               <CopyField label="اسم المستخدم (Username)" value={order.iptv_username} />
@@ -292,7 +349,7 @@ export default function MyAccountContent() {
         const data = await res.json();
         setOrders(data.orders || []);
       } catch {
-        toast.error("تعذر تحميل الطلبات");
+        showBottomToast("تعذر تحميل الطلبات");
       } finally {
         setLoading(false);
       }
@@ -304,17 +361,36 @@ export default function MyAccountContent() {
     navigate(`/renew?order_id=${order.id}`);
   };
 
-  const activeOrder = orders.find(o => (o.status === "completed" || o.status === "completed_manual" || o.status === "renewal_completed") && !o.is_expired);
+  const isActiveStatus = (s: string) => ["completed", "completed_manual", "renewal_completed"].includes(s);
+  const activeOrders = orders.filter(o => isActiveStatus(o.status) && !o.is_expired);
   const pendingOrders = orders.filter(o => o.status === "pending");
-  const hasActive = !!activeOrder;
+  const hasActive = activeOrders.length > 0;
+
+  // Stats calculations
+  const totalSubscriptions = orders.filter(o => isActiveStatus(o.status)).length;
+  const maxDaysRemaining = activeOrders.reduce((max, o) => Math.max(max, o.days_remaining || 0), 0);
+  const activeCount = activeOrders.length;
+
+  // Avatar initial
+  const customerName = customer?.name || "";
+  const avatarInitial = customerName.trim().charAt(0) || null;
 
   return (
     <div className="pt-16 pb-8 px-4 max-w-lg mx-auto" dir="rtl">
-      {/* Header */}
+      {/* Header with Avatar */}
       <div className="mt-5 mb-5 flex items-center justify-between">
-        <div>
-          <p className="text-xs text-muted-foreground">مرحباً بك</p>
-          <h2 className="text-lg font-bold font-display mt-0.5">{customer?.name || "حسابي"}</h2>
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-full bg-gradient-to-bl from-primary to-pink-500 flex items-center justify-center shrink-0">
+            {avatarInitial ? (
+              <span className="text-white font-bold text-lg leading-none">{avatarInitial}</span>
+            ) : (
+              <User className="h-5 w-5 text-white" />
+            )}
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground">مرحباً بك</p>
+            <h2 className="text-lg font-bold font-display mt-0.5">{customerName || "حسابي"}</h2>
+          </div>
         </div>
         <button
           onClick={() => { logout(); navigate('/'); }}
@@ -325,70 +401,139 @@ export default function MyAccountContent() {
         </button>
       </div>
 
-      {/* Quick Actions */}
-      <div className="grid grid-cols-2 gap-2 mb-5">
-        {/* Browse Content */}
-        <button
-          onClick={() => navigate('/channels')}
-          className="flex items-center gap-2 p-3 rounded-xl bg-card border border-border/30 hover:border-primary/30 hover:bg-primary/5 transition-all text-right"
-        >
-          <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-            <Tv className="h-4 w-4 text-primary" />
+      {/* Stats Boxes */}
+      <div className="grid grid-cols-3 gap-2 mb-5">
+        {[
+          { label: "اشتراكاتي", value: totalSubscriptions, icon: "📦" },
+          { label: "يوم متبقي", value: maxDaysRemaining, icon: "⏳" },
+          { label: "فعال", value: activeCount, icon: "✅" },
+        ].map(({ label, value, icon }) => (
+          <div key={label} className="rounded-xl bg-card border border-border/30 p-3 text-center">
+            <span className="text-base">{icon}</span>
+            <p className={`text-xl font-black mt-1 ${value > 0 ? "bg-gradient-to-l from-primary to-pink-500 bg-clip-text text-transparent" : "text-muted-foreground/50"}`}>
+              {value}
+            </p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">{label}</p>
           </div>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold text-foreground leading-tight">تصفح المحتوى</p>
-            <p className="text-[9px] text-muted-foreground">قبل الاشتراك</p>
+        ))}
+      </div>
+
+      {/* Quick Actions - Conditional */}
+      <div className="mb-5">
+        {hasActive ? (
+          /* Subscriber: single full-width contact button */
+          <div className="relative">
+            <button
+              onClick={() => setContactOpen(!contactOpen)}
+              className="w-full flex items-center gap-2 p-3 rounded-xl bg-card border border-border/30 hover:border-emerald-500/30 hover:bg-emerald-500/5 transition-all text-right"
+            >
+              <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center shrink-0">
+                <MessageCircle className="h-4 w-4 text-emerald-500" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-foreground leading-tight">تواصل معنا</p>
+                <p className="text-[9px] text-muted-foreground">دعم فني عبر واتساب</p>
+              </div>
+              <ChevronDown className={`h-3 w-3 text-muted-foreground transition-transform ${contactOpen ? "rotate-180" : ""}`} />
+            </button>
+
+            {contactOpen && (
+              <div className="absolute top-full left-0 right-0 mt-1 z-10 rounded-lg bg-card border border-border/30 shadow-lg overflow-hidden">
+                <a href="https://wa.me/966506936877" target="_blank" rel="noopener noreferrer"
+                  className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-muted/50 transition-colors"
+                  onClick={() => setContactOpen(false)}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="text-emerald-500 shrink-0">
+                    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
+                    <path d="M12 0C5.373 0 0 5.373 0 12c0 2.12.553 4.113 1.519 5.845L.055 23.455a.5.5 0 0 0 .6.6l5.61-1.464A11.948 11.948 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22a9.94 9.94 0 0 1-5.376-1.568l-.386-.23-3.325.868.884-3.234-.252-.4A9.96 9.96 0 0 1 2 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/>
+                  </svg>
+                  <span className="text-xs font-medium">واتساب</span>
+                </a>
+                <a href="https://instagram.com/FLIXPRO.KSA" target="_blank" rel="noopener noreferrer"
+                  className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-muted/50 transition-colors border-t border-border/20"
+                  onClick={() => setContactOpen(false)}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="text-pink-400 shrink-0">
+                    <rect x="2" y="2" width="20" height="20" rx="5" stroke="currentColor" strokeWidth="1.5"/>
+                    <circle cx="12" cy="12" r="5" stroke="currentColor" strokeWidth="1.5"/>
+                    <circle cx="17.5" cy="6.5" r="1.5" fill="currentColor"/>
+                  </svg>
+                  <span className="text-xs font-medium">إنستغرام</span>
+                </a>
+              </div>
+            )}
           </div>
-        </button>
+        ) : (
+          /* Guest: two buttons + subscribe banner */
+          <>
+            <div className="grid grid-cols-2 gap-2 mb-3">
+              <div className="relative">
+                <button
+                  onClick={() => setContactOpen(!contactOpen)}
+                  className="w-full flex items-center gap-2 p-3 rounded-xl bg-card border border-border/30 hover:border-emerald-500/30 hover:bg-emerald-500/5 transition-all text-right"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center shrink-0">
+                    <MessageCircle className="h-4 w-4 text-emerald-500" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-foreground leading-tight">تواصل معنا</p>
+                    <p className="text-[9px] text-muted-foreground">دعم فني</p>
+                  </div>
+                </button>
 
-        {/* Contact - Dropdown */}
-        <div className="relative">
-          <button
-            onClick={() => setContactOpen(!contactOpen)}
-            className="w-full flex items-center gap-2 p-3 rounded-xl bg-card border border-border/30 hover:border-emerald-500/30 hover:bg-emerald-500/5 transition-all text-right"
-          >
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center shrink-0">
-              <MessageCircle className="h-4 w-4 text-emerald-500" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold text-foreground leading-tight">تواصل معنا</p>
-              <p className="text-[9px] text-muted-foreground">دعم فني</p>
-            </div>
-            <ChevronDown className={`h-3 w-3 text-muted-foreground transition-transform ${contactOpen ? "rotate-180" : ""}`} />
-          </button>
+                {contactOpen && (
+                  <div className="absolute top-full left-0 right-0 mt-1 z-10 rounded-lg bg-card border border-border/30 shadow-lg overflow-hidden">
+                    <a href="https://wa.me/966506936877" target="_blank" rel="noopener noreferrer"
+                      className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-muted/50 transition-colors"
+                      onClick={() => setContactOpen(false)}>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="text-emerald-500 shrink-0">
+                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
+                        <path d="M12 0C5.373 0 0 5.373 0 12c0 2.12.553 4.113 1.519 5.845L.055 23.455a.5.5 0 0 0 .6.6l5.61-1.464A11.948 11.948 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22a9.94 9.94 0 0 1-5.376-1.568l-.386-.23-3.325.868.884-3.234-.252-.4A9.96 9.96 0 0 1 2 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/>
+                      </svg>
+                      <span className="text-xs font-medium">واتساب</span>
+                    </a>
+                    <a href="https://instagram.com/FLIXPRO.KSA" target="_blank" rel="noopener noreferrer"
+                      className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-muted/50 transition-colors border-t border-border/20"
+                      onClick={() => setContactOpen(false)}>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="text-pink-400 shrink-0">
+                        <rect x="2" y="2" width="20" height="20" rx="5" stroke="currentColor" strokeWidth="1.5"/>
+                        <circle cx="12" cy="12" r="5" stroke="currentColor" strokeWidth="1.5"/>
+                        <circle cx="17.5" cy="6.5" r="1.5" fill="currentColor"/>
+                      </svg>
+                      <span className="text-xs font-medium">إنستغرام</span>
+                    </a>
+                  </div>
+                )}
+              </div>
 
-          {contactOpen && (
-            <div className="absolute top-full left-0 right-0 mt-1 z-10 rounded-lg bg-card border border-border/30 shadow-lg overflow-hidden">
-              <a
-                href="https://wa.me/966506936877"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-muted/50 transition-colors"
-                onClick={() => setContactOpen(false)}
+              <button
+                onClick={() => navigate('/channels')}
+                className="flex items-center gap-2 p-3 rounded-xl bg-card border border-border/30 hover:border-primary/30 hover:bg-primary/5 transition-all text-right"
               >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="text-emerald-500 shrink-0">
-                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
-                  <path d="M12 0C5.373 0 0 5.373 0 12c0 2.12.553 4.113 1.519 5.845L.055 23.455a.5.5 0 0 0 .6.6l5.61-1.464A11.948 11.948 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22a9.94 9.94 0 0 1-5.376-1.568l-.386-.23-3.325.868.884-3.234-.252-.4A9.96 9.96 0 0 1 2 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/>
-                </svg>
-                <span className="text-xs font-medium">واتساب</span>
-              </a>
-              <a
-                href="https://instagram.com/FLIXPRO.KSA"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-muted/50 transition-colors border-t border-border/20"
-                onClick={() => setContactOpen(false)}
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="text-pink-400 shrink-0">
-                  <rect x="2" y="2" width="20" height="20" rx="5" stroke="currentColor" strokeWidth="1.5"/>
-                  <circle cx="12" cy="12" r="5" stroke="currentColor" strokeWidth="1.5"/>
-                  <circle cx="17.5" cy="6.5" r="1.5" fill="currentColor"/>
-                </svg>
-                <span className="text-xs font-medium">إنستغرام</span>
-              </a>
+                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                  <Tv className="h-4 w-4 text-primary" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-foreground leading-tight">تصفح المحتوى</p>
+                  <p className="text-[9px] text-muted-foreground">قبل الاشتراك</p>
+                </div>
+              </button>
             </div>
-          )}
-        </div>
+
+            {/* No subscription banner */}
+            {orders.length === 0 && !loading && (
+              <div className="rounded-xl bg-card border border-border/30 p-5 text-center">
+                <div className="text-3xl mb-2">📺</div>
+                <p className="font-bold text-sm mb-1">لا يوجد اشتراك نشط</p>
+                <p className="text-xs text-muted-foreground mb-3">اشترك الآن واستمتع بآلاف القنوات والمحتوى بجودة 4K</p>
+                <button
+                  onClick={() => navigate("/pricing")}
+                  className="w-full rounded-lg bg-gradient-to-l from-primary to-primary/80 text-primary-foreground py-3 text-sm font-bold transition-opacity hover:opacity-90"
+                >
+                  اشترك الآن
+                </button>
+              </div>
+            )}
+          </>
+        )}
       </div>
 
       {/* Content */}
@@ -396,19 +541,7 @@ export default function MyAccountContent() {
         <div className="flex items-center justify-center py-16">
           <Loader2 className="h-7 w-7 animate-spin text-primary" />
         </div>
-      ) : orders.length === 0 ? (
-        <div className="rounded-xl bg-card border border-border/30 p-6 text-center">
-          <div className="text-4xl mb-3">📺</div>
-          <p className="font-bold text-base mb-1.5">لا يوجد اشتراك فعّال</p>
-          <p className="text-xs text-muted-foreground mb-4">اشترك الآن واستمتع بآلاف القنوات</p>
-          <button
-            onClick={() => navigate("/")}
-            className="w-full rounded-lg bg-gradient-to-l from-primary to-primary/80 text-primary-foreground py-3 text-sm font-bold transition-opacity hover:opacity-90"
-          >
-            اشترك الآن
-          </button>
-        </div>
-      ) : (
+      ) : orders.length > 0 ? (
         <div className="space-y-3">
           {pendingOrders.length > 0 && (
             <div className="space-y-2">
@@ -436,14 +569,14 @@ export default function MyAccountContent() {
 
           {!hasActive && pendingOrders.length === 0 && orders.length > 0 && (
             <button
-              onClick={() => navigate("/")}
+              onClick={() => navigate("/pricing")}
               className="w-full rounded-lg bg-gradient-to-l from-primary to-primary/80 text-primary-foreground py-3 text-sm font-bold transition-opacity hover:opacity-90 mt-2"
             >
               اشتراك جديد
             </button>
           )}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { CustomerProvider } from "@/contexts/CustomerContext";
 import ChatBot from "@/components/ChatBot";
+import BottomToastProvider from "@/components/ui/BottomToast";
 
 /* ── Lazy-loaded page components ── */
 const StorePage = lazy(() => import("./pages/StorePage"));
@@ -87,6 +88,7 @@ const App = () => (
           <BrowserRouter>
             <AnimatedRoutes />
             {/* <ChatBot /> */}
+            <BottomToastProvider />
           </BrowserRouter>
         </CustomerProvider>
       </AuthProvider>
