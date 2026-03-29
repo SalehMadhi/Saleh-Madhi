@@ -12,7 +12,7 @@ import {
 const ROUTE_MAP: Record<string, string> = {
   '/': 'store', '/channels': 'live', '/movies': 'vod', '/series': 'series',
   '/speed': 'speedtest', '/free-trial': 'trial', '/faq': 'store',
-  '/privacy': 'store', '/pricing': 'store', '/cart': 'store',
+  '/privacy': 'store', '/pricing': 'store', '/cart': 'store', '/apps': 'apps',
 };
 const SECTION_ROUTE: Record<string, string> = {
   store: '/', live: '/channels', vod: '/movies', series: '/series',
