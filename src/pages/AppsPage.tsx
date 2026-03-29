@@ -44,6 +44,20 @@ const DownloaderIcon = ({ size = 20 }: { size?: number }) => (
   </svg>
 );
 
+const SamsungIcon = ({ size = 20 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+    <path d="M2.81 10.62c-.07 0-.14.06-.14.14 0 .06.04.11.09.13l1.16.54c.35.16.56.44.56.82 0 .55-.39.95-1.01.95-.55 0-.93-.27-1.09-.7l.56-.23c.1.27.3.43.56.43.27 0 .44-.16.44-.41 0-.18-.1-.33-.33-.44l-1.01-.47A.77.77 0 0 1 2 10.76c0-.5.39-.89.97-.89.43 0 .77.2.95.57l-.53.24c-.1-.22-.25-.34-.46-.34zm1.86.9l.3-.87.3.87zm-.14-.42l-.55 1.58h.54l.12-.38h.72l.12.38h.56L5.5 10.2h-.01zm3.67-.22L6.6 12.46v.22h.53V11.5l.65.92v.26h.54v-1.8zm1.22 0c-.06 0-.12.05-.12.12v1.58c0 .06.05.12.12.12h.03c.06 0 .12-.05.12-.12V11.5l.68.92v.26h.54v-1.8h-.53v1.14l-.66-.93v-.21zm-1.88 0v1.8h.53v-.64h.36l.32.64h.6l-.38-.7c.2-.12.32-.33.32-.57 0-.4-.28-.53-.55-.53zm.53.42h.4c.1 0 .2.07.2.2 0 .12-.1.2-.22.2h-.38zm6.87-.42v1.34c0 .28-.17.48-.44.48s-.44-.2-.44-.48V10.88h-.54v1.34c0 .57.4.98.98.98s.98-.41.98-.98V10.88zm2.12 0v1.8h.53v-.64h.36l.32.64h.6l-.38-.7c.2-.12.32-.33.32-.57 0-.4-.28-.53-.55-.53zm.53.42h.4c.1 0 .2.07.2.2 0 .12-.1.2-.22.2h-.38zm1.6.48h.82v-.42h-.82v-.06h.92v-.42h-1.46v1.8h1.5v-.42h-.96zm-2.8-.9c-.57 0-.97.35-.97.89a.77.77 0 0 0 .46.72l1.01.47c.23.11.33.26.33.44 0 .25-.17.41-.44.41-.26 0-.46-.16-.56-.43l-.56.23c.16.43.54.7 1.09.7.62 0 1.01-.4 1.01-.95 0-.38-.21-.66-.56-.82l-1.16-.54a.15.15 0 0 1-.09-.13c0-.08.07-.14.14-.14.21 0 .36.12.46.34l.53-.24c-.18-.37-.52-.57-.95-.57zm4.74 0v1.8h1.15c.4 0 .66-.28.66-.62 0-.22-.12-.41-.31-.51.13-.1.22-.26.22-.43 0-.31-.24-.58-.58-.58h-.03zm.54.42h.35c.09 0 .16.06.16.16 0 .09-.07.16-.16.16h-.35zm0 .7h.42c.11 0 .19.08.19.19s-.08.19-.19.19h-.42z" />
+  </svg>
+);
+
+const LGIcon = ({ size = 20 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18.5c-4.69 0-8.5-3.81-8.5-8.5S7.31 3.5 12 3.5s8.5 3.81 8.5 8.5-3.81 8.5-8.5 8.5z" />
+    <path d="M11 7.5v5h3.5v1.5H9.5V7.5z" />
+    <path d="M15.5 10v4.5h-1.5v-3h-1v3H11V10z" />
+  </svg>
+);
+
 const copyToClipboard = (text: string, msg: string) => {
   navigator.clipboard.writeText(text);
   showBottomToast(msg);
@@ -116,12 +130,12 @@ const AppsPage = () => (
       </SectionCard>
 
       {/* Samsung TV */}
-      <SectionCard title="تلفزيونات Samsung" icon={<span className="text-lg">📺</span>}>
+      <SectionCard title="تلفزيونات Samsung" icon={<span className="text-blue-500"><SamsungIcon size={18} /></span>}>
         <AppButton name="FLIX PRO" label="متاح على Samsung TV" color="transparent" url="https://www.samsung.com/us/tvs/smart-tv/samsung-tv-apps-detail/?appId=3202410037061" icon={<img src={flixproLogo} alt="FLIX PRO" className="w-10 h-10 rounded-xl object-cover" />} />
       </SectionCard>
 
       {/* LG TV */}
-      <SectionCard title="تلفزيونات LG" icon={<span className="text-lg">📺</span>}>
+      <SectionCard title="تلفزيونات LG" icon={<span className="text-red-400"><LGIcon size={18} /></span>}>
         <AppButton name="FLIX PRO" label="متاح على LG Content Store" color="transparent" url="https://us.lgappstv.com/main/tvapp/detail?appId=1248437" icon={<img src={flixproLogo} alt="FLIX PRO" className="w-10 h-10 rounded-xl object-cover" />} />
       </SectionCard>
 
