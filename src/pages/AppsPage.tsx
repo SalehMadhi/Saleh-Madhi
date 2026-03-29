@@ -4,6 +4,8 @@ import splayerLogo from '@/assets/splayer-logo.png';
 import iplayLogo from '@/assets/iplay-logo.jpeg';
 import castoraLogo from '@/assets/castora-logo.jpeg';
 import flixproLogo from '@/assets/flixpro-logo.png';
+import samsungLogo from '@/assets/samsung-logo.png';
+import lgLogo from '@/assets/lg-logo.jpeg';
 import { showBottomToast } from '@/components/ui/BottomToast';
 
 /* ── SVG Icons ── */
@@ -130,12 +132,12 @@ const AppsPage = () => (
       </SectionCard>
 
       {/* Samsung TV */}
-      <SectionCard title="تلفزيونات Samsung" icon={<span className="text-blue-500"><SamsungIcon size={18} /></span>}>
+      <SectionCard title="تلفزيونات Samsung" icon={<img src={samsungLogo} alt="Samsung" className="w-5 h-5 rounded object-cover" />}>
         <AppButton name="FLIX PRO" label="متاح على Samsung TV" color="transparent" url="https://www.samsung.com/us/tvs/smart-tv/samsung-tv-apps-detail/?appId=3202410037061" icon={<img src={flixproLogo} alt="FLIX PRO" className="w-10 h-10 rounded-xl object-cover" />} />
       </SectionCard>
 
       {/* LG TV */}
-      <SectionCard title="تلفزيونات LG" icon={<span className="text-red-400"><LGIcon size={18} /></span>}>
+      <SectionCard title="تلفزيونات LG" icon={<img src={lgLogo} alt="LG" className="w-5 h-5 rounded object-cover" />}>
         <AppButton name="FLIX PRO" label="متاح على LG Content Store" color="transparent" url="https://us.lgappstv.com/main/tvapp/detail?appId=1248437" icon={<img src={flixproLogo} alt="FLIX PRO" className="w-10 h-10 rounded-xl object-cover" />} />
       </SectionCard>
 
