@@ -799,13 +799,40 @@ export default function AdminOrders() {
                       </p>
                       {orderDetail.order.tamara_order_id && <DetailRow label="رقم طلب تمارا" value={orderDetail.order.tamara_order_id} copyable small />}
                       {orderDetail.order.tamara_status && <DetailRow label="حالة الدفع" value={translateTamaraStatus(orderDetail.order.tamara_status)} small />}
+                      {extractWebhookPaymentDetails(orderDetail.webhook_logs, 'tamara').filter(d => d.label !== 'رقم طلب تمارا' && d.label !== 'حالة الطلب').map((d, i) => (
+                        <DetailRow key={i} label={d.label} value={d.value} copyable={d.value.length > 10} small />
+                      ))}
                     </div>
                   )}
 
-                  {orderDetail.order.payment_method === 'paypal' && orderDetail.order.paypal_status && (
+                  {orderDetail.order.payment_method === 'paypal' && (
                     <div className="mt-2 rounded-lg bg-muted/30 border border-border/20 p-2.5 space-y-1.5">
                       <p className="text-[11px] font-bold text-muted-foreground">بيانات باي بال</p>
-                      <DetailRow label="حالة الدفع" value={translatePaypalStatus(orderDetail.order.paypal_status)} small />
+                      {orderDetail.order.paypal_status && <DetailRow label="حالة الدفع" value={translatePaypalStatus(orderDetail.order.paypal_status)} small />}
+                      {extractWebhookPaymentDetails(orderDetail.webhook_logs, 'paypal').filter(d => d.label !== 'حالة الدفع').map((d, i) => (
+                        <DetailRow key={i} label={d.label} value={d.value} copyable={d.value.length > 10} small />
+                      ))}
+                    </div>
+                  )}
+
+                  {orderDetail.order.payment_method === 'tabby' && (
+                    <div className="mt-2 rounded-lg bg-muted/30 border border-border/20 p-2.5 space-y-1.5">
+                      <p className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                        <Globe className="h-3 w-3" /> بيانات تابي
+                      </p>
+                      {extractWebhookPaymentDetails(orderDetail.webhook_logs, 'tabby').map((d, i) => (
+                        <DetailRow key={i} label={d.label} value={d.value} copyable={d.value.length > 10} small />
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Generic: show webhook details for any other payment method */}
+                  {!['tamara', 'paypal', 'tabby', 'bank_transfer'].includes(orderDetail.order.payment_method || '') && extractWebhookPaymentDetails(orderDetail.webhook_logs, orderDetail.order.payment_method).length > 0 && (
+                    <div className="mt-2 rounded-lg bg-muted/30 border border-border/20 p-2.5 space-y-1.5">
+                      <p className="text-[11px] font-bold text-muted-foreground">تفاصيل الدفع</p>
+                      {extractWebhookPaymentDetails(orderDetail.webhook_logs, orderDetail.order.payment_method).map((d, i) => (
+                        <DetailRow key={i} label={d.label} value={d.value} copyable={d.value.length > 10} small />
+                      ))}
                     </div>
                   )}
 
