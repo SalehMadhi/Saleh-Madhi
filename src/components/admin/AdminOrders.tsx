@@ -102,6 +102,18 @@ const translateTamaraStatus = (status: string | null | undefined) => {
   return map[status || ''] || status || '—';
 };
 
+const translateTabbyStatus = (status: string | null | undefined) => {
+  const map: Record<string, string> = {
+    CREATED: 'تم الإنشاء',
+    AUTHORIZED: 'تم التفويض',
+    CLOSED: 'مغلق (مكتمل)',
+    REJECTED: 'مرفوض',
+    EXPIRED: 'منتهي',
+    REFUNDED: 'تم الاسترداد',
+  };
+  return map[status || ''] || status || '—';
+};
+
 const translatePaypalStatus = (status: string | null | undefined) => {
   const map: Record<string, string> = {
     COMPLETED: 'تم الدفع',
