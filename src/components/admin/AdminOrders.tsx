@@ -35,6 +35,16 @@ interface OrderDetail {
   customer: any;
   plan: any;
   webhook_logs: any[];
+  tabby_payment?: {
+    id: string;
+    order_id: string;
+    tabby_payment_id: string | null;
+    tabby_session_id: string | null;
+    status: string | null;
+    amount: string;
+    currency: string | null;
+    created_at: string | null;
+  } | null;
 }
 
 const STATUS_FILTERS = [
