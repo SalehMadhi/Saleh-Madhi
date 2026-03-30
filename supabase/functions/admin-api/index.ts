@@ -912,6 +912,13 @@ async function syncSubscriptionFromNeo4K(supabase: any, username: string, passwo
           }).slice(0, 5);
         }
 
+        // Get tabby payment data if payment method is tabby
+        let tabbyPayment = null;
+        if (order.payment_method === 'tabby') {
+          const { data: tp } = await supabase.from("tabby_payments").select("*").eq("order_id", order.id).maybeSingle();
+          tabbyPayment = tp;
+        }
+
         // ── Auto-sync with Neo 4K ──
         const isCompleted = ["completed", "completed_manual", "renewal_completed"].includes(order.status);
         const syncUsername = order.iptv_username || subscription?.username;
@@ -938,6 +945,7 @@ async function syncSubscriptionFromNeo4K(supabase: any, username: string, passwo
           customer,
           plan,
           webhook_logs: webhookLogs,
+          tabby_payment: tabbyPayment,
         }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
