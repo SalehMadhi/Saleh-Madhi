@@ -35,6 +35,16 @@ interface OrderDetail {
   customer: any;
   plan: any;
   webhook_logs: any[];
+  tabby_payment?: {
+    id: string;
+    order_id: string;
+    tabby_payment_id: string | null;
+    tabby_session_id: string | null;
+    status: string | null;
+    amount: string;
+    currency: string | null;
+    created_at: string | null;
+  } | null;
 }
 
 const STATUS_FILTERS = [
@@ -88,6 +98,18 @@ const translateTamaraStatus = (status: string | null | undefined) => {
     renewal_failed: 'فشل التمديد',
     renewal_error: 'خطأ في التمديد',
     activation_failed: 'فشل التفعيل',
+  };
+  return map[status || ''] || status || '—';
+};
+
+const translateTabbyStatus = (status: string | null | undefined) => {
+  const map: Record<string, string> = {
+    CREATED: 'تم الإنشاء',
+    AUTHORIZED: 'تم التفويض',
+    CLOSED: 'مغلق (مكتمل)',
+    REJECTED: 'مرفوض',
+    EXPIRED: 'منتهي',
+    REFUNDED: 'تم الاسترداد',
   };
   return map[status || ''] || status || '—';
 };
@@ -820,9 +842,16 @@ export default function AdminOrders() {
                       <p className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
                         <Globe className="h-3 w-3" /> بيانات تابي
                       </p>
-                      {extractWebhookPaymentDetails(orderDetail.webhook_logs, 'tabby').map((d, i) => (
-                        <DetailRow key={i} label={d.label} value={d.value} copyable={d.value.length > 10} small />
-                      ))}
+                      {orderDetail.tabby_payment ? (
+                        <>
+                          {orderDetail.tabby_payment.tabby_payment_id && <DetailRow label="رقم دفع تابي" value={orderDetail.tabby_payment.tabby_payment_id} copyable small />}
+                          {orderDetail.tabby_payment.tabby_session_id && <DetailRow label="رقم جلسة تابي" value={orderDetail.tabby_payment.tabby_session_id} copyable small />}
+                          {orderDetail.tabby_payment.status && <DetailRow label="حالة الدفع" value={translateTabbyStatus(orderDetail.tabby_payment.status)} small />}
+                          {orderDetail.tabby_payment.amount && <DetailRow label="المبلغ" value={`${orderDetail.tabby_payment.amount} ${orderDetail.tabby_payment.currency || 'SAR'}`} small />}
+                        </>
+                      ) : (
+                        <p className="text-[10px] text-muted-foreground">لا توجد بيانات دفع</p>
+                      )}
                     </div>
                   )}
 
