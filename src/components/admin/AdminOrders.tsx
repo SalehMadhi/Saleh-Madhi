@@ -126,6 +126,120 @@ const translateDeviceType = (type: string | null | undefined) => {
   return map[type || ''] || type || '—';
 };
 
+// Extract payment-specific details from webhook logs payload
+const extractWebhookPaymentDetails = (webhookLogs: any[], paymentMethod: string | null): { label: string; value: string }[] => {
+  if (!webhookLogs || webhookLogs.length === 0) return [];
+  const details: { label: string; value: string }[] = [];
+  const seen = new Set<string>();
+
+  const addDetail = (label: string, value: string | undefined | null) => {
+    if (!value || value === 'null' || value === 'undefined') return;
+    const key = `${label}:${value}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    details.push({ label, value: String(value) });
+  };
+
+  // Tamara webhook payload keys
+  const tamaraKeyMap: Record<string, string> = {
+    order_id: 'رقم طلب تمارا',
+    order_reference_id: 'الرقم المرجعي للطلب',
+    order_status: 'حالة الطلب',
+    event_type: 'نوع الحدث',
+  };
+
+  // PayPal IPN payload keys
+  const paypalKeyMap: Record<string, string> = {
+    txn_id: 'رقم المعاملة',
+    payer_email: 'بريد الدافع',
+    payer_id: 'معرّف الدافع',
+    payment_status: 'حالة الدفع',
+    mc_gross: 'المبلغ',
+    mc_currency: 'العملة',
+    payment_date: 'تاريخ الدفع',
+    receiver_email: 'بريد المستلم',
+    txn_type: 'نوع المعاملة',
+    invoice: 'رقم الفاتورة',
+    custom: 'المرجع المخصص',
+    item_name: 'اسم المنتج',
+    residence_country: 'بلد الدافع',
+    first_name: 'الاسم الأول',
+    last_name: 'الاسم الأخير',
+  };
+
+  // Tabby payload keys
+  const tabbyKeyMap: Record<string, string> = {
+    id: 'معرّف الدفع',
+    payment_id: 'رقم الدفع',
+    session_id: 'رقم الجلسة',
+    status: 'حالة الدفع',
+    amount: 'المبلغ',
+    currency: 'العملة',
+    order_id: 'رقم الطلب',
+    order_reference_id: 'الرقم المرجعي',
+  };
+
+  // Generic fallback keys
+  const genericKeyMap: Record<string, string> = {
+    order_id: 'رقم الطلب',
+    order_reference_id: 'الرقم المرجعي',
+    transaction_id: 'رقم المعاملة',
+    payment_id: 'رقم الدفع',
+    status: 'الحالة',
+    amount: 'المبلغ',
+    currency: 'العملة',
+    event_type: 'نوع الحدث',
+  };
+
+  const keyMap = paymentMethod === 'tamara' ? tamaraKeyMap
+    : paymentMethod === 'paypal' ? paypalKeyMap
+    : paymentMethod === 'tabby' ? tabbyKeyMap
+    : genericKeyMap;
+
+  // Status translation for values
+  const statusTranslations: Record<string, string> = {
+    approved: 'تمت الموافقة',
+    order_approved: 'تمت الموافقة على الطلب',
+    declined: 'مرفوض',
+    expired: 'منتهي',
+    captured: 'تم التحصيل',
+    authorised: 'تم التفويض',
+    payment_captured: 'تم تحصيل الدفع',
+    payment_authorised: 'تم تفويض الدفع',
+    COMPLETED: 'مكتمل',
+    PENDING: 'قيد الانتظار',
+    REFUNDED: 'تم الاسترداد',
+    CLOSED: 'مغلق',
+    CREATED: 'تم الإنشاء',
+  };
+
+  const translateValue = (key: string, val: string) => {
+    if (key.includes('status') || key === 'event_type' || key === 'order_status') {
+      return statusTranslations[val] || val;
+    }
+    return val;
+  };
+
+  for (const log of webhookLogs) {
+    const payload = log.payload;
+    if (!payload || typeof payload !== 'object') continue;
+
+    // Check top-level and nested 'data' object
+    const sources = [payload, ...(payload.data && typeof payload.data === 'object' && !Array.isArray(payload.data) ? [payload.data] : [])];
+
+    for (const src of sources) {
+      for (const [rawKey, label] of Object.entries(keyMap)) {
+        const val = src[rawKey];
+        if (val !== undefined && val !== null && typeof val !== 'object') {
+          addDetail(label, translateValue(rawKey, String(val)));
+        }
+      }
+    }
+  }
+
+  return details;
+};
+
 export default function AdminOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [totalCount, setTotalCount] = useState(0);
