@@ -6,6 +6,7 @@ import flixproLogo from '@/assets/flixpro-logo.png';
 import samsungLogo from '@/assets/samsung-logo.png';
 import lgLogo from '@/assets/lg-logo.jpeg';
 import playerLogo from '@/assets/000player-logo.png';
+import splayerLogo from '@/assets/splayer-logo.png';
 import neo4kLogo from '@/assets/neo4k-logo.jpeg';
 import { showBottomToast } from '@/components/ui/BottomToast';
 
@@ -110,7 +111,7 @@ const AppsPage = () => (
       {/* Apple */}
       <SectionCard title="أجهزة Apple" icon={<span className="text-blue-400"><AppleIcon size={18} /></span>}>
         <AppButton name="iPlay Hub" label="متاح على App Store" color="transparent" url="https://apps.apple.com/us/app/iplay-hub/id6751518936" icon={<img src={iplayLogo} alt="iPlay Hub" className="w-10 h-10 rounded-xl object-cover" />} />
-        <AppButton name="S Player Pro" label="متاح على App Store" color="transparent" url="https://apps.apple.com/sa/app/s-player-pro/id1616174252" icon={<img src={playerLogo} alt="S Player Pro" className="w-10 h-10 rounded-xl object-cover" />} />
+        <AppButton name="S Player Pro" label="متاح على App Store" color="transparent" url="https://apps.apple.com/sa/app/s-player-pro/id1616174252" icon={<img src={splayerLogo} alt="S Player Pro" className="w-10 h-10 rounded-xl object-cover" />} />
         <AppButton name="CASTORA" label="متاح على App Store" color="transparent" url="https://apps.apple.com/us/app/castora/id6760588570" icon={<img src={castoraLogo} alt="CASTORA" className="w-10 h-10 rounded-xl object-cover" />} />
       </SectionCard>
 
