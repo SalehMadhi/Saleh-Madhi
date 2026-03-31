@@ -6,6 +6,7 @@ import flixproLogo from '@/assets/flixpro-logo.png';
 import samsungLogo from '@/assets/samsung-logo.png';
 import lgLogo from '@/assets/lg-logo.jpeg';
 import playerLogo from '@/assets/000player-logo.png';
+import neo4kLogo from '@/assets/neo4k-logo.jpeg';
 import { showBottomToast } from '@/components/ui/BottomToast';
 
 /* ── SVG Icons ── */
