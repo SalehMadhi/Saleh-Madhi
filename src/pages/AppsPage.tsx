@@ -110,13 +110,13 @@ const AppsPage = () => (
       {/* Apple */}
       <SectionCard title="أجهزة Apple" icon={<span className="text-blue-400"><AppleIcon size={18} /></span>}>
         <AppButton name="iPlay Hub" label="متاح على App Store" color="transparent" url="https://apps.apple.com/us/app/iplay-hub/id6751518936" icon={<img src={iplayLogo} alt="iPlay Hub" className="w-10 h-10 rounded-xl object-cover" />} />
-        <AppButton name="000 Player" label="متاح على App Store" color="transparent" url="https://apps.apple.com/sa/app/s-player-pro/id1616174252" icon={<img src={playerLogo} alt="000 Player" className="w-10 h-10 rounded-xl object-cover" />} />
+        <AppButton name="S Player Pro" label="متاح على App Store" color="transparent" url="https://apps.apple.com/sa/app/s-player-pro/id1616174252" icon={<img src={playerLogo} alt="S Player Pro" className="w-10 h-10 rounded-xl object-cover" />} />
         <AppButton name="CASTORA" label="متاح على App Store" color="transparent" url="https://apps.apple.com/us/app/castora/id6760588570" icon={<img src={castoraLogo} alt="CASTORA" className="w-10 h-10 rounded-xl object-cover" />} />
       </SectionCard>
 
       {/* Android */}
       <SectionCard title="أجهزة Android" icon={<span className="text-lg">🤖</span>}>
-        <AppButton name="000 Player" label="متاح على Google Play" color="transparent" url="https://play.google.com/store/apps/details?id=com.suspended.suspended" icon={<img src={playerLogo} alt="000 Player" className="w-10 h-10 rounded-xl object-cover" />} />
+        <AppButton name="S Player Pro" label="متاح على Google Play" color="transparent" url="https://play.google.com/store/apps/details?id=com.player.iptv&pli=1" icon={<img src={playerLogo} alt="S Player Pro" className="w-10 h-10 rounded-xl object-cover" />} />
         <DownloaderAppCard
           name="Neo 4K"
           code="8692982"
