@@ -116,15 +116,11 @@ const AppsPage = () => (
 
       {/* Android */}
       <SectionCard title="أجهزة Android" icon={<span className="text-lg">🤖</span>}>
-        <DownloaderAppCard
-          name="000 Player"
-          code="6913771"
-          logo={<img src={playerLogo} alt="000 Player" className="w-10 h-10 rounded-xl object-cover" />}
-        />
+        <AppButton name="000 Player" label="متاح على Google Play" color="transparent" url="https://play.google.com/store/apps/details?id=com.suspended.suspended" icon={<img src={playerLogo} alt="000 Player" className="w-10 h-10 rounded-xl object-cover" />} />
         <DownloaderAppCard
           name="Neo 4K"
           code="8692982"
-          logo={<DownloaderIcon size={40} />}
+          logo={<img src={neo4kLogo} alt="Neo 4K" className="w-10 h-10 rounded-xl object-cover" />}
         />
       </SectionCard>
 
